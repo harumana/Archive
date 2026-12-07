@@ -1038,7 +1038,7 @@
     statStripEl.innerHTML =
       `<span><b>${Number(S.curMonth.slice(5))}월</b> ${total}건</span>` +
       `<span>完 <b>${watched}</b></span>` +
-      `<span>要 <b>${todo}</b></span>` +
+      `<span>保 <b>${todo}</b></span>` +
       `<span class="st-heart">♥ <b>${star}</b></span>` +
       `<div class="stat-bar"><div class="stat-fill" style="width:${pct}%"></div></div>` +
       `<span>${pct}%</span>` +
@@ -1369,14 +1369,14 @@
         `<div class="ep-top"><span class="ep-ch">${esc(chLabel(it))}</span>` +
         `<span>${esc((it.date || '').slice(5).replace('-', '/'))}${tStr ? ' ' + esc(tStr) : ''}</span>` +
         tagHtml + catHtml +
-        (todo ? `<span class="tag todo">要</span>` : '') +
+        (todo ? `<span class="tag todo">保</span>` : '') +
         `</div>` +
         `<div class="ep-title">${esc(title)}</div>` +
         (memo ? `<div class="ep-memo">💬 ${esc(memo)}</div>` : (it.summary ? `<div class="ep-sum">${esc(it.summary)}</div>` : '')) +
         `</div>` +
         `<div class="ep-btns">` +
           `<button type="button" class="mini-act star${star ? ' on' : ''}" data-star="${esc(it.id)}" aria-label="또 볼 것 · 레전드" title="또 볼 것">♥</button>` +
-          `<button type="button" class="mini-act todo${todo ? ' on' : ''}" data-todo="${esc(it.id)}" aria-label="꼭 볼 것" title="꼭 볼 것">要</button>` +
+          `<button type="button" class="mini-act todo${todo ? ' on' : ''}" data-todo="${esc(it.id)}" aria-label="꼭 볼 것" title="꼭 볼 것">保</button>` +
           `<button type="button" class="mini-act chk${watched ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="시청 완료" title="시청 완료">完</button>` +
         `</div>` +
         `</div>`;
