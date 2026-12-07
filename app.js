@@ -35,18 +35,18 @@
     {ch:'kanato', md:'07-13', label:'후우라 카나토 데뷔일', icon:'🎉'},
     {ch:'seraph', md:'05-12', label:'세라프 다즐가든 생일', icon:'🎂'},
     {ch:'seraph', md:'07-13', label:'세라프 다즐가든 데뷔일', icon:'🎉'},
-    {ch:'facs', md:'11-27', label:'팍투르즈 데뷔일', icon:'🎉'}
+    {ch:'facs', md:'11-27', label:'FAC2RS 데뷔일', icon:'🎉'}
   ];
   const SHORT_NAMES = {
     mana:'히바치 마나', haru:'카이다 하루', taiga:'카미나가 타이가', sunny:'써니 브리스코',
-    kanae:'카나에', kanato:'후우라 카나토', seraph:'세라프 다즐가든', facs:'팍투르즈',
+    kanae:'카나에', kanato:'후우라 카나토', seraph:'세라프 다즐가든', facs:'FAC2RS',
     voltaction:'볼텍션', chronoir:'크로노아르', rofmao:'로후마오',
     oriens:'오리엔스', rhyzygy:'리지지', vdlz:'VΔLZ',
     speciale:'스페샬레', skm:'3SKM', splare:'스프레아', collab:'합방'
   };
   const TAB_NAMES = {
     mana:'마나', haru:'하루', taiga:'타이가', sunny:'써니',
-    kanae:'카나에', kanato:'카나토', seraph:'세라프', facs:'팍투르즈'
+    kanae:'카나에', kanato:'카나토', seraph:'세라프', facs:'FAC2RS'
   };
 
   const pad2 = n => String(n).padStart(2, '0');
@@ -418,7 +418,7 @@
   const DRIVE_FILE_NAME = 'archive-backup.json';
   const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file', 'https://www.googleapis.com/auth/drive'];
   const TOKEN_KEY = 'bg_g_session';
-  const SYNC_KEY_RE = /^(watched_|todo_|star_|memo_|ts_|custom_ev_|bg_)/;
+  const SYNC_KEY_RE = /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|bg_)/;
   const syncState = { token: '', exp: 0, fileId: '', scopeIdx: 0, lastSaved: 0, busy: false, err: '', gis: null };
 
   function driveConnected(){ return !!syncState.token && Date.now() < syncState.exp - 30000; }
@@ -429,6 +429,7 @@
       updatedAt: new Date().toISOString(),
       preset: builtinEnabled() ? PRESET_JJOO : '',
       customChannels: customChannels(),
+      summaries: localSummaries(),
       keys: {}
     };
     for (let i = 0; i < localStorage.length; i++) {
@@ -539,6 +540,21 @@
   function mergeRemote(remote){
     if (!remote) return false;
     let changed = false;
+    /* 피클이 드라이브에 써 둔 요약(summaries)부터 합친다. 로컬에 없거나 원격이 더 새로우면 원격을 쓴다. */
+    const remoteSums = (remote && remote.summaries) || {};
+    Object.keys(remoteSums).forEach(id => {
+      const rec = normSummaryRec(remoteSums[id]);
+      if (!rec) return;
+      const local = sumMap[id];
+      const newer = !local || (rec.updatedAt && (!local.updatedAt || rec.updatedAt > local.updatedAt));
+      if (!newer) return;
+      const merged = Object.assign({}, rec, {title: rec.title || (S.items.get(id) ? (S.items.get(id).koTitle || S.items.get(id).title) : '')});
+      try {
+        localStorage.setItem(SUM_PREFIX + id, JSON.stringify(merged));
+        sumMap[id] = merged;
+        changed = true;
+      } catch (e) {}
+    });
     const keys = remote.keys || {};
     Object.keys(keys).forEach(k => {
       if (!SYNC_KEY_RE.test(k) || k === 'bg_custom_ch' || k === 'bg_fav_ch' || k === 'bg_preset') return;
@@ -758,6 +774,83 @@
   function isStar(id){ return localStorage.getItem('star_' + id) === '1'; }
   function getMemo(id){ return localStorage.getItem('memo_' + id) || ''; }
   function getTs(id){ return localStorage.getItem('ts_' + id) || ''; }
+
+  /* ── 방송 요약 — 직접 붙여넣기 · 피클에게 받은 요약 ───────────
+     summary_<영상id> 에 JSON {text, updatedAt, source} 로 저장한다.
+     드라이브 백업의 top-level summaries 에도 같이 담아 피클과 주고받는다. */
+  const SUM_PREFIX = 'summary_';
+  let sumMap = {};
+  function normSummaryRec(v){
+    if (v == null) return null;
+    if (typeof v === 'string') {
+      const t = v.trim();
+      return t ? {text: t, updatedAt: '', source: '', title: ''} : null;
+    }
+    if (typeof v !== 'object') return null;
+    const raw = v.text != null ? v.text : (v.summary != null ? v.summary : (v.body != null ? v.body : ''));
+    const text = String(raw || '').trim();
+    if (!text) return null;
+    return {
+      text,
+      updatedAt: String(v.updatedAt || v.updated_at || v.savedAt || ''),
+      source: String(v.source || ''),
+      title: String(v.title || '')
+    };
+  }
+  function parseSummaryRaw(raw){
+    if (!raw) return null;
+    try { return normSummaryRec(JSON.parse(raw)); } catch (e) { return normSummaryRec(raw); }
+  }
+  function loadSummaries(){
+    sumMap = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || k.indexOf(SUM_PREFIX) !== 0) continue;
+        const rec = parseSummaryRaw(localStorage.getItem(k));
+        if (rec) sumMap[k.slice(SUM_PREFIX.length)] = rec;
+      }
+    } catch (e) { sumMap = {}; }
+    return sumMap;
+  }
+  function summaryRec(id){ return sumMap[id] || null; }
+  /* 화면에 보여줄 요약 — 내가 붙인 요약 → 기본 데이터 요약 순 */
+  function summaryText(it){
+    if (!it) return '';
+    const rec = sumMap[it.id];
+    if (rec && rec.text) return rec.text;
+    return it.summary || '';
+  }
+  function setSummary(id, text, source){
+    const rec = normSummaryRec({text: text, updatedAt: new Date().toISOString(), source: source || 'paste'});
+    if (!rec) return false;
+    try { localStorage.setItem(SUM_PREFIX + id, JSON.stringify(rec)); } catch (e) { return false; }
+    sumMap[id] = rec;
+    scheduleSync();
+    return true;
+  }
+  function clearSummary(id){
+    try { localStorage.removeItem(SUM_PREFIX + id); } catch (e) {}
+    delete sumMap[id];
+    scheduleSync();
+  }
+  function localSummaries(){
+    const out = {};
+    Object.keys(sumMap).forEach(id => {
+      const rec = sumMap[id];
+      if (!rec || !rec.text) return;
+      const it = S.items.get(id);
+      out[id] = {
+        text: rec.text,
+        updatedAt: rec.updatedAt || '',
+        source: rec.source || '',
+        title: (it && (it.koTitle || it.title)) || rec.title || '',
+        ch: (it && it.ch) || '',
+        date: (it && it.date) || ''
+      };
+    });
+    return out;
+  }
   function toggleWatched(id){
     if (isWatched(id)) localStorage.removeItem('watched_' + id);
     else { localStorage.setItem('watched_' + id, '1'); localStorage.removeItem('todo_' + id); }
@@ -800,12 +893,14 @@
       c._baseColor = c.color;
       c._baseName = c.name;
       c._baseIsUnit = !!c.isUnit;
+      c._baseGroup = c.group || '';
       c._baseMembers = Array.isArray(c.members) ? c.members.slice() : null;
     }
     const ov = chOvr[id] || {};
     c.alias = ov.alias || '';
     c.color = ov.color || c._baseColor;
     c.isUnit = (ov.isUnit !== undefined) ? !!ov.isUnit : c._baseIsUnit;
+    c.group = ov.group || c._baseGroup || '';
     c.members = Array.isArray(ov.members) ? ov.members.slice() : (c._baseMembers || []);
     return c;
   }
@@ -816,6 +911,7 @@
     if ('alias' in patch) { const a = String(patch.alias || '').trim().slice(0, 40); if (a) cur.alias = a; else delete cur.alias; }
     if ('color' in patch) { const cl = String(patch.color || ''); if (/^#[0-9a-f]{6}$/i.test(cl)) cur.color = cl.toLowerCase(); else delete cur.color; }
     if ('isUnit' in patch) { if (patch.isUnit) cur.isUnit = true; else delete cur.isUnit; }
+    if ('group' in patch) { const g = String(patch.group || '').trim().slice(0, 30); if (g) cur.group = g; else delete cur.group; }
     if ('members' in patch) { const m = (patch.members || []).filter(Boolean).slice(0, 20); if (m.length) cur.members = m; else delete cur.members; }
     if (Object.keys(cur).length) chOvr[id] = cur; else delete chOvr[id];
     try { localStorage.setItem(CH_OVR_KEY, JSON.stringify(chOvr)); } catch (e) {}
@@ -840,21 +936,30 @@
     if (c && Array.isArray(c.members) && c.members.length) return [ch].concat(c.members.filter(x => x !== ch));
     return (UNIT_MEMBERS[ch] || [ch]).slice();
   }
-  /* 나를 "함께 볼 멤버"로 지정한 채널들 */
+  /* 나를 "함께 볼 멤버"로 지정한 채널들 (+ 나를 유닛·그룹으로 지정한 내 채널들) */
   function linkedUnits(memberId){
     const out = new Set();
     S.channels.forEach(c => {
       if (c.id === memberId) return;
-      if (Array.isArray(c.members) && c.members.includes(memberId)) out.add(c.id);
+      if (Array.isArray(c.members) && c.members.includes(memberId)) { out.add(c.id); return; }
+      if (c.group) {
+        const sub = channelByToken(c.group);
+        if (sub && sub.id === memberId) out.add(c.id);
+      }
     });
     return Array.from(out);
   }
   /* ── 유닛/서브 채널 (개인 채널이 아닌 달력들) ─────────────
-     이름은 공식 표기(c.unit)를 쓰고, 내가 별칭을 정했으면 별칭이 먼저다. */
+     이름은 공식 표기(c.unit)를 쓰고, 내가 별칭을 정했으면 별칭이 먼저다.
+     링크로 추가한 내 채널도 '유닛·그룹 달력'으로 지정하면 여기에 들어온다. */
   function subChannels(){
     return S.channels.filter(isSubChannel);
   }
-  function isSubChannel(c){ return !!c && !isPersonal(c.id) && c.id !== 'collab'; }
+  function isSubChannel(c){
+    if (!c) return false;
+    if (c.custom) return !!c.isUnit;   // 내 채널 중 유닛 달력으로 켜 둔 것
+    return c.id !== 'collab' && !isPersonal(c.id);
+  }
   function normKey(s){ return String(s == null ? '' : s).toLowerCase().replace(/[\s·・.,|/()\[\]-]/g, ''); }
   function subChannelOf(tok){
     const n = normKey(tok);
@@ -866,16 +971,27 @@
         || pool.find(c => normKey(SHORT_NAMES[c.id]) === n)
         || null;
   }
+  /* 유닛 이름·내가 정한 그룹 이름을 실제 채널로 찾는다 (개인 채널도 포함) */
+  function channelByToken(tok){
+    const n = normKey(tok);
+    if (!n) return null;
+    const sub = subChannelOf(tok);   // 유닛 달력을 먼저
+    if (sub) return sub;
+    return S.channels.find(c => normKey(c.alias) === n)
+        || S.channels.find(c => normKey(c.name) === n)
+        || S.channels.find(c => normKey(SHORT_NAMES[c.id]) === n)
+        || null;
+  }
   function unitLabel(c){ return (c && (c.alias || c.unit || c.name)) || ''; }
   function unitTokensOf(c){
-    const raw = (c && c.unit) ? String(c.unit) : '';
-    const toks = raw.split(/\s*[·・|]\s*/).map(s => s.trim()).filter(Boolean);
+    const raw = (c && (c.group || c.unit)) ? String(c.group || c.unit) : '';
+    const toks = raw.split(/\s*[·・|,]\s*/).map(s => s.trim()).filter(Boolean);
     if (toks.length) return toks;
-    return subChannels().filter(u => (unitOf(c.id) || []).includes(u.id)).map(unitLabel);
+    return subChannels().filter(u => u.id !== c.id && (unitOf(c.id) || []).includes(u.id)).map(unitLabel);
   }
   /* 지금 켜 둔 라이버들과 이어진 유닛 달력부터, 그 뒤에 나머지 유닛 달력 */
   function relatedSubChannels(mine){
-    const pool = subChannels();
+    const pool = subChannels().filter(u => !S.fav.includes(u.id));
     if (!pool.length) return [];
     const want = new Set();
     (mine || []).forEach(c => unitTokensOf(c).forEach(tok => { const sub = subChannelOf(tok); if (sub) want.add(sub.id); }));
@@ -889,6 +1005,10 @@
       if (isChannelOn(it.ch)) return true;
       const meta = S.chMap[it.ch];
       if (meta && meta.isUnit && Array.isArray(meta.members) && meta.members.some(isChannelOn)) return true;
+      if (meta && meta.group) {
+        const sub = channelByToken(meta.group);
+        if (sub && isChannelOn(sub.id)) return true;
+      }
       const related = PERSONAL_IDS.filter(pid => unitOf(pid).includes(it.ch));
       if (related.some(isChannelOn)) return true;
       if (Array.isArray(it.guests) && it.guests.some(isChannelOn)) return true;
@@ -996,7 +1116,7 @@
       if ((q || S.curHash) && !it.date) return false;
       if (!matchItem(it)) return false;
       if (!S.showShorts && isShort(it)) return false;
-      if (S.doneOnly && it.status !== 'done') return false;
+      if (S.doneOnly && !(summaryText(it) || it.status === 'done')) return false;
       if (S.curFilter === 'watched' && !isWatched(it.id)) return false;
       if (S.curFilter === 'unwatched' && (isWatched(it.id) || isUpcoming(it))) return false;
       if (S.curFilter === 'todo' && !isTodo(it.id)) return false;
@@ -1004,7 +1124,7 @@
       if (S.curCat !== 'all' && !getCats(it).includes(S.curCat)) return false;
       if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
       if (q) {
-        const hay = [it.title, it.koTitle, it.summary, getMemo(it.id), (it.bullets || []).join(' ')].join(' ').toLowerCase();
+        const hay = [it.title, it.koTitle, it.summary, summaryText(it), getMemo(it.id), (it.bullets || []).join(' ')].join(' ').toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1389,13 +1509,14 @@
       const todo = isTodo(it.id);
       const star = isStar(it.id);
       const memo = getMemo(it.id);
+      const sum = summaryText(it);
       const upcoming = isUpcoming(it);
       const cats = getCats(it);
       const tStr = fmtTime(it.time);
       const dStr = fmtDur(it.duration);
       const tagHtml = it.isCustom
         ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`
-        : (upcoming ? `<span class="tag up">예정</span>` : (it.status === 'done' ? `<span class="tag done">요약</span>` : ''));
+        : (upcoming ? `<span class="tag up">예정</span>` : ((it.status === 'done' || sum) ? `<span class="tag done">요약</span>` : ''));
       const catHtml = cats.slice(0, 2).map(c => `<span class="tag cat">${esc(CAT_LABEL[c] || c)}</span>`).join('');
       return `<div class="ep-card" data-vid="${esc(it.id)}">` +
         `<div class="ep-thumb"><img src="${thumbSrc(it)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
@@ -1408,7 +1529,7 @@
         (todo ? `<span class="tag todo">保</span>` : '') +
         `</div>` +
         `<div class="ep-title">${esc(title)}</div>` +
-        (memo ? `<div class="ep-memo">💬 ${esc(memo)}</div>` : (it.summary ? `<div class="ep-sum">${esc(it.summary)}</div>` : '')) +
+        (memo ? `<div class="ep-memo">💬 ${esc(memo)}</div>` : (sum ? `<div class="ep-sum">${esc(sum)}</div>` : '')) +
         `</div>` +
         `<div class="ep-btns">` +
           `<button type="button" class="mini-act star${star ? ' on' : ''}" data-star="${esc(it.id)}" aria-label="또 볼 것 · 레전드" title="또 볼 것">♥</button>` +
@@ -1463,6 +1584,54 @@
     return url ? `${head}\n${url}` : head;
   }
 
+  /* 피클 채팅에 그대로 붙여넣는 요청 문구 — 제목·채널·날짜·링크까지 담는다 */
+  function pickleRequest(it){
+    const url = ytUrlOf(it);
+    const tStr = fmtTime(it.time);
+    const dStr = fmtDur(it.duration);
+    const lines = [
+      '이 방송 요약해줘.',
+      '',
+      `제목: ${it.koTitle || it.title}`,
+      `채널: ${chLabel(it)}`,
+      `날짜: ${it.date}${tStr ? ' ' + tStr : ''}${dStr ? ' (' + dStr + ')' : ''}`
+    ];
+    if (url) lines.push(`링크: ${url}`);
+    lines.push('');
+    lines.push("3~5문장으로 짧게 정리해주고, 앱 '요약 붙여넣기' 칸에 넣기 좋게 써줘.");
+    lines.push(`내 드라이브 archive-backup.json 의 summaries["${it.id}"] 에도 같이 넣어줘.`);
+    return lines.join('\n');
+  }
+
+  /* 상세 화면의 방송 요약 — 붙여넣기·직접 입력 칸까지 */
+  function summarySectionHtml(it){
+    if (it.isCustom) {
+      return it.summary ? `<div class="note-box"><h4>메모</h4><p style="white-space:pre-wrap">${esc(it.summary)}</p></div>` : '';
+    }
+    const rec = summaryRec(it.id);
+    const sum = summaryText(it);
+    const rich = !rec && it.status === 'done';
+    let h = `<div class="note-box sum-box" id="sumBox">` +
+      `<h4><span>방송 요약</span><button type="button" class="sum-edit-btn" id="sumEditBtn">${sum ? '고치기' : '＋ 요약 붙여넣기'}</button></h4>`;
+    if (sum) h += `<p class="sum-text">${esc(sum)}</p>`;
+    else h += `<p class="sum-empty">아직 요약이 없어요. 피클에게 받은 요약을 아래 칸에 붙여넣으면 이 방송에 저장돼요.</p>`;
+    if (rich && it.bullets && it.bullets.length) h += `<ul class="note-list">` + it.bullets.map(b => `<li>${esc(b)}</li>`).join('') + `</ul>`;
+    if (rich && it.quotes && it.quotes.length) h += it.quotes.map(q => `<div class="q-item"><div class="q-ja">${esc(q.ja)}</div><div class="q-ko">${esc(q.ko)}</div></div>`).join('');
+    h += `</div>`;
+
+    h += `<div class="note-box sum-box sum-edit" id="sumEditBox" style="${sum ? 'display:none' : ''}">` +
+      `<h4>요약 붙여넣기 · 직접 입력</h4>` +
+      `<textarea id="sumInput" class="f-in sm sum-input" rows="4" placeholder="피클이나 다른 AI에게 받은 요약을 그대로 붙여넣어 주세요">${esc(rec ? rec.text : (it.summary || ''))}</textarea>` +
+      `<div class="note-edit-actions">` +
+      `<button type="button" class="btn-mini primary" id="sumSave">저장</button>` +
+      (sum ? `<button type="button" class="btn-mini" id="sumCancel">취소</button>` : '') +
+      (rec ? `<button type="button" class="btn-mini" id="sumClear">${it.summary ? '원래 요약으로' : '지우기'}</button>` : '') +
+      `</div>` +
+      `<p class="sum-hint">저장하면 내 드라이브 archive-backup.json 의 summaries 에도 함께 담겨요.</p>` +
+      `</div>`;
+    return h;
+  }
+
   /* ── 상세 시트 ──────────────────────────────────────── */
   function openDetail(it){
     const ch = chObj(it);
@@ -1499,17 +1668,24 @@
     } else {
       h += `<a class="btn-yt" href="${esc(ytUrl)}" target="_blank" rel="noopener">▶ 유튜브</a>`;
     }
-    h += `<button type="button" class="btn-watch${watched ? ' on' : ''}" id="watchBtn">${watched ? '✓ 완료' : '완료'}</button>`;
-    h += `<button type="button" class="btn-watch${todo ? ' todo-on' : ''}" id="todoBtn">${todo ? '🔖 찜됨' : '+ 찜'}</button>`;
-    h += `<button type="button" class="btn-watch${star ? ' star-on' : ''}" id="starBtn">${star ? '★ 레전드' : '☆ 레전드'}</button>`;
+    h += `<button type="button" class="btn-watch state${watched ? ' on' : ''}" id="watchBtn" title="${watched ? '完 · 누르면 未로' : '未 · 누르면 完으로'}" aria-label="${watched ? '시청 완료' : '미시청'}" aria-pressed="${watched ? 'true' : 'false'}">${watched ? '完' : '未'}</button>`;
+    h += `<button type="button" class="btn-watch state${todo ? ' todo-on' : ''}" id="todoBtn" title="保 · 꼭 볼 것" aria-label="꼭 볼 것" aria-pressed="${todo ? 'true' : 'false'}">保</button>`;
+    h += `<button type="button" class="btn-watch state${star ? ' star-on' : ''}" id="starBtn" title="♥ · 또 볼 것" aria-label="또 볼 것 · 레전드" aria-pressed="${star ? 'true' : 'false'}">♥</button>`;
     if (it.isCustom) {
       h += `<button type="button" class="btn-watch" id="editCustomBtn">수정</button>`;
       h += `<button type="button" class="btn-danger" id="delCustomBtn">삭제</button>`;
     }
-    if (!it.isCustom || ytUrl) {
-      h += `<button type="button" class="btn-copy" id="copyBtn">📋 제목·링크 복사</button>`;
-    }
     h += `</div>`;
+
+    if (!it.isCustom || ytUrl) {
+      h += `<div class="copy-row">` +
+        `<button type="button" class="btn-copy" id="copyBtn">📋 복사</button>` +
+        `<button type="button" class="btn-copy pickle" id="pickleBtn">💌 피클에게 보내기</button>` +
+        (navigator.share ? `<button type="button" class="btn-copy share" id="shareReqBtn">공유</button>` : '') +
+        `</div>`;
+    }
+
+    if (!it.isCustom) h += summarySectionHtml(it);
 
     const tsChips = tsVal.split(/[,\n]+/).map(x => x.trim()).filter(Boolean).map(tok => {
       const sec = parseTsSeconds(tok);
@@ -1544,14 +1720,6 @@
 
     if (it.isCustom) {
       if (it.summary) h += `<div class="note-box"><h4>메모</h4><p style="white-space:pre-wrap">${esc(it.summary)}</p></div>`;
-    } else if (it.status === 'done') {
-      h += `<div class="note-box"><h4>방송 요약</h4>`;
-      if (it.summary) h += `<p>${esc(it.summary)}</p>`;
-      if (it.bullets && it.bullets.length) h += `<ul class="note-list">` + it.bullets.map(b => `<li>${esc(b)}</li>`).join('') + `</ul>`;
-      if (it.quotes && it.quotes.length) h += it.quotes.map(q => `<div class="q-item"><div class="q-ja">${esc(q.ja)}</div><div class="q-ko">${esc(q.ko)}</div></div>`).join('');
-      h += `</div>`;
-    } else {
-      h += `<div class="note-box" style="padding:10px 12px"><p style="font-size:11.5px;color:var(--ink3);line-height:1.5">아직 정리 전 방송이에요. 위 <b>📋 제목·링크 복사</b>를 눌러 피클 채팅에 붙여넣으면 정리를 부탁할 수 있어요.</p></div>`;
     }
 
     sheetBody.innerHTML = h;
@@ -1567,6 +1735,65 @@
       copyBtn.onclick = async () => {
         const ok = await copyText(copyPayload(it));
         toast(ok ? '복사됨!' : '복사에 실패했어요. 길게 눌러 복사해 주세요.');
+      };
+    }
+
+    const pickleBtn = $('pickleBtn');
+    if (pickleBtn) {
+      pickleBtn.onclick = async () => {
+        const ok = await copyText(pickleRequest(it));
+        toast(ok ? '복사했어요 · 피클 채팅에 붙여넣어 주세요' : '복사에 실패했어요. 길게 눌러 복사해 주세요.');
+      };
+    }
+    const shareReqBtn = $('shareReqBtn');
+    if (shareReqBtn) {
+      shareReqBtn.onclick = () => {
+        navigator.share({ title: mainTitle, text: pickleRequest(it) }).catch(() => {});
+      };
+    }
+
+    /* 방송 요약 저장 / 수정 / 지우기 */
+    const sumEditBtn = $('sumEditBtn');
+    if (sumEditBtn) {
+      sumEditBtn.onclick = () => {
+        const box = $('sumEditBox');
+        if (!box) return;
+        box.style.display = '';
+        const inp = $('sumInput');
+        if (inp) {
+          inp.focus();
+          try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {}
+          setTimeout(() => { try { inp.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (e) {} }, 60);
+        }
+      };
+    }
+    const sumSaveBtn = $('sumSave');
+    if (sumSaveBtn) {
+      sumSaveBtn.onclick = () => {
+        const inp = $('sumInput');
+        const v = ((inp && inp.value) || '').trim();
+        if (!v) { toast('요약을 먼저 붙여넣어 주세요'); if (inp) inp.focus(); return; }
+        if (!setSummary(it.id, v, 'paste')) { toast('저장하지 못했어요. 공간을 확인해 주세요.'); return; }
+        openDetail(it);
+        renderAll();
+        toast('요약을 저장했어요');
+      };
+    }
+    const sumCancelBtn = $('sumCancel');
+    if (sumCancelBtn) sumCancelBtn.onclick = () => openDetail(it);
+    const sumClearBtn = $('sumClear');
+    if (sumClearBtn) {
+      let once = false;
+      sumClearBtn.onclick = () => {
+        if (!once) {
+          once = true;
+          sumClearBtn.textContent = it.summary ? '정말 되돌릴까요?' : '정말 지울까요?';
+          return;
+        }
+        clearSummary(it.id);
+        openDetail(it);
+        renderAll();
+        toast(it.summary ? '원래 요약으로 되돌렸어요' : '요약을 지웠어요');
       };
     }
 
@@ -1941,11 +2168,20 @@
   function unitTagHtml(id){
     const c = S.chMap[id] || S.channels.find(x => x.id === id);
     if (!c) return '';
+    const toks = [];
+    const push = t => {
+      const k = normKey(t);
+      if (!k || toks.some(x => normKey(x) === k)) return;
+      toks.push(t);
+    };
+    if (c.group) push(c.group);          // 내가 정한 유닛·그룹 뱃지가 먼저
+    unitTokensOf(c).forEach(push);
     const seen = new Set();
     const out = [];
-    unitTokensOf(c).forEach(tok => {
-      const sub = subChannelOf(tok);
-      const label = sub ? unitLabel(sub) : tok;      // 연결된 채널이 있으면 그 채널의 이름(별칭 우선)
+    toks.forEach(tok => {
+      const sub = channelByToken(tok);
+      if (sub && sub.id === id) return;   // 자기 자신은 뱃지로 두지 않는다
+      const label = sub ? (isSubChannel(sub) ? unitLabel(sub) : shortName(sub)) : tok;
       const k = normKey(label);
       if (!k || seen.has(k)) return;
       seen.add(k);
@@ -1980,7 +2216,8 @@
   function subRowHtml(u){
     const cur = S.curCh === u.id;
     const man = S.manifest && S.manifest.channels && S.manifest.channels[u.id];
-    const cnt = (man && man.count) || 0;
+    const cc = u.custom ? customCache(u.channelId) : null;
+    const cnt = (cc && cc.count) || (man && man.count) || 0;
     return `<div class="ch-row${cur ? ' on' : ''}" data-row="${esc(u.id)}" data-onrow="0">` +
       `<div class="ch-pick" role="button" tabindex="0" data-pick="${esc(u.id)}">` +
         `<span class="ch-dot" style="background:${esc(u.color || '#64C8F0')}"></span>` +
@@ -2177,7 +2414,7 @@
   function renderChannelPicker(){
     if (!pickBody) return;
     const mine = S.fav.map(id => S.chMap[id]).filter(Boolean);
-    const rest = S.channels.filter(c => !S.fav.includes(c.id) && (isPersonal(c.id) || c.custom));
+    const rest = S.channels.filter(c => !S.fav.includes(c.id) && (isPersonal(c.id) || c.custom) && !isSubChannel(c));
     const units = relatedSubChannels(mine);
     pickBody.innerHTML = sheetHeadHtml('라이버', `${mine.length}명 표시 중 · 꾹 눌러 순서 변경`) +
       `<div class="pick-all-row"><button type="button" class="pick-all${S.curCh === 'all' ? ' on' : ''}" data-ch-all="1">` +
@@ -2219,7 +2456,19 @@
     const baseName = c._baseName || c.name || '';
     const picked = new Set(unitOf(id).filter(x => x !== id));
     const others = S.channels.filter(x => x.id !== id && x.id !== 'collab');
+    const memberChips = others.filter(o => !isSubChannel(o));
+    const unitChips = others.filter(o => isSubChannel(o));
+    const isCustomCh = !!c.custom;
+    const grpSuggest = [];
+    subChannels().forEach(u => {
+      const l = unitLabel(u);
+      if (l && !grpSuggest.some(g => normKey(g) === normKey(l))) grpSuggest.push(l);
+    });
+    const chipHtml = o => `<button type="button" class="cchip${picked.has(o.id) ? ' on' : ''}" data-mem="${esc(o.id)}" aria-pressed="${picked.has(o.id) ? 'true' : 'false'}">${esc(isSubChannel(o) ? unitLabel(o) : shortName(o))}</button>`;
     const curColor = /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#64C8F0';
+    const unitToggle = isCustomCh
+      ? {t: "이 채널을 '유닛 · 그룹 달력'으로 보여주기", e: "켜면 라이버 목록 아래 유닛 달력에도 이 채널이 따로 보이고, '전체' 달력에도 함께 떠요."}
+      : {t: "'전체' 달력에도 띄우기", e: "켜면 '전체' 달력에서 이 채널 방송도 함께 떠요."};
     editBody.innerHTML = sheetHeadHtml('채널 편집', '') +
       `<div class="ed-hero"><span class="ed-av" id="edAv" style="--c:${esc(curColor)}">${esc(avatarText(c))}</span>` +
         `<div class="ed-hero-t"><b id="edNameShown">${esc(shortName(c))}</b>` +
@@ -2230,14 +2479,22 @@
       `<div class="ed-colors"><input type="color" id="edColor" value="${esc(curColor)}" aria-label="채널 색">` +
         COLOR_PRESETS.map(p => `<button type="button" class="ed-sw" data-sw="${p}" style="background:${p}" aria-label="${p}"></button>`).join('') +
       `</div>` +
+      (isCustomCh
+        ? `<label class="ed-label" for="edGroup">유닛 · 그룹 <span>이름 옆에 붙는 뱃지 · 비우면 표시 안 해요</span></label>` +
+          `<input class="ed-input" id="edGroup" maxlength="30" value="${esc(c.group || '')}" placeholder="예: Oriens, FAC2RS, 내 채널" autocomplete="off">` +
+          (grpSuggest.length
+            ? `<div class="ed-grp-chips">${grpSuggest.slice(0, 12).map(g => `<button type="button" class="cchip" data-grp="${esc(g)}">${esc(g)}</button>`).join('')}</div>`
+            : '')
+        : '') +
       `<div class="ed-group">` +
-        `<label class="ed-label" style="margin-top:0">다른 달력에도 함께 표시 <span>어떤 채널이든 자유롭게</span></label>` +
+        `<div class="ed-gt"><b>이 채널 방송을 다른 달력에도 같이 띄우기</b>` +
+          `<span>고른 달력에서도 이 채널 방송이 함께 떠요. 누르면 켜지고, 다시 누르면 꺼져요.</span></div>` +
+        (memberChips.length ? `<div class="ed-gt-sub">라이버</div><div class="cc-members" id="edMembers">${memberChips.map(chipHtml).join('')}</div>` : '') +
+        (unitChips.length ? `<div class="ed-gt-sub">유닛 · 그룹 달력</div><div class="cc-members" id="edUnits">${unitChips.map(chipHtml).join('')}</div>` : '') +
+        (memberChips.length || unitChips.length ? '' : '<div class="cc-sub">같이 띄울 달력이 아직 없어요. 아래에서 채널을 먼저 추가해 주세요.</div>') +
+        `<button type="button" class="ed-add-ch" id="edAddCh">＋ 채널 추가해서 같이 띄우기</button>` +
         `<label class="ed-unit"><input type="checkbox" id="edUnit"${c.isUnit ? ' checked' : ''}>` +
-          `<span>'전체' 달력에 함께 띄우기<em>켜면 '전체' 달력에서 이 채널의 멤버가 하나라도 켜져 있을 때 같이 떠요.</em></span></label>` +
-        `<label class="ed-label">이 채널 방송을 함께 띄울 달력 <span>고른 달력에서도 이 채널 방송이 같이 떠요</span></label>` +
-        `<div class="cc-members" id="edMembers">${others.length
-          ? others.map(o => `<button type="button" class="cchip${picked.has(o.id) ? ' on' : ''}" data-mem="${esc(o.id)}">${esc(isSubChannel(o) ? unitLabel(o) : shortName(o))}</button>`).join('')
-          : '<span class="cc-sub">연결할 다른 채널이 없어요</span>'}</div>` +
+          `<span>${esc(unitToggle.t)}<em>${esc(unitToggle.e)}</em></span></label>` +
       `</div>` +
       `<div class="ed-actions"><button type="button" class="btn-primary" id="edSave">저장</button>` +
         `<button type="button" class="btn-sec" id="edCancel">취소</button></div>` +
@@ -2265,17 +2522,29 @@
         const mid = chip.dataset.mem;
         if (picked.has(mid)) picked.delete(mid); else picked.add(mid);
         chip.classList.toggle('on', picked.has(mid));
+        chip.setAttribute('aria-pressed', picked.has(mid) ? 'true' : 'false');
       };
     });
+    const grpInp = $('edGroup');
+    editBody.querySelectorAll('[data-grp]').forEach(b => {
+      b.onclick = () => {
+        if (!grpInp) return;
+        grpInp.value = grpInp.value.trim() === b.dataset.grp ? '' : b.dataset.grp;
+        editBody.querySelectorAll('[data-grp]').forEach(x => x.classList.toggle('on', x === b && !!grpInp.value));
+      };
+    });
+    if ($('edAddCh')) $('edAddCh').onclick = () => { closeEditSheet(); openAddChannelSheet(); };
     editBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeEditSheet; });
     if ($('edCancel')) $('edCancel').onclick = closeEditSheet;
     if ($('edSave')) $('edSave').onclick = () => {
-      saveChannelOverride(id, {
+      const patch = {
         alias: (nameInp && nameInp.value) || '',
         color: (colorInp && colorInp.value) || curColor,
         isUnit: !!(unitCb && unitCb.checked),
         members: Array.from(picked)
-      });
+      };
+      if (grpInp) patch.group = grpInp.value;
+      saveChannelOverride(id, patch);
       closeEditSheet();
       if (editOrigin === 'picker') renderChannelPicker();
       else if (sheetBack.classList.contains('open')) openSettingsSheet();
@@ -2309,18 +2578,18 @@
     const keys = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && /^(watched_|todo_|star_|memo_|ts_|custom_ev_|bg_)/.test(k)) keys.push(k);
+      if (k && /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|bg_)/.test(k)) keys.push(k);
     }
     const watchedCnt = keys.filter(k => k.startsWith('watched_')).length;
     const total = S.manifest ? S.manifest.total : allItems().length;
     const up = (S.manifest && S.manifest.updated) || '';
 
     const favBody =
-      `<p class="set-desc">고른 라이버만 달력에 떠요. <b>≡</b> 손잡이나 행을 꾹 눌러 위아래로 끌면 순서가 바뀌고, 그 순서대로 <b>전체 달력의 대표 썸네일</b>이 잡혀요. 이름 옆 뱃지를 누르면 그 유닛 달력만 볼 수 있어요. <b>✎</b>로 이름·색·함께 띄울 달력을 바꿔요.</p>` +
+      `<p class="set-desc">고른 라이버만 달력에 떠요. <b>≡</b> 손잡이나 행을 꾹 눌러 위아래로 끌면 순서가 바뀌고, 그 순서대로 <b>전체 달력의 대표 썸네일</b>이 잡혀요. 이름 옆 뱃지를 누르면 그 유닛 달력만 볼 수 있어요. <b>✎</b>로 이름·색·같이 띄울 달력을 정해요.</p>` +
       `<div class="ch-list sorted">${rowsHtml || '<div class="cc-sub">아직 채널이 없어요. 아래 <b>채널 관리</b>에서 추가해요.</div>'}</div>`;
 
     const chBody =
-      `<p class="set-desc">유튜브 핸들(@name)이나 채널 주소를 넣으면 <b>처음 영상부터 전체 기간</b>을 달력에 추가해요. <b>↻</b> 최신 50개, <b>전체</b> 처음부터 다시 받기, <b>✎</b> 이름·색·함께 띄울 달력 편집. 추가한 목록은 이 브라우저와 내 드라이브에만 저장돼요.</p>` +
+      `<p class="set-desc">유튜브 핸들(@name)이나 채널 주소를 넣으면 <b>처음 영상부터 전체 기간</b>을 달력에 추가해요. <b>↻</b> 최신 50개, <b>전체</b> 처음부터 다시 받기, <b>✎</b> 이름·색·유닛 뱃지·같이 띄울 달력 정하기. 추가한 목록은 이 브라우저와 내 드라이브에만 저장돼요.</p>` +
       `<div class="share-row"><input id="ccInput" placeholder="@handle 또는 채널 주소" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="ccAdd">추가</button></div>` +
       `<div class="cc-msg" id="ccMsg"></div>` +
       (cc.length ? `<div class="cc-list">${cc.map(ccRowHtml).join('')}</div>` : '') +
@@ -2593,15 +2862,24 @@
           const obj = JSON.parse(r.result);
           let cnt = 0;
           Object.keys(obj).forEach(k => {
-            if (/^(watched_|todo_|star_|memo_|ts_|custom_ev_|bg_)/.test(k)) {
+            if (/^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|bg_)/.test(k)) {
               localStorage.setItem(k, obj[k]);
               cnt++;
             }
           });
+          // 드라이브 백업 파일(archive-backup.json)의 summaries 도 받아 준다
+          if (obj && obj.summaries && typeof obj.summaries === 'object') {
+            Object.keys(obj.summaries).forEach(id => {
+              const rec = normSummaryRec(obj.summaries[id]);
+              if (!rec) return;
+              try { localStorage.setItem(SUM_PREFIX + id, JSON.stringify(rec)); cnt++; } catch (e) {}
+            });
+          }
           const msg = $('backupMsg');
           msg.style.color = 'var(--done)';
           msg.textContent = `${cnt}개 기록을 복원했어요!`;
           loadChannelOverrides();
+          loadSummaries();
           mergeCustomChannels();
           applyChannelOverrides();
           try {
@@ -3157,6 +3435,7 @@
   async function boot(){
     setLoading(true);
     loadChannelOverrides();
+    loadSummaries();
 
     /* 기본 접속은 빈 화면 — 내 최애가 친구에게 보이지 않는다.
        ?preset=jjoo 또는 설정의 불러오기, 그리고 이미 기록이 있는 기존 사용자만 기본 카탈로그를 쓴다. */
