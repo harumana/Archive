@@ -569,6 +569,7 @@
       if (changed) localStorage.setItem('bg_custom_ch', JSON.stringify(Array.from(byId.values())));
     } catch (e) {}
     if (!localStorage.getItem(PRESET_KEY) && remote.preset) { localStorage.setItem(PRESET_KEY, PRESET_JJOO); changed = true; }
+    if (changed) loadSummaries();   // keys 로 들어온 summary_* 도 메모리에 반영
     return changed;
   }
 
