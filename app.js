@@ -1037,9 +1037,9 @@
     const pct = total ? Math.round(watched / total * 100) : 0;
     statStripEl.innerHTML =
       `<span><b>${Number(S.curMonth.slice(5))}월</b> ${total}건</span>` +
-      `<span>완료 <b>${watched}</b></span>` +
-      `<span>찜 <b>${todo}</b></span>` +
-      `<span>★ <b>${star}</b></span>` +
+      `<span>完 <b>${watched}</b></span>` +
+      `<span>要 <b>${todo}</b></span>` +
+      `<span class="st-heart">♥ <b>${star}</b></span>` +
       `<div class="stat-bar"><div class="stat-fill" style="width:${pct}%"></div></div>` +
       `<span>${pct}%</span>` +
       `<button type="button" class="card-shot-btn" id="openCardBtn">요약 카드</button>`;
