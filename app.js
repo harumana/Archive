@@ -2264,24 +2264,105 @@
   function initGestures(){
     const ptr = $('ptr');
     let startY = 0, dist = 0, pulling = false, active = false;
-    let sx = 0, sy = 0, swipeOn = false;
-    const SWIPE_MIN = 50;
+    let sx = 0, sy = 0, swipeOn = false, axis = null;
+    let slideEl = null, animating = false, suppressClick = false, cleanTimer = 0, snapTimer = 0;
+    const AXIS_LOCK = 10;   // 이만큼 움직였을 때 가로/세로를 한 번만 판정
+    const SWIPE_MIN = 48;
+    const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    function resetPtr(){
+      if (ptr) { ptr.style.transform = ''; ptr.classList.remove('on', 'ready'); }
+    }
+    function clearSlide(el){
+      if (!el) return;
+      el.style.transition = '';
+      el.style.transform = '';
+      el.style.opacity = '';
+      el.style.willChange = '';
+    }
+
+    /* 임계값을 넘겨 놓았을 때 — 밀려 나간 뒤 새 달이 반대쪽에서 미끄러져 들어온다 */
+    function commitSwipe(el, dx){
+      const dir = dx < 0 ? -1 : 1;                       // 손가락이 간 방향
+      const shift = () => { shiftMonth(S.mode === 'year' ? (dx < 0 ? 12 : -12) : (dx < 0 ? 1 : -1)); };
+
+      if (reduceMotion) { clearSlide(el); shift(); return; }
+
+      const outPx = Math.max(70, Math.min(150, Math.abs(dx) * 0.8));
+      animating = true;
+      el.style.willChange = 'transform, opacity';
+      el.style.transition = 'transform 140ms cubic-bezier(.4,0,.7,.35), opacity 140ms ease-out';
+      el.style.transform = `translateX(${dir * outPx}px)`;
+      el.style.opacity = '0.3';
+
+      setTimeout(() => {
+        el.style.transition = 'none';
+        el.style.transform = `translateX(${-dir * outPx}px)`;   // 새 달은 반대편에서 출발
+        el.style.opacity = '0.3';
+        void el.offsetWidth;
+        shift();                                                // 여기서 새 달이 렌더된다
+        requestAnimationFrame(() => {
+          el.style.transition = 'transform 180ms cubic-bezier(.2,.8,.3,1), opacity 180ms ease-out';
+          el.style.transform = 'translateX(0)';
+          el.style.opacity = '1';
+          clearTimeout(cleanTimer);
+          cleanTimer = setTimeout(() => { clearSlide(el); animating = false; }, 220);
+        });
+      }, 140);
+    }
 
     window.addEventListener('touchstart', e => {
-      if (e.touches.length !== 1) { pulling = false; swipeOn = false; return; }
+      if (e.touches.length !== 1) { pulling = false; swipeOn = false; axis = null; return; }
       const t = e.touches[0];
-      startY = t.clientY; dist = 0; active = false;
+      cancelSnap();
+      suppressClick = false;
+      startY = t.clientY; dist = 0; active = false; axis = null; slideEl = null;
+      if (animating) { pulling = false; swipeOn = false; axis = 'lock'; return; }  // 애니메이션 중엔 새 제스처 무시
       pulling = !sheetOpen() && atTop();
       sx = t.clientX; sy = t.clientY;
-      swipeOn = !!e.target.closest && !!e.target.closest('#calBox, #grassBox') && !sheetOpen() && S.mode !== 'series';
+      const box = e.target.closest && e.target.closest('#calBox, #grassBox');
+      swipeOn = !!box && !sheetOpen() && S.mode !== 'series';
+      slideEl = swipeOn ? box : null;
     }, {passive: true});
 
     window.addEventListener('touchmove', e => {
       if (e.touches.length !== 1) return;
       const t = e.touches[0];
+      const dx = t.clientX - sx;
+      const dy = t.clientY - sy;
 
+      /* 축 잠금: 처음 10px 안에서 한 번만 가로/세로를 정하고, 그 뒤 반대축 동작은 무시 */
+      if (axis === null) {
+        if (Math.abs(dx) < AXIS_LOCK && Math.abs(dy) < AXIS_LOCK) return;
+        if (swipeOn && Math.abs(dx) > Math.abs(dy) * 1.15) {
+          axis = 'x';
+          suppressClick = true;
+          pulling = false; active = false; dist = 0;
+          resetPtr();
+          if (slideEl) { slideEl.style.transition = 'none'; slideEl.style.willChange = 'transform'; }
+        } else {
+          axis = 'y';
+          swipeOn = false;
+          slideEl = null;
+        }
+      }
+
+      if (axis === 'x') {
+        /* 가로 스와이프 중에는 브라우저 세로 스크롤·당겨서 새로고침을 막는다 */
+        if (e.cancelable) e.preventDefault();
+        if (slideEl) {
+          // 손가락을 부드럽게 따라오되 화면 밖으로는 나가지 않게
+          const max = Math.min(window.innerWidth * 0.35, 150);
+          const follow = Math.max(-max, Math.min(max, dx * 0.55));
+          slideEl.style.transition = 'none';
+          slideEl.style.transform = `translateX(${follow}px)`;
+          slideEl.style.opacity = String(Math.max(0.78, 1 - Math.abs(follow) / 400));
+        }
+        return;
+      }
+
+      /* axis === 'y' — 당겨서 새로고침만 */
       if (pulling && !sheetOpen() && atTop()) {
-        const dy = t.clientY - startY;
         if (dy > 0) {
           dist = Math.min(120, dy * 0.5);
           if (dist > 6) {
@@ -2293,36 +2374,51 @@
             }
             if (e.cancelable) e.preventDefault();
           }
-          return;
-        }
-      }
-
-      if (swipeOn) {
-        const dx = t.clientX - sx;
-        const dy = t.clientY - sy;
-        if (Math.abs(dx) >= SWIPE_MIN && Math.abs(dx) > Math.abs(dy) * 1.6) {
-          swipeOn = false;
-          if (S.mode === 'year') shiftMonth(dx < 0 ? 12 : -12);
-          else shiftMonth(dx < 0 ? 1 : -1);
         }
       }
     }, {passive: false});
 
-    window.addEventListener('touchend', () => {
+    window.addEventListener('touchend', e => {
       const go = pulling && active && dist >= 64;
-      pulling = false; active = false;
-      if (ptr) {
-        ptr.style.transform = '';
-        ptr.classList.remove('on', 'ready');
+      const dx = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX - sx : 0;
+      const wasX = axis === 'x';
+      const el = slideEl;
+      pulling = false; active = false; dist = 0; axis = null; slideEl = null;
+      resetPtr();
+
+      if (wasX && el) {
+        if (swipeOn && Math.abs(dx) >= SWIPE_MIN) {
+          swipeOn = false;
+          commitSwipe(el, dx);            // 밀려 나간 뒤 다음 달이 들어온다
+        } else {
+          swipeOn = false;
+          /* 임계값 미만 — 제자리로 튕겨 돌아온다 */
+          el.style.transition = reduceMotion ? '' : 'transform 0.2s ease, opacity 0.2s ease';
+          el.style.transform = 'translateX(0)';
+          el.style.opacity = '1';
+          snapTimer = setTimeout(() => { clearSlide(el); }, 220);
+        }
       }
-      dist = 0;
+      if (suppressClick) setTimeout(() => { suppressClick = false; }, 350);
       if (go) softRefresh();
     }, {passive: true});
 
     window.addEventListener('touchcancel', () => {
-      pulling = false; active = false; dist = 0;
-      if (ptr) { ptr.style.transform = ''; ptr.classList.remove('on', 'ready'); }
+      const el = slideEl;
+      pulling = false; active = false; dist = 0; axis = null; swipeOn = false; slideEl = null;
+      resetPtr();
+      if (el) { el.style.transition = 'transform 0.2s ease, opacity 0.2s ease'; el.style.transform = 'translateX(0)'; el.style.opacity = '1'; cancelSnap(); snapTimer = setTimeout(() => clearSlide(el), 220); }
     }, {passive: true});
+
+    /* 스와이프로 밀린 뒤 따라오는 탭(날짜 선택)을 막는다 */
+    window.addEventListener('click', e => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
+
+    function cancelSnap(){ if (snapTimer) { clearTimeout(snapTimer); snapTimer = 0; } }
   }
 
   /* ── 이벤트 연결 ────────────────────────────────────── */
