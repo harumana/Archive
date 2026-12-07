@@ -873,15 +873,14 @@
     if (toks.length) return toks;
     return subChannels().filter(u => (unitOf(c.id) || []).includes(u.id)).map(unitLabel);
   }
-  /* 지금 켜 둔 라이버들과 이어진 유닛 달력 (없으면 등록된 유닛 전체) */
+  /* 지금 켜 둔 라이버들과 이어진 유닛 달력부터, 그 뒤에 나머지 유닛 달력 */
   function relatedSubChannels(mine){
     const pool = subChannels();
     if (!pool.length) return [];
     const want = new Set();
     (mine || []).forEach(c => unitTokensOf(c).forEach(tok => { const sub = subChannelOf(tok); if (sub) want.add(sub.id); }));
     if (S.curCh && S.curCh !== 'all' && !isPersonal(S.curCh) && S.curCh !== 'collab') want.add(S.curCh);
-    const list = pool.filter(u => want.has(u.id));
-    return list.length ? list : pool;
+    return pool.filter(u => want.has(u.id)).concat(pool.filter(u => !want.has(u.id)));
   }
 
   function matchItem(it){
@@ -1021,7 +1020,8 @@
   }
   function chipName(c){
     if (!c) return '';
-    const n = (isSubChannel(c) ? unitLabel(c) : (tabName(c) || '')).trim();
+    if (isSubChannel(c)) return (unitLabel(c) || '').trim();   // 유닛은 공식 표기 그대로, 넘치면 CSS가 줄임
+    const n = (tabName(c) || '').trim();
     return n.length > 5 ? n.slice(0, 4) + '…' : n;
   }
   function avHtml(c){
@@ -1038,7 +1038,7 @@
       `<span class="av av-all">전체</span><span class="av-nm">전체</span></button>`];
     list.forEach(c => {
       parts.push(
-        `<button type="button" class="avchip${S.curCh === c.id ? ' on' : ''}" data-ch="${esc(c.id)}" style="--c:${esc(c.color)}" title="${esc(shortName(c))}">` +
+        `<button type="button" class="avchip${S.curCh === c.id ? ' on' : ''}${isSubChannel(c) ? ' sub' : ''}" data-ch="${esc(c.id)}" style="--c:${esc(c.color)}" title="${esc(shortName(c))}">` +
         avHtml(c) + `<span class="av-nm">${esc(chipName(c))}</span></button>`
       );
     });
