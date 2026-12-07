@@ -11,6 +11,9 @@
   const PERSONAL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs'];
   // 나만의 채널을 불러오는 Cloudflare Worker 프록시 (무료)
   const PROXY_BASE = 'https://archive-yt-proxy.hrmnt8687.workers.dev';
+  // 기본 카탈로그(니지산지 8명) 프리셋 — 기본 접속은 빈 화면, ?preset=jjoo 또는 설정에서 켜면 복원
+  const PRESET_KEY = 'bg_preset';
+  const PRESET_JJOO = 'jjoo';
   const DEFAULT_FAV = ['mana', 'haru', 'taiga', 'sunny', 'kanae'];
   const UNIT_MEMBERS = {
     mana: ['mana', 'oriens'], haru: ['haru', 'rofmao', 'vdlz'], taiga: ['taiga', 'rhyzygy'],
@@ -127,6 +130,7 @@
 
   function loadGuest(pid){
     if (!PERSONAL_IDS.includes(pid) || S.loadedGuest.has(pid)) return Promise.resolve();
+    if (!builtinEnabled()) { S.loadedGuest.add(pid); return Promise.resolve(); }
     if (S.inflight['g:' + pid]) return S.inflight['g:' + pid];
     const p = fetchJSON(`data/guests/${encodeURIComponent(pid)}.json`)
       .then(doc => { registerItems(doc.items); S.loadedGuest.add(pid); })
@@ -134,6 +138,21 @@
       .finally(() => { delete S.inflight['g:' + pid]; });
     S.inflight['g:' + pid] = p;
     return p;
+  }
+
+  /* ── 기본 카탈로그 프리셋 ───────────────────────────────── */
+  function builtinEnabled(){ return localStorage.getItem(PRESET_KEY) === PRESET_JJOO; }
+  function enableBuiltin(silent){
+    localStorage.setItem(PRESET_KEY, PRESET_JJOO);
+    if (!silent) toast('기본 채널(니지산지 8명)을 불러왔어요');
+  }
+  function disableBuiltin(){
+    localStorage.removeItem(PRESET_KEY);
+    S.channels = S.channels.filter(c => !PERSONAL_IDS.includes(c.id));
+    PERSONAL_IDS.forEach(id => { delete S.chMap[id]; S.loadedCh.delete(id); });
+    S.fav = S.fav.filter(id => !PERSONAL_IDS.includes(id));
+    if (S.curCh !== 'all' && PERSONAL_IDS.includes(S.curCh)) S.curCh = S.fav[0] || 'all';
+    saveFav();
   }
 
   /* ── 나만의 채널 (친구 채널 · 이 브라우저에만) ───────────
@@ -147,6 +166,7 @@
   }
   function saveCustomChannels(arr){
     localStorage.setItem('bg_custom_ch', JSON.stringify(arr));
+    scheduleSync();
   }
   const customIds = () => customChannels().map(c => c.id);
   const isPersonal = id => PERSONAL_IDS.includes(id) || customIds().includes(id);
@@ -205,6 +225,190 @@
     } while (token && ++guard < 15);
     return { videos: all, channel, truncated };
   }
+
+  /* ── 구글 드라이브 동기화 ────────────────────────────────
+     채널·별칭·시청 체크·후기/메모·설정을 사용자 자기 드라이브의
+     archive-backup.json 한 파일에 백업한다. 영상 목록은 올리지 않는다. */
+  const OAUTH_CLIENT_ID = '913725697175-67u6qe3r7nl33hhcknfsr4n4svmdfs4g.apps.googleusercontent.com';
+  const DRIVE_FILE_NAME = 'archive-backup.json';
+  const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file', 'https://www.googleapis.com/auth/drive'];
+  const TOKEN_KEY = 'bg_g_session';
+  const SYNC_KEY_RE = /^(watched_|todo_|star_|memo_|ts_|custom_ev_|bg_)/;
+  const syncState = { token: '', exp: 0, fileId: '', scopeIdx: 0, lastSaved: 0, busy: false, err: '', gis: null };
+
+  function driveConnected(){ return !!syncState.token && Date.now() < syncState.exp - 30000; }
+
+  function savePayload(){
+    const out = {
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      preset: builtinEnabled() ? PRESET_JJOO : '',
+      customChannels: customChannels(),
+      keys: {}
+    };
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || k === TOKEN_KEY) continue;
+      if (SYNC_KEY_RE.test(k)) out.keys[k] = localStorage.getItem(k);
+    }
+    return out;
+  }
+
+  function loadGis(){
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) return Promise.resolve();
+    if (syncState.gis) return syncState.gis;
+    syncState.gis = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client';
+      s.async = true; s.defer = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('구글 로그인 스크립트를 불러오지 못했어요.'));
+      document.head.appendChild(s);
+    });
+    return syncState.gis;
+  }
+
+  function requestToken(interactive){
+    return loadGis().then(() => new Promise((resolve, reject) => {
+      const scope = DRIVE_SCOPES[Math.min(syncState.scopeIdx, DRIVE_SCOPES.length - 1)];
+      const client = window.google.accounts.oauth2.initTokenClient({
+        client_id: OAUTH_CLIENT_ID,
+        scope,
+        callback: (resp) => {
+          if (resp && resp.access_token) {
+            syncState.token = resp.access_token;
+            syncState.exp = Date.now() + Number(resp.expires_in || 3500) * 1000;
+            try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ t: syncState.token, e: syncState.exp, s: syncState.scopeIdx })); } catch (e) {}
+            resolve(syncState.token);
+          } else {
+            const code = (resp && resp.error) || 'access_denied';
+            const err = new Error(code === 'access_denied' ? '연결이 취소되었어요.' : `구글 연결에 실패했어요 (${code})`);
+            err.code = code;
+            reject(err);
+          }
+        },
+        error_callback: (err) => {
+          const e = new Error((err && err.message) || '구글 연결에 실패했어요.');
+          e.code = (err && err.type) || 'error';
+          reject(e);
+        },
+      });
+      client.requestAccessToken(interactive ? { prompt: 'consent' } : { prompt: '' });
+    })).catch(err => {
+      if (err && /invalid_scope|invalid_request|bad_request/i.test(String(err.code || '') + ' ' + err.message) && syncState.scopeIdx < DRIVE_SCOPES.length - 1) {
+        syncState.scopeIdx++;
+        return requestToken(interactive);
+      }
+      throw err;
+    });
+  }
+
+  function driveFetch(path, opts){
+    const o = Object.assign({}, opts || {});
+    o.headers = Object.assign({ Authorization: 'Bearer ' + syncState.token }, (opts && opts.headers) || {});
+    return fetch('https://www.googleapis.com/' + path, o);
+  }
+
+  async function findDriveFile(){
+    const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
+    const res = await driveFetch(`drive/v3/files?q=${q}&spaces=drive&fields=files(id,name,modifiedTime)`);
+    if (!res.ok) throw new Error(`드라이브 파일을 찾지 못했어요 (${res.status})`);
+    const d = await res.json();
+    const f = (d.files || [])[0];
+    return f ? f.id : '';
+  }
+
+  async function downloadDrive(){
+    const id = syncState.fileId || await findDriveFile();
+    if (!id) return null;
+    syncState.fileId = id;
+    const res = await driveFetch(`drive/v3/files/${encodeURIComponent(id)}?alt=media`);
+    if (!res.ok) return null;
+    try { return await res.json(); } catch (e) { return null; }
+  }
+
+  async function uploadDrive(payload){
+    const body = JSON.stringify(payload);
+    let id = syncState.fileId || await findDriveFile();
+    if (id) {
+      const res = await driveFetch(`upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body
+      });
+      if (!res.ok) throw new Error(`드라이브 저장 실패 (${res.status})`);
+    } else {
+      const meta = JSON.stringify({ name: DRIVE_FILE_NAME, mimeType: 'application/json', appProperties: { app: 'archive-web' } });
+      const form = new FormData();
+      form.append('metadata', new Blob([meta], { type: 'application/json' }));
+      form.append('file', new Blob([body], { type: 'application/json' }));
+      const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + syncState.token }, body: form
+      });
+      if (!res.ok) throw new Error(`드라이브 파일 생성 실패 (${res.status})`);
+      const d = await res.json();
+      syncState.fileId = d.id || '';
+    }
+    syncState.lastSaved = Date.now();
+  }
+
+  /* 원격 내용을 로컬에 합친다. 로컬에 있는 값은 절대 지우지 않는다. */
+  function mergeRemote(remote){
+    if (!remote) return false;
+    let changed = false;
+    const keys = remote.keys || {};
+    Object.keys(keys).forEach(k => {
+      if (!SYNC_KEY_RE.test(k) || k === 'bg_custom_ch' || k === 'bg_fav_ch' || k === 'bg_preset') return;
+      if (localStorage.getItem(k) === null) { localStorage.setItem(k, keys[k]); changed = true; }
+    });
+    try {
+      const local = customChannels();
+      const byId = new Map(local.map(c => [c.channelId, c]));
+      (remote.customChannels || []).forEach(c => {
+        if (c && c.channelId && !byId.has(c.channelId)) { byId.set(c.channelId, c); changed = true; }
+      });
+      if (changed) localStorage.setItem('bg_custom_ch', JSON.stringify(Array.from(byId.values())));
+    } catch (e) {}
+    if (!localStorage.getItem(PRESET_KEY) && remote.preset) { localStorage.setItem(PRESET_KEY, PRESET_JJOO); changed = true; }
+    return changed;
+  }
+
+  async function drivePullThenPush(){
+    if (!driveConnected()) return false;
+    const remote = await downloadDrive();
+    mergeRemote(remote);
+    await uploadDrive(savePayload());
+    syncState.err = '';
+    return true;
+  }
+
+  async function drivePush(){
+    if (!driveConnected() || syncState.busy) return false;
+    syncState.busy = true;
+    try { await uploadDrive(savePayload()); syncState.err = ''; return true; }
+    catch (e) { syncState.err = (e && e.message) || '저장 실패'; return false; }
+    finally { syncState.busy = false; }
+  }
+
+  let syncTimer = null;
+  function scheduleSync(){
+    if (!driveConnected()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { drivePush(); }, 4000);
+  }
+
+  function restoreSyncSession(){
+    let raw = null;
+    try { raw = sessionStorage.getItem(TOKEN_KEY); } catch (e) {}
+    if (!raw) return false;
+    try {
+      const o = JSON.parse(raw);
+      if (o && o.t && o.e && Date.now() < o.e - 30000) {
+        syncState.token = o.t; syncState.exp = o.e; syncState.scopeIdx = o.s || 0;
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
 
   function storeCustomChannel(c, data){
     const items = toCustomItems(c, data.videos);
@@ -275,6 +479,7 @@
 
   /* 유휴 시간에 나머지 채널을 미리 받아 둔다 → '전체'가 즉시 열린다 */
   function prefetchRest(){
+    if (!S.channels.length) return;
     const idle = window.requestIdleCallback || (cb => setTimeout(cb, 400));
     const rest = allChannelIds().filter(id => !S.loadedCh.has(id));
     const guests = PERSONAL_IDS.filter(id => !S.loadedGuest.has(id));
@@ -365,14 +570,17 @@
   function toggleWatched(id){
     if (isWatched(id)) localStorage.removeItem('watched_' + id);
     else { localStorage.setItem('watched_' + id, '1'); localStorage.removeItem('todo_' + id); }
+    scheduleSync();
   }
   function toggleTodo(id){
     if (isTodo(id)) localStorage.removeItem('todo_' + id);
     else localStorage.setItem('todo_' + id, '1');
+    scheduleSync();
   }
   function toggleStar(id){
     if (isStar(id)) localStorage.removeItem('star_' + id);
     else localStorage.setItem('star_' + id, '1');
+    scheduleSync();
   }
   function parseTsSeconds(tok){
     const parts = tok.trim().split(':').map(Number);
@@ -504,10 +712,13 @@
     } else if (S.showAllChips) {
       parts.push(`<button type="button" class="chip-more" id="chipMoreBtn">접기 ▴</button>`);
     }
+    parts.push(`<button type="button" class="chip-add" id="chipAddBtn">＋ 채널</button>`);
     chipsEl.innerHTML = parts.join('');
     chipsEl.querySelectorAll('.chip').forEach(btn => {
       btn.addEventListener('click', () => switchChannel(btn.dataset.ch));
     });
+    const addBtn = $('chipAddBtn');
+    if (addBtn) addBtn.addEventListener('click', () => openAddChannelSheet());
     const more = $('chipMoreBtn');
     if (more) more.addEventListener('click', () => { S.showAllChips = !S.showAllChips; renderChips(); });
   }
@@ -1059,6 +1270,7 @@
       const tv = tsIn.value.trim();
       if (mv) localStorage.setItem('memo_' + it.id, mv); else localStorage.removeItem('memo_' + it.id);
       if (tv) localStorage.setItem('ts_' + it.id, tv); else localStorage.removeItem('ts_' + it.id);
+      scheduleSync();
       if (badge) {
         badge.classList.add('show');
         setTimeout(() => badge.classList.remove('show'), 1200);
@@ -1317,6 +1529,7 @@
   /* ── 설정 · 내 최애 · 백업 ──────────────────────────── */
   function saveFav(){
     localStorage.setItem('bg_fav_ch', JSON.stringify(S.fav));
+    scheduleSync();
   }
   function loadFav(){
     try {
@@ -1326,6 +1539,7 @@
         if (ids.length) return ids;
       }
     } catch (e) {}
+    if (!builtinEnabled()) return [];
     return DEFAULT_FAV.slice();
   }
 
@@ -1345,6 +1559,29 @@
       `<button type="button" class="cc-btn" data-cc-refresh="${esc(c.id)}" title="전체 기간 다시 받기">↻</button>` +
       `<button type="button" class="cc-btn del" data-cc-del="${esc(c.id)}" title="삭제">✕</button>` +
     `</div>`;
+  }
+
+  function openAddChannelSheet(){
+    openSettingsSheet();
+    setTimeout(() => {
+      const i = $('ccInput');
+      if (i) { i.focus(); i.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    }, 120);
+  }
+
+  function renderEmptyHome(){
+    epListEl.innerHTML =
+      `<div class="home-empty">` +
+        `<div class="he-emoji">🗂️</div>` +
+        `<b>아직 채널이 없어요</b>` +
+        `<p>좋아하는 유튜버의 핸들(@name)이나 채널 주소를 넣으면<br>처음 영상부터 전체 기간이 이 달력에 차곡차곡 샇여요.<br>추가한 채널은 내 브라우저와 내 구글 드라이브에만 저장돼요.</p>` +
+        `<button type="button" class="btn-primary" id="homeAdd" style="display:inline-flex;padding:10px 18px">＋ 채널 추가</button>` +
+        (builtinEnabled() ? '' : `<button type="button" class="btn-sec" id="homePreset" style="margin-top:8px">기본 채널(니지산지 8명) 불러오기</button>`) +
+      `</div>`;
+    const add = $('homeAdd');
+    if (add) add.onclick = openAddChannelSheet;
+    const pre = $('homePreset');
+    if (pre) pre.onclick = () => { enableBuiltin(true); location.href = location.pathname + '?preset=' + PRESET_JJOO; };
   }
 
   function openSettingsSheet(){
@@ -1373,8 +1610,26 @@
 
       `<div class="set-section">` +
         `<h4>내 최애 채널 <span id="favCount">${S.fav.length}명</span></h4>` +
-        `<p class="set-desc">고른 멤버만 달력에 띄워요. 최소 1명은 골라야 해요.</p>` +
+        `<p class="set-desc">${personal.length ? '고른 채널만 달력에 띄워요. 최소 1개는 골라야 해요.' : '아직 채널이 없어요. 아래 <b>나만의 채널</b>에서 추가하면 여기에서 고를 수 있어요.'}</p>` +
         `<div class="fav-grid" id="favGrid">${favHtml}</div>` +
+      `</div>` +
+
+      `<div class="set-section">` +
+        `<h4>기본 채널 (니지산지 8명)</h4>` +
+        `<p class="set-desc">기본 접속은 빈 화면이에요. 연주 님 데이터는 <b>?preset=${PRESET_JJOO}</b> 링크나 아래 버튼으로 불러오면 그대로 복원돼요. (이미 기록이 있으면 자동으로 켜져 있어요)</p>` +
+        (builtinEnabled()
+          ? `<button type="button" class="btn-sec" id="presetOff" style="width:100%">기본 채널 화면에서 숨기기</button>`
+          : `<button type="button" class="btn-primary" id="presetOn" style="display:block;width:100%;text-align:center">기본 채널 불러오기</button>`) +
+      `</div>` +
+
+      `<div class="set-section">` +
+        `<h4>구글 드라이브 동기화 <span>${driveConnected() ? '연결됨' : '기기 바뀜 대비'}</span></h4>` +
+        `<p class="set-desc">내 구글 계정에 채널 목록·별칭·시청 체크·한줄 후기·하이라이트·설정을 자동 저장해요. 다른 기기에서 같은 계정으로 연결하면 그대로 복원되고, <b>이 기기에 있는 기록은 지우지 않고 합칩니다</b>. (영상 목록 자체는 용량이 커서 저장하지 않고 다시 받아요)</p>` +
+        (driveConnected()
+          ? `<div class="drive-state"><b>● 연결됨</b><small>${syncState.lastSaved ? esc(fmtUpdated(new Date(syncState.lastSaved).toISOString())) + ' 저장' : '곧 첫 저장'}</small></div>` +
+            `<div class="cc-ask" style="margin-top:8px"><button type="button" class="cc-btn yes" id="driveNow">지금 동기화</button><button type="button" class="cc-btn no" id="driveOff">연결 해제</button></div>`
+          : `<button type="button" class="btn-primary" id="driveOn" style="display:block;width:100%;text-align:center">구글 계정으로 연결</button>`) +
+        `<div class="cc-msg" id="driveMsg">${esc(syncState.err || '')}</div>` +
       `</div>` +
 
       `<div class="set-section">` +
@@ -1438,6 +1693,52 @@
         renderAll();
       });
     });
+
+    /* ── 기본 채널 프리셋 ── */
+    if ($('presetOn')) $('presetOn').onclick = () => { enableBuiltin(true); location.href = location.pathname + '?preset=' + PRESET_JJOO; };
+    if ($('presetOff')) $('presetOff').onclick = () => { disableBuiltin(); closeSheet(); renderChips(); renderAll(); toast('기본 채널을 숨겼어요 (기록은 그대로)'); };
+
+    /* ── 구글 드라이브 동기화 ── */
+    const driveMsg = $('driveMsg');
+    const setDriveMsg = (t, col) => { if (!driveMsg) return; driveMsg.textContent = t || ''; driveMsg.style.color = col || 'var(--ink3)'; };
+    if ($('driveOn')) $('driveOn').onclick = async () => {
+      const btn = $('driveOn');
+      if (btn) btn.disabled = true;
+      setDriveMsg('구글 계정 연결 중…');
+      try {
+        await requestToken(true);
+        setDriveMsg('드라이브와 합치는 중…');
+        await drivePullThenPush();
+        mergeCustomChannels();
+        renderChips(); renderAll(); openSettingsSheet();
+        toast('구글 드라이브와 연결했어요');
+      } catch (e) {
+        setDriveMsg((e && e.message) || '연결하지 못했어요.', 'var(--sun)');
+        if (btn) btn.disabled = false;
+      }
+    };
+    if ($('driveNow')) $('driveNow').onclick = async () => {
+      const btn = $('driveNow');
+      if (btn) btn.disabled = true;
+      setDriveMsg('동기화 중…');
+      try {
+        await drivePullThenPush();
+        mergeCustomChannels();
+        renderChips(); renderAll(); openSettingsSheet();
+        toast('드라이브와 동기화했어요');
+      } catch (e) {
+        setDriveMsg((e && e.message) || '동기화 실패', 'var(--sun)')
+        ;
+        if (btn) btn.disabled = false;
+      }
+    };
+    if ($('driveOff')) $('driveOff').onclick = () => {
+      syncState.token = ''; syncState.exp = 0; syncState.fileId = '';
+      try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      openSettingsSheet();
+      toast('드라이브 연결을 끊었어요 (구글 쪽 권한은 계정에서 해제)')
+      ;
+    };
 
     /* ── 나만의 채널: 추가 · 최신화 · 삭제 ── */
     const ccInput = $('ccInput');
@@ -1662,14 +1963,120 @@
     renderAnni();
     renderHashBar();
     const items = getFiltered();
-    $('calBox').style.display = S.mode === 'month' ? '' : 'none';
-    grassBox.style.display = S.mode === 'year' ? '' : 'none';
-    seriesBox.style.display = S.mode === 'series' ? '' : 'none';
-    $('dayLives').style.display = S.mode === 'series' ? 'none' : '';
+    $('calBox').style.display = (S.mode === 'month' && S.channels.length) ? '' : 'none';
+    grassBox.style.display = (S.mode === 'year' && S.channels.length) ? '' : 'none';
+    seriesBox.style.display = (S.mode === 'series' && S.channels.length) ? '' : 'none';
+    $('dayLives').style.display = (!S.channels.length || S.mode === 'series') ? 'none' : '';
     if (S.mode === 'year') renderGrass();
     else if (S.mode === 'series') renderSeries();
     else renderCalendar(items);
-    renderList(items);
+    if (!S.channels.length) renderEmptyHome();
+    else renderList(items);
+  }
+
+  /* ── 제스처: 당겨서 새로고침 · 좌우 스와이프로 달/연 이동 ── */
+  function atTop(){ return (window.scrollY || document.documentElement.scrollTop || 0) <= 0; }
+  function sheetOpen(){ return sheetBack.classList.contains('open'); }
+
+  async function softRefresh(){
+    toast('새로고침 중…');
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) await reg.update();
+      }
+    } catch (e) {}
+    if (builtinEnabled()) {
+      try {
+        const man = await fetchJSON('data/manifest.json').catch(() => null);
+        if (man) S.manifest = man;
+        const ids = Array.from(S.loadedCh).filter(id => PERSONAL_IDS.includes(id));
+        await Promise.all(ids.map(id => fetchJSON(`data/channels/${encodeURIComponent(id)}.json`)
+          .then(doc => registerItems(doc.items))
+          .catch(() => {})));
+      } catch (e) {}
+    }
+    for (const c of customChannels()) {
+      const cache = customCache(c.channelId);
+      const age = cache ? Date.now() - new Date(cache.fetchedAt).getTime() : Infinity;
+      if (age < 5 * 60 * 1000) continue;
+      try {
+        const got = await fetchAllCustom(c);
+        const { items } = storeCustomChannel(c, got);
+        dropChannelItems(c.id);
+        registerItems(items);
+      } catch (e) { console.warn('pull refresh fail', c.id, e); }
+    }
+    if (driveConnected()) {
+      try { await drivePullThenPush(); mergeCustomChannels(); } catch (e) { syncState.err = (e && e.message) || '동기화 실패'; }
+    }
+    renderChips();
+    renderAll();
+    toast('최신으로 불러왔어요');
+  }
+
+  function initGestures(){
+    const ptr = $('ptr');
+    let startY = 0, dist = 0, pulling = false, active = false;
+    let sx = 0, sy = 0, swipeOn = false;
+    const SWIPE_MIN = 50;
+
+    window.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) { pulling = false; swipeOn = false; return; }
+      const t = e.touches[0];
+      startY = t.clientY; dist = 0; active = false;
+      pulling = !sheetOpen() && atTop();
+      sx = t.clientX; sy = t.clientY;
+      swipeOn = !!e.target.closest && !!e.target.closest('#calBox, #grassBox') && !sheetOpen() && S.mode !== 'series';
+    }, {passive: true});
+
+    window.addEventListener('touchmove', e => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+
+      if (pulling && !sheetOpen() && atTop()) {
+        const dy = t.clientY - startY;
+        if (dy > 0) {
+          dist = Math.min(120, dy * 0.5);
+          if (dist > 6) {
+            active = true;
+            if (ptr) {
+              ptr.style.transform = `translateY(${dist}px)`;
+              ptr.classList.add('on');
+              ptr.classList.toggle('ready', dist >= 64);
+            }
+            if (e.cancelable) e.preventDefault();
+          }
+          return;
+        }
+      }
+
+      if (swipeOn) {
+        const dx = t.clientX - sx;
+        const dy = t.clientY - sy;
+        if (Math.abs(dx) >= SWIPE_MIN && Math.abs(dx) > Math.abs(dy) * 1.6) {
+          swipeOn = false;
+          if (S.mode === 'year') shiftMonth(dx < 0 ? 12 : -12);
+          else shiftMonth(dx < 0 ? 1 : -1);
+        }
+      }
+    }, {passive: false});
+
+    window.addEventListener('touchend', () => {
+      const go = pulling && active && dist >= 64;
+      pulling = false; active = false;
+      if (ptr) {
+        ptr.style.transform = '';
+        ptr.classList.remove('on', 'ready');
+      }
+      dist = 0;
+      if (go) softRefresh();
+    }, {passive: true});
+
+    window.addEventListener('touchcancel', () => {
+      pulling = false; active = false; dist = 0;
+      if (ptr) { ptr.style.transform = ''; ptr.classList.remove('on', 'ready'); }
+    }, {passive: true});
   }
 
   /* ── 이벤트 연결 ────────────────────────────────────── */
@@ -1776,8 +2183,8 @@
   /* ── 시작 ───────────────────────────────────────────── */
   function readBootState(){
     S.fav = loadFav();
-    S.curCh = sessionStorage.getItem('bg_ch') || (S.fav[0] || 'mana');
-    if (S.curCh !== 'all' && !isPersonal(S.curCh)) S.curCh = S.fav[0] || 'mana';
+    S.curCh = sessionStorage.getItem('bg_ch') || (S.fav[0] || 'all');
+    if (S.curCh !== 'all' && !isPersonal(S.curCh)) S.curCh = S.fav[0] || 'all';
     S.curMonth = sessionStorage.getItem('bg_month') || TODAY.slice(0, 7);
     S.selectedDay = sessionStorage.getItem('bg_day') || '';
     const mode = sessionStorage.getItem('bg_mode') || 'month';
@@ -1801,14 +2208,36 @@
 
   async function boot(){
     setLoading(true);
+
+    /* 기본 접속은 빈 화면 — 내 최애가 친구에게 보이지 않는다.
+       ?preset=jjoo 또는 설정의 불러오기, 그리고 이미 기록이 있는 기존 사용자만 기본 카탈로그를 쓴다. */
+    const params = new URLSearchParams(location.search);
+    const presetParam = (params.get('preset') || '').toLowerCase();
+    const chParam0 = (params.get('ch') || '').trim();
+    if (!localStorage.getItem(PRESET_KEY)) {
+      let hasMine = false;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && /^(watched_|todo_|star_|memo_|ts_|custom_ev_|bg_fav_ch)/.test(k)) { hasMine = true; break; }
+      }
+      if (hasMine) localStorage.setItem(PRESET_KEY, PRESET_JJOO);
+    }
+    if (presetParam === PRESET_JJOO || presetParam === 'builtin' || presetParam === '1') enableBuiltin(true);
+    else if (chParam0 && chParam0.split(',').some(id => PERSONAL_IDS.includes(id.trim()))) enableBuiltin(true);
+
     try {
-      const [chDoc, man] = await Promise.all([
-        fetchJSON('data/channels.json'),
-        fetchJSON('data/manifest.json').catch(() => null)
-      ]);
-      S.channels = chDoc.channels || [];
-      S.manifest = man;
-      S.channels.forEach(c => { S.chMap[c.id] = c; });
+      if (builtinEnabled()) {
+        const [chDoc, man] = await Promise.all([
+          fetchJSON('data/channels.json'),
+          fetchJSON('data/manifest.json').catch(() => null)
+        ]);
+        S.channels = chDoc.channels || [];
+        S.manifest = man;
+        S.channels.forEach(c => { S.chMap[c.id] = c; });
+      } else {
+        S.channels = [];
+        S.manifest = null;
+      }
       mergeCustomChannels();
     } catch (e) {
       setLoading(false);
@@ -1818,12 +2247,16 @@
     }
     readBootState();
     bindEvents();
+    initGestures();
     try { await ensureScope(S.curCh); } catch (e) { console.warn(e); }
     setLoading(false);
     renderAll();
     prefetchRest();
     refreshStaleCustom();
     registerSW();
+    if (restoreSyncSession()) {
+      drivePullThenPush().then(ch => { if (ch) { mergeCustomChannels(); renderChips(); renderAll(); } }).catch(() => {});
+    }
   }
 
   function registerSW(){
