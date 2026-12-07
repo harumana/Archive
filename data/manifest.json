@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-07T22:20:00+09:00",
- "generated": "2026-12-07T22:33:16+09:00",
- "total": 1638,
+ "updated": "2026-12-08T07:05:00+09:00",
+ "generated": "2026-12-08T07:23:36+09:00",
+ "total": 1641,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -17,7 +17,7 @@
   },
   "sunny": {
    "name": "써니 브리스코",
-   "count": 60
+   "count": 61
   },
   "kanae": {
    "name": "카나에",
@@ -29,11 +29,11 @@
   },
   "seraph": {
    "name": "세라프 다즐가든",
-   "count": 102
+   "count": 103
   },
   "facs": {
-   "name": "FAC2RS",
-   "count": 19
+   "name": "팍투르즈",
+   "count": 20
   },
   "voltaction": {
    "name": "볼텍션",
