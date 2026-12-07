@@ -982,10 +982,15 @@
         || S.channels.find(c => normKey(SHORT_NAMES[c.id]) === n)
         || null;
   }
-  function unitLabel(c){ return (c && (c.alias || c.unit || c.name)) || ''; }
+  function unitLabel(c){
+    if (!c) return '';
+    if (c.alias) return c.alias;
+    if (c.custom) return c.name || '';   // 내 채널은 달력·칩에 채널 이름만 쓴다 (그룹은 뱃지)
+    return c.unit || c.name || '';
+  }
   function unitTokensOf(c){
-    const raw = (c && (c.group || c.unit)) ? String(c.group || c.unit) : '';
-    const toks = raw.split(/\s*[·・|,]\s*/).map(s => s.trim()).filter(Boolean);
+    const explicit = (c && (c.group || (c.custom ? '' : c.unit))) ? String(c.group || c.unit) : '';
+    const toks = explicit.split(/\s*[·・|,]\s*/).map(s => s.trim()).filter(Boolean);
     if (toks.length) return toks;
     return subChannels().filter(u => u.id !== c.id && (unitOf(c.id) || []).includes(u.id)).map(unitLabel);
   }
@@ -1135,12 +1140,12 @@
      홈에는 켜져 있는(내 최애로 고른) 채널만, 정한 우선순위 순서대로 보인다. */
   function avatarText(c){
     if (c && c.emoji && c.emoji !== '⭐') return c.emoji;
-    const n = (isSubChannel(c) ? unitLabel(c) : shortName(c) || '?').trim();
+    const n = ((isSubChannel(c) && !c.custom) ? unitLabel(c) : shortName(c) || '?').trim();
     return n.slice(0, 2);
   }
   function chipName(c){
     if (!c) return '';
-    if (isSubChannel(c)) return (unitLabel(c) || '').trim();   // 유닛은 공식 표기 그대로, 넘치면 CSS가 줄임
+    if (isSubChannel(c) && !c.custom) return (unitLabel(c) || '').trim();   // 유닛은 공식 표기 그대로, 넘치면 CSS가 줄임
     const n = (tabName(c) || '').trim();
     return n.length > 5 ? n.slice(0, 4) + '…' : n;
   }
