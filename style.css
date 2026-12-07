@@ -628,3 +628,116 @@
   border:1px solid var(--line);background:var(--bg);cursor:pointer;
 }
 .cc-btn.wide{width:auto;padding:0 7px;font-size:11px;font-weight:800}
+
+/* ─────────────────────────────────────────────────────────
+   v10 디자인 정리 — 필터창 카드화 · 구분선/뱃지 최소화 · 라운딩 통일
+   ───────────────────────────────────────────────────────── */
+:root{ --radius-card:14px; --radius-sheet:22px; --shadow-soft:0 1px 2px rgba(16,20,28,.04), 0 6px 20px rgba(16,20,28,.05); }
+
+/* 헤더 */
+.icon-btn,.icon-add{width:32px;height:32px;border-radius:11px}
+.icon-btn{background:var(--bg2);font-size:13.5px}
+.seg{border-radius:11px;padding:3px;gap:1px}
+.mode-btn{border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:700;color:var(--ink3)}
+.mode-btn.on{color:var(--ink);font-weight:800}
+
+/* 멤버 칩 */
+nav.chips{gap:10px;padding:8px 16px}
+.chip{font-size:12.5px;padding:4px 1px;color:var(--ink3)}
+.chip.on{color:var(--ink)}
+.chip-add{height:26px;font-size:11.5px;padding:0 10px;border-style:solid;border-color:var(--line);color:var(--ink2);background:var(--bg2)}
+
+/* 툴바: 텍스트 탭 → 조용한 칩 */
+.filter-tabs{gap:6px}
+.fpill{
+  font-size:12px;font-weight:700;color:var(--ink2);
+  background:var(--bg2);padding:5px 11px;border-radius:999px;line-height:1.15;
+}
+.fpill.on{background:var(--ink);color:var(--bg);font-weight:800}
+.tool-btn{height:27px;background:transparent;color:var(--ink3);padding:0 8px;font-size:11.5px}
+.tool-btn.on,.tool-btn.has-active{background:var(--bg2);color:var(--ink)}
+.tool-btn.has-active .b-dot{background:var(--accent)}
+
+/* 검색 */
+.search-box{background:var(--bg2);border-radius:12px;padding:8px 12px}
+.search-box input{font-size:13px}
+.rand-btn{background:var(--bg2);border-radius:12px;height:36px;color:var(--ink2)}
+
+/* 필터창: 카드 하나에 섹션 3개 */
+.filter-drawer{
+  background:var(--sheet-bg);border:1px solid var(--line);border-radius:18px;
+  padding:16px 16px 12px;margin-bottom:14px;box-shadow:var(--shadow-soft);
+}
+.fgroup{margin-bottom:14px}
+.fgroup:last-of-type{margin-bottom:8px}
+.fgl{
+  display:block;font-size:10px;font-weight:800;letter-spacing:.08em;
+  color:var(--ink3);margin-bottom:8px;text-transform:uppercase;
+}
+.filter-sub-row{gap:6px;margin-bottom:0}
+.cpill{
+  font-size:12px;font-weight:700;color:var(--ink2);background:var(--bg2);
+  padding:6px 12px;border-radius:999px;line-height:1.15;border:0;
+}
+.cpill.on{background:var(--ink);color:var(--bg);font-weight:800}
+.shorts-btn{background:var(--bg2);color:var(--ink3);padding:6px 12px;font-size:12px}
+.shorts-btn.on{background:color-mix(in srgb,var(--accent) 26%,transparent);color:var(--ink);font-weight:800}
+.hash-bar{gap:6px;margin-top:2px}
+.hpill{font-size:11px;font-weight:700;padding:4px 9px;background:var(--bg2);color:var(--ink2)}
+.hpill.on{background:var(--ink);color:var(--bg)}
+
+/* 통계: 카드 대신 조용한 한 줄 */
+.stat-strip{
+  margin-top:10px;padding:10px 0 0;background:transparent;border-top:1px solid var(--line);
+  gap:12px;font-size:11px;color:var(--ink3);
+}
+.stat-strip b{color:var(--ink);font-weight:800}
+.stat-bar{height:4px;background:var(--line)}
+
+/* 목록 */
+.sec-head{border-bottom:0;padding-bottom:2px;margin-bottom:2px}
+.sec-head h3{font-size:15px;letter-spacing:-.02em}
+.sec-head span{font-size:11.5px;font-weight:700;color:var(--ink3)}
+.ep-list{gap:8px}
+.ep-card{
+  border-bottom:0;padding:10px;border-radius:var(--radius-card);
+  background:var(--bg2);grid-template-columns:96px minmax(0,1fr) auto;
+}
+.ep-thumb{border-radius:10px}
+.ep-card:active{transform:scale(.995);opacity:.9}
+
+/* 캘린더 */
+.cal-box{background:transparent}
+.day-cell{border-radius:11px;background:var(--bg2)}
+.cal-foot{border-top:0;color:var(--ink3);font-size:10.5px;padding-top:8px}
+
+/* 시트 */
+.sheet{border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.18)}
+@media (min-width:720px){.sheet{border-radius:20px}}
+.sheet-handle{background:var(--line)}
+
+/* 설정 시트 정돈 */
+.set-section{margin-bottom:20px}
+.set-section > h4{font-size:12px;letter-spacing:.02em;color:var(--ink2);margin-bottom:7px}
+.set-section > h4 span{font-size:10.5px;font-weight:700;color:var(--ink3)}
+.set-desc{font-size:11px;line-height:1.55;color:var(--ink3);margin-bottom:9px}
+.fav-item{background:var(--bg2);border-radius:12px;padding:9px 10px}
+.meta-list{gap:6px;font-size:11px;color:var(--ink3)}
+.meta-list b{font-weight:800}
+
+/* 쇼츠 숨기기 스위치 */
+.fswitch{
+  margin-left:auto;display:inline-flex;align-items:center;gap:8px;
+  font-size:11.5px;font-weight:700;color:var(--ink3);cursor:pointer;
+}
+.fswitch .sw{
+  position:relative;width:40px;height:23px;border-radius:999px;background:var(--line);
+  transition:background .18s ease;flex:none;
+}
+.fswitch .sw i{
+  position:absolute;top:2.5px;left:2.5px;width:18px;height:18px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.22);transition:transform .18s ease;
+}
+.fswitch .sw.on{background:var(--accent)}
+.fswitch .sw.on i{transform:translateX(17px)}
+.fswitch .sw:active{opacity:.85}

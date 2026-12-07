@@ -80,20 +80,29 @@
     </div>
 
     <div class="drawer filter-drawer" id="filterDrawer">
-      <div class="filter-sub-row">
-        <button type="button" class="cpill fpill-sub" data-f="unwatched">미시청</button>
-        <button type="button" class="cpill fpill-sub" data-f="done">요약됨</button>
-        <button type="button" class="shorts-btn on" id="shortsToggle">쇼츠 ON</button>
+      <div class="fgroup">
+        <span class="fgl">상태</span>
+        <div class="filter-sub-row">
+          <button type="button" class="cpill fpill-sub" data-f="unwatched">미시청</button>
+          <button type="button" class="cpill fpill-sub" data-f="done">요약됨</button>
+          <label class="fswitch"><span>쇼츠 숨기기</span><button type="button" class="sw" id="shortsToggle" role="switch" aria-checked="false"><i></i></button></label>
+        </div>
       </div>
-      <div class="filter-sub-row" id="catBar">
-        <button type="button" class="cpill on" data-cat="all">전체</button>
-        <button type="button" class="cpill" data-cat="song">노래</button>
-        <button type="button" class="cpill" data-cat="talk">잡담</button>
-        <button type="button" class="cpill" data-cat="game">게임</button>
-        <button type="button" class="cpill" data-cat="collab">콜라보</button>
-        <button type="button" class="cpill" data-cat="mengen">멘겐</button>
+      <div class="fgroup">
+        <span class="fgl">종류</span>
+        <div class="filter-sub-row" id="catBar">
+          <button type="button" class="cpill on" data-cat="all">전체</button>
+          <button type="button" class="cpill" data-cat="song">노래</button>
+          <button type="button" class="cpill" data-cat="talk">잡담</button>
+          <button type="button" class="cpill" data-cat="game">게임</button>
+          <button type="button" class="cpill" data-cat="collab">콜라보</button>
+          <button type="button" class="cpill" data-cat="mengen">멘겐</button>
+        </div>
       </div>
-      <div class="hash-bar" id="hashBar" style="display:none"></div>
+      <div class="fgroup" id="hashGroup" style="display:none">
+        <span class="fgl">태그</span>
+        <div class="hash-bar" id="hashBar"></div>
+      </div>
       <div class="stat-strip" id="statStrip"></div>
     </div>
 

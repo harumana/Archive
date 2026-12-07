@@ -970,11 +970,14 @@
       extractHashtags(getMemo(it.id)).forEach(tag => { counts[tag] = (counts[tag] || 0) + 1; });
     });
     const tags = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    const hashGroup = $('hashGroup');
     if (!tags.length) {
       if (S.curHash) S.curHash = '';
+      if (hashGroup) hashGroup.style.display = 'none';
       hashBarEl.style.display = 'none';
       return;
     }
+    if (hashGroup) hashGroup.style.display = '';
     hashBarEl.style.display = '';
     hashBarEl.innerHTML = tags.map(t =>
       `<button type="button" class="hpill${S.curHash === t ? ' on' : ''}" data-htag="${esc(t)}">${esc(t)} ${counts[t]}</button>`
@@ -2171,7 +2174,7 @@
     $('toggleSearchBtn').classList.toggle('has-active', !!S.query.trim());
     $('toggleFilterBtn').classList.toggle('has-active', S.curFilter === 'unwatched' || S.curFilter === 'done' || S.curCat !== 'all' || !S.showShorts || !!S.curHash);
     const st = $('shortsToggle');
-    if (st) { st.classList.toggle('on', S.showShorts); st.textContent = S.showShorts ? '쇼츠 ON' : '쇼츠 OFF'; }
+    if (st) { st.classList.toggle('on', !S.showShorts); st.setAttribute('aria-checked', String(!S.showShorts)); }
     $('modeMonth').classList.toggle('on', S.mode === 'month');
     $('modeYear').classList.toggle('on', S.mode === 'year');
     $('modeSeries').classList.toggle('on', S.mode === 'series');
