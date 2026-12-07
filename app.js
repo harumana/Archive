@@ -1433,6 +1433,12 @@
           if (btn) btn.disabled = false;
           return;
         }
+        const dup = S.channels.find(c => c.ytChannelId && c.ytChannelId === chId);
+        if (dup) {
+          setCcMsg(`이미 아카이브에 있는 채널이에요 (${shortName(dup)}).`);
+          if (btn) btn.disabled = false;
+          return;
+        }
         const rec = {
           id: 'yt_' + chId,
           channelId: chId,
@@ -1444,6 +1450,7 @@
         saveCustomChannels(customChannels().concat([rec]));
         mergeCustomChannels();
         const items = storeCustomChannel(rec, data);
+        registerItems(items);
         if (!S.fav.includes(rec.id)) S.fav = S.fav.concat([rec.id]);
         saveFav();
         toast(`${rec.name} 추가 완료 · ${items.length}개`);
