@@ -1488,33 +1488,34 @@
     });
 
     sheetBody.querySelectorAll('[data-cc-del]').forEach(b => {
-      let armed = false, timer = null;
       b.onclick = () => {
         const id = b.dataset.ccDel;
         const c = customChannels().find(x => x.id === id);
-        if (!c) return;
-        if (!armed) {
-          armed = true;
-          b.textContent = '삭제?';
-          b.classList.add('armed');
-          timer = setTimeout(() => { armed = false; b.textContent = '✕'; b.classList.remove('armed'); }, 8000);
-          return;
-        }
-        clearTimeout(timer);
-        saveCustomChannels(customChannels().filter(x => x.id !== id));
-        try { localStorage.removeItem('ytch_' + c.channelId); } catch (e) {}
-        S.channels = S.channels.filter(x => x.id !== id);
-        delete S.chMap[id];
-        dropChannelItems(id);
-        S.fav = S.fav.filter(x => x !== id);
-        if (!S.fav.length) S.fav = ['mana'];
-        saveFav();
-        const wasCur = S.curCh === id;
-        if (wasCur) S.curCh = S.fav[0];
-        if (wasCur) sessionStorage.setItem('bg_ch', S.curCh);
-        toast(`${c.name} 삭제했어요`);
-        closeSheet();
-        renderAll();
+        const row = b.closest('.cc-item');
+        if (!c || !row) return;
+        const ask = document.createElement('span');
+        ask.className = 'cc-ask';
+        ask.innerHTML = '<button type="button" class="cc-btn del yes">삭제</button>' +
+                        '<button type="button" class="cc-btn no">취소</button>';
+        b.replaceWith(ask);
+        ask.querySelector('.no').onclick = () => { openSettingsSheet(); };
+        ask.querySelector('.yes').onclick = () => {
+          saveCustomChannels(customChannels().filter(x => x.id !== id));
+          try { localStorage.removeItem('ytch_' + c.channelId); } catch (e) {}
+          S.channels = S.channels.filter(x => x.id !== id);
+          delete S.chMap[id];
+          dropChannelItems(id);
+          S.fav = S.fav.filter(x => x !== id);
+          if (!S.fav.length) S.fav = ['mana'];
+          saveFav();
+          if (S.curCh === id) {
+            S.curCh = S.fav[0];
+            sessionStorage.setItem('bg_ch', S.curCh);
+          }
+          toast(`${c.name} 삭제했어요`);
+          closeSheet();
+          renderAll();
+        };
       };
     });
 
