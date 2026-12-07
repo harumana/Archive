@@ -1,5 +1,5 @@
 /* 아카이브 서비스 워커 — 앱 껍데기는 캐시, 데이터는 최신 우선(실패 시 캐시) */
-const VERSION = 'archive-v17';
+const VERSION = 'archive-v18';
 const SHELL = [
   './',
   'index.html',
@@ -13,7 +13,10 @@ const SHELL = [
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(VERSION).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting())
+    caches.open(VERSION)
+      // HTTP 캐시(max-age)에 걸린 옛 파일이 아니라 항상 서버에서 새로 받아 캐시한다
+      .then(cache => cache.addAll(SHELL.map(u => new Request(u, {cache: 'reload'}))))
+      .then(() => self.skipWaiting())
   );
 });
 
