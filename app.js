@@ -850,10 +850,12 @@
   }
   function matchItem(it){
     if (S.curCh === 'all') {
-      // 전체: 켜줘 있는 채널(내 최애)의 영상 + 그 채널과 엮인 유닛·합방만
+      // 전체: 켜둔 채널(내 최애)의 영상 + 그 채널들이 엮인 유닛·합방만
       if (isChannelOn(it.ch)) return true;
-      const mates = unitOf(it.ch).filter(x => x !== it.ch).concat(linkedUnits(it.ch));
-      if (mates.some(isChannelOn)) return true;
+      const meta = S.chMap[it.ch];
+      if (meta && meta.isUnit && Array.isArray(meta.members) && meta.members.some(isChannelOn)) return true;
+      const related = PERSONAL_IDS.filter(pid => unitOf(pid).includes(it.ch));
+      if (related.some(isChannelOn)) return true;
       if (Array.isArray(it.guests) && it.guests.some(isChannelOn)) return true;
       return false;
     }
@@ -2541,7 +2543,7 @@
     const ptr = $('ptr');
     let startY = 0, dist = 0, pulling = false, active = false;
     let sx = 0, sy = 0, swipeOn = false, axis = null;
-    let slideEl = null, animating = false, suppressClick = false, cleanTimer = 0, snapTimer = 0;
+    let slideEl = null, animating = false, animStart = 0, suppressClick = false, cleanTimer = 0, snapTimer = 0;
     const AXIS_LOCK = 10;   // 이만큼 움직였을 때 가로/세로를 한 번만 판정
     const SWIPE_MIN = 48;
     const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -2565,7 +2567,7 @@
       if (reduceMotion) { clearSlide(el); shift(); return; }
 
       const outPx = Math.max(70, Math.min(150, Math.abs(dx) * 0.8));
-      animating = true;
+      animating = true; animStart = Date.now();
       el.style.willChange = 'transform, opacity';
       el.style.transition = 'transform 140ms cubic-bezier(.4,0,.7,.35), opacity 140ms ease-out';
       el.style.transform = `translateX(${dir * outPx}px)`;
@@ -2593,6 +2595,7 @@
       cancelSnap();
       suppressClick = false;
       startY = t.clientY; dist = 0; active = false; axis = null; slideEl = null;
+      if (animating && Date.now() - animStart > 900) animating = false;   // 타이머가 끊겨도 풀리게
       if (animating) { pulling = false; swipeOn = false; axis = 'lock'; return; }  // 애니메이션 중엔 새 제스처 무시
       pulling = !anySheetOpen() && atTop();
       sx = t.clientX; sy = t.clientY;
