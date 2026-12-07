@@ -1,0 +1,371 @@
+/* 아카이브 · YouTube 채널 1년치 프록시 (Cloudflare Worker, 무료 플랜)
+ *
+ * 쓰는 법
+ *   GET /?q=@handle                     핸들로 조회
+ *   GET /?q=UCxxxxxxxxxxxxxxxxxxxxxx    채널 ID로 조회
+ *   GET /?url=https://www.youtube.com/@handle   유튜브 주소로 조회
+ *   옵션: &days=365 (기본 365, 최대 3650)  &maxPages=20 (기본 20 = 최대 1000개)
+ *   GET /?health=1                      키가 살아있는지 확인(할당량 1)
+ *
+ * 환경 변수(Secret): YT_API_KEY  — YouTube Data API v3 키 (코드에 하드코딩 금지)
+ * 선택 변수: ALLOW_ORIGIN (기본 *), CACHE_TTL (초, 기본 1800)
+ */
+
+const YT = 'https://www.googleapis.com/youtube/v3';
+const DEFAULT_DAYS = 365;
+const DEFAULT_MAX_PAGES = 20;
+
+class UserError extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function corsHeaders(env) {
+  return {
+    'Access-Control-Allow-Origin': (env && env.ALLOW_ORIGIN) || '*',
+    'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+  };
+}
+
+function json(body, status, env, extra) {
+  return new Response(JSON.stringify(body), {
+    status: status || 200,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...corsHeaders(env),
+      ...(extra || {}),
+    },
+  });
+}
+
+function fail(err, env) {
+  const status = err && err.status ? err.status : 500;
+  return json({
+    ok: false,
+    error: {
+      code: (err && err.code) || 'internal_error',
+      message: (err && err.message) || '알 수 없는 오류',
+    },
+  }, status, env);
+}
+
+/* ── 입력 해석 ───────────────────────────────────────────── */
+
+function parseTarget(params) {
+  const q = (params.get('q') || '').trim();
+  const cid = (params.get('channelId') || '').trim();
+  const url = (params.get('url') || '').trim();
+  let raw = cid || q || url;
+  if (!raw) throw new UserError(400, 'missing_query', 'q=@handle 또는 channelId=UC... 또는 url=... 중 하나가 필요합니다.');
+
+  // 유튜브 주소면 경로만 뽑는다
+  if (/^https?:\/\//i.test(raw)) {
+    let u;
+    try { u = new URL(raw); } catch (e) { throw new UserError(400, 'bad_url', '주소를 읽을 수 없습니다.'); }
+    const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    if (!/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(host)) {
+      throw new UserError(400, 'not_youtube', '유튜브 주소가 아닙니다.');
+    }
+    const parts = u.pathname.split('/').filter(Boolean);
+    if (parts[0] === 'channel' && parts[1]) return { kind: 'id', value: parts[1] };
+    if (parts[0] && parts[0].startsWith('@')) return { kind: 'handle', value: parts[0] };
+    if (parts[0] === 'c' && parts[1]) return { kind: 'legacy', value: parts[1] };
+    if (parts[0] === 'user' && parts[1]) return { kind: 'legacy', value: parts[1] };
+    // /watch?v=... 처럼 채널을 알 수 없는 주소
+    throw new UserError(400, 'no_channel_in_url', '이 주소에는 채널 정보가 없습니다. 채널 홈 주소(@핸들)를 넣어주세요.');
+  }
+
+  if (/^UC[\w-]{22}$/.test(raw)) return { kind: 'id', value: raw };
+  if (raw.startsWith('@')) return { kind: 'handle', value: raw };
+  // @ 없이 온 핸들도 그대로 시도(핸들 → 채널 ID 순)
+  if (/^[\w.\-]{3,60}$/.test(raw)) return { kind: 'handle', value: raw };
+  throw new UserError(400, 'bad_query', '채널 핸들(@name)이나 채널 ID(UC...)로 넣어주세요.');
+}
+
+/* ── YouTube 호출 ────────────────────────────────────────── */
+
+async function ytGet(env, path, params) {
+  const key = env && env.YT_API_KEY;
+  if (!key) throw new UserError(500, 'no_api_key', '서버에 YT_API_KEY 가 설정되지 않았습니다.');
+  const usp = new URLSearchParams(params);
+  const res = await fetch(`${YT}/${path}?${usp.toString()}`, {
+    headers: { 'x-goog-api-key': key, 'Accept': 'application/json' },
+  });
+  let data = null;
+  try { data = await res.json(); } catch (e) { /* 아래에서 처리 */ }
+  if (!res.ok) {
+    const e = (data && data.error) || {};
+    const reason = (e.errors && e.errors[0] && e.errors[0].reason) || e.status || `http_${res.status}`;
+    let msg = e.message || `YouTube API 오류 (${res.status})`;
+    if (reason === 'quotaExceeded' || reason === 'dailyLimitExceeded') {
+      msg = '오늘의 YouTube API 무료 할당량을 다 썼습니다. 내일(태평양시간 자정) 다시 시도해 주세요.';
+    } else if (reason === 'keyInvalid' || reason === 'badRequest' && /API key/i.test(msg)) {
+      msg = 'API 키가 올바르지 않습니다. 서버의 YT_API_KEY 를 확인해 주세요.';
+    } else if (reason === 'ipRefererBlocked' || reason === 'forbidden') {
+      msg = 'API 키 제한 때문에 이 서버에서 호출할 수 없습니다. 키 제한을 "없음" 또는 YouTube Data API v3 로 두고 IP 제한은 비워 주세요.';
+    }
+    throw new UserError(res.status === 404 ? 404 : (res.status === 403 ? 429 : 502), reason, msg);
+  }
+  return data || {};
+}
+
+async function resolveChannel(env, target) {
+  const part = 'snippet,contentDetails';
+  let data = null;
+
+  if (target.kind === 'id') {
+    data = await ytGet(env, 'channels', { part, id: target.value, maxResults: 1 });
+  } else if (target.kind === 'handle') {
+    const handle = target.value.startsWith('@') ? target.value : '@' + target.value;
+    data = await ytGet(env, 'channels', { part, forHandle: handle, maxResults: 1 });
+    if (!(data.items && data.items.length)) {
+      data = await ytGet(env, 'channels', { part, forUsername: handle.replace(/^@/, ''), maxResults: 1 });
+    }
+    if (!(data.items && data.items.length)) {
+      // 마지막 수단: 검색(100 units). 핸들 대소문자·특수문자 차이를 흡수한다.
+      const s = await ytGet(env, 'search', {
+        part: 'snippet', type: 'channel', q: handle, maxResults: 1,
+      });
+      const cid = s.items && s.items[0] && s.items[0].id && s.items[0].id.channelId;
+      if (cid) data = await ytGet(env, 'channels', { part, id: cid, maxResults: 1 });
+    }
+  } else {
+    // /c/이름, /user/이름 (옛 주소)
+    data = await ytGet(env, 'channels', { part, forUsername: target.value, maxResults: 1 });
+    if (!(data.items && data.items.length)) {
+      const s = await ytGet(env, 'search', { part: 'snippet', type: 'channel', q: target.value, maxResults: 1 });
+      const cid = s.items && s.items[0] && s.items[0].id && s.items[0].id.channelId;
+      if (cid) data = await ytGet(env, 'channels', { part, id: cid, maxResults: 1 });
+    }
+  }
+
+  const ch = data && data.items && data.items[0];
+  if (!ch) throw new UserError(404, 'channel_not_found', '채널을 찾지 못했습니다. 핸들이나 주소를 확인해 주세요.');
+  const uploads = (ch.contentDetails && ch.contentDetails.relatedPlaylists && ch.contentDetails.relatedPlaylists.uploads) || '';
+  if (!uploads) throw new UserError(404, 'no_uploads', '이 채널의 업로드 목록을 열 수 없습니다.');
+  return {
+    id: ch.id,
+    title: (ch.snippet && ch.snippet.title) || '',
+    handle: (ch.snippet && ch.snippet.customUrl) || '',
+    description: (ch.snippet && ch.snippet.description) || '',
+    thumbnail: (ch.snippet && ch.snippet.thumbnails && (ch.snippet.thumbnails.medium || ch.snippet.thumbnails.default) || {}).url || '',
+    uploads,
+  };
+}
+
+/* ── 시간·길이 정리 ───────────────────────────────────────── */
+
+function kst(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return null;
+  // 한국은 연중 UTC+9 고정(서머타임 없음) — Intl 없이 계산해 어디서나 같은 결과
+  const k = new Date(d.getTime() + 9 * 3600 * 1000);
+  const p = n => String(n).padStart(2, '0');
+  const date = `${k.getUTCFullYear()}-${p(k.getUTCMonth() + 1)}-${p(k.getUTCDate())}`;
+  const time = `${p(k.getUTCHours())}:${p(k.getUTCMinutes())}`;
+  const secs = `${time}:${p(k.getUTCSeconds())}`;
+  return { date, time, iso: `${date}T${secs}+09:00` };
+}
+
+function isoDurationToSec(d) {
+  if (!d) return 0;
+  const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(d);
+  if (!m) return 0;
+  return (Number(m[1] || 0) * 86400) + (Number(m[2] || 0) * 3600) + (Number(m[3] || 0) * 60) + Math.round(Number(m[4] || 0));
+}
+
+function secToHms(sec) {
+  if (!sec || sec < 0) return '';
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = Math.floor(sec % 60);
+  const mm = String(m).padStart(2, '0');
+  const ss = String(s).padStart(2, '0');
+  return h > 0 ? `${h}:${mm}:${ss}` : `${m}:${ss}`;
+}
+
+function chunk(arr, n) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
+  return out;
+}
+
+/* ── 본체 ────────────────────────────────────────────────── */
+
+async function handleRequest(request, env) {
+  const url = new URL(request.url);
+
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders(env) });
+  }
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return json({ ok: false, error: { code: 'method_not_allowed', message: 'GET 만 지원합니다.' } }, 405, env, { Allow: 'GET, OPTIONS' });
+  }
+
+  const params = url.searchParams;
+
+  // 상태 확인: 키가 살아있는지만 본다(1 unit)
+  if (params.get('health') === '1') {
+    try {
+      const d = await ytGet(env, 'channels', { part: 'id', id: 'UCqXxS-9x9Ha_UiH6hG4kh5Q', maxResults: 1 });
+      return json({ ok: true, apiKey: 'working', sampleChannel: (d.items && d.items[0] && d.items[0].id) || null }, 200, env);
+    } catch (e) {
+      return fail(e, env);
+    }
+  }
+
+  if (!params.get('q') && !params.get('channelId') && !params.get('url')) {
+    return json({
+      ok: true,
+      name: 'archive-yt-proxy',
+      usage: {
+        handle: '/?q=@KaminagaTaiga',
+        channelId: '/?channelId=UCxTIuegV_Vqx11ctdeezPRQ',
+        url: '/?url=https://www.youtube.com/@KaminagaTaiga',
+        options: { days: '365 (기본, 최대 3650)', maxPages: `${DEFAULT_MAX_PAGES} (기본, 1페이지=50개)` },
+        health: '/?health=1',
+      },
+    }, 200, env);
+  }
+
+  const ttl = Math.max(0, Number(env && env.CACHE_TTL ? env.CACHE_TTL : 1800));
+  const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+  const cacheKey = new Request(url.toString(), { method: 'GET' });
+  if (ttl > 0 && cache) {
+    const hit = await cache.match(cacheKey);
+    if (hit) {
+      const res = new Response(hit.body, hit);
+      res.headers.set('X-Archive-Cache', 'HIT');
+      Object.entries(corsHeaders(env)).forEach(([k, v]) => res.headers.set(k, v));
+      return res;
+    }
+  }
+
+  try {
+    const target = parseTarget(params);
+    const days = Math.min(3650, Math.max(1, Number(params.get('days')) || DEFAULT_DAYS));
+    const maxPages = Math.min(40, Math.max(1, Number(params.get('maxPages')) || DEFAULT_MAX_PAGES));
+
+    const channel = await resolveChannel(env, target);
+    const now = new Date();
+    const from = new Date(now.getTime() - days * 86400000);
+
+    // 1) 업로드 재생목록을 최근 것부터 훑는다 (1 unit / 페이지)
+    const found = [];
+    let pageToken = '';
+    let pages = 0;
+    let truncated = false;
+    let tooOld = false;
+
+    while (pages < maxPages) {
+      const pl = await ytGet(env, 'playlistItems', {
+        part: 'snippet,contentDetails',
+        playlistId: channel.uploads,
+        maxResults: '50',
+        ...(pageToken ? { pageToken } : {}),
+      });
+      pages++;
+      const items = pl.items || [];
+      for (const it of items) {
+        const vid = it.contentDetails && it.contentDetails.videoId;
+        const sn = it.snippet || {};
+        const title = sn.title || '';
+        const published = (it.contentDetails && it.contentDetails.videoPublishedAt) || sn.publishedAt || '';
+        if (!vid) continue;
+        if (title === 'Private video' || title === 'Deleted video') continue;
+        const d = new Date(published);
+        if (!isNaN(d.getTime()) && d < from) { tooOld = true; break; }
+        found.push({
+          id: vid,
+          title,
+          publishedAt: published,
+          thumb: (sn.thumbnails && (sn.thumbnails.medium || sn.thumbnails.high || sn.thumbnails.default) || {}).url || '',
+        });
+      }
+      pageToken = pl.nextPageToken || '';
+      if (tooOld || !pageToken) break;
+      if (pages >= maxPages && pageToken) truncated = true;
+    }
+
+    // 2) 영상 길이·실제 방송 시작 시각 (1 unit / 50개)
+    const detail = new Map();
+    for (const ids of chunk(found.map(v => v.id), 50)) {
+      const r = await ytGet(env, 'videos', {
+        part: 'contentDetails,liveStreamingDetails,snippet',
+        id: ids.join(','),
+        maxResults: '50',
+      });
+      (r.items || []).forEach(v => detail.set(v.id, v));
+    }
+
+    const videos = found.map(v => {
+      const d = detail.get(v.id) || {};
+      const cd = d.contentDetails || {};
+      const live = d.liveStreamingDetails || {};
+      const sn = d.snippet || {};
+      const liveKind = sn.liveBroadcastContent || ''; // live | upcoming | none
+      const startRaw = live.actualStartTime || live.scheduledStartTime || null;
+      const startK = kst(startRaw);
+      const pubK = kst(v.publishedAt);
+      const sec = isoDurationToSec(cd.duration);
+      return {
+        id: v.id,
+        title: v.title,
+        thumb: v.thumb || (sn.thumbnails && sn.thumbnails.medium && sn.thumbnails.medium.url) || '',
+        publishedAt: v.publishedAt,
+        publishedDate: pubK ? pubK.date : '',
+        publishedTime: pubK ? pubK.time : '',
+        startTime: startK ? startK.iso : '',
+        date: startK ? startK.date : (pubK ? pubK.date : ''),
+        time: startK ? startK.time : '',
+        duration: secToHms(sec),
+        durationSec: sec,
+        durationIso: cd.duration || '',
+        live: liveKind === 'live',
+        upcoming: liveKind === 'upcoming',
+        liveStatus: liveKind || 'none',
+        embeddable: cd.embeddable !== false,
+      };
+    }).sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
+
+    const body = {
+      ok: true,
+      channel: {
+        id: channel.id,
+        title: channel.title,
+        handle: channel.handle,
+        thumbnail: channel.thumbnail,
+      },
+      range: { days, from: from.toISOString(), to: now.toISOString() },
+      count: videos.length,
+      truncated,
+      pages,
+      quotaUsed: 1 /*channels*/ + pages /*playlistItems*/ + Math.ceil(found.length / 50) /*videos*/,
+      fetchedAt: now.toISOString(),
+      videos,
+    };
+
+    const res = json(body, 200, env, ttl > 0 ? { 'Cache-Control': `public, max-age=${ttl}` } : {});
+    if (ttl > 0 && cache) {
+      try { await cache.put(cacheKey, res.clone()); } catch (e) { /* 캐시 실패는 무시 */ }
+    }
+    return res;
+  } catch (e) {
+    return fail(e, env);
+  }
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    return handleRequest(request, env);
+  },
+};
+
+export { handleRequest, parseTarget, isoDurationToSec, secToHms, kst };

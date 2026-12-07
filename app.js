@@ -9,6 +9,8 @@
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
 
   const PERSONAL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs'];
+  // 나만의 채널을 불러오는 Cloudflare Worker 프록시 (무료)
+  const PROXY_BASE = 'https://archive-yt-proxy.hrmnt8687.workers.dev';
   const DEFAULT_FAV = ['mana', 'haru', 'taiga', 'sunny', 'kanae'];
   const UNIT_MEMBERS = {
     mana: ['mana', 'oriens'], haru: ['haru', 'rofmao', 'vdlz'], taiga: ['taiga', 'rhyzygy'],
@@ -108,6 +110,13 @@
   function loadChannel(cid){
     if (!S.chMap[cid] || S.loadedCh.has(cid)) return Promise.resolve();
     if (S.inflight['c:' + cid]) return S.inflight['c:' + cid];
+    const chMeta = S.chMap[cid];
+    if (chMeta && chMeta.custom) {
+      const cache = customCache(chMeta.channelId);
+      if (cache) registerItems(cache.items);
+      S.loadedCh.add(cid);
+      return Promise.resolve();
+    }
     const p = fetchJSON(`data/channels/${encodeURIComponent(cid)}.json`)
       .then(doc => { registerItems(doc.items); S.loadedCh.add(cid); })
       .catch(err => { console.warn('channel load fail', cid, err); })
@@ -125,6 +134,103 @@
       .finally(() => { delete S.inflight['g:' + pid]; });
     S.inflight['g:' + pid] = p;
     return p;
+  }
+
+  /* ── 나만의 채널 (친구 채널 · 이 브라우저에만) ───────────
+     추가한 채널과 방송 목록은 localStorage 에만 저장한다.
+     저장소·깃허브에는 어떤 채널 데이터도 올라가지 않는다. */
+  function customChannels(){
+    try {
+      const arr = JSON.parse(localStorage.getItem('bg_custom_ch') || '[]');
+      return Array.isArray(arr) ? arr.filter(c => c && c.id && c.channelId) : [];
+    } catch (e) { return []; }
+  }
+  function saveCustomChannels(arr){
+    localStorage.setItem('bg_custom_ch', JSON.stringify(arr));
+  }
+  const customIds = () => customChannels().map(c => c.id);
+  const isPersonal = id => PERSONAL_IDS.includes(id) || customIds().includes(id);
+
+  function proxyBase(){ return (localStorage.getItem('bg_proxy') || PROXY_BASE).replace(/\/+$/, ''); }
+
+  function customCache(channelId){
+    try {
+      const o = JSON.parse(localStorage.getItem('ytch_' + channelId) || 'null');
+      return o && Array.isArray(o.items) ? o : null;
+    } catch (e) { return null; }
+  }
+
+  function toCustomItems(c, videos){
+    return (videos || []).map(v => ({
+      id: v.id,
+      ch: c.id,
+      date: v.date || v.publishedDate || '',
+      time: v.time || '',
+      title: v.title || '',
+      duration: v.duration || '',
+      isCustomCh: true
+    })).filter(it => it.id && it.date);
+  }
+
+  async function fetchCustomChannel(c){
+    const base = proxyBase();
+    if (!base) throw new Error('서버 주소가 아직 설정되지 않았어요.');
+    const q = c.handle || c.channelId;
+    const res = await fetch(`${base}/?q=${encodeURIComponent(q)}`, {cache: 'no-store'});
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok || !data || data.ok !== true) {
+      throw new Error((data && data.error && data.error.message) || `서버 응답 오류 (${res.status})`);
+    }
+    return data;
+  }
+
+  function storeCustomChannel(c, data){
+    const items = toCustomItems(c, data.videos);
+    try {
+      localStorage.setItem('ytch_' + c.channelId, JSON.stringify({
+        fetchedAt: new Date().toISOString(),
+        name: (data.channel && data.channel.title) || c.name,
+        count: items.length,
+        items
+      }));
+    } catch (e) { console.warn('custom save fail', e); }
+    return items;
+  }
+
+  function dropChannelItems(cid){
+    Array.from(S.items.keys()).forEach(k => {
+      const it = S.items.get(k);
+      if (it && it.ch === cid) S.items.delete(k);
+    });
+  }
+
+  function mergeCustomChannels(){
+    customChannels().forEach(c => {
+      if (!S.chMap[c.id]) { S.channels.push(c); S.chMap[c.id] = c; }
+      const cache = customCache(c.channelId);
+      if (cache) registerItems(cache.items);
+    });
+  }
+
+  function refreshStaleCustom(){
+    const list = customChannels();
+    if (!list.length) return;
+    const idle = window.requestIdleCallback || (cb => setTimeout(cb, 800));
+    idle(async () => {
+      for (const c of list) {
+        const cache = customCache(c.channelId);
+        const age = cache ? Date.now() - new Date(cache.fetchedAt).getTime() : Infinity;
+        if (age < 12 * 3600 * 1000) continue;
+        try {
+          const data = await fetchCustomChannel(c);
+          const items = storeCustomChannel(c, data);
+          dropChannelItems(c.id);
+          registerItems(items);
+        } catch (e) { console.warn('custom refresh fail', c.id, e); }
+      }
+      renderAll();
+    }, {timeout: 4000});
   }
 
   const allChannelIds = () => S.channels.map(c => c.id);
@@ -285,6 +391,7 @@
   }
 
   function getCats(it){
+    if (it.isCustomCh) return [];
     if (it.isCustom) return it.kind === 'mengen' ? ['mengen'] : ['talk'];
     const cats = new Set();
     const t = ((it.title || '') + ' ' + (it.koTitle || '')).toLowerCase();
@@ -354,7 +461,7 @@
 
   /* ── 칩 ─────────────────────────────────────────────── */
   function renderChips(){
-    const personal = S.channels.filter(c => PERSONAL_IDS.includes(c.id));
+    const personal = S.channels.filter(c => isPersonal(c.id));
     const favs = S.fav.map(id => S.chMap[id]).filter(Boolean);
     const list = S.showAllChips ? personal : favs.slice();
     if (S.curCh !== 'all' && S.chMap[S.curCh] && !list.some(c => c.id === S.curCh)) list.push(S.chMap[S.curCh]);
@@ -1108,7 +1215,7 @@
     const memoVal = (editItem && editItem.summary) || '';
     let imgData = (editItem && editItem.customImg) || '';
 
-    const chOpts = S.channels.filter(c => PERSONAL_IDS.includes(c.id))
+    const chOpts = S.channels.filter(c => isPersonal(c.id))
       .map(c => `<option value="${c.id}"${chVal === c.id ? ' selected' : ''}>${esc(shortName(c))}</option>`).join('');
     const kindOpts = Object.keys(KIND_LABEL)
       .map(k => `<option value="${k}"${kindVal === k ? ' selected' : ''}>${esc(KIND_LABEL[k])}</option>`).join('');
@@ -1190,7 +1297,7 @@
     try {
       const raw = JSON.parse(localStorage.getItem('bg_fav_ch') || 'null');
       if (Array.isArray(raw)) {
-        const ids = raw.filter(id => PERSONAL_IDS.includes(id));
+        const ids = raw.filter(id => isPersonal(id));
         if (ids.length) return ids;
       }
     } catch (e) {}
@@ -1202,8 +1309,21 @@
     return `${base}?ch=${S.fav.join(',')}`;
   }
 
+  function ccRowHtml(c){
+    const cache = customCache(c.channelId);
+    const n = cache ? (cache.count != null ? cache.count : cache.items.length) : 0;
+    const when = cache ? fmtUpdated(cache.fetchedAt) : '';
+    return `<div class="cc-item" data-cc="${esc(c.id)}">` +
+      `<span class="cc-dot" style="background:${esc(c.color || '#9B8CFF')}"></span>` +
+      `<span class="cc-nm"><b>${esc(c.name)}</b><small>${cache ? `1년치 ${n}개 · ${esc(when)}` : '아직 불러오지 못했어요'}</small></span>` +
+      `<button type="button" class="cc-btn" data-cc-refresh="${esc(c.id)}" title="최신화">↻</button>` +
+      `<button type="button" class="cc-btn del" data-cc-del="${esc(c.id)}" title="삭제">✕</button>` +
+    `</div>`;
+  }
+
   function openSettingsSheet(){
-    const personal = S.channels.filter(c => PERSONAL_IDS.includes(c.id));
+    const personal = S.channels.filter(c => isPersonal(c.id));
+    const cc = customChannels();
     const favHtml = personal.map(c => {
       const on = S.fav.includes(c.id);
       return `<button type="button" class="fav-item${on ? ' on' : ''}" data-fav="${c.id}">` +
@@ -1239,6 +1359,14 @@
       `</div>` +
 
       `<div class="set-section">` +
+        `<h4>나만의 채널 <span id="ccCount">${cc.length}개</span></h4>` +
+        `<p class="set-desc">좋아하는 유튜버의 핸들(@name)이나 채널 주소를 넣으면 최근 1년 방송을 달력에 추가해요. 추가한 채널과 방송 목록은 <b>이 브라우저에만</b> 저장되고, 공유 링크·깃허브에는 올라 가지 않아요.</p>` +
+        `<div class="share-row"><input id="ccInput" placeholder="@handle 또는 채널 주소" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="ccAdd">추가</button></div>` +
+        `<div class="cc-msg" id="ccMsg"></div>` +
+        (cc.length ? `<div class="cc-list">${cc.map(ccRowHtml).join('')}</div>` : '') +
+      `</div>` +
+
+      `<div class="set-section">` +
         `<h4>내 기록 백업 · 복원 <span>저장된 기록 ${keys.length}개</span></h4>` +
         `<p class="set-desc">체크·찜·★·한줄 후기·하이라이트·직접 추가한 일정을 파일로 내보내거나 다시 불러와요. 기존 미니앱에서 내보낸 archive-backup 파일도 그대로 복원됩니다.</p>` +
         `<a class="btn-primary" id="exportBtn" style="display:block;text-align:center" download="archive-backup-${TODAY}.json">JSON 파일로 백업 내보내기</a>` +
@@ -1265,8 +1393,7 @@
     const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
     $('exportBtn').href = URL.createObjectURL(blob);
 
-    $('favGrid').querySelectorAll('[data-fav]').forEach(btn => {
-      btn.addEventListener('click', () => {
+    $('favGrid').querySelectorAll('[data-fav]').forEach(btn => {      btn.addEventListener('click', () => {
         const id = btn.dataset.fav;
         const on = S.fav.includes(id);
         if (on) {
@@ -1284,6 +1411,104 @@
         renderChips();
         renderAll();
       });
+    });
+
+    /* ── 나만의 채널: 추가 · 최신화 · 삭제 ── */
+    const ccInput = $('ccInput');
+    const ccMsg = $('ccMsg');
+    const setCcMsg = (t, col) => { if (!ccMsg) return; ccMsg.textContent = t || ''; ccMsg.style.color = col || 'var(--ink3)'; };
+
+    const addCustomChannel = async () => {
+      const raw = (ccInput.value || '').trim();
+      if (!raw) { setCcMsg('핸들(@name)이나 채널 주소를 넣어 주세요'); return; }
+      const btn = $('ccAdd');
+      if (btn) btn.disabled = true;
+      setCcMsg('유튜브에서 채널을 찾는 중… (10초쯤 걸릴 수 있어요)');
+      try {
+        const data = await fetchCustomChannel({handle: raw});
+        const chId = data.channel && data.channel.id;
+        if (!chId) throw new Error('채널 정보를 받지 못했어요.');
+        if (customChannels().some(c => c.channelId === chId)) {
+          setCcMsg('이미 추가된 채널이에요.');
+          if (btn) btn.disabled = false;
+          return;
+        }
+        const rec = {
+          id: 'yt_' + chId,
+          channelId: chId,
+          name: (data.channel.title || raw).slice(0, 40),
+          handle: data.channel.handle || raw,
+          emoji: '⭐', color: '#9B8CFF', unit: '내 채널', custom: true,
+          addedAt: new Date().toISOString()
+        };
+        saveCustomChannels(customChannels().concat([rec]));
+        mergeCustomChannels();
+        const items = storeCustomChannel(rec, data);
+        if (!S.fav.includes(rec.id)) S.fav = S.fav.concat([rec.id]);
+        saveFav();
+        toast(`${rec.name} 추가 완료 · ${items.length}개`);
+        closeSheet();
+        await switchChannel(rec.id);
+      } catch (e) {
+        setCcMsg((e && e.message) || '추가하지 못했어요.', 'var(--sun)');
+        if (btn) btn.disabled = false;
+      }
+    };
+    if (ccInput) ccInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCustomChannel(); } });
+    if ($('ccAdd')) $('ccAdd').onclick = addCustomChannel;
+
+    sheetBody.querySelectorAll('[data-cc-refresh]').forEach(b => {
+      b.onclick = async () => {
+        const id = b.dataset.ccRefresh;
+        const c = customChannels().find(x => x.id === id);
+        if (!c) return;
+        b.disabled = true;
+        setCcMsg(`${c.name} 최신 영상 확인 중…`);
+        try {
+          const data = await fetchCustomChannel(c);
+          const items = storeCustomChannel(c, data);
+          dropChannelItems(c.id);
+          registerItems(items);
+          S.loadedCh.add(c.id);
+          toast(`${c.name} 최신화 · ${items.length}개`);
+          closeSheet();
+          renderAll();
+        } catch (e) {
+          setCcMsg((e && e.message) || '최신화하지 못했어요.', 'var(--sun)');
+          b.disabled = false;
+        }
+      };
+    });
+
+    sheetBody.querySelectorAll('[data-cc-del]').forEach(b => {
+      let armed = false, timer = null;
+      b.onclick = () => {
+        const id = b.dataset.ccDel;
+        const c = customChannels().find(x => x.id === id);
+        if (!c) return;
+        if (!armed) {
+          armed = true;
+          b.textContent = '삭제?';
+          b.classList.add('armed');
+          timer = setTimeout(() => { armed = false; b.textContent = '✕'; b.classList.remove('armed'); }, 3000);
+          return;
+        }
+        clearTimeout(timer);
+        saveCustomChannels(customChannels().filter(x => x.id !== id));
+        try { localStorage.removeItem('ytch_' + c.channelId); } catch (e) {}
+        S.channels = S.channels.filter(x => x.id !== id);
+        delete S.chMap[id];
+        dropChannelItems(id);
+        S.fav = S.fav.filter(x => x !== id);
+        if (!S.fav.length) S.fav = ['mana'];
+        saveFav();
+        const wasCur = S.curCh === id;
+        if (wasCur) S.curCh = S.fav[0];
+        if (wasCur) sessionStorage.setItem('bg_ch', S.curCh);
+        toast(`${c.name} 삭제했어요`);
+        closeSheet();
+        renderAll();
+      };
     });
 
     $('shareCopy').onclick = async () => {
@@ -1319,6 +1544,8 @@
           const msg = $('backupMsg');
           msg.style.color = 'var(--done)';
           msg.textContent = `${cnt}개 기록을 복원했어요!`;
+          mergeCustomChannels();
+          renderChips();
           renderAll();
         } catch (e) {
           const msg = $('backupMsg');
@@ -1474,7 +1701,7 @@
   function readBootState(){
     S.fav = loadFav();
     S.curCh = sessionStorage.getItem('bg_ch') || (S.fav[0] || 'mana');
-    if (S.curCh !== 'all' && !PERSONAL_IDS.includes(S.curCh)) S.curCh = S.fav[0] || 'mana';
+    if (S.curCh !== 'all' && !isPersonal(S.curCh)) S.curCh = S.fav[0] || 'mana';
     S.curMonth = sessionStorage.getItem('bg_month') || TODAY.slice(0, 7);
     S.selectedDay = sessionStorage.getItem('bg_day') || '';
     const mode = sessionStorage.getItem('bg_mode') || 'month';
@@ -1484,7 +1711,7 @@
     const params = new URLSearchParams(location.search);
     const chParam = params.get('ch');
     if (chParam) {
-      const ids = chParam.split(',').map(s => s.trim()).filter(id => PERSONAL_IDS.includes(id));
+      const ids = chParam.split(',').map(s => s.trim()).filter(id => isPersonal(id));
       if (ids.length) {
         S.fav = ids;
         saveFav();
@@ -1506,6 +1733,7 @@
       S.channels = chDoc.channels || [];
       S.manifest = man;
       S.channels.forEach(c => { S.chMap[c.id] = c; });
+      mergeCustomChannels();
     } catch (e) {
       setLoading(false);
       epListEl.innerHTML = '<div class="empty-state">데이터를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</div>';
@@ -1518,6 +1746,7 @@
     setLoading(false);
     renderAll();
     prefetchRest();
+    refreshStaleCustom();
     registerSW();
   }
 

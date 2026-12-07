@@ -22,6 +22,7 @@ data/
 scripts/
   build_data.py                   기존 미니앱 data.js → data/ 분리 생성
   fetch_rss.py                    유튜브 RSS로 새 영상 추가 (Actions에서 실행)
+worker/                           Cloudflare Worker 프록시 (나만의 채널용, worker/README.md)
 
 (자동 갱신 워크플로는 `.github/workflows/update-rss.yml` — Pickle GitHub App에 Workflows 권한이 없어
 처음에 함께 올리지 못했습니다. 깃허브 웹에서 새 파일로 추가하거나 App 권한을 주면 매일 KST 07:00/22:00에 자동 실행됩니다.
@@ -38,6 +39,15 @@ python3 scripts/build_data.py --src ../broadcast-guide   # 미니앱 원본에�
 
 - 채널을 늘리려면 `data/channels.json`에 항목(id, name, ytChannelId …)을 추가하고 `data/channels/{id}.json`(빈 배열)을 만들면, 다음 RSS 실행부터 자동으로 수집됩니다.
 - RSS에는 영상 길이가 없어 `duration`은 비고, 공개 시각은 `pub`에 남깁니다(표시용 `time`은 비움).
+
+## 나만의 채널 (친구 채널 추가)
+
+`⚙ 설정 → 나만의 채널`에 유튜브 핸들(`@name`)이나 채널 주소를 넣으면 최근 1년 방송이 달력에 추가됩니다.
+
+- 추가한 채널·방송은 **localStorage에만** 저장 (`bg_custom_ch`, `ytch_<채널ID>`) — 저장소·깃허브·공유 링크로 나가지 않습니다.
+- 유튜브 API 키는 브라우저에 두지 않고 Cloudflare Worker(`archive-yt-proxy`)가 대신 호출합니다. 소스는 `worker/`.
+- 12시간이 지난 채널은 앱을 열 때 백그라운드로 새로 받아 옵니다. `↻`로 직접 최신화할 수 있습니다.
+- 백업 JSON에는 채널 정의만 담기고, 다른 기기에서 복원하면 방송 목록은 자동으로 다시 받아 옵니다.
 
 ## 기록 저장 (localStorage)
 
