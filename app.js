@@ -120,6 +120,8 @@
       S.loadedCh.add(cid);
       return Promise.resolve();
     }
+    const live = liveCache(cid);
+    if (live) registerLiveItems(live.items);
     const p = fetchJSON(`data/channels/${encodeURIComponent(cid)}.json`)
       .then(doc => { registerItems(doc.items); S.loadedCh.add(cid); })
       .catch(err => { console.warn('channel load fail', cid, err); })
@@ -192,11 +194,14 @@
     })).filter(it => it.id && it.date);
   }
 
-  async function fetchCustomChannel(c, pageToken, onProgress){
+  async function fetchCustomChannel(c, pageToken, onProgress, opts){
     const base = proxyBase();
     if (!base) throw new Error('서버 주소가 아직 설정되지 않았어요.');
-    const q = c.channelId || c.handle;
-    const url = `${base}/?q=${encodeURIComponent(q)}&days=3650&maxPages=18` +
+    const q = c.channelId || c.handle || c.ytChannelId;
+    const o = opts || {};
+    const days = o.days || 3650;
+    const maxPages = o.maxPages || 18;
+    const url = `${base}/?q=${encodeURIComponent(q)}&days=${days}&maxPages=${maxPages}` +
       (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : '');
     const res = await fetch(url, {cache: 'no-store'});
     let data = null;
@@ -224,6 +229,69 @@
       if (onProgress) onProgress({ collected: all.length, done: !token });
     } while (token && ++guard < 15);
     return { videos: all, channel, truncated };
+  }
+
+  /* ── 기본 채널 최근 방송 실시간 보충 ────────────────────
+     정적 JSON 은 워크플로가 하루 2번 갱신한다. 당겨서 새로고침할 때는
+     프록시로 최근 30일을 직접 조회해 아직 JSON 에 없는 영상만 더한다.
+     이미 있는 영상의 한국어 제목·요약은 건드리지 않는다. */
+  const LIVE_KEY = 'ytlive_';
+  function liveCache(cid){
+    try {
+      const o = JSON.parse(localStorage.getItem(LIVE_KEY + cid) || 'null');
+      return o && Array.isArray(o.items) ? o : null;
+    } catch (e) { return null; }
+  }
+  function saveLiveCache(cid, items){
+    try {
+      localStorage.setItem(LIVE_KEY + cid, JSON.stringify({
+        fetchedAt: new Date().toISOString(),
+        count: items.length,
+        items: items.slice(0, 300)
+      }));
+    } catch (e) { console.warn('live cache save fail', cid, e); }
+  }
+  function toLiveItems(c, videos){
+    return (videos || []).map(v => ({
+      id: v.id,
+      ch: c.id,
+      date: v.date || v.publishedDate || '',
+      time: v.time || '',
+      title: v.title || '',
+      duration: v.duration || '',
+      liveRecent: true
+    })).filter(it => it.id && it.date);
+  }
+  function registerLiveItems(items){
+    let added = 0;
+    (items || []).forEach(it => {
+      if (!it || !it.id) return;
+      if (S.items.has(it.id)) return;   // 정적 데이터·번역이 있으면 그대로 둔다
+      S.items.set(it.id, it);
+      added++;
+    });
+    return added;
+  }
+
+  async function refreshBuiltinRecent(onProgress){
+    if (!builtinEnabled()) return 0;
+    const targets = S.channels.filter(c => PERSONAL_IDS.includes(c.id) && c.ytChannelId);
+    let added = 0;
+    for (let i = 0; i < targets.length; i++) {
+      const c = targets[i];
+      if (onProgress) onProgress(`${shortName(c)} 최근 방송 확인 중… ${i + 1}/${targets.length}`);
+      try {
+        const data = await fetchCustomChannel({ channelId: c.ytChannelId }, '', null, { days: 30, maxPages: 1 });
+        const items = toLiveItems(c, data.videos);
+        const prev = liveCache(c.id);
+        const byId = new Map((prev ? prev.items : []).map(x => [x.id, x]));
+        items.forEach(x => byId.set(x.id, x));
+        const merged = Array.from(byId.values()).sort((a, b) => String(b.date + (b.time || '')).localeCompare(String(a.date + (a.time || ''))));
+        saveLiveCache(c.id, merged);
+        added += registerLiveItems(items);
+      } catch (e) { console.warn('recent fail', c.id, e); }
+    }
+    return added;
   }
 
   /* ── 구글 드라이브 동기화 ────────────────────────────────
@@ -1664,6 +1732,7 @@
           `<div><span>내가 본 방송</span><b>${watchedCnt}건</b></div>` +
           `<div><span>불러온 채널</span><b>${S.loadedCh.size}/${S.channels.length}</b></div>` +
         `</div>` +
+        `<button type="button" class="btn-sec" id="dataRefresh" style="width:100%;margin-top:10px">지금 새로고침 <small style="font-weight:600;color:var(--ink3)">· 내 라이버 최근 방송까지</small></button>` +
       `</div>`;
 
     sheetBack.classList.add('open');
@@ -1904,6 +1973,13 @@
       };
     }
 
+    if ($('dataRefresh')) $('dataRefresh').onclick = async () => {
+      const b = $('dataRefresh');
+      if (b) b.disabled = true;
+      closeSheet();
+      await softRefresh();
+    };
+
     const imp = $('importFile');
     imp.onchange = () => {
       if (!imp.files || !imp.files[0]) return;
@@ -1986,6 +2062,7 @@
         if (reg) await reg.update();
       }
     } catch (e) {}
+    let added = 0;
     if (builtinEnabled()) {
       try {
         const man = await fetchJSON('data/manifest.json').catch(() => null);
@@ -1995,6 +2072,9 @@
           .then(doc => registerItems(doc.items))
           .catch(() => {})));
       } catch (e) {}
+      try {
+        added = await refreshBuiltinRecent(m => { syncTimeEl.textContent = m; });
+      } catch (e) { console.warn('recent refresh', e); }
     }
     for (const c of customChannels()) {
       const cache = customCache(c.channelId);
@@ -2012,7 +2092,7 @@
     }
     renderChips();
     renderAll();
-    toast('최신으로 불러왔어요');
+    toast('최신으로 불러왔어요' + (added ? ` · 새 방송 ${added}개` : ''));
   }
 
   function initGestures(){
