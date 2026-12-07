@@ -1,0 +1,41 @@
+name: RSS 자동 갱신
+
+# 매일 KST 07:00 / 22:00 (UTC 22:00 / 13:00)
+on:
+  schedule:
+    - cron: '0 22,13 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rss-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 체크아웃
+        uses: actions/checkout@v4
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: RSS 수집
+        run: python3 scripts/fetch_rss.py
+
+      - name: 변경분 커밋 · 푸시
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "변경 없음 — 커밋하지 않습니다."
+            exit 0
+          fi
+          git commit -m "chore: RSS 자동 갱신 $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M')"
+          git push
