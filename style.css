@@ -763,3 +763,122 @@ nav.chips{gap:10px;padding:8px 16px}
 }
 .cchip.on{background:var(--ink);color:var(--bg);border-color:transparent}
 .cc-actions{display:flex;gap:6px;justify-content:flex-end}
+
+/* ── 라이버 원형 칩 (NIJI VOICE식) ───────────────────── */
+nav.chips{gap:10px;padding:9px 14px 8px;align-items:flex-start}
+.avchip{
+  flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;
+  width:46px;background:none;border:0;padding:0;color:var(--ink3);
+  -webkit-tap-highlight-color:transparent;
+}
+.avchip .av{
+  width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  font-size:13px;font-weight:800;line-height:1;overflow:hidden;
+  background:color-mix(in srgb,var(--c) 20%,var(--bg2));
+  color:color-mix(in srgb,var(--c) 70%,var(--ink));
+  box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 45%,transparent);
+  transition:transform .14s ease, box-shadow .14s ease;
+}
+.avchip .av img{width:100%;height:100%;object-fit:cover}
+.avchip .av-nm{
+  max-width:46px;font-size:10.5px;font-weight:700;letter-spacing:-.02em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink3);
+}
+.avchip.on .av{box-shadow:inset 0 0 0 2px var(--c),0 0 0 2px color-mix(in srgb,var(--c) 35%,transparent);transform:translateY(-1px)}
+.avchip.on .av-nm{color:var(--ink)}
+.avchip:active .av{transform:scale(.94)}
+.avchip .av-all{font-size:10px;font-weight:800;background:var(--bg2);box-shadow:inset 0 0 0 2px var(--line)}
+.av-more .av{background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink2);font-size:15px}
+
+/* ── 채널 목록 행 (순서·편집) ────────────────────────── */
+.ch-list{display:flex;flex-direction:column;gap:5px}
+.ch-row{display:flex;align-items:center;gap:6px}
+.ch-pick{
+  flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;
+  background:var(--bg2);border:1px solid transparent;color:var(--ink2);font-size:12.5px;font-weight:700;text-align:left;
+}
+.ch-row.on .ch-pick{background:color-mix(in srgb,var(--accent) 13%,transparent);border-color:color-mix(in srgb,var(--accent) 38%,transparent);color:var(--ink)}
+.ch-dot{width:9px;height:9px;border-radius:50%;flex:none}
+.ch-nm{min-width:0;display:flex;align-items:center;gap:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-ck{margin-left:auto;color:var(--accent);font-size:12px;font-weight:800;flex:none}
+.ch-ord{display:flex;gap:2px;flex:none}
+.ch-ord button{
+  width:26px;height:30px;border-radius:8px;background:var(--bg2);border:1px solid var(--line);
+  color:var(--ink2);font-size:12px;font-weight:800;line-height:1;
+}
+.ch-ord button:disabled{opacity:.3}
+.ch-edit{
+  flex:none;width:30px;height:30px;border-radius:9px;background:var(--bg);
+  border:1px solid var(--line);color:var(--ink2);font-size:13px;font-weight:700;
+}
+.ch-row.on .ch-edit{border-color:color-mix(in srgb,var(--accent) 40%,transparent);color:var(--ink)}
+.ch-sub{font-size:10.5px;font-weight:700;color:var(--ink3);margin:8px 0 2px}
+.unit-tag{
+  font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:-.01em;
+  padding:1px 5px;border-radius:999px;flex:none;
+  background:color-mix(in srgb,var(--accent) 20%,transparent);color:color-mix(in srgb,var(--accent) 85%,var(--ink));
+}
+
+/* ── 설정 접기/펴기 ─────────────────────────────────── */
+.set-sec{border-bottom:1px solid var(--line);padding:2px 0}
+.set-sec:last-child{border-bottom:0}
+.set-sec > summary{
+  list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;
+  padding:12px 2px;font-size:12.5px;font-weight:800;color:var(--ink);
+}
+.set-sec > summary::-webkit-details-marker{display:none}
+.set-sec .ss-t{flex:none}
+.set-sec .ss-sub{font-size:10.5px;font-weight:600;color:var(--ink3);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-sec .ss-ar{margin-left:auto;color:var(--ink3);font-size:11px;transition:transform .16s ease}
+.set-sec[open] > summary .ss-ar{transform:rotate(180deg)}
+.set-sec > .ss-body{padding:0 2px 14px}
+.ss-div{height:1px;background:var(--line);margin:14px 0}
+.ss-headsub{font-size:10.5px;font-weight:700;color:var(--ink3);margin-left:auto;margin-right:auto}
+
+/* ── 채널 편집 시트 ─────────────────────────────────── */
+.ed-hero{display:flex;align-items:center;gap:10px;margin:6px 0 14px}
+.ed-av{
+  width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;
+  font-size:17px;font-weight:800;overflow:hidden;
+  background:color-mix(in srgb,var(--c) 20%,var(--bg2));color:color-mix(in srgb,var(--c) 70%,var(--ink));
+  box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 50%,transparent);
+}
+.ed-hero-t{min-width:0;display:flex;flex-direction:column;gap:2px}
+.ed-hero-t b{font-size:15px;font-weight:800;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-hero-t small{font-size:11px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-label{display:flex;align-items:baseline;gap:6px;font-size:11.5px;font-weight:800;color:var(--ink2);margin:12px 0 6px}
+.ed-label span{font-weight:600;font-size:10.5px;color:var(--ink3)}
+.ed-input{
+  width:100%;border:1px solid var(--line);background:var(--bg2);color:var(--ink);
+  border-radius:10px;padding:11px 12px;font-size:13.5px;font-family:inherit;font-weight:700;
+}
+.ed-colors{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ed-colors input[type=color]{
+  width:40px;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);padding:3px;flex:none;
+}
+.ed-sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line)}
+.ed-sw:active{transform:scale(.92)}
+.ed-unit-block{margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--line)}
+.ed-actions{display:flex;gap:8px;margin-top:16px}
+.ed-actions .btn-primary{flex:1;text-align:center;padding:11px 14px}
+.ed-actions .btn-sec{flex:none;padding:11px 16px}
+.ed-reset{display:block;width:100%;margin-top:8px;font-size:11px;font-weight:700;color:var(--ink3);padding:8px}
+
+/* ── 라이버 선택 시트 ───────────────────────────────── */
+.pick-all-row{margin-bottom:8px}
+.pick-all{
+  width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;
+  background:var(--bg2);border:1px solid transparent;color:var(--ink2);font-size:12.5px;font-weight:800;
+}
+.pick-all.on{background:color-mix(in srgb,var(--accent) 13%,transparent);border-color:color-mix(in srgb,var(--accent) 38%,transparent);color:var(--ink)}
+.pick-allav{
+  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;
+  font-size:8.5px;font-weight:800;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink2);
+}
+.pick-allnm{margin-right:auto}
+
+/* ── 시트: 내부 스크롤 + 아래로 밀어 닫기 ───────────── */
+.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#editBack{z-index:70}
+#pickBack{z-index:72}
+.sheet.dragging{transition:none}
