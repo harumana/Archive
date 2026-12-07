@@ -879,6 +879,6 @@ nav.chips{gap:10px;padding:9px 14px 8px;align-items:flex-start}
 
 /* ── 시트: 내부 스크롤 + 아래로 밀어 닫기 ───────────── */
 .sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-#editBack{z-index:70}
-#pickBack{z-index:72}
+#pickBack{z-index:70}
+#editBack{z-index:76}
 .sheet.dragging{transition:none}

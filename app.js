@@ -981,6 +981,10 @@
     const n = (shortName(c) || '?').trim();
     return n.slice(0, 2);
   }
+  function chipName(c){
+    const n = (tabName(c) || '').trim();
+    return n.length > 5 ? n.slice(0, 4) + '…' : n;
+  }
   function avHtml(c){
     const col = (c && c.color) || '#64C8F0';
     if (c && c.avatar) return `<span class="av" style="--c:${esc(col)}"><img src="${esc(c.avatar)}" alt="" loading="lazy"></span>`;
@@ -995,8 +999,8 @@
       `<span class="av av-all">전체</span><span class="av-nm">전체</span></button>`];
     list.forEach(c => {
       parts.push(
-        `<button type="button" class="avchip${S.curCh === c.id ? ' on' : ''}" data-ch="${esc(c.id)}" style="--c:${esc(c.color)}">` +
-        avHtml(c) + `<span class="av-nm">${esc(tabName(c))}</span></button>`
+        `<button type="button" class="avchip${S.curCh === c.id ? ' on' : ''}" data-ch="${esc(c.id)}" style="--c:${esc(c.color)}" title="${esc(shortName(c))}">` +
+        avHtml(c) + `<span class="av-nm">${esc(chipName(c))}</span></button>`
       );
     });
     parts.push(`<button type="button" class="avchip av-more" id="chMoreBtn" style="--c:#8b93a3" aria-label="라이버 순서·편집">` +
