@@ -172,21 +172,43 @@
     })).filter(it => it.id && it.date);
   }
 
-  async function fetchCustomChannel(c){
+  async function fetchCustomChannel(c, pageToken, onProgress){
     const base = proxyBase();
     if (!base) throw new Error('서버 주소가 아직 설정되지 않았어요.');
-    const q = c.handle || c.channelId;
-    const res = await fetch(`${base}/?q=${encodeURIComponent(q)}`, {cache: 'no-store'});
+    const q = c.channelId || c.handle;
+    const url = `${base}/?q=${encodeURIComponent(q)}&days=3650&maxPages=18` +
+      (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : '');
+    const res = await fetch(url, {cache: 'no-store'});
     let data = null;
     try { data = await res.json(); } catch (e) {}
     if (!res.ok || !data || data.ok !== true) {
       throw new Error((data && data.error && data.error.message) || `서버 응답 오류 (${res.status})`);
     }
+    if (onProgress) onProgress(data);
     return data;
+  }
+
+  /* 전체 기간을 끝까지 모은다. 워커는 한 번에 900개씩 주고 nextPageToken 으로 이어진다. */
+  async function fetchAllCustom(c, onProgress){
+    let token = '';
+    let all = [];
+    let channel = null;
+    let guard = 0;
+    let truncated = false;
+    do {
+      const data = await fetchCustomChannel(c, token, onProgress);
+      channel = channel || data.channel || null;
+      all = all.concat(data.videos || []);
+      token = data.nextPageToken || '';
+      truncated = !!data.truncated;
+      if (onProgress) onProgress({ collected: all.length, done: !token });
+    } while (token && ++guard < 15);
+    return { videos: all, channel, truncated };
   }
 
   function storeCustomChannel(c, data){
     const items = toCustomItems(c, data.videos);
+    let saved = true;
     try {
       localStorage.setItem('ytch_' + c.channelId, JSON.stringify({
         fetchedAt: new Date().toISOString(),
@@ -194,8 +216,11 @@
         count: items.length,
         items
       }));
-    } catch (e) { console.warn('custom save fail', e); }
-    return items;
+    } catch (e) {
+      saved = false;
+      console.warn('custom save fail', e);
+    }
+    return { items, saved };
   }
 
   function dropChannelItems(cid){
@@ -223,8 +248,8 @@
         const age = cache ? Date.now() - new Date(cache.fetchedAt).getTime() : Infinity;
         if (age < 12 * 3600 * 1000) continue;
         try {
-          const data = await fetchCustomChannel(c);
-          const items = storeCustomChannel(c, data);
+          const got = await fetchAllCustom(c);
+          const { items } = storeCustomChannel(c, got);
           dropChannelItems(c.id);
           registerItems(items);
         } catch (e) { console.warn('custom refresh fail', c.id, e); }
@@ -1315,8 +1340,9 @@
     const when = cache ? fmtUpdated(cache.fetchedAt) : '';
     return `<div class="cc-item" data-cc="${esc(c.id)}">` +
       `<span class="cc-dot" style="background:${esc(c.color || '#9B8CFF')}"></span>` +
-      `<span class="cc-nm"><b>${esc(c.name)}</b><small>${cache ? `1년치 ${n}개 · ${esc(when)}` : '아직 불러오지 못했어요'}</small></span>` +
-      `<button type="button" class="cc-btn" data-cc-refresh="${esc(c.id)}" title="최신화">↻</button>` +
+      `<span class="cc-nm"><b>${esc(c.name)}</b><small>${cache ? `전체 ${n}개 · ${esc(when)}` : '아직 불러오지 못했어요'}</small></span>` +
+      `<button type="button" class="cc-btn" data-cc-edit="${esc(c.id)}" title="이름 바꾸기">✎</button>` +
+      `<button type="button" class="cc-btn" data-cc-refresh="${esc(c.id)}" title="전체 기간 다시 받기">↻</button>` +
       `<button type="button" class="cc-btn del" data-cc-del="${esc(c.id)}" title="삭제">✕</button>` +
     `</div>`;
   }
@@ -1360,7 +1386,7 @@
 
       `<div class="set-section">` +
         `<h4>나만의 채널 <span id="ccCount">${cc.length}개</span></h4>` +
-        `<p class="set-desc">좋아하는 유튜버의 핸들(@name)이나 채널 주소를 넣으면 최근 1년 방송을 달력에 추가해요. 추가한 채널과 방송 목록은 <b>이 브라우저에만</b> 저장되고, 공유 링크·깃허브에는 올라 가지 않아요.</p>` +
+        `<p class="set-desc">좋아하는 유튜버의 핸들(@name)이나 채널 주소를 넣으면 <b>처음 영상부터 전체 기간</b>을 달력에 추가해요. 추가한 채널과 방송 목록은 <b>이 브라우저에만</b> 저장되고, 공유 링크·깃허브에는 올라 가지 않아요.</p>` +
         `<div class="share-row"><input id="ccInput" placeholder="@handle 또는 채널 주소" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="ccAdd">추가</button></div>` +
         `<div class="cc-msg" id="ccMsg"></div>` +
         (cc.length ? `<div class="cc-list">${cc.map(ccRowHtml).join('')}</div>` : '') +
@@ -1423,10 +1449,13 @@
       if (!raw) { setCcMsg('핸들(@name)이나 채널 주소를 넣어 주세요'); return; }
       const btn = $('ccAdd');
       if (btn) btn.disabled = true;
-      setCcMsg('유튜브에서 채널을 찾는 중… (10초쯤 걸릴 수 있어요)');
+      setCcMsg('유튜브에서 채널을 찾는 중…');
       try {
-        const data = await fetchCustomChannel({handle: raw});
-        const chId = data.channel && data.channel.id;
+        const got = await fetchAllCustom({handle: raw}, d => {
+          if (d && d.channel) setCcMsg(`${d.channel.title} 전체 기간 불러오는 중…` + (d.collected ? ` ${d.collected}개` : ''));
+          else if (d && d.collected) setCcMsg(`전체 기간 불러오는 중… ${d.collected}개`);
+        });
+        const chId = got.channel && got.channel.id;
         if (!chId) throw new Error('채널 정보를 받지 못했어요.');
         if (customChannels().some(c => c.channelId === chId)) {
           setCcMsg('이미 추가된 채널이에요.');
@@ -1442,18 +1471,19 @@
         const rec = {
           id: 'yt_' + chId,
           channelId: chId,
-          name: (data.channel.title || raw).slice(0, 40),
-          handle: data.channel.handle || raw,
+          name: (got.channel.title || raw).slice(0, 40),
+          ytName: (got.channel.title || '').slice(0, 80),
+          handle: got.channel.handle || raw,
           emoji: '⭐', color: '#9B8CFF', unit: '내 채널', custom: true,
           addedAt: new Date().toISOString()
         };
         saveCustomChannels(customChannels().concat([rec]));
         mergeCustomChannels();
-        const items = storeCustomChannel(rec, data);
+        const { items, saved } = storeCustomChannel(rec, got);
         registerItems(items);
         if (!S.fav.includes(rec.id)) S.fav = S.fav.concat([rec.id]);
         saveFav();
-        toast(`${rec.name} 추가 완료 · ${items.length}개`);
+        toast(`${rec.name} 추가 완료 · 전체 ${items.length}개` + (got.truncated ? ' (일부만)' : '') + (saved ? '' : ' · 저장 공간 부족'));
         closeSheet();
         await switchChannel(rec.id);
       } catch (e) {
@@ -1470,20 +1500,58 @@
         const c = customChannels().find(x => x.id === id);
         if (!c) return;
         b.disabled = true;
-        setCcMsg(`${c.name} 최신 영상 확인 중…`);
+        setCcMsg(`${c.name} 전체 기간 확인 중…`);
         try {
-          const data = await fetchCustomChannel(c);
-          const items = storeCustomChannel(c, data);
+          const got = await fetchAllCustom(c, d => {
+            if (d && d.collected) setCcMsg(`${c.name} 전체 기간 확인 중… ${d.collected}개`);
+          });
+          const { items } = storeCustomChannel(c, got);
           dropChannelItems(c.id);
           registerItems(items);
           S.loadedCh.add(c.id);
-          toast(`${c.name} 최신화 · ${items.length}개`);
+          toast(`${c.name} 최신화 · 전체 ${items.length}개` + (got.truncated ? ' (일부만)' : ''));
           closeSheet();
           renderAll();
         } catch (e) {
           setCcMsg((e && e.message) || '최신화하지 못했어요.', 'var(--sun)');
           b.disabled = false;
         }
+      };
+    });
+
+    sheetBody.querySelectorAll('[data-cc-edit]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.ccEdit;
+        const c = customChannels().find(x => x.id === id);
+        const row = b.closest('.cc-item');
+        if (!c || !row) return;
+        row.innerHTML =
+          `<span class="cc-dot" style="background:${esc(c.color || '#9B8CFF')}"></span>` +
+          `<input class="cc-nm-edit" maxlength="40" value="${esc(c.name)}" autocomplete="off">` +
+          `<button type="button" class="cc-btn yes">저장</button>` +
+          `<button type="button" class="cc-btn no">취소</button>`;
+        const inp = row.querySelector('.cc-nm-edit');
+        if (inp) { inp.focus(); inp.select(); }
+        const save = () => {
+          const v = (inp && inp.value || '').trim();
+          if (!v) { if (inp) inp.focus(); return; }
+          const nm = v.slice(0, 40);
+          saveCustomChannels(customChannels().map(x => x.id === id ? Object.assign({}, x, {name: nm}) : x));
+          const ch = S.chMap[id];
+          if (ch) ch.name = nm;
+          const sc = S.channels.find(x => x.id === id);
+          if (sc) sc.name = nm;
+          renderChips();
+          renderAll();
+          openSettingsSheet();
+          toast('이름을 바꿨어요');
+        };
+        row.querySelector('.yes').onclick = save;
+        row.querySelector('.no').onclick = () => openSettingsSheet();
+        if (inp) inp.addEventListener('keydown', e => {
+          if (e.key === 'Enter') { e.preventDefault(); save(); }
+          else if (e.key === 'Escape') { e.preventDefault(); openSettingsSheet(); }
+        });
       };
     });
 

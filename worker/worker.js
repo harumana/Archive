@@ -4,7 +4,7 @@
  *   GET /?q=@handle                     핸들로 조회
  *   GET /?q=UCxxxxxxxxxxxxxxxxxxxxxx    채널 ID로 조회
  *   GET /?url=https://www.youtube.com/@handle   유튜브 주소로 조회
- *   옵션: &days=365 (기본 365, 최대 3650)  &maxPages=20 (기본 20 = 최대 1000개)
+ *   옵션: &days=3650 (기본 전체 기간, 최대 3650)  &maxPages=18 (기본 900개, 최대 24)  &pageToken=... (이어받기)
  *   GET /?health=1                      키가 살아있는지 확인(할당량 1)
  *
  * 환경 변수(Secret): YT_API_KEY  — YouTube Data API v3 키 (코드에 하드코딩 금지)
@@ -12,8 +12,8 @@
  */
 
 const YT = 'https://www.googleapis.com/youtube/v3';
-const DEFAULT_DAYS = 365;
-const DEFAULT_MAX_PAGES = 20;
+const DEFAULT_DAYS = 3650;
+const DEFAULT_MAX_PAGES = 18;   // 한 번에 18페이지 = 900개 (무료 플랜 subrequest 한도 50 안)
 
 class UserError extends Error {
   constructor(status, code, message) {
@@ -229,7 +229,7 @@ async function handleRequest(request, env) {
         handle: '/?q=@KaminagaTaiga',
         channelId: '/?channelId=UCxTIuegV_Vqx11ctdeezPRQ',
         url: '/?url=https://www.youtube.com/@KaminagaTaiga',
-        options: { days: '365 (기본, 최대 3650)', maxPages: `${DEFAULT_MAX_PAGES} (기본, 1페이지=50개)` },
+        options: { days: `${DEFAULT_DAYS} (기본 = 전체 기간, 최대 3650)`, maxPages: `${DEFAULT_MAX_PAGES} (기본, 1페이지=50개, 최대 24)`, pageToken: '이어받기 토큰(응답의 nextPageToken)' },
         health: '/?health=1',
       },
     }, 200, env);
@@ -251,7 +251,8 @@ async function handleRequest(request, env) {
   try {
     const target = parseTarget(params);
     const days = Math.min(3650, Math.max(1, Number(params.get('days')) || DEFAULT_DAYS));
-    const maxPages = Math.min(40, Math.max(1, Number(params.get('maxPages')) || DEFAULT_MAX_PAGES));
+    const maxPages = Math.min(24, Math.max(1, Number(params.get('maxPages')) || DEFAULT_MAX_PAGES));
+    const startToken = (params.get('pageToken') || '').trim();
 
     const channel = await resolveChannel(env, target);
     const now = new Date();
@@ -259,7 +260,7 @@ async function handleRequest(request, env) {
 
     // 1) 업로드 재생목록을 최근 것부터 훑는다 (1 unit / 페이지)
     const found = [];
-    let pageToken = '';
+    let pageToken = startToken;
     let pages = 0;
     let truncated = false;
     let tooOld = false;
@@ -347,6 +348,7 @@ async function handleRequest(request, env) {
       count: videos.length,
       truncated,
       pages,
+      nextPageToken: truncated ? pageToken : '',
       quotaUsed: 1 /*channels*/ + pages /*playlistItems*/ + Math.ceil(found.length / 50) /*videos*/,
       fetchedAt: now.toISOString(),
       videos,

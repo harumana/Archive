@@ -555,6 +555,13 @@
 }
 .cc-btn:disabled{opacity:.5}
 .cc-btn.del{color:var(--sun)}
+.cc-btn.yes{background:color-mix(in srgb,var(--accent) 18%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);width:auto;padding:0 8px;font-size:11.5px}
+.cc-btn.no{width:auto;padding:0 8px;font-size:11.5px}
+.cc-nm-edit{
+  flex:1;min-width:0;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);
+  background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 9px;
+  font-size:12.5px;font-family:inherit;font-weight:700;
+}
 .cc-ask{display:inline-flex;gap:4px;flex:none}
 .cc-ask .cc-btn{width:auto;padding:0 8px;font-size:11.5px}
 .cc-ask .cc-btn.del.yes{background:color-mix(in srgb,var(--sun) 14%,transparent);border-color:color-mix(in srgb,var(--sun) 45%,transparent)}

@@ -3,9 +3,11 @@
 `archive-web`의 **⚙ 설정 → 나만의 채널**이 쓰는 프록시입니다. 유튜브 Data API 키를 브라우저에 노출하지 않으려고 중간에 둡니다.
 
 - 주소: https://archive-yt-proxy.hrmnt8687.workers.dev
-- 사용법: `/?q=@handle` · `/?channelId=UC...` · `/?url=https://www.youtube.com/@handle` (+ `&days=365`, `&maxPages=20`, `/?health=1`)
-- 응답: 채널 정보 + 최근 1년 영상(`id`, `title`, `date`·`time`(KST), `startTime`, `duration`, `live` …) + `quotaUsed`
-- 무료 할당량: YouTube Data API 10,000 units/일. 채널 1개(1년치) ≈ 7~15 units. 응답은 30분 캐시.
+- 사용법: `/?q=@handle` · `/?channelId=UC...` · `/?url=https://www.youtube.com/@handle` (+ `&days=3650`, `&maxPages=18`, `&pageToken=...`, `/?health=1`)
+- 응답: 채널 정보 + 영상(`id`, `title`, `date`·`time`(KST), `startTime`, `duration`, `live` …) + `quotaUsed` + `nextPageToken`
+- **전체 기간 기본(`days=3650`)**: 한 번 호출에 18페이지(900개)까지 주고 `nextPageToken`으로 이어받습니다. 앱이 자동으로 끝까지 이어 붙입니다.
+  (무료 플랜은 실행 1회당 subrequest 50개 한도라 한 번에 다 받지 않습니다. 18페이지면 1+18+18=37개)
+- 무료 할당량: YouTube Data API 10,000 units/일. 900개당 약 37 units → 3,600개 채널도 약 150 units. 응답은 30분 캐시.
 
 ## 다시 배포할 때
 
