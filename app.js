@@ -149,7 +149,7 @@
     if (!silent) toast('기본 채널(니지산지 8명)을 불러왔어요');
   }
   function disableBuiltin(){
-    localStorage.removeItem(PRESET_KEY);
+    localStorage.setItem(PRESET_KEY, 'none');  // 다음 방문에도 꺼진 채로 (재이전 방지)
     S.channels = S.channels.filter(c => !PERSONAL_IDS.includes(c.id));
     PERSONAL_IDS.forEach(id => { delete S.chMap[id]; S.loadedCh.delete(id); });
     S.fav = S.fav.filter(id => !PERSONAL_IDS.includes(id));
@@ -2433,7 +2433,7 @@
     const params = new URLSearchParams(location.search);
     const presetParam = (params.get('preset') || '').toLowerCase();
     const chParam0 = (params.get('ch') || '').trim();
-    if (!localStorage.getItem(PRESET_KEY)) {
+    if (localStorage.getItem(PRESET_KEY) === null) {
       let hasMine = false;
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
