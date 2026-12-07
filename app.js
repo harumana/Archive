@@ -782,9 +782,16 @@
   function tabName(c){ return (c && (TAB_NAMES[c.id] || c.name)) || ''; }
 
   function isChannelOn(id){ return (S.fav || []).includes(id); }
+  function linkedUnits(memberId){
+    return customChannels().filter(c => c.unit && Array.isArray(c.members) && c.members.includes(memberId)).map(c => c.id);
+  }
   function matchItem(it){
     if (S.curCh === 'all') {
       // 전체: 켜져 있는 채널(내 최애)의 영상 + 그 채널들이 엮인 유닛·합방만
+      const meta = S.chMap[it.ch];
+      if (meta && meta.unit && Array.isArray(meta.members)) {
+        return isChannelOn(it.ch) || meta.members.some(isChannelOn);
+      }
       if (isPersonal(it.ch)) return isChannelOn(it.ch);
       const related = PERSONAL_IDS.filter(pid => (UNIT_MEMBERS[pid] || []).includes(it.ch));
       if (related.length && related.some(isChannelOn)) return true;
@@ -794,6 +801,7 @@
     const list = UNIT_MEMBERS[S.curCh];
     if (list && list.includes(it.ch)) return true;
     if (it.ch === S.curCh) return true;
+    if (linkedUnits(S.curCh).includes(it.ch)) return true;   // 이 멤버와 연결해 둔 유닛 채널
     if (Array.isArray(it.guests) && it.guests.includes(S.curCh)) return true;
     return false;
   }
@@ -818,7 +826,6 @@
   }
 
   function getCats(it){
-    if (it.isCustomCh) return [];
     if (it.isCustom) return it.kind === 'mengen' ? ['mengen'] : ['talk'];
     const cats = new Set();
     const t = ((it.title || '') + ' ' + (it.koTitle || '')).toLowerCase();
@@ -826,14 +833,16 @@
     if (t.includes('歌枠') || t.includes('歌ってみた') || t.includes('karaoke') || t.includes('singing') || t.includes('노래') || t.includes('cover') || t.includes('커버') || t.includes('mv') || t.includes('踊ってみた') || t.includes('弾いてみた') || t.includes('演奏会')) cats.add('song');
 
     const isCollabKw = t.includes('コラボ') || t.includes('합방') || t.includes('オフコラボ') || t.includes('ヴォルタ') || t.includes('にじクアドラ') || t.includes('相方') || t.includes('対決') || t.includes('打ち上げ') || t.includes('w/') || t.includes('×') || t.includes('くろなん') || t.includes('ろふまお');
-    const isUnitCh = ['oriens','rofmao','vdlz','rhyzygy','chronoir','voltaction','speciale','skm','splare'].includes(it.ch);
+    const chMeta = S.chMap[it.ch];
+    const isUnitCh = ['oriens', 'rofmao', 'vdlz', 'rhyzygy', 'chronoir', 'voltaction', 'speciale', 'skm', 'splare'].includes(it.ch) || !!(chMeta && chMeta.unit);
     if (it.ch === 'collab' || (Array.isArray(it.guests) && it.guests.length > 0) || isCollabKw || (isUnitCh && !cats.has('mengen'))) cats.add('collab');
 
     const isTalkKw = t.includes('雑談') || t.includes('朝活') || t.includes('니치아사') || t.includes('아사카츠') || t.includes('잡담') || t.includes('free talk') || t.includes('chat') || t.includes('マクド') || t.includes('ふつおた') || t.includes('アフタートーク') || t.includes('同時視聴') || t.includes('동시시청') || t.includes('リアクション') || t.includes('vlog');
     if (isTalkKw) cats.add('talk');
 
-    const isGameKw = t.includes('ピクミン') || t.includes('피크민') || t.includes('valorant') || t.includes('ヴァロ') || t.includes('スプラ') || t.includes('splatoon') || t.includes('マイクラ') || t.includes('原神') || t.includes('ホラ') || t.includes('漢字でgo') || t.includes('apex') || t.includes('deadlock') || t.includes('potato') || t.includes('elden') || t.includes('biohazard') || t.includes('アソビ大全') || t.includes('ltk') || t.includes('mistria') || t.includes('phantom blade') || t.includes('night') || t.includes('夜勤') || t.includes('pool loop');
-    if (isGameKw || cats.size === 0) cats.add('game');
+    const isGameKw = t.includes('ピクミン') || t.includes('피크민') || t.includes('valorant') || t.includes('ヴァロ') || t.includes('スプラ') || t.includes('splatoon') || t.includes('マイクラ') || t.includes('原神') || t.includes('ホラ') || t.includes('漢字でgo') || t.includes('apex') || t.includes('deadlock') || t.includes('potato') || t.includes('elden') || t.includes('biohazard') || t.includes('アソビ大全') || t.includes('ltk') || t.includes('mistria') || t.includes('phantom blade') || t.includes('night') || t.includes('夜勤') || t.includes('pool loop') || t.includes('lol') || t.includes('league of legends') || t.includes('切り抜き');
+    if (isGameKw) cats.add('game');
+    else if (cats.size === 0) cats.add(it.isCustomCh ? 'talk' : 'game');
     return Array.from(cats);
   }
 
@@ -2039,28 +2048,46 @@
         const c = customChannels().find(x => x.id === id);
         const row = b.closest('.cc-item');
         if (!c || !row) return;
+        row.classList.add('editing');
+        const others = S.channels.filter(x => x.id !== id).map(x => ({ id: x.id, name: shortName(x) }));
+        const picked = new Set(Array.isArray(c.members) ? c.members : []);
         row.innerHTML =
-          `<input type="color" class="cc-color" value="${esc(/^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#9B8CFF')}" title="채널 색">` +
-          `<input class="cc-nm-edit" maxlength="40" value="${esc(c.name)}" autocomplete="off">` +
-          `<button type="button" class="cc-btn yes">저장</button>` +
-          `<button type="button" class="cc-btn no">취소</button>`;
+          `<div class="cc-edit-top">` +
+            `<input type="color" class="cc-color" value="${esc(/^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#9B8CFF')}" title="채널 색">` +
+            `<input class="cc-nm-edit" maxlength="40" value="${esc(c.name)}" autocomplete="off">` +
+          `</div>` +
+          `<label class="cc-unit"><input type="checkbox" class="cc-unit-cb"${c.unit ? ' checked' : ''}>` +
+            `<span>유닛·공식 합방 채널<em>켜면 고른 멤버의 달력에도 이 채널 방송이 함께 보여요</em></span></label>` +
+          `<div class="cc-members">${others.map(o =>
+            `<button type="button" class="cchip${picked.has(o.id) ? ' on' : ''}" data-mem="${esc(o.id)}">${esc(o.name)}</button>`).join('') || '<span class="cc-sub">연결할 다른 채널이 없어요</span>'}</div>` +
+          `<div class="cc-actions"><button type="button" class="cc-btn yes">저장</button><button type="button" class="cc-btn no">취소</button></div>`;
         const inp = row.querySelector('.cc-nm-edit');
         const colInp = row.querySelector('.cc-color');
+        const unitCb = row.querySelector('.cc-unit-cb');
         if (inp) { inp.focus(); inp.select(); }
+        row.querySelectorAll('[data-mem]').forEach(chip => {
+          chip.onclick = () => {
+            const mid = chip.dataset.mem;
+            if (picked.has(mid)) picked.delete(mid); else picked.add(mid);
+            chip.classList.toggle('on', picked.has(mid));
+          };
+        });
         const save = () => {
           const v = (inp && inp.value || '').trim();
           if (!v) { if (inp) inp.focus(); return; }
           const nm = v.slice(0, 40);
           const cl = colInp && /^#[0-9a-f]{6}$/i.test(colInp.value) ? colInp.value : c.color;
-          saveCustomChannels(customChannels().map(x => x.id === id ? Object.assign({}, x, {name: nm, color: cl}) : x));
+          const isUnit = !!(unitCb && unitCb.checked);
+          const members = Array.from(picked);
+          saveCustomChannels(customChannels().map(x => x.id === id ? Object.assign({}, x, { name: nm, color: cl, unit: isUnit, members }) : x));
           const ch = S.chMap[id];
-          if (ch) { ch.name = nm; ch.color = cl; }
+          if (ch) { ch.name = nm; ch.color = cl; ch.unit = isUnit; ch.members = members; }
           const sc = S.channels.find(x => x.id === id);
-          if (sc) { sc.name = nm; sc.color = cl; }
+          if (sc) { sc.name = nm; sc.color = cl; sc.unit = isUnit; sc.members = members; }
           renderChips();
           renderAll();
           openSettingsSheet();
-          toast('이름·색을 바꿨어요');
+          toast(isUnit ? '유닛 채널로 저장했어요' : '채널 정보를 바꿨어요');
         };
         row.querySelector('.yes').onclick = save;
         row.querySelector('.no').onclick = () => openSettingsSheet();
