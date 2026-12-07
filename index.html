@@ -56,10 +56,11 @@
   <section class="cal-col">
     <div class="toolbar-row">
       <div class="filter-tabs">
-        <button type="button" class="fpill on" data-f="all">전체</button>
-        <button type="button" class="fpill" data-f="todo">찜</button>
-        <button type="button" class="fpill" data-f="watched">완료</button>
-        <button type="button" class="fpill" data-f="star">★</button>
+        <button type="button" class="fpill on" data-f="all" title="전체">全</button>
+        <button type="button" class="fpill" data-f="unwatched" title="미시청 · 안 본 방송">未</button>
+        <button type="button" class="fpill" data-f="todo" title="꼭 볼 것">要</button>
+        <button type="button" class="fpill" data-f="watched" title="시청 완료">完</button>
+        <button type="button" class="fpill heart" data-f="star" title="또 볼 것 · 레전드">♥</button>
       </div>
       <div class="tool-icons">
         <button type="button" class="tool-btn" id="toggleSearchBtn" aria-label="검색"><span class="b-dot"></span>🔍</button>
@@ -80,10 +81,9 @@
 
     <div class="drawer filter-drawer" id="filterDrawer">
       <div class="fgroup">
-        <span class="fgl">상태</span>
+        <span class="fgl">보기</span>
         <div class="filter-sub-row">
-          <button type="button" class="cpill fpill-sub" data-f="unwatched">미시청</button>
-          <button type="button" class="cpill fpill-sub" data-f="done">요약됨</button>
+          <label class="fswitch"><span>요약만 보기</span><button type="button" class="sw" id="doneToggle" role="switch" aria-checked="false"><i></i></button></label>
           <label class="fswitch"><span>쇼츠 숨기기</span><button type="button" class="sw" id="shortsToggle" role="switch" aria-checked="false"><i></i></button></label>
         </div>
       </div>

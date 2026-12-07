@@ -70,6 +70,7 @@
     curCh: 'mana', curMonth: TODAY.slice(0, 7),
     curFilter: 'all', curCat: 'all', curHash: '', query: '',
     showShorts: localStorage.getItem('bg_show_shorts') !== '0',
+    doneOnly: localStorage.getItem('bg_done_only') === '1',
     selectedDay: '', grassMode: localStorage.getItem('bg_grass_mode') || 'all',
     expandedSeries: {}, mode: 'month'
   };
@@ -961,7 +962,7 @@
       if ((q || S.curHash) && !it.date) return false;
       if (!matchItem(it)) return false;
       if (!S.showShorts && isShort(it)) return false;
-      if (S.curFilter === 'done' && it.status !== 'done') return false;
+      if (S.doneOnly && it.status !== 'done') return false;
       if (S.curFilter === 'watched' && !isWatched(it.id)) return false;
       if (S.curFilter === 'unwatched' && (isWatched(it.id) || isUpcoming(it))) return false;
       if (S.curFilter === 'todo' && !isTodo(it.id)) return false;
@@ -1368,15 +1369,15 @@
         `<div class="ep-top"><span class="ep-ch">${esc(chLabel(it))}</span>` +
         `<span>${esc((it.date || '').slice(5).replace('-', '/'))}${tStr ? ' ' + esc(tStr) : ''}</span>` +
         tagHtml + catHtml +
-        (todo ? `<span class="tag todo">찜</span>` : '') +
+        (todo ? `<span class="tag todo">要</span>` : '') +
         `</div>` +
         `<div class="ep-title">${esc(title)}</div>` +
         (memo ? `<div class="ep-memo">💬 ${esc(memo)}</div>` : (it.summary ? `<div class="ep-sum">${esc(it.summary)}</div>` : '')) +
         `</div>` +
         `<div class="ep-btns">` +
-          `<button type="button" class="mini-act star${star ? ' on' : ''}" data-star="${esc(it.id)}" aria-label="레전드">★</button>` +
-          `<button type="button" class="mini-act todo${todo ? ' on' : ''}" data-todo="${esc(it.id)}" aria-label="찜">+</button>` +
-          `<button type="button" class="mini-act chk${watched ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="완료">✓</button>` +
+          `<button type="button" class="mini-act star${star ? ' on' : ''}" data-star="${esc(it.id)}" aria-label="또 볼 것 · 레전드" title="또 볼 것">♥</button>` +
+          `<button type="button" class="mini-act todo${todo ? ' on' : ''}" data-todo="${esc(it.id)}" aria-label="꼭 볼 것" title="꼭 볼 것">要</button>` +
+          `<button type="button" class="mini-act chk${watched ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="시청 완료" title="시청 완료">完</button>` +
         `</div>` +
         `</div>`;
     }).join('');
@@ -2420,9 +2421,11 @@
     document.querySelectorAll('.fpill[data-f], .fpill-sub[data-f]').forEach(x => x.classList.toggle('on', x.dataset.f === S.curFilter));
     document.querySelectorAll('.cpill[data-cat]').forEach(x => x.classList.toggle('on', x.dataset.cat === S.curCat));
     $('toggleSearchBtn').classList.toggle('has-active', !!S.query.trim());
-    $('toggleFilterBtn').classList.toggle('has-active', S.curFilter === 'unwatched' || S.curFilter === 'done' || S.curCat !== 'all' || !S.showShorts || !!S.curHash);
+    $('toggleFilterBtn').classList.toggle('has-active', S.curFilter === 'unwatched' || S.curCat !== 'all' || !S.showShorts || S.doneOnly || !!S.curHash);
     const st = $('shortsToggle');
     if (st) { st.classList.toggle('on', !S.showShorts); st.setAttribute('aria-checked', String(!S.showShorts)); }
+    const dt = $('doneToggle');
+    if (dt) { dt.classList.toggle('on', S.doneOnly); dt.setAttribute('aria-checked', String(S.doneOnly)); }
     $('modeMonth').classList.toggle('on', S.mode === 'month');
     $('modeYear').classList.toggle('on', S.mode === 'year');
     $('modeSeries').classList.toggle('on', S.mode === 'series');
@@ -2772,6 +2775,11 @@
       openDetail(pool[Math.floor(Math.random() * pool.length)]);
     };
 
+    if ($('doneToggle')) $('doneToggle').addEventListener('click', () => {
+      S.doneOnly = !S.doneOnly;
+      localStorage.setItem('bg_done_only', S.doneOnly ? '1' : '0');
+      renderAll();
+    });
     $('shortsToggle').addEventListener('click', () => {
       S.showShorts = !S.showShorts;
       localStorage.setItem('bg_show_shorts', S.showShorts ? '1' : '0');
