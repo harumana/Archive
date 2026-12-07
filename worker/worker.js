@@ -221,6 +221,23 @@ async function handleRequest(request, env) {
     }
   }
 
+  // 이미지 프록시: ?img=<유튜브 아바타 URL> — 캔버스로 대표 색을 뽑을 수 있게 CORS 붙여 그대로 돌려준다
+  if (params.get('img')) {
+    const raw = params.get('img');
+    let u;
+    try { u = new URL(raw); } catch (e) { return fail(new UserError(400, 'bad_img', '이미지 주소가 올바르지 않습니다.'), env); }
+    if (!/^(yt3\.ggpht\.com|yt3\.googleusercontent\.com|lh3\.googleusercontent\.com)$/i.test(u.hostname)) {
+      return fail(new UserError(400, 'img_host', '허용되지 않은 이미지 호스트입니다.'), env);
+    }
+    const r = await fetch(u.toString(), { cf: { cacheTtl: 86400, cacheEverything: true } });
+    if (!r.ok) return fail(new UserError(r.status === 404 ? 404 : 502, 'img_fetch', '이미지를 가져오지 못했습니다.'), env);
+    const ct = r.headers.get('content-type') || 'image/jpeg';
+    if (!/^image\//i.test(ct)) return fail(new UserError(400, 'img_type', '이미지가 아닙니다.'), env);
+    return new Response(r.body, {
+      headers: { 'Content-Type': ct, 'Cache-Control': 'public, max-age=86400', ...corsHeaders(env) },
+    });
+  }
+
   if (!params.get('q') && !params.get('channelId') && !params.get('url')) {
     return json({
       ok: true,

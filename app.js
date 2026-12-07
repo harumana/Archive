@@ -71,7 +71,7 @@
     curFilter: 'all', curCat: 'all', curHash: '', query: '',
     showShorts: localStorage.getItem('bg_show_shorts') !== '0',
     selectedDay: '', grassMode: localStorage.getItem('bg_grass_mode') || 'all',
-    showAllChips: false, expandedSeries: {}, mode: 'month'
+    expandedSeries: {}, mode: 'month'
   };
 
   /* ── DOM ────────────────────────────────────────────── */
@@ -292,6 +292,120 @@
       } catch (e) { console.warn('recent fail', c.id, e); }
     }
     return added;
+  }
+
+  /* ── 채널 대표 색 ───────────────────────────────────── */
+  const CC_PALETTE = ['#64C8F0', '#9B8CFF', '#F6A96B', '#7FD1AE', '#E48FB7', '#F2D16B', '#8FB3FF', '#C79B6B', '#86D3C4', '#D79BE8'];
+  function paletteColor(seed){
+    let h = 0;
+    const s = String(seed || '');
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return CC_PALETTE[h % CC_PALETTE.length];
+  }
+  const hex2 = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  function rgbToHsl(r, g, b){
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    let h = 0, s = 0; const l = (mx + mn) / 2;
+    if (mx !== mn) {
+      const d = mx - mn;
+      s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0));
+      else if (mx === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h /= 6;
+    }
+    return [h, s, l];
+  }
+  function adjustColor(r, g, b){
+    let [h, s, l] = rgbToHsl(r, g, b);
+    s = Math.max(0.45, Math.min(0.85, s + 0.15));
+    l = Math.max(0.42, Math.min(0.68, l));
+    // HSL → RGB
+    const hue = h * 360;
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+    const m = l - c / 2;
+    let rr = 0, gg = 0, bb = 0;
+    if (hue < 60) { rr = c; gg = x; }
+    else if (hue < 120) { rr = x; gg = c; }
+    else if (hue < 180) { gg = c; bb = x; }
+    else if (hue < 240) { gg = x; bb = c; }
+    else if (hue < 300) { rr = x; bb = c; }
+    else { rr = c; bb = x; }
+    return '#' + hex2((rr + m) * 255) + hex2((gg + m) * 255) + hex2((bb + m) * 255);
+  }
+
+  /* 아바타 이미지에서 대표 색을 뽑는다 (워커 이미지 프록시로 CORS 해결). 실패하면 팔레트. */
+  async function pickChannelColor(thumbUrl, seed){
+    const fallback = paletteColor(seed);
+    if (!thumbUrl) return fallback;
+    try {
+      const small = `${proxyBase()}/?img=${encodeURIComponent(String(thumbUrl).replace(/=s\d+.*$/, '=s88'))}`;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      await new Promise((res, rej) => {
+        const t = setTimeout(() => rej(new Error('timeout')), 8000);
+        img.onload = () => { clearTimeout(t); res(); };
+        img.onerror = () => { clearTimeout(t); rej(new Error('load fail')); };
+        img.src = small;
+      });
+      const c = document.createElement('canvas');
+      c.width = 36; c.height = 36;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, 36, 36);
+      const d = ctx.getImageData(0, 0, 36, 36).data;
+      const buckets = new Map();
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 200) continue;
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        if (mx > 235 && mn > 195) continue;   // 흰 배경
+        if (mx < 45) continue;                // 검정
+        const key = `${r >> 4}-${g >> 4}-${b >> 4}`;
+        const e = buckets.get(key) || { n: 0, r: 0, g: 0, b: 0 };
+        e.n++; e.r += r; e.g += g; e.b += b;
+        buckets.set(key, e);
+      }
+      let best = null;
+      buckets.forEach(e => { if (!best || e.n > best.n) best = e; });
+      if (!best) return fallback;
+      return adjustColor(best.r / best.n, best.g / best.n, best.b / best.n);
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  /* 증분(1페이지)·전체 재수집 공통 */
+  async function refreshCustomChannel(c, full, onProgress){
+    if (full) {
+      const got = await fetchAllCustom(c, onProgress);
+      const { items } = storeCustomChannel(c, got);
+      dropChannelItems(c.id);
+      registerItems(items);
+      return { added: items.length, total: items.length };
+    }
+    // 증분: 최신 1페이지(50개)만 받아 기존 목록에 합친다
+    const data = await fetchCustomChannel(c, '', null, { days: 3650, maxPages: 1 });
+    const fresh = toCustomItems(c, data.videos);
+    const prev = customCache(c.channelId);
+    const prevItems = prev ? prev.items : [];
+    const byId = new Map(prevItems.map(x => [x.id, x]));
+    let added = 0;
+    fresh.forEach(it => {
+      const old = byId.get(it.id);
+      if (!old) { byId.set(it.id, it); added++; return; }
+      if (!old.time && it.time) old.time = it.time;
+      if (!old.duration && it.duration) old.duration = it.duration;
+    });
+    const merged = Array.from(byId.values()).sort((a, b) => String(b.date + (b.time || '')).localeCompare(String(a.date + (a.time || ''))));
+    try {
+      localStorage.setItem('ytch_' + c.channelId, JSON.stringify({
+        fetchedAt: new Date().toISOString(), name: c.name, count: merged.length, items: merged
+      }));
+    } catch (e) { console.warn('incremental save fail', e); }
+    registerItems(merged);
+    return { added, total: merged.length };
   }
 
   /* ── 구글 드라이브 동기화 ────────────────────────────────
@@ -520,10 +634,14 @@
         const age = cache ? Date.now() - new Date(cache.fetchedAt).getTime() : Infinity;
         if (age < 12 * 3600 * 1000) continue;
         try {
-          const got = await fetchAllCustom(c);
-          const { items } = storeCustomChannel(c, got);
-          dropChannelItems(c.id);
-          registerItems(items);
+          if (!cache) {
+            const got = await fetchAllCustom(c);
+            const { items } = storeCustomChannel(c, got);
+            dropChannelItems(c.id);
+            registerItems(items);
+          } else {
+            await refreshCustomChannel(c, false);
+          }
         } catch (e) { console.warn('custom refresh fail', c.id, e); }
       }
       renderAll();
@@ -663,8 +781,16 @@
   function shortName(c){ return (c && (SHORT_NAMES[c.id] || c.name)) || ''; }
   function tabName(c){ return (c && (TAB_NAMES[c.id] || c.name)) || ''; }
 
+  function isChannelOn(id){ return (S.fav || []).includes(id); }
   function matchItem(it){
-    if (S.curCh === 'all') return true;
+    if (S.curCh === 'all') {
+      // 전체: 켜져 있는 채널(내 최애)의 영상 + 그 채널들이 엮인 유닛·합방만
+      if (isPersonal(it.ch)) return isChannelOn(it.ch);
+      const related = PERSONAL_IDS.filter(pid => (UNIT_MEMBERS[pid] || []).includes(it.ch));
+      if (related.length && related.some(isChannelOn)) return true;
+      if (Array.isArray(it.guests) && it.guests.some(isChannelOn)) return true;
+      return false;
+    }
     const list = UNIT_MEMBERS[S.curCh];
     if (list && list.includes(it.ch)) return true;
     if (it.ch === S.curCh) return true;
@@ -760,13 +886,12 @@
     });
   }
 
-  /* ── 칩 ─────────────────────────────────────────────── */
+  /* ── 칩 ───────────────────────────────────────────────
+     홈에는 '켜져 있는(내 최애로 고른) 채널'만 보인다. 꺼진 채널은 +N 더보기에도 넣지 않는다. */
   function renderChips(){
-    const personal = S.channels.filter(c => isPersonal(c.id));
     const favs = S.fav.map(id => S.chMap[id]).filter(Boolean);
-    const list = S.showAllChips ? personal : favs.slice();
+    const list = favs.slice();
     if (S.curCh !== 'all' && S.chMap[S.curCh] && !list.some(c => c.id === S.curCh)) list.push(S.chMap[S.curCh]);
-    const extras = personal.filter(c => !S.fav.includes(c.id) && c.id !== S.curCh);
 
     const parts = [`<button type="button" class="chip${S.curCh === 'all' ? ' on' : ''}" data-ch="all">전체</button>`];
     list.forEach(c => {
@@ -775,11 +900,6 @@
         `<span class="dot" style="background:${esc(c.color)}"></span>${esc(tabName(c))}</button>`
       );
     });
-    if (extras.length) {
-      parts.push(`<button type="button" class="chip-more" id="chipMoreBtn">${S.showAllChips ? '접기 ▴' : `+${extras.length} ▾`}</button>`);
-    } else if (S.showAllChips) {
-      parts.push(`<button type="button" class="chip-more" id="chipMoreBtn">접기 ▴</button>`);
-    }
     parts.push(`<button type="button" class="chip-add" id="chipAddBtn">＋ 채널</button>`);
     chipsEl.innerHTML = parts.join('');
     chipsEl.querySelectorAll('.chip').forEach(btn => {
@@ -787,8 +907,6 @@
     });
     const addBtn = $('chipAddBtn');
     if (addBtn) addBtn.addEventListener('click', () => openAddChannelSheet());
-    const more = $('chipMoreBtn');
-    if (more) more.addEventListener('click', () => { S.showAllChips = !S.showAllChips; renderChips(); });
   }
 
   async function switchChannel(cid){
@@ -823,7 +941,10 @@
   }
 
   function renderAnni(){
-    const pool = ANNIS.filter(a => S.curCh === 'all' || a.ch === S.curCh || (UNIT_MEMBERS[S.curCh] || []).includes(a.ch));
+    const pool = ANNIS.filter(a => {
+      if (S.curCh === 'all') return isChannelOn(a.ch);
+      return a.ch === S.curCh || (UNIT_MEMBERS[S.curCh] || []).includes(a.ch);
+    });
     if (!pool.length) { anniStripEl.style.display = 'none'; return; }
     const now = new Date(TODAY + 'T00:00:00');
     let best = null;
@@ -1426,7 +1547,7 @@
 
     ctx.fillStyle = '#f3f5f8'; ctx.font = '800 26px Pretendard, sans-serif';
     ctx.fillText('라이버별 완료 현황', 440, 360);
-    const chCounts = PERSONAL_IDS.map(pid => {
+    const chCounts = PERSONAL_IDS.filter(isChannelOn).map(pid => {
       const ch = S.chMap[pid] || {color: '#64C8F0'};
       const cnt = watchedList.filter(it => {
         const list = UNIT_MEMBERS[pid];
@@ -1623,8 +1744,9 @@
     return `<div class="cc-item" data-cc="${esc(c.id)}">` +
       `<span class="cc-dot" style="background:${esc(c.color || '#9B8CFF')}"></span>` +
       `<span class="cc-nm"><b>${esc(c.name)}</b><small>${cache ? `전체 ${n}개 · ${esc(when)}` : '아직 불러오지 못했어요'}</small></span>` +
-      `<button type="button" class="cc-btn" data-cc-edit="${esc(c.id)}" title="이름 바꾸기">✎</button>` +
-      `<button type="button" class="cc-btn" data-cc-refresh="${esc(c.id)}" title="전체 기간 다시 받기">↻</button>` +
+      `<button type="button" class="cc-btn" data-cc-edit="${esc(c.id)}" title="이름·색 바꾸기">✎</button>` +
+      `<button type="button" class="cc-btn" data-cc-refresh="${esc(c.id)}" title="최신 50개만 빠르게 확인">↻</button>` +
+      `<button type="button" class="cc-btn wide" data-cc-full="${esc(c.id)}" title="처음부터 전체 기간 다시 받기">전체</button>` +
       `<button type="button" class="cc-btn del" data-cc-del="${esc(c.id)}" title="삭제">✕</button>` +
     `</div>`;
   }
@@ -1709,7 +1831,7 @@
 
       `<div class="set-section">` +
         `<h4>나만의 채널 <span id="ccCount">${cc.length}개</span></h4>` +
-        `<p class="set-desc">좋아하는 유튜버의 핸들(@name)이나 채널 주소를 넣으면 <b>처음 영상부터 전체 기간</b>을 달력에 추가해요. 추가한 채널과 방송 목록은 <b>이 브라우저에만</b> 저장되고, 공유 링크·깃허브에는 올라 가지 않아요.</p>` +
+        `<p class="set-desc">유튜브 핸들(@name)이나 채널 주소를 넣으면 <b>처음 영상부터 전체 기간</b>을 달력에 추가해요. 이후 <b>↻</b>는 최신 50개만 빠르게 확인해 덧붙이고, <b>전체</b>는 처음부터 다시 받아요. <b>✎</b>로 이름과 색을 바꿀 수 있어요. 추가한 채널·목록은 <b>이 브라우저에만</b> 저장됩니다.</p>` +
         `<div class="share-row"><input id="ccInput" placeholder="@handle 또는 채널 주소" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="ccAdd">추가</button></div>` +
         `<div class="cc-msg" id="ccMsg"></div>` +
         (cc.length ? `<div class="cc-list">${cc.map(ccRowHtml).join('')}</div>` : '') +
@@ -1838,13 +1960,15 @@
           if (btn) btn.disabled = false;
           return;
         }
+        setCcMsg(`${got.channel.title} 대표 색 고르는 중…`);
+        const color = await pickChannelColor(got.channel && got.channel.thumbnail, chId);
         const rec = {
           id: 'yt_' + chId,
           channelId: chId,
           name: (got.channel.title || raw).slice(0, 40),
           ytName: (got.channel.title || '').slice(0, 80),
           handle: got.channel.handle || raw,
-          emoji: '⭐', color: '#9B8CFF', unit: '내 채널', custom: true,
+          emoji: '⭐', color, unit: '내 채널', custom: true,
           addedAt: new Date().toISOString()
         };
         saveCustomChannels(customChannels().concat([rec]));
@@ -1870,20 +1994,37 @@
         const c = customChannels().find(x => x.id === id);
         if (!c) return;
         b.disabled = true;
-        setCcMsg(`${c.name} 전체 기간 확인 중…`);
+        setCcMsg(`${c.name} 최신 영상 확인 중…`);
         try {
-          const got = await fetchAllCustom(c, d => {
-            if (d && d.collected) setCcMsg(`${c.name} 전체 기간 확인 중… ${d.collected}개`);
-          });
-          const { items } = storeCustomChannel(c, got);
-          dropChannelItems(c.id);
-          registerItems(items);
+          const res = await refreshCustomChannel(c, false);
           S.loadedCh.add(c.id);
-          toast(`${c.name} 최신화 · 전체 ${items.length}개` + (got.truncated ? ' (일부만)' : ''));
           closeSheet();
           renderAll();
+          toast(`${c.name} 최신화 · 새 영상 ${res.added}개 (전체 ${res.total}개)`);
         } catch (e) {
           setCcMsg((e && e.message) || '최신화하지 못했어요.', 'var(--sun)');
+          b.disabled = false;
+        }
+      };
+    });
+
+    sheetBody.querySelectorAll('[data-cc-full]').forEach(b => {
+      b.onclick = async () => {
+        const id = b.dataset.ccFull;
+        const c = customChannels().find(x => x.id === id);
+        if (!c) return;
+        b.disabled = true;
+        setCcMsg(`${c.name} 전체 기간 다시 받는 중…`);
+        try {
+          const res = await refreshCustomChannel(c, true, d => {
+            if (d && d.collected) setCcMsg(`${c.name} 전체 기간 다시 받는 중… ${d.collected}개`);
+          });
+          S.loadedCh.add(c.id);
+          closeSheet();
+          renderAll();
+          toast(`${c.name} 전체 ${res.total}개 다시 받았어요`);
+        } catch (e) {
+          setCcMsg((e && e.message) || '다시 받지 못했어요.', 'var(--sun)');
           b.disabled = false;
         }
       };
@@ -1896,25 +2037,27 @@
         const row = b.closest('.cc-item');
         if (!c || !row) return;
         row.innerHTML =
-          `<span class="cc-dot" style="background:${esc(c.color || '#9B8CFF')}"></span>` +
+          `<input type="color" class="cc-color" value="${esc(/^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#9B8CFF')}" title="채널 색">` +
           `<input class="cc-nm-edit" maxlength="40" value="${esc(c.name)}" autocomplete="off">` +
           `<button type="button" class="cc-btn yes">저장</button>` +
           `<button type="button" class="cc-btn no">취소</button>`;
         const inp = row.querySelector('.cc-nm-edit');
+        const colInp = row.querySelector('.cc-color');
         if (inp) { inp.focus(); inp.select(); }
         const save = () => {
           const v = (inp && inp.value || '').trim();
           if (!v) { if (inp) inp.focus(); return; }
           const nm = v.slice(0, 40);
-          saveCustomChannels(customChannels().map(x => x.id === id ? Object.assign({}, x, {name: nm}) : x));
+          const cl = colInp && /^#[0-9a-f]{6}$/i.test(colInp.value) ? colInp.value : c.color;
+          saveCustomChannels(customChannels().map(x => x.id === id ? Object.assign({}, x, {name: nm, color: cl}) : x));
           const ch = S.chMap[id];
-          if (ch) ch.name = nm;
+          if (ch) { ch.name = nm; ch.color = cl; }
           const sc = S.channels.find(x => x.id === id);
-          if (sc) sc.name = nm;
+          if (sc) { sc.name = nm; sc.color = cl; }
           renderChips();
           renderAll();
           openSettingsSheet();
-          toast('이름을 바꿨어요');
+          toast('이름·색을 바꿨어요');
         };
         row.querySelector('.yes').onclick = save;
         row.querySelector('.no').onclick = () => openSettingsSheet();
@@ -2077,15 +2220,8 @@
       } catch (e) { console.warn('recent refresh', e); }
     }
     for (const c of customChannels()) {
-      const cache = customCache(c.channelId);
-      const age = cache ? Date.now() - new Date(cache.fetchedAt).getTime() : Infinity;
-      if (age < 5 * 60 * 1000) continue;
-      try {
-        const got = await fetchAllCustom(c);
-        const { items } = storeCustomChannel(c, got);
-        dropChannelItems(c.id);
-        registerItems(items);
-      } catch (e) { console.warn('pull refresh fail', c.id, e); }
+      try { await refreshCustomChannel(c, false); }
+      catch (e) { console.warn('pull refresh fail', c.id, e); }
     }
     if (driveConnected()) {
       try { await drivePullThenPush(); mergeCustomChannels(); } catch (e) { syncState.err = (e && e.message) || '동기화 실패'; }
