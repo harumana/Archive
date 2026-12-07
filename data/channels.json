@@ -1,0 +1,186 @@
+{
+ "updated": "2026-12-07T22:20:00+09:00",
+ "channels": [
+  {
+   "id": "mana",
+   "name": "히바치 마나",
+   "ja": "緋八マナ",
+   "emoji": "🐝",
+   "color": "#64C8F0",
+   "unit": "Oriens",
+   "ytChannelId": "UCqXxS-9x9Ha_UiH6hG4kh5Q",
+   "core": true
+  },
+  {
+   "id": "haru",
+   "name": "카이다 하루",
+   "ja": "甲斐田晴",
+   "emoji": "🌞",
+   "color": "#4DD7E3",
+   "unit": "VΔLZ · ROF-MAO",
+   "ytChannelId": "UCo2N7C-Z91waaR6lF3LL_jw",
+   "core": true
+  },
+  {
+   "id": "taiga",
+   "name": "카미나가 타이가",
+   "ja": "神永タイガ",
+   "emoji": "🐅",
+   "color": "#E4D571",
+   "unit": "RhyZyGy",
+   "ytChannelId": "UCxTIuegV_Vqx11ctdeezPRQ",
+   "core": true
+  },
+  {
+   "id": "sunny",
+   "name": "써니 브리스코",
+   "ja": "Sonny Brisko",
+   "emoji": "🔗",
+   "color": "#FDF109",
+   "unit": "Noctyx",
+   "ytChannelId": "UCuuAb_72QzK0M1USPMEl1yw",
+   "core": true
+  },
+  {
+   "id": "kanae",
+   "name": "카나에",
+   "ja": "叶",
+   "emoji": "🔫",
+   "color": "#ABD3D8",
+   "unit": "게이머즈 · 학생회",
+   "ytChannelId": "UCspv01oxUFf_MTSipURRhkA",
+   "core": true
+  },
+  {
+   "id": "kanato",
+   "name": "후우라 카나토",
+   "ja": "風楽奏斗",
+   "emoji": "🍷",
+   "color": "#F0F0F5",
+   "unit": "VOLTACTION",
+   "ytChannelId": "UCC7rRD6P7RQcx0hKv9RQP4w",
+   "core": false
+  },
+  {
+   "id": "seraph",
+   "name": "세라프 다즐가든",
+   "ja": "セラフ・ダズルガーデン",
+   "emoji": "🎻",
+   "color": "#DC3C41",
+   "unit": "VOLTACTION",
+   "ytChannelId": "UC5dJFf4m-mEcoyJRfhBljoA",
+   "core": false
+  },
+  {
+   "id": "facs",
+   "name": "팍투르즈",
+   "ja": "FAC2RS",
+   "emoji": "📮",
+   "color": "#FFBDC2",
+   "unit": "뤼에르 · 로뷔스트",
+   "ytChannelId": "UCOlST3jJKEG3RIf_MYha58Q",
+   "core": false
+  },
+  {
+   "id": "voltaction",
+   "name": "볼텍션",
+   "ja": "VOLTACTION",
+   "emoji": "⚡",
+   "color": "#9B8CF0",
+   "unit": "VOLTACTION",
+   "ytChannelId": "UCNRh9kkByBTYLo0IJupnAug",
+   "core": false
+  },
+  {
+   "id": "chronoir",
+   "name": "크로노아르",
+   "ja": "ChroNoiR",
+   "emoji": "🌙",
+   "color": "#7A6FD8",
+   "unit": "ChroNoiR",
+   "ytChannelId": "UCz6vnIbgiqFT9xUcD6Bp65Q",
+   "core": false
+  },
+  {
+   "id": "rofmao",
+   "name": "로후마오",
+   "ja": "ROF-MAO",
+   "emoji": "🍖",
+   "color": "#E8845A",
+   "unit": "ROF-MAO",
+   "ytChannelId": "UCwi4P78SVunSYAGrvC9aKcw",
+   "core": false
+  },
+  {
+   "id": "oriens",
+   "name": "오리엔스",
+   "ja": "Oriens",
+   "emoji": "🌅",
+   "color": "#5FB8E8",
+   "unit": "Oriens",
+   "ytChannelId": "UCwNNw9kUM-Bo0n2ktXOPB7Q",
+   "core": false
+  },
+  {
+   "id": "rhyzygy",
+   "name": "리지지",
+   "ja": "RhyZyGy",
+   "emoji": "🎸",
+   "color": "#E4D571",
+   "unit": "RhyZyGy",
+   "ytChannelId": "UCM1pPyAoHMn56Dyk8HBhdSg",
+   "core": false
+  },
+  {
+   "id": "vdlz",
+   "name": "VΔLZ",
+   "ja": "VΔLZ",
+   "emoji": "🌊",
+   "color": "#4DD7E3",
+   "unit": "VΔLZ",
+   "ytChannelId": "UCh-GyPNxvjTsza0ptjnkh1w",
+   "core": false
+  },
+  {
+   "id": "speciale",
+   "name": "스페샬레",
+   "ja": "Speciale",
+   "emoji": "🎩",
+   "color": "#D46A9F",
+   "unit": "Speciale",
+   "ytChannelId": "UCZzBZtqCowlyG4ZXr6R_pIw",
+   "core": false
+  },
+  {
+   "id": "skm",
+   "name": "3SKM",
+   "ja": "3SKM",
+   "emoji": "🃏",
+   "color": "#8FB56A",
+   "unit": "3SKM",
+   "ytChannelId": "UCiphSlsDcJJQ7mDqR9Q3SdA",
+   "core": false
+  },
+  {
+   "id": "splare",
+   "name": "스프레아",
+   "ja": "すぷれあ",
+   "emoji": "✨",
+   "color": "#F0A8C0",
+   "unit": "すぷれあ",
+   "ytChannelId": "UC0nC50_Q8qvLbtFe6FtXpuw",
+   "core": false
+  },
+  {
+   "id": "collab",
+   "name": "공식·타 채널 합방",
+   "ja": "公式・他チャンネル",
+   "emoji": "🤝",
+   "color": "#a78bfa",
+   "unit": "외부 출연",
+   "ytChannelId": null,
+   "core": false,
+   "virtual": true
+  }
+ ]
+}

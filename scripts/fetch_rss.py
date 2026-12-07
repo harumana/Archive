@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""유튜브 RSS로 새 영상을 data/ 에 추가한다 (크레딧 0원, GitHub Actions에서 매일 실행).
+
+- data/channels.json 의 모든 채널 ytChannelId 를 읽는다 (채널을 추가하면 자동 포함).
+  · 니지산지 공식 채널(UCX7YkU9nEeaoZbkVLVajcMg)은 '최애 키워드'에 걸린 영상만 data/channels/collab.json 에 넣는다.
+- 날짜는 KST(+09:00) 기준. RSS의 published 시각은 편성 시각과 어긋나는 경우가 많아(방송 종료 후 공개 등)
+  time 은 비워 두고 pub 에 원본 시각을 남긴다. duration 도 RSS에 없어 비워 둔다.
+- 새 영상이 있으면 data/manifest.json 의 updated 를 갱신하고, 게스트 인덱스(data/guests/*.json)와
+  채널별 건수도 다시 계산한다.
+
+사용법
+  python3 scripts/fetch_rss.py [--dry-run] [--channel mana] [--verbose]
+"""
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+KST = timezone(timedelta(hours=9))
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / 'data'
+
+RSS_URL = 'https://www.youtube.com/feeds/videos.xml?channel_id={}'
+OFFICIAL_CHANNEL = 'UCX7YkU9nEeaoZbkVLVajcMg'
+OFFICIAL_CATEGORY = 'collab'
+
+PERSONAL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs']
+
+# 니지산지 공식 채널에서 '최애' 관련 영상만 골라내는 키워드 (한글·일본어·영문 표기)
+OSHI_KEYWORDS = {
+    'mana': ['緋八マナ', 'ヒバチマナ', '히바치 마나'],
+    'haru': ['甲斐田晴', '甲斐田', 'カイダハル', '카이다 하루'],
+    'taiga': ['神永タイガ', '神永', 'カミナガタイガ', '카미나가 타이가'],
+    'sunny': ['Sonny Brisko', 'サニー・ブリスコ', 'サニー', '써니 브리스코'],
+    # '叶' 단독은 오탐이 많아 이름 뒤 조사·괄호가 붙은 형태만 본다
+    'kanae': ['叶と', '叶が', '叶の', '叶を', '叶に', '【叶', '叶・', '叶（', 'カナエ', '카나에'],
+    'kanato': ['風楽奏斗', '風楽', '奏斗', '후우라 카나토', '카나토'],
+    'seraph': ['セラフ・ダズルガーデン', 'セラフ', 'ダズルガーデン', '세라프'],
+    'facs': ['FAC2RS', 'ファクターズ', '팍투르즈'],
+}
+
+ATOM = '{http://www.w3.org/2005/Atom}'
+YT = '{http://www.youtube.com/xml/schemas/2015}'
+
+
+def now_kst():
+    return datetime.now(KST).replace(microsecond=0)
+
+
+def load_json(path):
+    if not path.exists():
+        return None
+    with open(path, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def save_json(path, obj, compact=False):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        if compact:
+            json.dump(obj, f, ensure_ascii=False, separators=(',', ':'))
+        else:
+            json.dump(obj, f, ensure_ascii=False, indent=1)
+
+
+def fetch_feed(channel_id, timeout=25):
+    req = urllib.request.Request(
+        RSS_URL.format(channel_id),
+        headers={
+            'User-Agent': 'Mozilla/5.0 (compatible; archive-rss/1.0)',
+            'Accept': 'application/atom+xml,application/xml,text/xml',
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as res:
+        return res.read()
+
+
+def parse_entries(xml_bytes):
+    out = []
+    root = ET.fromstring(xml_bytes)
+    for entry in root.findall(ATOM + 'entry'):
+        vid = entry.findtext(YT + 'videoId') or ''
+        title = entry.findtext(ATOM + 'title') or ''
+        published = entry.findtext(ATOM + 'published') or ''
+        if not vid or not published:
+            continue
+        try:
+            dt = datetime.fromisoformat(published.replace('Z', '+00:00')).astimezone(KST)
+        except ValueError:
+            continue
+        out.append({'id': vid, 'title': title, 'dt': dt})
+    return out
+
+
+def detect_guests(title):
+    low = title.lower()
+    hits = []
+    for pid, words in OSHI_KEYWORDS.items():
+        for w in words:
+            if w.lower() in low:
+                hits.append(pid)
+                break
+    return hits
+
+
+def iso_date(dt):
+    return dt.strftime('%Y-%m-%d')
+
+
+def iso_time(dt):
+    return dt.strftime('%H:%M')
+
+
+def sort_items(items):
+    return sorted(items, key=lambda it: (it.get('date') or '', it.get('time') or it.get('pub') or '',
+                                         it.get('id') or ''), reverse=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--channel', action='append', default=None,
+                    help='이 채널 id만 갱신 (여러 번 지정 가능)')
+    ap.add_argument('--verbose', action='store_true')
+    args = ap.parse_args()
+
+    meta = load_json(DATA / 'channels.json')
+    if not meta:
+        print('data/channels.json 이 없습니다. 먼저 scripts/build_data.py 를 실행하세요.', file=sys.stderr)
+        return 1
+    channels = meta.get('channels', [])
+    ch_meta = {c['id']: c for c in channels}
+
+    # 채널별 방송 로드
+    store = {}
+    for c in channels:
+        doc = load_json(DATA / 'channels' / (c['id'] + '.json')) or {}
+        store[c['id']] = list(doc.get('items') or [])
+    known_ids = {it['id'] for items in store.values() for it in items}
+
+    targets = []
+    for c in channels:
+        if args.channel and c['id'] not in args.channel:
+            continue
+        yt = c.get('ytChannelId')
+        if yt:
+            targets.append((c['id'], yt))
+    if not args.channel:
+        targets.append((OFFICIAL_CATEGORY, OFFICIAL_CHANNEL))
+
+    added = []
+    errors = []
+    for cid, yt in targets:
+        try:
+            xml_bytes = fetch_feed(yt)
+            entries = parse_entries(xml_bytes)
+        except (urllib.error.URLError, urllib.error.HTTPError, ET.ParseError, TimeoutError) as e:
+            errors.append(f'{cid}({yt}): {e}')
+            if args.verbose:
+                print(f'  ! {cid} 실패: {e}')
+            continue
+
+        n = 0
+        for ent in entries:
+            if ent['id'] in known_ids:
+                continue
+            if cid == OFFICIAL_CATEGORY:
+                guests = detect_guests(ent['title'])
+                if not guests:
+                    continue
+            else:
+                guests = []
+            item = {
+                'id': ent['id'],
+                'ch': cid,
+                'date': iso_date(ent['dt']),
+                'time': '',
+                'pub': ent['dt'].isoformat(),
+                'title': ent['title'],
+                'duration': '',
+                'status': 'raw',
+                'src': 'rss',
+            }
+            if guests:
+                item['guests'] = guests
+            store.setdefault(cid, []).append(item)
+            known_ids.add(ent['id'])
+            added.append(item)
+            n += 1
+        if args.verbose:
+            print(f'  · {cid}: RSS {len(entries)}건 중 신규 {n}건')
+
+    if not added:
+        print('새 영상 없음. 변경하지 않습니다.')
+        if errors:
+            print('실패한 채널: ' + '; '.join(errors), file=sys.stderr)
+        return 0 if len(errors) < len(targets) else 1
+
+    # 정렬
+    for cid in list(store):
+        store[cid] = sort_items(store[cid])
+
+    updated = [it for it in added]
+    print(f'신규 {len(updated)}건 추가')
+    by_ch = {}
+    for it in updated:
+        by_ch[it['ch']] = by_ch.get(it['ch'], 0) + 1
+    for cid, n in sorted(by_ch.items(), key=lambda kv: -kv[1]):
+        label = ch_meta.get(cid, {}).get('name', cid)
+        print(f'  {label}({cid}): {n}건')
+    for it in sorted(updated, key=lambda x: (x['date'], x.get('pub') or ''), reverse=True)[:20]:
+        print(f"    {it['date']} [{it['ch']}] {it['title'][:70]}")
+
+    if args.dry_run:
+        print('--dry-run: 파일을 쓰지 않았습니다.')
+        return 0
+
+    now = now_kst()
+    for ch in channels:
+        cid = ch['id']
+        save_json(DATA / 'channels' / (cid + '.json'), {'id': cid, 'items': store.get(cid, [])}, compact=True)
+
+    # 게스트 인덱스 재계산
+    all_items = [it for items in store.values() for it in items]
+    guest_counts = {}
+    for pid in PERSONAL_IDS:
+        picked = sort_items([it for it in all_items
+                             if it.get('ch') != pid
+                             and isinstance(it.get('guests'), list) and pid in it['guests']])
+        save_json(DATA / 'guests' / (pid + '.json'), {'id': pid, 'items': picked}, compact=True)
+        guest_counts[pid] = len(picked)
+
+    manifest = {
+        'updated': now.isoformat(),
+        'generated': now.isoformat(),
+        'total': len(all_items),
+        'channels': {c['id']: {'name': c['name'], 'count': len(store.get(c['id'], []))} for c in channels},
+        'guests': guest_counts,
+    }
+    save_json(DATA / 'manifest.json', manifest)
+    meta['updated'] = now.isoformat()
+    save_json(DATA / 'channels.json', meta)
+
+    print(f"manifest updated: {manifest['updated']}  total: {manifest['total']}")
+    if errors:
+        print('실패한 채널: ' + '; '.join(errors), file=sys.stderr)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

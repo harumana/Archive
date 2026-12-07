@@ -1,0 +1,38 @@
+# 아카이브 — 최애 방송 편성표
+
+니지산지 최애들의 유튜브 방송을 달력·잔디·시리즈로 모아 보고, 본 방송 체크·찜·★·한줄 후기를 남기는 개인 아카이브.
+
+- 웹앱: https://harumana.github.io/archive/
+- 아이폰 사파리에서 열고 **공유 → 홈 화면에 추가** 하면 앱처럼 쓸 수 있어요.
+
+## 구조
+
+```
+index.html / style.css / app.js   웹앱 본체 (PWA)
+manifest.webmanifest, sw.js       홈 화면 추가 · 오프라인 캐시
+icons/                            앱 아이콘
+data/
+  channels.json                   채널 메타(id, name, ja, emoji, color, unit, ytChannelId, core)
+  channels/{id}.json              채널별 방송 배열
+  guests/{id}.json                개인 채널별 '게스트로 나온 다른 채널 방송'
+  manifest.json                   마지막 갱신 시각 + 채널별 건수
+scripts/
+  build_data.py                   기존 미니앱 data.js → data/ 분리 생성
+  fetch_rss.py                    유튜브 RSS로 새 영상 추가 (Actions에서 실행)
+.github/workflows/update-rss.yml  매일 KST 07:00 / 22:00 자동 갱신
+```
+
+## 데이터 갱신
+
+```bash
+python3 scripts/fetch_rss.py            # 새 영상 추가
+python3 scripts/fetch_rss.py --dry-run  # 확인만
+python3 scripts/build_data.py --src ../broadcast-guide   # 미니앱 원본에서 다시 만들 때
+```
+
+- 채널을 늘리려면 `data/channels.json`에 항목(id, name, ytChannelId …)을 추가하고 `data/channels/{id}.json`(빈 배열)을 만들면, 다음 RSS 실행부터 자동으로 수집됩니다.
+- RSS에는 영상 길이가 없어 `duration`은 비고, 공개 시각은 `pub`에 남깁니다(표시용 `time`은 비움).
+
+## 기록 저장 (localStorage)
+
+`watched_`, `todo_`, `star_`, `memo_`, `ts_`, `custom_ev_`, `bg_` 키를 씁니다. 예전 미니앱에서 내보낸 `archive-backup-*.json`을 그대로 복원할 수 있습니다(⚙ → 내 기록 백업·복원).

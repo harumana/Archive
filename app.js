@@ -1,0 +1,1531 @@
+/* 아카이브 — 최애 방송 편성표 웹앱
+   데이터는 data/channels/{id}.json 로 쪼개져 있고, 지금 보는 스코프(최애 + 유닛)만 받아서 그린다. */
+(function () {
+  'use strict';
+
+  /* ── 상수 ───────────────────────────────────────────── */
+  const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', etc:'일정'};
+  const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', etc:'#64C8F0'};
+  const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
+
+  const PERSONAL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs'];
+  const DEFAULT_FAV = ['mana', 'haru', 'taiga', 'sunny', 'kanae'];
+  const UNIT_MEMBERS = {
+    mana: ['mana', 'oriens'], haru: ['haru', 'rofmao', 'vdlz'], taiga: ['taiga', 'rhyzygy'],
+    kanae: ['kanae', 'chronoir'], kanato: ['kanato', 'voltaction'], seraph: ['seraph', 'voltaction'],
+    sunny: ['sunny'], facs: ['facs']
+  };
+  const ANNIS = [
+    {ch:'mana', md:'06-29', label:'히바치 마나 생일', icon:'🎂'},
+    {ch:'mana', md:'03-30', label:'히바치 마나 데뷔일', icon:'🎉'},
+    {ch:'haru', md:'10-25', label:'카이다 하루 생일', icon:'🎂'},
+    {ch:'haru', md:'04-02', label:'카이다 하루 데뷔일', icon:'🎉'},
+    {ch:'taiga', md:'11-22', label:'카미나가 타이가 생일', icon:'🎂'},
+    {ch:'taiga', md:'08-27', label:'카미나가 타이가 데뷔일', icon:'🎉'},
+    {ch:'sunny', md:'04-06', label:'써니 브리스코 생일', icon:'🎂'},
+    {ch:'sunny', md:'02-22', label:'써니 브리스코 데뷔일', icon:'🎉'},
+    {ch:'kanae', md:'07-07', label:'카나에 생일', icon:'🎂'},
+    {ch:'kanae', md:'05-02', label:'카나에 데뷔일', icon:'🎉'},
+    {ch:'kanato', md:'03-25', label:'후우라 카나토 생일', icon:'🎂'},
+    {ch:'kanato', md:'07-13', label:'후우라 카나토 데뷔일', icon:'🎉'},
+    {ch:'seraph', md:'05-12', label:'세라프 다즐가든 생일', icon:'🎂'},
+    {ch:'seraph', md:'07-13', label:'세라프 다즐가든 데뷔일', icon:'🎉'},
+    {ch:'facs', md:'11-27', label:'팍투르즈 데뷔일', icon:'🎉'}
+  ];
+  const SHORT_NAMES = {
+    mana:'히바치 마나', haru:'카이다 하루', taiga:'카미나가 타이가', sunny:'써니 브리스코',
+    kanae:'카나에', kanato:'후우라 카나토', seraph:'세라프 다즐가든', facs:'팍투르즈',
+    voltaction:'볼텍션', chronoir:'크로노아르', rofmao:'로후마오',
+    oriens:'오리엔스', rhyzygy:'리지지', vdlz:'VΔLZ',
+    speciale:'스페샬레', skm:'3SKM', splare:'스프레아', collab:'합방'
+  };
+  const TAB_NAMES = {
+    mana:'마나', haru:'하루', taiga:'타이가', sunny:'써니',
+    kanae:'카나에', kanato:'카나토', seraph:'세라프', facs:'팍투르즈'
+  };
+
+  const pad2 = n => String(n).padStart(2, '0');
+  function todayStr(){
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+  const TODAY = todayStr();
+
+  const PLACEHOLDER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">' +
+    '<rect width="320" height="180" fill="#1a1e27"/>' +
+    '<path d="M140 66l34 24-34 24z" fill="#3a4150"/></svg>'
+  );
+
+  /* ── 상태 ───────────────────────────────────────────── */
+  const S = {
+    channels: [], chMap: {}, manifest: null,
+    items: new Map(), loadedCh: new Set(), loadedGuest: new Set(), inflight: {},
+    fav: DEFAULT_FAV.slice(),
+    curCh: 'mana', curMonth: TODAY.slice(0, 7),
+    curFilter: 'all', curCat: 'all', curHash: '', query: '',
+    showShorts: localStorage.getItem('bg_show_shorts') !== '0',
+    selectedDay: '', grassMode: localStorage.getItem('bg_grass_mode') || 'all',
+    showAllChips: false, expandedSeries: {}, mode: 'month'
+  };
+
+  /* ── DOM ────────────────────────────────────────────── */
+  const $ = id => document.getElementById(id);
+  const chipsEl = $('chips'), calGridEl = $('calGrid'), epListEl = $('epList');
+  const monthLabelEl = $('monthLabel'), listTitleEl = $('listTitle'), listCountEl = $('listCount');
+  const syncTimeEl = $('syncTime'), sheetBack = $('sheetBack'), sheetBody = $('sheetBody');
+  const grassBox = $('grassBox'), seriesBox = $('seriesBox'), statStripEl = $('statStrip');
+  const anniStripEl = $('anniStrip'), hashBarEl = $('hashBar'), loadBar = $('loadBar');
+
+  function setLoading(on){ loadBar.classList.toggle('on', !!on); }
+
+  let toastTimer = null;
+  function toast(msg){
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+  }
+
+  /* ── 데이터 로딩 ─────────────────────────────────────── */
+  async function fetchJSON(url){
+    const res = await fetch(url, {cache: 'no-cache'});
+    if (!res.ok) throw new Error(`${url} ${res.status}`);
+    return res.json();
+  }
+
+  function registerItems(items){
+    (items || []).forEach(it => {
+      if (!it || !it.id) return;
+      const prev = S.items.get(it.id);
+      if (!prev) { S.items.set(it.id, it); return; }
+      // 이미 있는 항목이 더 많은 정보를 담고 있으면 유지, 아니면 갱신
+      if (!prev.summary && it.summary) S.items.set(it.id, it);
+    });
+  }
+
+  function loadChannel(cid){
+    if (!S.chMap[cid] || S.loadedCh.has(cid)) return Promise.resolve();
+    if (S.inflight['c:' + cid]) return S.inflight['c:' + cid];
+    const p = fetchJSON(`data/channels/${encodeURIComponent(cid)}.json`)
+      .then(doc => { registerItems(doc.items); S.loadedCh.add(cid); })
+      .catch(err => { console.warn('channel load fail', cid, err); })
+      .finally(() => { delete S.inflight['c:' + cid]; });
+    S.inflight['c:' + cid] = p;
+    return p;
+  }
+
+  function loadGuest(pid){
+    if (!PERSONAL_IDS.includes(pid) || S.loadedGuest.has(pid)) return Promise.resolve();
+    if (S.inflight['g:' + pid]) return S.inflight['g:' + pid];
+    const p = fetchJSON(`data/guests/${encodeURIComponent(pid)}.json`)
+      .then(doc => { registerItems(doc.items); S.loadedGuest.add(pid); })
+      .catch(() => { S.loadedGuest.add(pid); })
+      .finally(() => { delete S.inflight['g:' + pid]; });
+    S.inflight['g:' + pid] = p;
+    return p;
+  }
+
+  const allChannelIds = () => S.channels.map(c => c.id);
+
+  function scopeChannels(ch){
+    if (ch === 'all') return allChannelIds();
+    const ids = new Set([ch]);
+    (UNIT_MEMBERS[ch] || []).forEach(id => ids.add(id));
+    return allChannelIds().filter(id => ids.has(id));
+  }
+
+  async function ensureScope(ch){
+    await Promise.all(scopeChannels(ch).map(loadChannel));
+    if (ch !== 'all' && PERSONAL_IDS.includes(ch)) await loadGuest(ch);
+  }
+  async function ensureAll(){ await Promise.all(allChannelIds().map(loadChannel)); }
+
+  /* 유휴 시간에 나머지 채널을 미리 받아 둔다 → '전체'가 즉시 열린다 */
+  function prefetchRest(){
+    const idle = window.requestIdleCallback || (cb => setTimeout(cb, 400));
+    const rest = allChannelIds().filter(id => !S.loadedCh.has(id));
+    const guests = PERSONAL_IDS.filter(id => !S.loadedGuest.has(id));
+    let i = 0;
+    const step = () => {
+      if (i >= rest.length) {
+        Promise.all(guests.map(loadGuest)).then(() => { if (!sheetBack.classList.contains('open')) renderAll(); });
+        return;
+      }
+      loadChannel(rest[i++]).then(() => idle(step, {timeout: 2000}));
+    };
+    idle(step, {timeout: 2000});
+  }
+
+  /* ── 작은 도구들 ─────────────────────────────────────── */
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function fmtTime(t){
+    if (!t) return '';
+    const m = /^(\d{1,2}):(\d{2})$/.exec(t.trim());
+    if (!m) return t;
+    const h = Number(m[1]) % 24, min = m[2];
+    const ap = h >= 12 ? 'PM' : 'AM';
+    let h12 = h % 12;
+    if (h12 === 0 && ap === 'PM') h12 = 12;
+    if (h12 === 0 && ap === 'AM') h12 = 12;
+    return `${ap} ${h12}:${min}`;
+  }
+  function fmtDur(d){
+    if (!d) return '';
+    const p = d.trim().split(':').map(Number);
+    if (p.some(isNaN)) return d;
+    if (p.length === 3) return p[0] > 0 ? `${p[0]}h ${p[1]}m` : `${p[1]}m`;
+    if (p.length === 2) return p[0] === 0 ? `${p[1]}s` : `${p[0]}m`;
+    return d;
+  }
+  function fmtUpdated(iso){
+    if (!iso) return '';
+    const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(iso);
+    if (!m) return iso;
+    return `${Number(m[2])}/${m[3]} ${m[4]}:${m[5]} 갱신`;
+  }
+  function customFallbackThumb(it){
+    const lbl = KIND_LABEL[it.kind] || '일정';
+    const col = KIND_COLOR[it.kind] || '#64C8F0';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="#181c24"/><rect x="0" y="0" width="320" height="6" fill="${col}"/><text x="160" y="98" text-anchor="middle" fill="${col}" font-size="26" font-weight="800" font-family="sans-serif">${lbl}</text></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  function thumbSrc(it){
+    if (it && it.customImg) return it.customImg;
+    if (it && it.isCustom) return customFallbackThumb(it);
+    return `https://i.ytimg.com/vi/${encodeURIComponent(it.id)}/mqdefault.jpg`;
+  }
+  function ytUrlOf(it){
+    if (it.isCustom) return it.url || '';
+    return `https://www.youtube.com/watch?v=${encodeURIComponent(it.id)}`;
+  }
+
+  function getCustomItems(){
+    const arr = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('custom_ev_')) {
+        try {
+          const obj = JSON.parse(localStorage.getItem(k) || 'null');
+          if (obj && obj.id) arr.push(obj);
+        } catch (e) {}
+      }
+    }
+    return arr;
+  }
+  function allItems(){
+    const base = Array.from(S.items.values());
+    return getCustomItems().length ? base.concat(getCustomItems()) : base;
+  }
+  function findItemById(id){
+    const local = S.items.get(id);
+    if (local) return local;
+    return getCustomItems().find(x => x.id === id);
+  }
+
+  function isWatched(id){ return localStorage.getItem('watched_' + id) === '1'; }
+  function isTodo(id){ return localStorage.getItem('todo_' + id) === '1'; }
+  function isStar(id){ return localStorage.getItem('star_' + id) === '1'; }
+  function getMemo(id){ return localStorage.getItem('memo_' + id) || ''; }
+  function getTs(id){ return localStorage.getItem('ts_' + id) || ''; }
+  function toggleWatched(id){
+    if (isWatched(id)) localStorage.removeItem('watched_' + id);
+    else { localStorage.setItem('watched_' + id, '1'); localStorage.removeItem('todo_' + id); }
+  }
+  function toggleTodo(id){
+    if (isTodo(id)) localStorage.removeItem('todo_' + id);
+    else localStorage.setItem('todo_' + id, '1');
+  }
+  function toggleStar(id){
+    if (isStar(id)) localStorage.removeItem('star_' + id);
+    else localStorage.setItem('star_' + id, '1');
+  }
+  function parseTsSeconds(tok){
+    const parts = tok.trim().split(':').map(Number);
+    if (parts.some(isNaN)) return null;
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    return null;
+  }
+  function extractHashtags(str){
+    return (str || '').match(/#[0-9A-Za-z가-힣ぁ-んァ-ヶ一-龥_]+/g) || [];
+  }
+  function shortName(c){ return (c && (SHORT_NAMES[c.id] || c.name)) || ''; }
+  function tabName(c){ return (c && (TAB_NAMES[c.id] || c.name)) || ''; }
+
+  function matchItem(it){
+    if (S.curCh === 'all') return true;
+    const list = UNIT_MEMBERS[S.curCh];
+    if (list && list.includes(it.ch)) return true;
+    if (it.ch === S.curCh) return true;
+    if (Array.isArray(it.guests) && it.guests.includes(S.curCh)) return true;
+    return false;
+  }
+  function chObj(it){
+    return S.chMap[it.ch] || {id: it.ch, name: it.ch, color: '#64C8F0', emoji: ''};
+  }
+  function chLabel(it){
+    if (it.ch === 'collab' && Array.isArray(it.guests) && it.guests.length) {
+      return '합방 · ' + it.guests.map(g => TAB_NAMES[g] || SHORT_NAMES[g] || g).slice(0, 2).join(', ');
+    }
+    return it.chName || shortName(chObj(it));
+  }
+
+  function isShort(it){
+    const t = (it.title || '').toLowerCase();
+    if (t.includes('#short')) return true;
+    const p = (it.duration || '').split(':').map(Number);
+    return p.length === 2 && !isNaN(p[0]) && !isNaN(p[1]) && (p[0] * 60 + p[1]) <= 65;
+  }
+  function isUpcoming(it){
+    return !it.isCustom && !it.duration && it.date && it.date >= TODAY;
+  }
+
+  function getCats(it){
+    if (it.isCustom) return it.kind === 'mengen' ? ['mengen'] : ['talk'];
+    const cats = new Set();
+    const t = ((it.title || '') + ' ' + (it.koTitle || '')).toLowerCase();
+    if (t.includes('メン限') || t.includes('メンバー限定') || t.includes('멘겐') || t.includes('멤버십')) cats.add('mengen');
+    if (t.includes('歌枠') || t.includes('歌ってみた') || t.includes('karaoke') || t.includes('singing') || t.includes('노래') || t.includes('cover') || t.includes('커버') || t.includes('mv') || t.includes('踊ってみた') || t.includes('弾いてみた') || t.includes('演奏会')) cats.add('song');
+
+    const isCollabKw = t.includes('コラボ') || t.includes('합방') || t.includes('オフコラボ') || t.includes('ヴォルタ') || t.includes('にじクアドラ') || t.includes('相方') || t.includes('対決') || t.includes('打ち上げ') || t.includes('w/') || t.includes('×') || t.includes('くろなん') || t.includes('ろふまお');
+    const isUnitCh = ['oriens','rofmao','vdlz','rhyzygy','chronoir','voltaction','speciale','skm','splare'].includes(it.ch);
+    if (it.ch === 'collab' || (Array.isArray(it.guests) && it.guests.length > 0) || isCollabKw || (isUnitCh && !cats.has('mengen'))) cats.add('collab');
+
+    const isTalkKw = t.includes('雑談') || t.includes('朝活') || t.includes('니치아사') || t.includes('아사카츠') || t.includes('잡담') || t.includes('free talk') || t.includes('chat') || t.includes('マクド') || t.includes('ふつおた') || t.includes('アフタートーク') || t.includes('同時視聴') || t.includes('동시시청') || t.includes('リアクション') || t.includes('vlog');
+    if (isTalkKw) cats.add('talk');
+
+    const isGameKw = t.includes('ピクミン') || t.includes('피크민') || t.includes('valorant') || t.includes('ヴァロ') || t.includes('スプラ') || t.includes('splatoon') || t.includes('マイクラ') || t.includes('原神') || t.includes('ホラ') || t.includes('漢字でgo') || t.includes('apex') || t.includes('deadlock') || t.includes('potato') || t.includes('elden') || t.includes('biohazard') || t.includes('アソビ大全') || t.includes('ltk') || t.includes('mistria') || t.includes('phantom blade') || t.includes('night') || t.includes('夜勤') || t.includes('pool loop');
+    if (isGameKw || cats.size === 0) cats.add('game');
+    return Array.from(cats);
+  }
+
+  function extractSeriesKey(it){
+    const raw = (it.title || '').trim();
+    if (raw.includes('朝活')) return '아사카츠 (아침방송)';
+    const m = /^【([^】]+)】/.exec(raw);
+    if (m) {
+      const k = m[1].replace(/[#＃]\s*[0-9０-９]+.*/g, '').replace(/[（(][^)）]*[)）]/g, '').trim();
+      if (k.length >= 2) return k;
+    }
+    const clean = raw.replace(/[#＃]\s*[0-9０-９]+/g, '').trim();
+    if (/에덴|elden ring/i.test(clean)) return 'ELDEN RING';
+    if (/원신|原神/.test(clean)) return '원신';
+    if (/fields of mistria/i.test(clean)) return 'Fields of Mistria';
+    if (/vsf renovation/i.test(clean)) return 'VSF RENOVATION';
+    if (/surgetown/i.test(clean)) return 'SurgeTown';
+    if (/にじクアドラ/.test(clean)) return '에이펙스/롤 #にじクアドラ';
+    return '';
+  }
+
+  /* ── 필터 ───────────────────────────────────────────── */
+  function getBaseMonthItems(){
+    return allItems().filter(it => {
+      if (!it.date || !it.date.startsWith(S.curMonth)) return false;
+      if (!matchItem(it)) return false;
+      if (!S.showShorts && isShort(it)) return false;
+      return true;
+    });
+  }
+  function getFiltered(){
+    const q = S.query.trim().toLowerCase();
+    return allItems().filter(it => {
+      if (!q && !S.curHash && (!it.date || !it.date.startsWith(S.curMonth))) return false;
+      if ((q || S.curHash) && !it.date) return false;
+      if (!matchItem(it)) return false;
+      if (!S.showShorts && isShort(it)) return false;
+      if (S.curFilter === 'done' && it.status !== 'done') return false;
+      if (S.curFilter === 'watched' && !isWatched(it.id)) return false;
+      if (S.curFilter === 'unwatched' && (isWatched(it.id) || isUpcoming(it))) return false;
+      if (S.curFilter === 'todo' && !isTodo(it.id)) return false;
+      if (S.curFilter === 'star' && !isStar(it.id)) return false;
+      if (S.curCat !== 'all' && !getCats(it).includes(S.curCat)) return false;
+      if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
+      if (q) {
+        const hay = [it.title, it.koTitle, it.summary, getMemo(it.id), (it.bullets || []).join(' ')].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  /* ── 칩 ─────────────────────────────────────────────── */
+  function renderChips(){
+    const personal = S.channels.filter(c => PERSONAL_IDS.includes(c.id));
+    const favs = S.fav.map(id => S.chMap[id]).filter(Boolean);
+    const list = S.showAllChips ? personal : favs.slice();
+    if (S.curCh !== 'all' && S.chMap[S.curCh] && !list.some(c => c.id === S.curCh)) list.push(S.chMap[S.curCh]);
+    const extras = personal.filter(c => !S.fav.includes(c.id) && c.id !== S.curCh);
+
+    const parts = [`<button type="button" class="chip${S.curCh === 'all' ? ' on' : ''}" data-ch="all">전체</button>`];
+    list.forEach(c => {
+      parts.push(
+        `<button type="button" class="chip${S.curCh === c.id ? ' on' : ''}" data-ch="${c.id}" style="--ch-c:${esc(c.color)}">` +
+        `<span class="dot" style="background:${esc(c.color)}"></span>${esc(tabName(c))}</button>`
+      );
+    });
+    if (extras.length) {
+      parts.push(`<button type="button" class="chip-more" id="chipMoreBtn">${S.showAllChips ? '접기 ▴' : `+${extras.length} ▾`}</button>`);
+    } else if (S.showAllChips) {
+      parts.push(`<button type="button" class="chip-more" id="chipMoreBtn">접기 ▴</button>`);
+    }
+    chipsEl.innerHTML = parts.join('');
+    chipsEl.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => switchChannel(btn.dataset.ch));
+    });
+    const more = $('chipMoreBtn');
+    if (more) more.addEventListener('click', () => { S.showAllChips = !S.showAllChips; renderChips(); });
+  }
+
+  async function switchChannel(cid){
+    if (cid === S.curCh) return;
+    S.curCh = cid;
+    sessionStorage.setItem('bg_ch', cid);
+    setLoading(true);
+    try { await ensureScope(cid); } catch (e) { console.warn(e); }
+    setLoading(false);
+    renderAll();
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+
+  /* ── 통계 / 기념일 / 해시태그 ────────────────────────── */
+  function renderStats(){
+    const base = getBaseMonthItems();
+    const total = base.length;
+    const watched = base.filter(x => isWatched(x.id)).length;
+    const todo = base.filter(x => isTodo(x.id)).length;
+    const star = base.filter(x => isStar(x.id)).length;
+    const pct = total ? Math.round(watched / total * 100) : 0;
+    statStripEl.innerHTML =
+      `<span><b>${Number(S.curMonth.slice(5))}월</b> ${total}건</span>` +
+      `<span>완료 <b>${watched}</b></span>` +
+      `<span>찜 <b>${todo}</b></span>` +
+      `<span>★ <b>${star}</b></span>` +
+      `<div class="stat-bar"><div class="stat-fill" style="width:${pct}%"></div></div>` +
+      `<span>${pct}%</span>` +
+      `<button type="button" class="card-shot-btn" id="openCardBtn">요약 카드</button>`;
+    const btn = $('openCardBtn');
+    if (btn) btn.onclick = () => openSummaryCardSheet();
+  }
+
+  function renderAnni(){
+    const pool = ANNIS.filter(a => S.curCh === 'all' || a.ch === S.curCh || (UNIT_MEMBERS[S.curCh] || []).includes(a.ch));
+    if (!pool.length) { anniStripEl.style.display = 'none'; return; }
+    const now = new Date(TODAY + 'T00:00:00');
+    let best = null;
+    pool.forEach(a => {
+      const y = Number(TODAY.slice(0, 4));
+      let dt = new Date(`${y}-${a.md}T00:00:00`);
+      if (dt < now) dt = new Date(`${y + 1}-${a.md}T00:00:00`);
+      const diff = Math.round((dt - now) / 86400000);
+      if (!best || diff < best.diff) best = Object.assign({diff}, a);
+    });
+    if (!best) { anniStripEl.style.display = 'none'; return; }
+    anniStripEl.style.display = '';
+    const dTxt = best.diff === 0 ? '오늘!' : `D-${best.diff}`;
+    anniStripEl.innerHTML =
+      `<span>${best.icon} 다가오는 기념일 · <b>${esc(best.label)}</b> (${best.md.replace('-', '/')})</span>` +
+      `<b>${dTxt}</b>`;
+  }
+
+  function renderHashBar(){
+    const counts = {};
+    allItems().forEach(it => {
+      if (!matchItem(it)) return;
+      extractHashtags(getMemo(it.id)).forEach(tag => { counts[tag] = (counts[tag] || 0) + 1; });
+    });
+    const tags = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    if (!tags.length) {
+      if (S.curHash) S.curHash = '';
+      hashBarEl.style.display = 'none';
+      return;
+    }
+    hashBarEl.style.display = '';
+    hashBarEl.innerHTML = tags.map(t =>
+      `<button type="button" class="hpill${S.curHash === t ? ' on' : ''}" data-htag="${esc(t)}">${esc(t)} ${counts[t]}</button>`
+    ).join('');
+    hashBarEl.querySelectorAll('[data-htag]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        S.curHash = S.curHash === btn.dataset.htag ? '' : btn.dataset.htag;
+        renderAll();
+      });
+    });
+  }
+
+  /* ── 선택한 날 스트립 ───────────────────────────────── */
+  function renderDayLives(sourceItems, forceDate){
+    const el = $('dayLives');
+    if (!el) return;
+    const ds = forceDate || S.selectedDay || (S.curMonth === TODAY.slice(0, 7) ? TODAY : '');
+    if (!ds || (!forceDate && !ds.startsWith(S.curMonth))) { el.innerHTML = ''; return; }
+    const list = sourceItems.filter(x => x.date === ds).sort((x, y) => (x.time || '').localeCompare(y.time || ''));
+    const mm = Number(ds.slice(5, 7)), dd = Number(ds.slice(8, 10));
+    const md = ds.slice(5);
+    const dayAnnis = ANNIS.filter(a => a.md === md && (S.curCh === 'all' || a.ch === S.curCh || (UNIT_MEMBERS[S.curCh] || []).includes(a.ch)));
+    const anniStr = dayAnnis.map(a => ` ${a.icon} ${a.label}`).join('');
+    let html = `<div class="dl-head"><b>${mm}/${dd} · ${list.length}개${esc(anniStr)}</b><button type="button" class="dl-add-btn" id="dlAddBtn">+ 이 날 추가</button></div>`;
+    if (!list.length) {
+      html += '<div class="dl-empty">잡힌 일정이 없어요.</div>';
+      el.innerHTML = html;
+      const ab = $('dlAddBtn');
+      if (ab) ab.onclick = () => openAddForm(ds);
+      return;
+    }
+    html += '<div class="dl-grid">';
+    list.forEach(it => {
+      const w = isWatched(it.id);
+      const tStr = fmtTime(it.time);
+      html += `<div class="dl-card" data-id="${esc(it.id)}">`;
+      html += `<div class="dl-thumb"><img src="${thumbSrc(it)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
+      if (tStr) html += `<span class="dl-tm">${esc(tStr)}</span>`;
+      html += `<button type="button" class="dl-chk${w ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="체크">✓</button>`;
+      html += `</div>`;
+      if (S.curCh === 'all' || UNIT_MEMBERS[S.curCh]) html += `<div class="dl-name">${esc(chLabel(it))}</div>`;
+      html += `<div class="dl-title">${it.isCustom ? '[' + esc(KIND_LABEL[it.kind] || '일정') + '] ' : ''}${esc(it.koTitle || it.title)}</div>`;
+      html += `</div>`;
+    });
+    html += '</div>';
+    el.innerHTML = html;
+    const ab = $('dlAddBtn');
+    if (ab) ab.onclick = () => openAddForm(ds);
+    el.querySelectorAll('.dl-chk').forEach(btn => {
+      btn.addEventListener('click', e => { e.stopPropagation(); toggleWatched(btn.dataset.chk); renderAll(); });
+    });
+    el.querySelectorAll('.dl-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const it = findItemById(card.dataset.id);
+        if (it) openDetail(it);
+      });
+    });
+  }
+
+  /* ── 달력 ───────────────────────────────────────────── */
+  function renderCalendar(items){
+    const [y, m] = S.curMonth.split('-').map(Number);
+    monthLabelEl.textContent = `${y}.${pad2(m)}`;
+
+    const byDay = {};
+    items.forEach(it => {
+      if (!it.date) return;
+      const d = Number(it.date.slice(8, 10));
+      (byDay[d] = byDay[d] || []).push(it);
+    });
+
+    const firstDow = new Date(y, m - 1, 1).getDay();
+    const lastDay = new Date(y, m, 0).getDate();
+    let html = '';
+    for (let i = 0; i < firstDow; i++) html += '<div class="day-cell empty"></div>';
+
+    for (let d = 1; d <= lastDay; d++) {
+      const ds = `${y}-${pad2(m)}-${pad2(d)}`;
+      const md = ds.slice(5);
+      const dow = (firstDow + d - 1) % 7;
+      const list = byDay[d] || [];
+      const dayAnni = ANNIS.find(a => a.md === md && (S.curCh === 'all' || a.ch === S.curCh || (UNIT_MEMBERS[S.curCh] || []).includes(a.ch)));
+      const cls = ['day-cell'];
+      if (dow === 0) cls.push('sun');
+      if (dow === 6) cls.push('sat');
+      if (ds === TODAY) cls.push('today');
+      if (list.length) cls.push('has');
+
+      const cover = list.find(x => x.status === 'done') || list[0];
+      const hasDone = list.some(x => x.status === 'done');
+      const hasStar = list.some(x => isStar(x.id));
+
+      html += `<div class="${cls.join(' ')}" data-day="${ds}">`;
+      html += `<div class="day-num"><span class="d">${d}</span>`;
+      if (list.length > 1) html += `<span class="cnt-badge">${list.length}</span>`;
+      else if (dayAnni) html += `<span style="font-size:10px">${dayAnni.icon}</span>`;
+      html += `</div>`;
+      if (cover) {
+        html += `<div class="thumb-stack">`;
+        html += `<img src="${thumbSrc(cover)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
+        if (hasDone) html += `<span class="done-dot"></span>`;
+        if (hasStar) html += `<span class="star-mark">★</span>`;
+        if (list.every(x => isWatched(x.id))) html += `<span class="w-mark">✓</span>`;
+        html += `</div>`;
+      }
+      html += `</div>`;
+    }
+
+    calGridEl.innerHTML = html;
+    calGridEl.querySelectorAll('.day-cell:not(.empty)').forEach(cell => {
+      cell.addEventListener('click', () => {
+        S.selectedDay = cell.dataset.day;
+        sessionStorage.setItem('bg_day', S.selectedDay);
+        calGridEl.querySelectorAll('.day-cell.sel').forEach(c => c.classList.remove('sel'));
+        cell.classList.add('sel');
+        renderDayLives(items);
+      });
+    });
+    if (S.selectedDay) {
+      const sel = calGridEl.querySelector(`.day-cell[data-day="${S.selectedDay}"]`);
+      if (sel) sel.classList.add('sel');
+    }
+    renderDayLives(items);
+  }
+
+  /* ── 연간 잔디 ──────────────────────────────────────── */
+  function renderGrass(){
+    const year = (S.curMonth || TODAY.slice(0, 7)).slice(0, 4);
+    monthLabelEl.textContent = `${year}년`;
+    const ch = S.chMap[S.curCh];
+    const baseCol = S.curCh === 'all' ? '#64C8F0' : ((ch && ch.color) || '#64C8F0');
+    const yearItems = allItems().filter(it => {
+      if (!it.date || !it.date.startsWith(year + '-')) return false;
+      if (!matchItem(it)) return false;
+      if (!S.showShorts && isShort(it)) return false;
+      return true;
+    });
+    const byDay = {};
+    yearItems.forEach(it => { (byDay[it.date] = byDay[it.date] || []).push(it); });
+
+    let h = `<div class="grass-head"><b>${year}년 잔디</b>` +
+      `<div class="seg">` +
+      `<button type="button" class="mode-btn${S.grassMode === 'all' ? ' on' : ''}" id="gmAll">방송</button>` +
+      `<button type="button" class="mode-btn${S.grassMode === 'watched' ? ' on' : ''}" id="gmWatch">내 시청</button>` +
+      `</div></div>`;
+    h += `<div class="grass-months">`;
+    for (let m = 1; m <= 12; m++) {
+      const mKey = `${year}-${pad2(m)}`;
+      const firstDow = new Date(Number(year), m - 1, 1).getDay();
+      const lastDay = new Date(Number(year), m, 0).getDate();
+      let mCount = 0, cells = '';
+      for (let i = 0; i < firstDow; i++) cells += `<div class="g-cell empty"></div>`;
+      for (let d = 1; d <= lastDay; d++) {
+        const ds = `${mKey}-${pad2(d)}`;
+        const list = byDay[ds] || [];
+        const cnt = S.grassMode === 'watched' ? list.filter(x => isWatched(x.id)).length : list.length;
+        mCount += cnt;
+        let bg = '';
+        if (cnt === 1) bg = `background:color-mix(in srgb,${baseCol} 42%,transparent)`;
+        else if (cnt === 2) bg = `background:color-mix(in srgb,${baseCol} 72%,transparent)`;
+        else if (cnt >= 3) bg = `background:${baseCol}`;
+        const cls = ['g-cell'];
+        if (ds === TODAY) cls.push('today');
+        if (ds === S.selectedDay) cls.push('sel');
+        cells += `<div class="${cls.join(' ')}" data-gday="${ds}" style="${bg}" title="${ds} · ${cnt}건"></div>`;
+      }
+      h += `<div class="gm-card"><div class="gm-title">${m}월<span>${mCount}</span></div><div class="gm-grid">${cells}</div></div>`;
+    }
+    h += `</div>`;
+    h += `<div class="grass-legend"><span>칸을 누르면 그날 방송이 아래에 떠요</span>` +
+      `<div class="grass-scale">적음 <i style="background:var(--line)"></i>` +
+      `<i style="background:color-mix(in srgb,${baseCol} 42%,transparent)"></i>` +
+      `<i style="background:color-mix(in srgb,${baseCol} 72%,transparent)"></i>` +
+      `<i style="background:${baseCol}"></i> 많음</div></div>`;
+    grassBox.innerHTML = h;
+
+    $('gmAll').onclick = () => { S.grassMode = 'all'; localStorage.setItem('bg_grass_mode', 'all'); renderAll(); };
+    $('gmWatch').onclick = () => { S.grassMode = 'watched'; localStorage.setItem('bg_grass_mode', 'watched'); renderAll(); };
+    grassBox.querySelectorAll('[data-gday]').forEach(el => {
+      el.addEventListener('click', () => {
+        S.selectedDay = el.dataset.gday;
+        sessionStorage.setItem('bg_day', S.selectedDay);
+        grassBox.querySelectorAll('.g-cell.sel').forEach(c => c.classList.remove('sel'));
+        el.classList.add('sel');
+        renderDayLives(yearItems, S.selectedDay);
+      });
+    });
+    renderDayLives(yearItems, S.selectedDay || TODAY);
+  }
+
+  /* ── 시리즈 ─────────────────────────────────────────── */
+  function renderSeries(){
+    const pool = allItems().filter(it => {
+      if (!matchItem(it)) return false;
+      if (!S.showShorts && isShort(it)) return false;
+      return true;
+    });
+    const groups = {};
+    pool.forEach(it => {
+      const sk = extractSeriesKey(it);
+      if (!sk) return;
+      const gKey = `${it.ch}::${sk}`;
+      if (!groups[gKey]) groups[gKey] = {key: gKey, title: sk, ch: it.ch, items: []};
+      groups[gKey].items.push(it);
+    });
+    const list = Object.values(groups).filter(g => g.items.length >= 2)
+      .sort((a, b) => (b.items[0].date || '').localeCompare(a.items[0].date || ''));
+
+    if (!list.length) {
+      seriesBox.innerHTML = '<div class="empty-state">묶을 수 있는 2화 이상 시리즈가 없어요.</div>';
+      return;
+    }
+    seriesBox.innerHTML = list.map(g => {
+      const ch = chObj({ch: g.ch});
+      const eps = g.items.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+      const doneCnt = eps.filter(x => isWatched(x.id)).length;
+      const pct = Math.round(doneCnt / eps.length * 100);
+      const isOpen = !!S.expandedSeries[g.key];
+      let html = `<div class="sr-card">`;
+      html += `<div class="sr-head" data-skey="${esc(g.key)}">`;
+      html += `<span class="sr-title">${esc(shortName(ch))} · ${esc(g.title)}</span>`;
+      html += `<span class="sr-meta">${doneCnt}/${eps.length}화 ${isOpen ? '▴' : '▾'}</span>`;
+      html += `</div>`;
+      html += `<div class="sr-bar"><div class="sr-fill" style="width:${pct}%"></div></div>`;
+      if (isOpen) {
+        html += `<div class="sr-eps">` + eps.map(ep => {
+          const w = isWatched(ep.id);
+          return `<div class="sr-ep" data-vid="${esc(ep.id)}">` +
+            `<span class="sr-ep-t">${w ? '✓ ' : '○ '}${esc(ep.koTitle || ep.title)}</span>` +
+            `<span class="sr-ep-d">${esc((ep.date || '').slice(5).replace('-', '/'))}</span>` +
+            `</div>`;
+        }).join('') + `</div>`;
+      }
+      html += `</div>`;
+      return html;
+    }).join('');
+
+    seriesBox.querySelectorAll('[data-skey]').forEach(el => {
+      el.addEventListener('click', () => {
+        const k = el.dataset.skey;
+        S.expandedSeries[k] = !S.expandedSeries[k];
+        renderSeries();
+      });
+    });
+    seriesBox.querySelectorAll('[data-vid]').forEach(el => {
+      el.addEventListener('click', () => {
+        const it = findItemById(el.dataset.vid);
+        if (it) openDetail(it);
+      });
+    });
+  }
+
+  /* ── 목록 ───────────────────────────────────────────── */
+  function renderList(items){
+    const sorted = items.slice().sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+    listCountEl.textContent = `${sorted.length}건`;
+    listTitleEl.textContent = S.curHash ? `${S.curHash} 모아보기` : (S.query.trim() ? '검색 결과' : `${Number(S.curMonth.slice(5))}월 목록`);
+
+    if (!sorted.length) {
+      epListEl.innerHTML = '<div class="empty-state">조건에 맞는 기록이 없어요.</div>';
+      return;
+    }
+    epListEl.innerHTML = sorted.map(it => {
+      const title = it.koTitle || it.title;
+      const watched = isWatched(it.id);
+      const todo = isTodo(it.id);
+      const star = isStar(it.id);
+      const memo = getMemo(it.id);
+      const upcoming = isUpcoming(it);
+      const cats = getCats(it);
+      const tStr = fmtTime(it.time);
+      const dStr = fmtDur(it.duration);
+      const tagHtml = it.isCustom
+        ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`
+        : (upcoming ? `<span class="tag up">예정</span>` : (it.status === 'done' ? `<span class="tag done">요약</span>` : ''));
+      const catHtml = cats.slice(0, 2).map(c => `<span class="tag cat">${esc(CAT_LABEL[c] || c)}</span>`).join('');
+      return `<div class="ep-card" data-vid="${esc(it.id)}">` +
+        `<div class="ep-thumb"><img src="${thumbSrc(it)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
+        (dStr ? `<span class="dur">${esc(dStr)}</span>` : '') +
+        `</div>` +
+        `<div class="ep-meta">` +
+        `<div class="ep-top"><span class="ep-ch">${esc(chLabel(it))}</span>` +
+        `<span>${esc((it.date || '').slice(5).replace('-', '/'))}${tStr ? ' ' + esc(tStr) : ''}</span>` +
+        tagHtml + catHtml +
+        (todo ? `<span class="tag todo">찜</span>` : '') +
+        `</div>` +
+        `<div class="ep-title">${esc(title)}</div>` +
+        (memo ? `<div class="ep-memo">💬 ${esc(memo)}</div>` : (it.summary ? `<div class="ep-sum">${esc(it.summary)}</div>` : '')) +
+        `</div>` +
+        `<div class="ep-btns">` +
+          `<button type="button" class="mini-act star${star ? ' on' : ''}" data-star="${esc(it.id)}" aria-label="레전드">★</button>` +
+          `<button type="button" class="mini-act todo${todo ? ' on' : ''}" data-todo="${esc(it.id)}" aria-label="찜">+</button>` +
+          `<button type="button" class="mini-act chk${watched ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="완료">✓</button>` +
+        `</div>` +
+        `</div>`;
+    }).join('');
+
+    epListEl.querySelectorAll('[data-star]').forEach(btn => {
+      btn.addEventListener('click', e => { e.stopPropagation(); toggleStar(btn.dataset.star); renderAll(); });
+    });
+    epListEl.querySelectorAll('[data-todo]').forEach(btn => {
+      btn.addEventListener('click', e => { e.stopPropagation(); toggleTodo(btn.dataset.todo); renderAll(); });
+    });
+    epListEl.querySelectorAll('[data-chk]').forEach(btn => {
+      btn.addEventListener('click', e => { e.stopPropagation(); toggleWatched(btn.dataset.chk); renderAll(); });
+    });
+    epListEl.querySelectorAll('.ep-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const it = findItemById(card.dataset.vid);
+        if (it) openDetail(it);
+      });
+    });
+  }
+
+  /* ── 클립보드 ───────────────────────────────────────── */
+  async function copyText(text){
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function copyPayload(it){
+    const url = ytUrlOf(it);
+    const head = `[${it.date}${it.time ? ' ' + fmtTime(it.time) : ''} · ${chLabel(it)}] ${it.title}`;
+    return url ? `${head}\n${url}` : head;
+  }
+
+  /* ── 상세 시트 ──────────────────────────────────────── */
+  function openDetail(it){
+    const ch = chObj(it);
+    const watched = isWatched(it.id);
+    const todo = isTodo(it.id);
+    const star = isStar(it.id);
+    const memo = getMemo(it.id);
+    const tsVal = getTs(it.id);
+    const ytUrl = ytUrlOf(it);
+    const mainTitle = it.koTitle || it.title;
+    const tStr = fmtTime(it.time);
+    const dStr = fmtDur(it.duration);
+    const catBadges = getCats(it).map(c => `<span class="tag cat">${esc(CAT_LABEL[c] || c)}</span>`).join('');
+
+    let h = `<div class="sheet-head">` +
+      `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">` +
+      `<span class="tag" style="background:${esc(ch.color)};color:#0b1116;padding:2px 7px;border-radius:6px">${esc(chLabel(it))}</span>` +
+      (it.isCustom ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>` : '') +
+      (isUpcoming(it) ? `<span class="tag up">예정</span>` : '') +
+      catBadges +
+      `<span style="font-size:12px;color:var(--ink3)">${esc(it.date)}${tStr ? ' · ' + esc(tStr) : ''}${dStr ? ' · ' + esc(dStr) : ''}</span>` +
+      `</div>` +
+      `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>`;
+
+    const imgFit = it.customImg ? 'object-fit:contain;background:#0e1014' : '';
+    h += `<div class="hero-thumb"><img src="${thumbSrc(it)}" data-fallback="${PLACEHOLDER}" alt="" style="${imgFit}"></div>`;
+    h += `<h3 class="sheet-title">${esc(mainTitle)}</h3>`;
+    if (it.koTitle && it.title && it.koTitle !== it.title) h += `<p class="sheet-rawtitle">${esc(it.title)}</p>`;
+    else h += `<div style="height:6px"></div>`;
+
+    h += `<div class="sheet-actions">`;
+    if (it.isCustom) {
+      if (ytUrl) h += `<a class="btn-link" href="${esc(ytUrl)}" target="_blank" rel="noopener">링크 열기</a>`;
+    } else {
+      h += `<a class="btn-yt" href="${esc(ytUrl)}" target="_blank" rel="noopener">▶ 유튜브</a>`;
+    }
+    h += `<button type="button" class="btn-watch${watched ? ' on' : ''}" id="watchBtn">${watched ? '✓ 완료' : '완료'}</button>`;
+    h += `<button type="button" class="btn-watch${todo ? ' todo-on' : ''}" id="todoBtn">${todo ? '🔖 찜됨' : '+ 찜'}</button>`;
+    h += `<button type="button" class="btn-watch${star ? ' star-on' : ''}" id="starBtn">${star ? '★ 레전드' : '☆ 레전드'}</button>`;
+    if (it.isCustom) {
+      h += `<button type="button" class="btn-watch" id="editCustomBtn">수정</button>`;
+      h += `<button type="button" class="btn-danger" id="delCustomBtn">삭제</button>`;
+    }
+    if (!it.isCustom || ytUrl) {
+      h += `<button type="button" class="btn-copy" id="copyBtn">📋 제목·링크 복사</button>`;
+    }
+    h += `</div>`;
+
+    const tsChips = tsVal.split(/[,\n]+/).map(x => x.trim()).filter(Boolean).map(tok => {
+      const sec = parseTsSeconds(tok);
+      if (sec == null || !ytUrl || it.isCustom) return `<span class="ts-chip">${esc(tok)}</span>`;
+      const sep = ytUrl.includes('?') ? '&' : '?';
+      return `<a class="ts-chip" href="${esc(ytUrl + sep + 't=' + sec)}" target="_blank" rel="noopener"><span>▶</span>${esc(tok)}</a>`;
+    }).join('');
+
+    const hasNote = !!(memo || tsVal);
+    h += `<div id="noteView" style="${hasNote ? '' : 'display:none'}">` +
+      `<div class="note-box" style="padding:10px 12px">` +
+      `<h4 style="margin-bottom:4px">내 기록 <button type="button" id="editNoteBtn" style="font-size:11px;color:var(--ink3);font-weight:700">편집</button></h4>` +
+      (memo ? `<p style="font-size:12.5px">${esc(memo)}</p>` : '') +
+      (tsChips ? `<div class="ts-chips" style="margin-top:${memo ? '6px' : '2px'}">${tsChips}</div>` : '') +
+      `</div></div>`;
+
+    h += `<div id="noteQuickRow" class="note-quick" style="${hasNote ? 'display:none' : 'display:flex'}">` +
+      `<button type="button" class="tool-btn" id="openMemoBtn">+ 한줄 후기</button>` +
+      `<button type="button" class="tool-btn" id="openTsBtn">+ 하이라이트</button>` +
+      `</div>`;
+
+    h += `<div id="noteEditBox" class="note-box" style="display:none">` +
+      `<h4>내 기록 <span class="saved-badge" id="memoSavedBadge">저장됨</span></h4>` +
+      `<div id="memoField"><input type="text" id="memoInput" class="f-in sm" placeholder="한줄 후기나 #태그" value="${esc(memo)}" enterkeyhint="done"></div>` +
+      `<div id="tsField" style="display:none"><input type="text" id="tsInput" class="f-in sm" placeholder="하이라이트 시간 (예: 12:30, 1:05:20)" value="${esc(tsVal)}" enterkeyhint="done"></div>` +
+      `<div class="note-edit-actions">` +
+      `<button type="button" class="btn-mini" id="switchMemo">한줄 후기</button>` +
+      `<button type="button" class="btn-mini" id="switchTs">하이라이트</button>` +
+      `<button type="button" class="btn-mini primary" id="saveNoteBtn">저장</button>` +
+      `</div>` +
+      `</div>`;
+
+    if (it.isCustom) {
+      if (it.summary) h += `<div class="note-box"><h4>메모</h4><p style="white-space:pre-wrap">${esc(it.summary)}</p></div>`;
+    } else if (it.status === 'done') {
+      h += `<div class="note-box"><h4>방송 요약</h4>`;
+      if (it.summary) h += `<p>${esc(it.summary)}</p>`;
+      if (it.bullets && it.bullets.length) h += `<ul class="note-list">` + it.bullets.map(b => `<li>${esc(b)}</li>`).join('') + `</ul>`;
+      if (it.quotes && it.quotes.length) h += it.quotes.map(q => `<div class="q-item"><div class="q-ja">${esc(q.ja)}</div><div class="q-ko">${esc(q.ko)}</div></div>`).join('');
+      h += `</div>`;
+    } else {
+      h += `<div class="note-box" style="padding:10px 12px"><p style="font-size:11.5px;color:var(--ink3);line-height:1.5">아직 정리 전 방송이에요. 위 <b>📋 제목·링크 복사</b>를 눌러 피클 채팅에 붙여넣으면 정리를 부탁할 수 있어요.</p></div>`;
+    }
+
+    sheetBody.innerHTML = h;
+    sheetBack.classList.add('open');
+
+    $('closeSheet').onclick = closeSheet;
+    $('watchBtn').onclick = () => { toggleWatched(it.id); openDetail(it); renderAll(); };
+    $('todoBtn').onclick = () => { toggleTodo(it.id); openDetail(it); renderAll(); };
+    $('starBtn').onclick = () => { toggleStar(it.id); openDetail(it); renderAll(); };
+
+    const copyBtn = $('copyBtn');
+    if (copyBtn) {
+      copyBtn.onclick = async () => {
+        const ok = await copyText(copyPayload(it));
+        toast(ok ? '복사됨!' : '복사에 실패했어요. 길게 눌러 복사해 주세요.');
+      };
+    }
+
+    const noteView = $('noteView');
+    const noteQuickRow = $('noteQuickRow');
+    const noteEditBox = $('noteEditBox');
+    const memoField = $('memoField');
+    const tsField = $('tsField');
+    const memoIn = $('memoInput');
+    const tsIn = $('tsInput');
+    const badge = $('memoSavedBadge');
+
+    function showField(which){
+      memoField.style.display = which === 'memo' ? '' : 'none';
+      tsField.style.display = which === 'ts' ? '' : 'none';
+      $('switchMemo').classList.toggle('primary', which === 'memo');
+      $('switchTs').classList.toggle('primary', which === 'ts');
+      const el = which === 'memo' ? memoIn : tsIn;
+      setTimeout(() => el && el.focus(), 30);
+    }
+    function openNoteEditor(which){
+      noteView.style.display = 'none';
+      noteQuickRow.style.display = 'none';
+      noteEditBox.style.display = '';
+      showField(which || 'memo');
+    }
+    const editNoteBtn = $('editNoteBtn');
+    if (editNoteBtn) editNoteBtn.onclick = () => openNoteEditor('memo');
+    $('openMemoBtn').onclick = () => openNoteEditor('memo');
+    $('openTsBtn').onclick = () => openNoteEditor('ts');
+    $('switchMemo').onclick = () => showField('memo');
+    $('switchTs').onclick = () => showField('ts');
+
+    function savePersonalNote(close){
+      const mv = memoIn.value.trim();
+      const tv = tsIn.value.trim();
+      if (mv) localStorage.setItem('memo_' + it.id, mv); else localStorage.removeItem('memo_' + it.id);
+      if (tv) localStorage.setItem('ts_' + it.id, tv); else localStorage.removeItem('ts_' + it.id);
+      if (badge) {
+        badge.classList.add('show');
+        setTimeout(() => badge.classList.remove('show'), 1200);
+      }
+      renderHashBar();
+      renderList(getFiltered());
+      if (close) openDetail(it);
+    }
+    memoIn.addEventListener('change', () => savePersonalNote(false));
+    tsIn.addEventListener('change', () => savePersonalNote(false));
+    $('saveNoteBtn').onclick = () => savePersonalNote(true);
+    [memoIn, tsIn].forEach(inp => inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); savePersonalNote(true); }
+    }));
+
+    if (it.isCustom) {
+      $('editCustomBtn').onclick = () => openAddForm(it.date, it);
+      const delBtn = $('delCustomBtn');
+      let delConfirm = false;
+      delBtn.onclick = () => {
+        if (!delConfirm) { delConfirm = true; delBtn.textContent = '정말 삭제?'; return; }
+        localStorage.removeItem('custom_ev_' + it.id);
+        closeSheet();
+        renderAll();
+      };
+    }
+  }
+
+  /* ── 월간 요약 카드 ─────────────────────────────────── */
+  async function openSummaryCardSheet(){
+    if (S.loadedCh.size < allChannelIds().length) {
+      setLoading(true);
+      sheetBody.innerHTML = '<div class="scope-loading">이번 달 기록을 모으는 중…</div>';
+      sheetBack.classList.add('open');
+      try { await ensureAll(); } catch (e) {}
+      setLoading(false);
+    }
+    const [y, m] = S.curMonth.split('-').map(Number);
+    const base = allItems().filter(it => it.date && it.date.startsWith(S.curMonth) && (S.showShorts || !isShort(it)));
+    const watchedList = base.filter(x => isWatched(x.id));
+    const starList = base.filter(x => isStar(x.id));
+    const pct = base.length ? Math.round(watchedList.length / base.length * 100) : 0;
+
+    const cv = document.createElement('canvas');
+    cv.width = 900; cv.height = 1040;
+    const ctx = cv.getContext('2d');
+
+    ctx.fillStyle = '#0e1117'; ctx.fillRect(0, 0, 900, 1040);
+    ctx.fillStyle = '#64C8F0'; ctx.fillRect(0, 0, 900, 10);
+    ctx.fillStyle = '#f3f5f8'; ctx.font = '800 44px Pretendard, sans-serif';
+    ctx.fillText(`${y}년 ${m}월 덕질 아카이브`, 56, 88);
+    ctx.fillStyle = '#8b94a5'; ctx.font = '600 22px Pretendard, sans-serif';
+    ctx.fillText(`기록일 ${TODAY}`, 56, 126);
+
+    ctx.fillStyle = '#171b24';
+    ctx.beginPath(); ctx.roundRect(56, 160, 788, 140, 20); ctx.fill();
+    const stats = [
+      ['전체 방송', `${base.length}건`],
+      ['시청 완료', `${watchedList.length}건`],
+      ['달성률', `${pct}%`],
+      ['레전드', `★ ${starList.length}`]
+    ];
+    stats.forEach((st, i) => {
+      const x = 96 + i * 192;
+      ctx.fillStyle = '#8b94a5'; ctx.font = '600 20px Pretendard, sans-serif';
+      ctx.fillText(st[0], x, 212);
+      ctx.fillStyle = i === 3 ? '#fbbf24' : '#ffffff'; ctx.font = '800 38px Pretendard, sans-serif';
+      ctx.fillText(st[1], x, 266);
+    });
+
+    ctx.fillStyle = '#f3f5f8'; ctx.font = '800 26px Pretendard, sans-serif';
+    ctx.fillText(`${m}월 시청 잔디`, 56, 360);
+    const byDay = {};
+    watchedList.forEach(x => { byDay[x.date] = (byDay[x.date] || 0) + 1; });
+    const firstDow = new Date(y, m - 1, 1).getDay();
+    const lastDay = new Date(y, m, 0).getDate();
+    for (let d = 1; d <= lastDay; d++) {
+      const idx = firstDow + d - 1;
+      const col = idx % 7, row = Math.floor(idx / 7);
+      const ds = `${S.curMonth}-${pad2(d)}`;
+      const c = byDay[ds] || 0;
+      ctx.fillStyle = c === 0 ? '#1d222d' : (c === 1 ? '#2e6b87' : (c === 2 ? '#4aa3cb' : '#64C8F0'));
+      ctx.beginPath(); ctx.roundRect(56 + col * 48, 386 + row * 48, 40, 40, 8); ctx.fill();
+    }
+
+    ctx.fillStyle = '#f3f5f8'; ctx.font = '800 26px Pretendard, sans-serif';
+    ctx.fillText('라이버별 완료 현황', 440, 360);
+    const chCounts = PERSONAL_IDS.map(pid => {
+      const ch = S.chMap[pid] || {color: '#64C8F0'};
+      const cnt = watchedList.filter(it => {
+        const list = UNIT_MEMBERS[pid];
+        return (list && list.includes(it.ch)) || it.ch === pid || (Array.isArray(it.guests) && it.guests.includes(pid));
+      }).length;
+      return {name: tabName(ch), color: ch.color, cnt};
+    }).sort((a, b) => b.cnt - a.cnt);
+    const maxCnt = Math.max(1, ...chCounts.map(x => x.cnt));
+    chCounts.forEach((row, i) => {
+      const ry = 396 + i * 38;
+      ctx.fillStyle = '#cbd5e1'; ctx.font = '700 19px Pretendard, sans-serif';
+      ctx.fillText(row.name, 440, ry + 18);
+      ctx.fillStyle = '#1d222d';
+      ctx.beginPath(); ctx.roundRect(530, ry + 3, 250, 18, 9); ctx.fill();
+      if (row.cnt > 0) {
+        ctx.fillStyle = row.color;
+        ctx.beginPath(); ctx.roundRect(530, ry + 3, Math.max(18, 250 * row.cnt / maxCnt), 18, 9); ctx.fill();
+      }
+      ctx.fillStyle = '#ffffff'; ctx.font = '700 18px Pretendard, sans-serif';
+      ctx.fillText(`${row.cnt}`, 796, ry + 18);
+    });
+
+    ctx.fillStyle = '#f3f5f8'; ctx.font = '800 26px Pretendard, sans-serif';
+    ctx.fillText('이번 달 레전드 ★', 56, 730);
+    const picks = starList.slice(0, 4);
+    if (!picks.length) {
+      ctx.fillStyle = '#64748b'; ctx.font = '600 20px Pretendard, sans-serif';
+      ctx.fillText('아직 ★ 표시한 방송이 없어요.', 56, 776);
+    } else {
+      picks.forEach((p, i) => {
+        const py = 766 + i * 54;
+        const ch = chObj(p);
+        ctx.fillStyle = '#fbbf24'; ctx.font = '700 20px Pretendard, sans-serif';
+        ctx.fillText('★', 56, py);
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '700 20px Pretendard, sans-serif';
+        const txt = `[${tabName(ch)}] ${(p.koTitle || p.title)}`.slice(0, 38);
+        ctx.fillText(txt, 88, py);
+        const memo = getMemo(p.id);
+        if (memo) {
+          ctx.fillStyle = '#94a3b8'; ctx.font = '500 17px Pretendard, sans-serif';
+          ctx.fillText(memo.slice(0, 44), 88, py + 24);
+        }
+      });
+    }
+
+    ctx.fillStyle = '#475569'; ctx.font = '600 18px Pretendard, sans-serif';
+    ctx.fillText('아카이브 🎀', 56, 996);
+
+    const dataUrl = cv.toDataURL('image/png');
+    sheetBody.innerHTML =
+      `<div class="sheet-head"><b style="font-size:15.5px">${m}월 덕질 요약 카드</b>` +
+      `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
+      `<img class="card-preview" src="${dataUrl}" alt="요약 카드">` +
+      `<a class="btn-primary" style="display:block;text-align:center" href="${dataUrl}" download="archive-card-${S.curMonth}.png">이미지로 저장하기</a>`;
+    sheetBack.classList.add('open');
+    $('closeSheet').onclick = closeSheet;
+  }
+
+  /* ── 이미지 압축 ────────────────────────────────────── */
+  function compressImageFile(file){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 720;
+          let w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+          const cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(cv.toDataURL('image/jpeg', 0.78));
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /* ── 일정 추가/수정 ─────────────────────────────────── */
+  function openAddForm(defaultDate, editItem){
+    const dt = (editItem && editItem.date) || defaultDate || S.selectedDay || TODAY;
+    const tm = (editItem && editItem.time) || '';
+    const chVal = (editItem && editItem.ch) || (S.curCh !== 'all' ? S.curCh : 'mana');
+    const kindVal = (editItem && editItem.kind) || 'mengen';
+    const titleVal = (editItem && editItem.title) || '';
+    const urlVal = (editItem && editItem.url) || '';
+    const memoVal = (editItem && editItem.summary) || '';
+    let imgData = (editItem && editItem.customImg) || '';
+
+    const chOpts = S.channels.filter(c => PERSONAL_IDS.includes(c.id))
+      .map(c => `<option value="${c.id}"${chVal === c.id ? ' selected' : ''}>${esc(shortName(c))}</option>`).join('');
+    const kindOpts = Object.keys(KIND_LABEL)
+      .map(k => `<option value="${k}"${kindVal === k ? ' selected' : ''}>${esc(KIND_LABEL[k])}</option>`).join('');
+
+    sheetBody.innerHTML =
+      `<div class="sheet-head"><b style="font-size:15.5px">${editItem ? '일정 수정' : '새 일정'}</b>` +
+      `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
+      `<div class="form-row">` +
+        `<div class="form-group"><label>날짜</label><input type="date" id="fDate" class="f-in" value="${esc(dt)}"></div>` +
+        `<div class="form-group"><label>시간</label><input type="time" id="fTime" class="f-in" value="${esc(tm)}"></div>` +
+      `</div>` +
+      `<div class="form-row">` +
+        `<div class="form-group"><label>라이버</label><select id="fCh" class="f-in">${chOpts}</select></div>` +
+        `<div class="form-group"><label>구분</label><select id="fKind" class="f-in">${kindOpts}</select></div>` +
+      `</div>` +
+      `<div class="form-group"><label>제목</label><input type="text" id="fTitle" class="f-in" placeholder="예: 마나 멘겐 / 크리스마스 콘서트" value="${esc(titleVal)}"></div>` +
+      `<div class="form-group"><label>트윗 캡처 / 사진</label>` +
+        `<div class="img-pick-box">` +
+          `<label class="img-pick-btn" for="fImg">사진 고르기</label>` +
+          `<input type="file" id="fImg" accept="image/*">` +
+          `<div class="img-preview${imgData ? ' show' : ''}" id="fImgPrevWrap">` +
+            `<img id="fImgPrev" src="${imgData}" alt="">` +
+            `<button type="button" class="img-clear" id="fImgClear">사진 지우기</button>` +
+          `</div>` +
+        `</div>` +
+      `</div>` +
+      `<div class="form-group"><label>링크</label><input type="url" id="fUrl" class="f-in" placeholder="https://x.com/..." value="${esc(urlVal)}"></div>` +
+      `<div class="form-group"><label>메모</label><textarea id="fMemo" class="f-in" placeholder="메모">${esc(memoVal)}</textarea></div>` +
+      `<button type="button" class="btn-primary" id="fSave">${editItem ? '저장' : '추가'}</button>`;
+
+    sheetBack.classList.add('open');
+    $('closeSheet').onclick = closeSheet;
+
+    const fImg = $('fImg');
+    const prevWrap = $('fImgPrevWrap');
+    const prevImg = $('fImgPrev');
+    fImg.onchange = async () => {
+      if (!fImg.files || !fImg.files[0]) return;
+      try {
+        imgData = await compressImageFile(fImg.files[0]);
+        prevImg.src = imgData;
+        prevWrap.classList.add('show');
+      } catch (e) {}
+    };
+    $('fImgClear').onclick = () => {
+      imgData = ''; fImg.value = ''; prevImg.src = ''; prevWrap.classList.remove('show');
+    };
+    $('fSave').onclick = () => {
+      const date = $('fDate').value;
+      const title = $('fTitle').value.trim();
+      if (!date || !title) { $('fTitle').focus(); return; }
+      const id = (editItem && editItem.id) || ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+      const obj = {
+        id, isCustom: true, ch: $('fCh').value,
+        kind: $('fKind').value, date,
+        time: $('fTime').value, title,
+        url: $('fUrl').value.trim(),
+        summary: $('fMemo').value.trim(),
+        customImg: imgData, status: 'done'
+      };
+      try {
+        localStorage.setItem('custom_ev_' + id, JSON.stringify(obj));
+      } catch (e) {
+        toast('사진이 커서 저장하지 못했어요. 사진을 빼고 다시 시도해 주세요.');
+        return;
+      }
+      S.selectedDay = date; sessionStorage.setItem('bg_day', S.selectedDay);
+      S.curMonth = date.slice(0, 7); sessionStorage.setItem('bg_month', S.curMonth);
+      closeSheet();
+      renderAll();
+    };
+  }
+
+  /* ── 설정 · 내 최애 · 백업 ──────────────────────────── */
+  function saveFav(){
+    localStorage.setItem('bg_fav_ch', JSON.stringify(S.fav));
+  }
+  function loadFav(){
+    try {
+      const raw = JSON.parse(localStorage.getItem('bg_fav_ch') || 'null');
+      if (Array.isArray(raw)) {
+        const ids = raw.filter(id => PERSONAL_IDS.includes(id));
+        if (ids.length) return ids;
+      }
+    } catch (e) {}
+    return DEFAULT_FAV.slice();
+  }
+
+  function shareUrl(){
+    const base = location.origin + location.pathname;
+    return `${base}?ch=${S.fav.join(',')}`;
+  }
+
+  function openSettingsSheet(){
+    const personal = S.channels.filter(c => PERSONAL_IDS.includes(c.id));
+    const favHtml = personal.map(c => {
+      const on = S.fav.includes(c.id);
+      return `<button type="button" class="fav-item${on ? ' on' : ''}" data-fav="${c.id}">` +
+        `<span class="dot" style="background:${esc(c.color)}"></span>` +
+        `<span class="nm">${esc(shortName(c))}</span>` +
+        `<span class="bx">✓</span></button>`;
+    }).join('');
+
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && /^(watched_|todo_|star_|memo_|ts_|custom_ev_|bg_)/.test(k)) keys.push(k);
+    }
+    const watchedCnt = keys.filter(k => k.startsWith('watched_')).length;
+    const total = S.manifest ? S.manifest.total : allItems().length;
+    const up = (S.manifest && S.manifest.updated) || '';
+
+    sheetBody.innerHTML =
+      `<div class="sheet-head"><b style="font-size:15.5px">설정</b>` +
+      `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
+
+      `<div class="set-section">` +
+        `<h4>내 최애 채널 <span id="favCount">${S.fav.length}명</span></h4>` +
+        `<p class="set-desc">고른 멤버만 달력에 띄워요. 최소 1명은 골라야 해요.</p>` +
+        `<div class="fav-grid" id="favGrid">${favHtml}</div>` +
+      `</div>` +
+
+      `<div class="set-section">` +
+        `<h4>친구에게 공유</h4>` +
+        `<p class="set-desc">지금 내 최애 조합으로 열리는 링크예요.</p>` +
+        `<div class="share-row"><input id="shareUrl" readonly value="${esc(shareUrl())}"><button type="button" id="shareCopy">링크 복사</button></div>` +
+        `<button type="button" class="btn-sec" id="shareNative" style="display:none">공유하기</button>` +
+      `</div>` +
+
+      `<div class="set-section">` +
+        `<h4>내 기록 백업 · 복원 <span>저장된 기록 ${keys.length}개</span></h4>` +
+        `<p class="set-desc">체크·찜·★·한줄 후기·하이라이트·직접 추가한 일정을 파일로 내보내거나 다시 불러와요. 기존 미니앱에서 내보낸 archive-backup 파일도 그대로 복원됩니다.</p>` +
+        `<a class="btn-primary" id="exportBtn" style="display:block;text-align:center" download="archive-backup-${TODAY}.json">JSON 파일로 백업 내보내기</a>` +
+        `<label class="btn-sec" for="importFile">백업 파일에서 복원하기</label>` +
+        `<input type="file" id="importFile" accept="application/json,.json" style="display:none">` +
+        `<div id="backupMsg" style="font-size:12px;color:var(--done);text-align:center;margin-top:8px"></div>` +
+      `</div>` +
+
+      `<div class="set-section">` +
+        `<h4>데이터</h4>` +
+        `<div class="meta-list">` +
+          `<div><span>마지막 갱신</span><b>${esc(fmtUpdated(up) || '-')}</b></div>` +
+          `<div><span>전체 방송</span><b>${total}건</b></div>` +
+          `<div><span>내가 본 방송</span><b>${watchedCnt}건</b></div>` +
+          `<div><span>불러온 채널</span><b>${S.loadedCh.size}/${S.channels.length}</b></div>` +
+        `</div>` +
+      `</div>`;
+
+    sheetBack.classList.add('open');
+    $('closeSheet').onclick = closeSheet;
+
+    const payload = {};
+    keys.forEach(k => { payload[k] = localStorage.getItem(k); });
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+    $('exportBtn').href = URL.createObjectURL(blob);
+
+    $('favGrid').querySelectorAll('[data-fav]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.fav;
+        const on = S.fav.includes(id);
+        if (on) {
+          if (S.fav.length <= 1) { toast('최애는 1명 이상 골라 주세요'); return; }
+          S.fav = S.fav.filter(x => x !== id);
+        } else {
+          S.fav = S.fav.concat([id]);
+        }
+        saveFav();
+        btn.classList.toggle('on', !on);
+        const cnt = $('favCount');
+        if (cnt) cnt.textContent = `${S.fav.length}명`;
+        const su = $('shareUrl');
+        if (su) su.value = shareUrl();
+        renderChips();
+        renderAll();
+      });
+    });
+
+    $('shareCopy').onclick = async () => {
+      const ok = await copyText(shareUrl());
+      toast(ok ? '링크 복사됨!' : '복사에 실패했어요.');
+    };
+    if (navigator.share) {
+      const nb = $('shareNative');
+      nb.style.display = '';
+      nb.onclick = () => {
+        navigator.share({
+          title: '아카이브',
+          text: '내 최애 방송 아카이브',
+          url: shareUrl()
+        }).catch(() => {});
+      };
+    }
+
+    const imp = $('importFile');
+    imp.onchange = () => {
+      if (!imp.files || !imp.files[0]) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const obj = JSON.parse(r.result);
+          let cnt = 0;
+          Object.keys(obj).forEach(k => {
+            if (/^(watched_|todo_|star_|memo_|ts_|custom_ev_|bg_)/.test(k)) {
+              localStorage.setItem(k, obj[k]);
+              cnt++;
+            }
+          });
+          const msg = $('backupMsg');
+          msg.style.color = 'var(--done)';
+          msg.textContent = `${cnt}개 기록을 복원했어요!`;
+          renderAll();
+        } catch (e) {
+          const msg = $('backupMsg');
+          msg.style.color = 'var(--sun)';
+          msg.textContent = '올바른 백업 파일이 아니에요.';
+        }
+      };
+      r.readAsText(imp.files[0]);
+    };
+  }
+
+  function closeSheet(){ sheetBack.classList.remove('open'); }
+
+  /* ── 월 이동 / 모드 ────────────────────────────────── */
+  function shiftMonth(delta){
+    const [y, m] = S.curMonth.split('-').map(Number);
+    const dt = new Date(y, m - 1 + delta, 1);
+    S.curMonth = `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}`;
+    sessionStorage.setItem('bg_month', S.curMonth);
+    renderAll();
+  }
+
+  /* ── 전체 렌더 ──────────────────────────────────────── */
+  function renderAll(){
+    document.querySelectorAll('.fpill[data-f], .fpill-sub[data-f]').forEach(x => x.classList.toggle('on', x.dataset.f === S.curFilter));
+    document.querySelectorAll('.cpill[data-cat]').forEach(x => x.classList.toggle('on', x.dataset.cat === S.curCat));
+    $('toggleSearchBtn').classList.toggle('has-active', !!S.query.trim());
+    $('toggleFilterBtn').classList.toggle('has-active', S.curFilter === 'unwatched' || S.curFilter === 'done' || S.curCat !== 'all' || !S.showShorts || !!S.curHash);
+    const st = $('shortsToggle');
+    if (st) { st.classList.toggle('on', S.showShorts); st.textContent = S.showShorts ? '쇼츠 ON' : '쇼츠 OFF'; }
+    $('modeMonth').classList.toggle('on', S.mode === 'month');
+    $('modeYear').classList.toggle('on', S.mode === 'year');
+    $('modeSeries').classList.toggle('on', S.mode === 'series');
+    syncTimeEl.textContent = S.manifest ? fmtUpdated(S.manifest.updated) : '';
+
+    renderChips();
+    renderStats();
+    renderAnni();
+    renderHashBar();
+    const items = getFiltered();
+    $('calBox').style.display = S.mode === 'month' ? '' : 'none';
+    grassBox.style.display = S.mode === 'year' ? '' : 'none';
+    seriesBox.style.display = S.mode === 'series' ? '' : 'none';
+    $('dayLives').style.display = S.mode === 'series' ? 'none' : '';
+    if (S.mode === 'year') renderGrass();
+    else if (S.mode === 'series') renderSeries();
+    else renderCalendar(items);
+    renderList(items);
+  }
+
+  /* ── 이벤트 연결 ────────────────────────────────────── */
+  function bindEvents(){
+    $('openAddBtn').onclick = () => openAddForm();
+    $('openSetBtn').onclick = () => openSettingsSheet();
+    sheetBack.addEventListener('click', e => { if (e.target === sheetBack) closeSheet(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetBack.classList.contains('open')) closeSheet(); });
+
+    $('prevM').onclick = () => shiftMonth(S.mode === 'year' ? -12 : -1);
+    $('nextM').onclick = () => shiftMonth(S.mode === 'year' ? 12 : 1);
+
+    document.querySelectorAll('.fpill[data-f]').forEach(p => {
+      p.addEventListener('click', () => { S.curFilter = p.dataset.f; renderAll(); });
+    });
+    document.querySelectorAll('.fpill-sub[data-f]').forEach(p => {
+      p.addEventListener('click', () => {
+        S.curFilter = S.curFilter === p.dataset.f ? 'all' : p.dataset.f;
+        renderAll();
+      });
+    });
+    document.querySelectorAll('.cpill[data-cat]').forEach(p => {
+      p.addEventListener('click', () => { S.curCat = p.dataset.cat; renderAll(); });
+    });
+
+    const searchDrawer = $('searchDrawer'), filterDrawer = $('filterDrawer');
+    const tsBtn = $('toggleSearchBtn'), tfBtn = $('toggleFilterBtn');
+    tsBtn.onclick = () => {
+      const open = !searchDrawer.classList.contains('open');
+      searchDrawer.classList.toggle('open', open);
+      tsBtn.classList.toggle('on', open);
+      if (open) { filterDrawer.classList.remove('open'); tfBtn.classList.remove('on'); setTimeout(() => searchInput.focus(), 50); }
+    };
+    tfBtn.onclick = () => {
+      const open = !filterDrawer.classList.contains('open');
+      filterDrawer.classList.toggle('open', open);
+      tfBtn.classList.toggle('on', open);
+      if (open) { searchDrawer.classList.remove('open'); tsBtn.classList.remove('on'); }
+    };
+
+    const searchInput = $('searchInput'), searchClr = $('searchClr');
+    let searchTimer = null, searchAllLoaded = false;
+    searchInput.addEventListener('input', () => {
+      S.query = searchInput.value;
+      searchClr.classList.toggle('show', !!S.query);
+      renderAll();
+      clearTimeout(searchTimer);
+      if (S.query.trim() && !searchAllLoaded) {
+        searchTimer = setTimeout(async () => {
+          searchAllLoaded = true;
+          setLoading(true);
+          await ensureAll();
+          setLoading(false);
+          renderAll();
+        }, 350);
+      }
+    });
+    searchClr.onclick = () => {
+      searchInput.value = '';
+      S.query = '';
+      searchClr.classList.remove('show');
+      renderAll();
+    };
+
+    $('randBtn').onclick = () => {
+      let pool = getFiltered().filter(x => !isWatched(x.id) && !isUpcoming(x));
+      const todoPool = pool.filter(x => isTodo(x.id));
+      if (todoPool.length) pool = todoPool;
+      if (!pool.length) pool = getFiltered();
+      if (!pool.length) return;
+      openDetail(pool[Math.floor(Math.random() * pool.length)]);
+    };
+
+    $('shortsToggle').addEventListener('click', () => {
+      S.showShorts = !S.showShorts;
+      localStorage.setItem('bg_show_shorts', S.showShorts ? '1' : '0');
+      renderAll();
+    });
+
+    $('modeMonth').onclick = () => setMode('month');
+    $('modeYear').onclick = () => setMode('year');
+    $('modeSeries').onclick = () => setMode('series');
+
+    // 깨진 썸네일은 플레이스홀더로
+    document.addEventListener('error', e => {
+      const t = e.target;
+      if (t && t.tagName === 'IMG' && t.dataset.fallback && t.src !== t.dataset.fallback) {
+        t.src = t.dataset.fallback;
+      }
+    }, true);
+  }
+
+  async function setMode(m){
+    S.mode = m;
+    sessionStorage.setItem('bg_mode', m);
+    if (m !== 'month' && S.loadedCh.size < allChannelIds().length) {
+      setLoading(true);
+      try { await ensureScope(S.curCh); } catch (e) {}
+      setLoading(false);
+    }
+    renderAll();
+  }
+
+  /* ── 시작 ───────────────────────────────────────────── */
+  function readBootState(){
+    S.fav = loadFav();
+    S.curCh = sessionStorage.getItem('bg_ch') || (S.fav[0] || 'mana');
+    if (S.curCh !== 'all' && !PERSONAL_IDS.includes(S.curCh)) S.curCh = S.fav[0] || 'mana';
+    S.curMonth = sessionStorage.getItem('bg_month') || TODAY.slice(0, 7);
+    S.selectedDay = sessionStorage.getItem('bg_day') || '';
+    const mode = sessionStorage.getItem('bg_mode') || 'month';
+    S.mode = ['month', 'year', 'series'].includes(mode) ? mode : 'month';
+
+    // ?ch=mana,haru 공유 링크
+    const params = new URLSearchParams(location.search);
+    const chParam = params.get('ch');
+    if (chParam) {
+      const ids = chParam.split(',').map(s => s.trim()).filter(id => PERSONAL_IDS.includes(id));
+      if (ids.length) {
+        S.fav = ids;
+        saveFav();
+        S.curCh = ids.length === 1 ? ids[0] : 'all';
+        const names = ids.map(id => TAB_NAMES[id] || id).join(', ');
+        toast(`${names} 최애로 열었어요`);
+        try { history.replaceState(null, '', location.pathname); } catch (e) {}
+      }
+    }
+  }
+
+  async function boot(){
+    setLoading(true);
+    try {
+      const [chDoc, man] = await Promise.all([
+        fetchJSON('data/channels.json'),
+        fetchJSON('data/manifest.json').catch(() => null)
+      ]);
+      S.channels = chDoc.channels || [];
+      S.manifest = man;
+      S.channels.forEach(c => { S.chMap[c.id] = c; });
+    } catch (e) {
+      setLoading(false);
+      epListEl.innerHTML = '<div class="empty-state">데이터를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</div>';
+      console.error(e);
+      return;
+    }
+    readBootState();
+    bindEvents();
+    try { await ensureScope(S.curCh); } catch (e) { console.warn(e); }
+    setLoading(false);
+    renderAll();
+    prefetchRest();
+    registerSW();
+  }
+
+  function registerSW(){
+    if (!('serviceWorker' in navigator)) return;
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+
+  boot();
+})();

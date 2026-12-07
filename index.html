@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>아카이브</title>
+<meta name="description" content="최애 버튜버 방송 편성표와 시청 기록 아카이브">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0e12">
+
+<!-- PWA / iOS 홈 화면 추가 -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="아카이브">
+<link rel="preconnect" href="https://i.ytimg.com" crossorigin>
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="load-bar" id="loadBar"></div>
+
+<header class="top">
+  <div class="head-row">
+    <div class="ym-group">
+      <button type="button" class="ym-btn" id="prevM" aria-label="이전 달">‹</button>
+      <span class="mlabel" id="monthLabel">2026.12</span>
+      <button type="button" class="ym-btn" id="nextM" aria-label="다음 달">›</button>
+    </div>
+    <div class="head-actions">
+      <div class="seg">
+        <button type="button" class="mode-btn on" id="modeMonth">月</button>
+        <button type="button" class="mode-btn" id="modeYear">年</button>
+        <button type="button" class="mode-btn" id="modeSeries">시리즈</button>
+      </div>
+      <button type="button" class="icon-btn" id="openSetBtn" aria-label="설정 · 내 최애 · 백업">⚙</button>
+      <button type="button" class="icon-add" id="openAddBtn" aria-label="일정 추가">+</button>
+    </div>
+  </div>
+</header>
+
+<div class="chips-wrap">
+  <nav class="chips" id="chips"></nav>
+</div>
+
+<main class="wrap">
+  <section class="cal-col">
+    <div class="toolbar-row">
+      <div class="filter-tabs">
+        <button type="button" class="fpill on" data-f="all">전체</button>
+        <button type="button" class="fpill" data-f="todo">찜</button>
+        <button type="button" class="fpill" data-f="watched">완료</button>
+        <button type="button" class="fpill" data-f="star">★</button>
+      </div>
+      <div class="tool-icons">
+        <button type="button" class="tool-btn" id="toggleSearchBtn" aria-label="검색"><span class="b-dot"></span>🔍</button>
+        <button type="button" class="tool-btn" id="toggleFilterBtn" aria-label="필터"><span class="b-dot"></span>필터</button>
+      </div>
+    </div>
+
+    <div class="drawer" id="searchDrawer">
+      <div class="search-row">
+        <div class="search-box">
+          <span style="font-size:12px;color:var(--ink3)">🔍</span>
+          <input type="text" id="searchInput" placeholder="제목·한줄 후기·#태그·요약 검색" autocomplete="off">
+          <button type="button" class="search-clr" id="searchClr">✕</button>
+        </div>
+        <button type="button" class="rand-btn" id="randBtn">🎲 랜덤</button>
+      </div>
+    </div>
+
+    <div class="drawer filter-drawer" id="filterDrawer">
+      <div class="filter-sub-row">
+        <button type="button" class="cpill fpill-sub" data-f="unwatched">미시청</button>
+        <button type="button" class="cpill fpill-sub" data-f="done">요약됨</button>
+        <button type="button" class="shorts-btn on" id="shortsToggle">쇼츠 ON</button>
+      </div>
+      <div class="filter-sub-row" id="catBar">
+        <button type="button" class="cpill on" data-cat="all">전체</button>
+        <button type="button" class="cpill" data-cat="song">노래</button>
+        <button type="button" class="cpill" data-cat="talk">잡담</button>
+        <button type="button" class="cpill" data-cat="game">게임</button>
+        <button type="button" class="cpill" data-cat="collab">콜라보</button>
+        <button type="button" class="cpill" data-cat="mengen">멘겐</button>
+      </div>
+      <div class="hash-bar" id="hashBar" style="display:none"></div>
+      <div class="stat-strip" id="statStrip"></div>
+    </div>
+
+    <div class="cal-box" id="calBox">
+      <div class="dow">
+        <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-foot">
+        <span class="dots">
+          <span><i style="background:var(--done)"></i>요약</span>
+          <span><i style="background:var(--accent)"></i>오늘</span>
+        </span>
+        <span id="syncTime"></span>
+      </div>
+      <div class="anni-strip" id="anniStrip" style="display:none"></div>
+    </div>
+
+    <div class="grass-box" id="grassBox" style="display:none"></div>
+    <div class="series-box" id="seriesBox" style="display:none"></div>
+    <div class="day-lives" id="dayLives"></div>
+  </section>
+
+  <section class="side-col">
+    <div class="sec-head">
+      <h3 id="listTitle">12월 목록</h3>
+      <span id="listCount">0건</span>
+    </div>
+    <div class="ep-list" id="epList"></div>
+  </section>
+</main>
+
+<div class="sheet-back" id="sheetBack">
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-handle"></div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js" defer></script>
+</body>
+</html>
