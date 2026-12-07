@@ -1497,7 +1497,7 @@
           armed = true;
           b.textContent = '삭제?';
           b.classList.add('armed');
-          timer = setTimeout(() => { armed = false; b.textContent = '✕'; b.classList.remove('armed'); }, 3000);
+          timer = setTimeout(() => { armed = false; b.textContent = '✕'; b.classList.remove('armed'); }, 8000);
           return;
         }
         clearTimeout(timer);
