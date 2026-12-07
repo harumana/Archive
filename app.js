@@ -1147,7 +1147,9 @@
     if (!c) return '';
     if (isSubChannel(c) && !c.custom) return (unitLabel(c) || '').trim();   // 유닛은 공식 표기 그대로, 넘치면 CSS가 줄임
     const n = (tabName(c) || '').trim();
-    return n.length > 5 ? n.slice(0, 4) + '…' : n;
+    if (n.length <= 5) return n;
+    if (n.length <= 7 && !/\s/.test(n) && /^[A-Za-z0-9]+$/.test(n)) return n;   // FAC2RS 같은 짧은 영문 표기는 그대로
+    return n.slice(0, 4) + '…';
   }
   function avHtml(c){
     const col = (c && c.color) || '#64C8F0';
@@ -2466,6 +2468,7 @@
     const isCustomCh = !!c.custom;
     const grpSuggest = [];
     subChannels().forEach(u => {
+      if (u.id === id) return;
       const l = unitLabel(u);
       if (l && !grpSuggest.some(g => normKey(g) === normKey(l))) grpSuggest.push(l);
     });
