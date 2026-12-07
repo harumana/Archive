@@ -2,8 +2,11 @@
 
 니지산지 최애들의 유튜브 방송을 달력·잔디·시리즈로 모아 보고, 본 방송 체크·찜·★·한줄 후기를 남기는 개인 아카이브.
 
-- 웹앱: https://harumana.github.io/archive/
-- 아이폰 사파리에서 열고 **공유 → 홈 화면에 추가** 하면 앱처럼 쓸 수 있어요.
+## 설치 (아이폰)
+
+사파리에서 https://harumana.github.io/Archive/ 를 열고 **공유 → 홈 화면에 추가** 하면 앱처럼 쓸 수 있어요.
+
+> GitHub Pages 설정: 저장소 Settings → Pages → Source **Deploy from a branch** → Branch **main** / **/(root)** → Save.
 
 ## 구조
 
@@ -19,7 +22,10 @@ data/
 scripts/
   build_data.py                   기존 미니앱 data.js → data/ 분리 생성
   fetch_rss.py                    유튜브 RSS로 새 영상 추가 (Actions에서 실행)
-.github/workflows/update-rss.yml  매일 KST 07:00 / 22:00 자동 갱신
+
+(자동 갱신 워크플로는 `.github/workflows/update-rss.yml` — Pickle GitHub App에 Workflows 권한이 없어
+처음에 함께 올리지 못했습니다. 깃허브 웹에서 새 파일로 추가하거나 App 권한을 주면 매일 KST 07:00/22:00에 자동 실행됩니다.
+원본 파일: 이 저장소와 함께 전달된 `update-rss.yml`.)
 ```
 
 ## 데이터 갱신

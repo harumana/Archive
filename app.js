@@ -1068,7 +1068,8 @@
       `<div class="sheet-head"><b style="font-size:15.5px">${m}월 덕질 요약 카드</b>` +
       `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
       `<img class="card-preview" src="${dataUrl}" alt="요약 카드">` +
-      `<a class="btn-primary" style="display:block;text-align:center" href="${dataUrl}" download="archive-card-${S.curMonth}.png">이미지로 저장하기</a>`;
+      `<a class="btn-primary" style="display:block;text-align:center" href="${dataUrl}" download="archive-card-${S.curMonth}.png">이미지로 저장하기</a>` +
+      `<p style="font-size:11px;color:var(--ink3);text-align:center;margin:8px 0 0">저장이 안 되면 카드를 길게 눌러 '사진에 저장'을 눌러 주세요.</p>`;
     sheetBack.classList.add('open');
     $('closeSheet').onclick = closeSheet;
   }
