@@ -849,6 +849,41 @@
     });
     return Array.from(out);
   }
+  /* ── 유닛/서브 채널 (개인 채널이 아닌 달력들) ─────────────
+     이름은 공식 표기(c.unit)를 쓰고, 내가 별칭을 정했으면 별칭이 먼저다. */
+  function subChannels(){
+    return S.channels.filter(isSubChannel);
+  }
+  function isSubChannel(c){ return !!c && !isPersonal(c.id) && c.id !== 'collab'; }
+  function normKey(s){ return String(s == null ? '' : s).toLowerCase().replace(/[\s·・.,|/()\[\]-]/g, ''); }
+  function subChannelOf(tok){
+    const n = normKey(tok);
+    if (!n) return null;
+    const pool = subChannels();
+    return pool.find(c => normKey(c.alias) === n)
+        || pool.find(c => normKey(c.unit) === n)
+        || pool.find(c => normKey(c.name) === n)
+        || pool.find(c => normKey(SHORT_NAMES[c.id]) === n)
+        || null;
+  }
+  function unitLabel(c){ return (c && (c.alias || c.unit || c.name)) || ''; }
+  function unitTokensOf(c){
+    const raw = (c && c.unit) ? String(c.unit) : '';
+    const toks = raw.split(/\s*[·・|]\s*/).map(s => s.trim()).filter(Boolean);
+    if (toks.length) return toks;
+    return subChannels().filter(u => (unitOf(c.id) || []).includes(u.id)).map(unitLabel);
+  }
+  /* 지금 켜 둔 라이버들과 이어진 유닛 달력 (없으면 등록된 유닛 전체) */
+  function relatedSubChannels(mine){
+    const pool = subChannels();
+    if (!pool.length) return [];
+    const want = new Set();
+    (mine || []).forEach(c => unitTokensOf(c).forEach(tok => { const sub = subChannelOf(tok); if (sub) want.add(sub.id); }));
+    if (S.curCh && S.curCh !== 'all' && !isPersonal(S.curCh) && S.curCh !== 'collab') want.add(S.curCh);
+    const list = pool.filter(u => want.has(u.id));
+    return list.length ? list : pool;
+  }
+
   function matchItem(it){
     if (S.curCh === 'all') {
       // 전체: 켜둔 채널(내 최애)의 영상 + 그 채널들이 엮인 유닛·합방만
@@ -981,11 +1016,12 @@
      홈에는 켜져 있는(내 최애로 고른) 채널만, 정한 우선순위 순서대로 보인다. */
   function avatarText(c){
     if (c && c.emoji && c.emoji !== '⭐') return c.emoji;
-    const n = (shortName(c) || '?').trim();
+    const n = (isSubChannel(c) ? unitLabel(c) : shortName(c) || '?').trim();
     return n.slice(0, 2);
   }
   function chipName(c){
-    const n = (tabName(c) || '').trim();
+    if (!c) return '';
+    const n = (isSubChannel(c) ? unitLabel(c) : (tabName(c) || '')).trim();
     return n.length > 5 ? n.slice(0, 4) + '…' : n;
   }
   function avHtml(c){
@@ -1903,34 +1939,210 @@
   }
 
   function unitTagHtml(id){
-    const mates = unitOf(id).filter(x => x !== id).concat(linkedUnits(id));
-    return mates.length ? `<i class="unit-tag">유닛 ${mates.length}</i>` : '';
+    const c = S.chMap[id] || S.channels.find(x => x.id === id);
+    if (!c) return '';
+    const seen = new Set();
+    const out = [];
+    unitTokensOf(c).forEach(tok => {
+      const sub = subChannelOf(tok);
+      const label = sub ? unitLabel(sub) : tok;      // 연결된 채널이 있으면 그 채널의 이름(별칭 우선)
+      const k = normKey(label);
+      if (!k || seen.has(k)) return;
+      seen.add(k);
+      if (sub) {
+        out.push(`<button type="button" class="unit-tag link" data-unit="${esc(sub.id)}" title="${esc(label)} 달력만 보기">${esc(label)}</button>`);
+      } else {
+        out.push(`<span class="unit-tag">${esc(label)}</span>`);
+      }
+    });
+    return out.join('');
   }
   /* mode: 'toggle' = 최애 켜기/끄기 · 'pick' = 그 라이버로 이동 */
   function chRowHtml(c, on, idx, count, mode){
-    const main = mode === 'pick'
-      ? `<button type="button" class="ch-pick" data-pick="${esc(c.id)}"><span class="ch-dot" style="background:${esc(c.color || '#64C8F0')}"></span>` +
-          `<span class="ch-nm">${esc(shortName(c))}${unitTagHtml(c.id)}</span><span class="ch-ck">${on ? '✓' : ''}</span></button>`
-      : `<button type="button" class="ch-pick" data-fav="${esc(c.id)}" aria-pressed="${on ? 'true' : 'false'}"><span class="ch-dot" style="background:${esc(c.color || '#64C8F0')}"></span>` +
-          `<span class="ch-nm">${esc(shortName(c))}${unitTagHtml(c.id)}</span><span class="ch-ck">${on ? '✓' : ''}</span></button>`;
-    return `<div class="ch-row${on ? ' on' : ''}" data-row="${esc(c.id)}">` + main +
-      `<span class="ch-ord">` +
-        `<button type="button" data-up="${esc(c.id)}"${!on || idx <= 0 ? ' disabled' : ''} aria-label="우선순위 위로">↑</button>` +
-        `<button type="button" data-down="${esc(c.id)}"${!on || idx < 0 || idx >= count - 1 ? ' disabled' : ''} aria-label="우선순위 아래로">↓</button>` +
-      `</span>` +
+    const units = unitTagHtml(c.id);
+    const ck = on
+      ? `<button type="button" class="ch-ck on" data-off="${esc(c.id)}" aria-label="${esc(shortName(c))} 끄기" title="끄기">✓</button>`
+      : `<span class="ch-ck"></span>`;
+    const act = mode === 'pick'
+      ? (on ? ` data-pick="${esc(c.id)}"` : ` data-on="${esc(c.id)}"`)
+      : ` data-fav="${esc(c.id)}" aria-pressed="${on ? 'true' : 'false'}"`;
+    return `<div class="ch-row${on ? ' on' : ''}" data-row="${esc(c.id)}" data-onrow="${on ? '1' : '0'}">` +
+      `<div class="ch-pick" role="button" tabindex="0"${act}>` +
+        `<span class="ch-dot" style="background:${esc(c.color || '#64C8F0')}"></span>` +
+        `<span class="ch-nm"><span class="ch-nm-t">${esc(shortName(c))}</span>${units}</span>` +
+        ck +
+      `</div>` +
+      (on ? `<button type="button" class="ch-drag" data-drag="${esc(c.id)}" aria-label="순서 변경 · 꾹 눌러 위아래로">≡</button>` : '') +
       `<button type="button" class="ch-edit" data-ch-edit="${esc(c.id)}" aria-label="${esc(shortName(c))} 편집">✎</button>` +
     `</div>`;
+  }
+  /* 유닛·서브 채널 한 줄 (그 달력만 보기) */
+  function subRowHtml(u){
+    const cur = S.curCh === u.id;
+    const man = S.manifest && S.manifest.channels && S.manifest.channels[u.id];
+    const cnt = (man && man.count) || 0;
+    return `<div class="ch-row${cur ? ' on' : ''}" data-row="${esc(u.id)}" data-onrow="0">` +
+      `<div class="ch-pick" role="button" tabindex="0" data-pick="${esc(u.id)}">` +
+        `<span class="ch-dot" style="background:${esc(u.color || '#64C8F0')}"></span>` +
+        `<span class="ch-nm"><span class="ch-nm-t">${esc(unitLabel(u))}</span></span>` +
+        (cnt ? `<span class="ch-cnt">${cnt}개</span>` : '') +
+        `<span class="ch-ck">${cur ? '✓' : ''}</span>` +
+      `</div></div>`;
   }
   function bindChRows(root, after){
     root.querySelectorAll('[data-fav]').forEach(b => {
       b.onclick = () => { if (toggleFavChannel(b.dataset.fav) && after) after(); };
     });
+    root.querySelectorAll('[data-on]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.on;
+        if (!S.fav.includes(id)) {
+          S.fav = S.fav.concat([id]);
+          saveFav();
+          renderChips();
+          renderAll();
+          const c = S.chMap[id];
+          toast((c ? shortName(c) : id) + ' 켰어요');
+        }
+        if (after) after();
+      };
+    });
+    root.querySelectorAll('[data-off]').forEach(b => {
+      b.onclick = (e) => { e.stopPropagation(); if (toggleFavChannel(b.dataset.off) && after) after(); };
+    });
     root.querySelectorAll('[data-pick]').forEach(b => {
       b.onclick = () => { closeChannelPicker(); switchChannel(b.dataset.pick); };
     });
-    root.querySelectorAll('[data-up]').forEach(b => { b.onclick = () => moveFav(b.dataset.up, -1); });
-    root.querySelectorAll('[data-down]').forEach(b => { b.onclick = () => moveFav(b.dataset.down, 1); });
+    root.querySelectorAll('[data-unit]').forEach(b => {
+      b.onclick = (e) => { e.stopPropagation(); closeChannelPicker(); switchChannel(b.dataset.unit); };
+    });
     root.querySelectorAll('[data-ch-edit]').forEach(b => { b.onclick = () => openChannelEdit(b.dataset.chEdit); });
+    root.querySelectorAll('.ch-pick[role="button"]').forEach(el => {
+      el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } };
+    });
+    enableRowSort(root, after);
+  }
+
+  /* ── 라이버 순서 끌어서 바꾸기 (≡ 손잡이 · 행을 꾹 눌러도 시작) ──
+     드래그 중에는 시트 스크롤·밀어 닫기를 막고, 손을 떼면 S.fav 순서로 바로 저장한다. */
+  let chSort = null;          // 진행 중인 드래그 상태
+  let chSortEnd = null;       // 지금 화면의 종료 처리
+  let chSortSuppress = 0;     // 드래그 직후의 클릭 무시
+
+  function enableRowSort(root, after){
+    const list = root.querySelector('.ch-list.sorted');
+    if (!list) return;
+    const onRows = () => Array.from(list.querySelectorAll(':scope > .ch-row[data-onrow="1"]'));
+    let press = null;
+    let pointerId = null;
+
+    const begin = (row, y, e) => {
+      const els = onRows();
+      const from = els.indexOf(row);
+      if (from < 0) return false;
+      const rects = els.map(el => el.getBoundingClientRect());
+      const step = els.length > 1 ? (rects[1].top - rects[0].top) : (rects[0].height + 5);
+      chSort = {els, step, from, to: from, row, y0: y, moved: false};
+      chSortEnd = finish;
+      chSortSuppress = Number.MAX_SAFE_INTEGER;   // 드래그 중·직후의 click 차단
+      row.classList.add('sorting');
+      document.body.classList.add('ch-sorting');
+      if (e && e.pointerId != null) { pointerId = e.pointerId; try { row.setPointerCapture(e.pointerId); } catch (err) {} }
+      if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) {} }
+      return true;
+    };
+
+    const moveTo = (y) => {
+      if (!chSort) return;
+      const dy = y - chSort.y0;
+      if (!chSort.moved && Math.abs(dy) < 3) return;
+      chSort.moved = true;
+      chSort.row.style.transform = `translateY(${dy}px)`;
+      let to = chSort.from + Math.round(dy / chSort.step);
+      to = Math.max(0, Math.min(chSort.els.length - 1, to));
+      chSort.to = to;
+      chSort.els.forEach((el, i) => {
+        if (i === chSort.from) return;
+        let shift = 0;
+        if (chSort.from < to && i > chSort.from && i <= to) shift = -chSort.step;
+        else if (to < chSort.from && i >= to && i < chSort.from) shift = chSort.step;
+        el.style.transition = 'transform 120ms ease';
+        el.style.transform = shift ? `translateY(${shift}px)` : '';
+      });
+    };
+
+    const finish = () => {
+      if (!chSort) { cancelPress(); return; }
+      const st = chSort;
+      chSort = null;
+      chSortEnd = null;
+      if (pointerId != null) { try { st.row.releasePointerCapture(pointerId); } catch (err) {} pointerId = null; }
+      document.body.classList.remove('ch-sorting');
+      st.row.classList.remove('sorting');
+      st.row.style.transform = '';
+      st.els.forEach(el => {
+        el.style.transition = 'transform 150ms ease';
+        el.style.transform = '';
+        setTimeout(() => { el.style.transition = ''; }, 200);
+      });
+      if (st.to !== st.from) {
+        const id = st.row.dataset.row;
+        const arr = S.fav.slice();
+        const i = arr.indexOf(id);
+        if (i >= 0) {
+          arr.splice(i, 1);
+          arr.splice(Math.min(st.to, arr.length), 0, id);
+          S.fav = arr;
+          saveFav();
+          renderChips();
+        }
+      }
+      cancelPress();
+      chSortSuppress = Date.now() + 450;
+      if (after) setTimeout(after, 0);
+    };
+
+    function cancelPress(){ if (press && press.timer) clearTimeout(press.timer); press = null; }
+
+    list.addEventListener('pointerdown', e => {
+      if (chSort) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const row = e.target.closest('.ch-row[data-onrow="1"]');
+      if (!row || !list.contains(row)) return;
+      const handle = !!e.target.closest('.ch-drag');
+      cancelPress();
+      press = {row, y: e.clientY, x: e.clientX, timer: 0};
+      if (handle) {
+        e.preventDefault();
+        begin(row, e.clientY, e);
+      } else {
+        const ev = e;
+        press.timer = setTimeout(() => { if (press && press.row === row) begin(row, ev.clientY, ev); }, 220);
+      }
+    });
+
+    list.addEventListener('pointermove', e => {
+      if (chSort) { moveTo(e.clientY); return; }
+      if (!press) return;
+      if (Math.abs(e.clientY - press.y) > 8 || Math.abs(e.clientX - press.x) > 8) cancelPress();
+    });
+
+    list.addEventListener('pointerup', finish);
+    list.addEventListener('pointercancel', finish);
+
+    // 드래그를 마친 직후의 click 이 라이버 선택으로 새지 않게
+    list.addEventListener('click', e => {
+      if (Date.now() < chSortSuppress) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+  }
+
+  /* 드래그 중 페이지 스크롤·시트 밀어 닫기 차단 (한 번만 등록) */
+  function initSortGuards(){
+    document.addEventListener('touchmove', e => {
+      if (chSort && e.cancelable) e.preventDefault();
+    }, {passive: false});
+    document.addEventListener('pointerup', () => { if (chSortEnd) chSortEnd(); }, {passive: true});
+    document.addEventListener('pointercancel', () => { if (chSortEnd) chSortEnd(); }, {passive: true});
   }
 
   function toggleFavChannel(id){
@@ -1966,12 +2178,15 @@
     if (!pickBody) return;
     const mine = S.fav.map(id => S.chMap[id]).filter(Boolean);
     const rest = S.channels.filter(c => !S.fav.includes(c.id) && (isPersonal(c.id) || c.custom));
-    pickBody.innerHTML = sheetHeadHtml('라이버', `${mine.length}명 · 순서는 위에서부터`) +
+    const units = relatedSubChannels(mine);
+    pickBody.innerHTML = sheetHeadHtml('라이버', `${mine.length}명 표시 중 · 꾹 눌러 순서 변경`) +
       `<div class="pick-all-row"><button type="button" class="pick-all${S.curCh === 'all' ? ' on' : ''}" data-ch-all="1">` +
         `<span class="pick-allav">전체</span><span class="pick-allnm">전체 라이버</span>` +
         `<span class="ch-ck">${S.curCh === 'all' ? '✓' : ''}</span></button></div>` +
-      `<div class="ch-list">${mine.map((c, i) => chRowHtml(c, true, i, mine.length, 'pick')).join('')}</div>` +
-      (rest.length ? `<div class="ch-sub">꺼진 채널</div><div class="ch-list">${rest.map(c => chRowHtml(c, false, -1, mine.length, 'pick')).join('')}</div>` : '') +
+      `<div class="ch-list sorted">${mine.map((c, i) => chRowHtml(c, true, i, mine.length, 'pick')).join('')}</div>` +
+      `<p class="pick-hint">≡ 손잡이나 행을 꾹 눌러 위아래로 끌면 순서가 바뀌어요 · ✓ 를 누르면 꺼져요</p>` +
+      (rest.length ? `<div class="ch-sub">꺼진 채널 <em>탭하면 켜져요</em></div><div class="ch-list">${rest.map(c => chRowHtml(c, false, -1, mine.length, 'pick')).join('')}</div>` : '') +
+      (units.length ? `<div class="ch-sub">유닛 달력 <em>탭하면 그 유닛 방송만 봐요</em></div><div class="ch-list">${units.map(subRowHtml).join('')}</div>` : '') +
       `<button type="button" class="btn-sec" id="pickAdd" style="width:100%;margin-top:12px">＋ 채널 추가</button>`;
     pickBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeChannelPicker; });
     pickBody.querySelectorAll('[data-ch-all]').forEach(b => { b.onclick = () => { closeChannelPicker(); switchChannel('all'); }; });
@@ -2003,7 +2218,7 @@
     editOrigin = (pickBack && pickBack.classList.contains('open')) ? 'picker' : 'settings';
     const baseName = c._baseName || c.name || '';
     const picked = new Set(unitOf(id).filter(x => x !== id));
-    const others = S.channels.filter(x => x.id !== id);
+    const others = S.channels.filter(x => x.id !== id && x.id !== 'collab');
     const curColor = /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#64C8F0';
     editBody.innerHTML = sheetHeadHtml('채널 편집', '') +
       `<div class="ed-hero"><span class="ed-av" id="edAv" style="--c:${esc(curColor)}">${esc(avatarText(c))}</span>` +
@@ -2015,12 +2230,15 @@
       `<div class="ed-colors"><input type="color" id="edColor" value="${esc(curColor)}" aria-label="채널 색">` +
         COLOR_PRESETS.map(p => `<button type="button" class="ed-sw" data-sw="${p}" style="background:${p}" aria-label="${p}"></button>`).join('') +
       `</div>` +
-      `<label class="ed-unit ed-unit-block"><input type="checkbox" id="edUnit"${c.isUnit ? ' checked' : ''}>` +
-        `<span>유닛 · 합방 채널로 지정<em>켜면 '전체' 달력에서 이 채널의 멤버가 하나라도 켜져 있을 때 함께 떠요.</em></span></label>` +
-      `<label class="ed-label">함께 볼 멤버 <span>고른 채널의 방송이 이 라이버 달력에도 함께 떠요</span></label>` +
-      `<div class="cc-members" id="edMembers">${others.length
-        ? others.map(o => `<button type="button" class="cchip${picked.has(o.id) ? ' on' : ''}" data-mem="${esc(o.id)}">${esc(shortName(o))}</button>`).join('')
-        : '<span class="cc-sub">연결할 다른 채널이 없어요</span>'}</div>` +
+      `<div class="ed-group">` +
+        `<label class="ed-label" style="margin-top:0">다른 달력에도 함께 표시 <span>어떤 채널이든 자유롭게</span></label>` +
+        `<label class="ed-unit"><input type="checkbox" id="edUnit"${c.isUnit ? ' checked' : ''}>` +
+          `<span>'전체' 달력에 함께 띄우기<em>켜면 '전체' 달력에서 이 채널의 멤버가 하나라도 켜져 있을 때 같이 떠요.</em></span></label>` +
+        `<label class="ed-label">이 채널 방송을 함께 띄울 달력 <span>고른 달력에서도 이 채널 방송이 같이 떠요</span></label>` +
+        `<div class="cc-members" id="edMembers">${others.length
+          ? others.map(o => `<button type="button" class="cchip${picked.has(o.id) ? ' on' : ''}" data-mem="${esc(o.id)}">${esc(isSubChannel(o) ? unitLabel(o) : shortName(o))}</button>`).join('')
+          : '<span class="cc-sub">연결할 다른 채널이 없어요</span>'}</div>` +
+      `</div>` +
       `<div class="ed-actions"><button type="button" class="btn-primary" id="edSave">저장</button>` +
         `<button type="button" class="btn-sec" id="edCancel">취소</button></div>` +
       `<button type="button" class="ed-reset" id="edReset">기본값으로 되돌리기</button>`;
@@ -2098,11 +2316,11 @@
     const up = (S.manifest && S.manifest.updated) || '';
 
     const favBody =
-      `<p class="set-desc">고른 라이버만 달력에 떠요. <b>↑ ↓</b>로 순서를 바꾸면 <b>전체 달력의 대표 썸네일</b>이 그 순서를 따라요. <b>✎</b>로 이름·색·유닛 연결을 바꿔요.</p>` +
-      `<div class="ch-list">${rowsHtml || '<div class="cc-sub">아직 채널이 없어요. 아래 <b>채널 관리</b>에서 추가해요.</div>'}</div>`;
+      `<p class="set-desc">고른 라이버만 달력에 떠요. <b>≡</b> 손잡이나 행을 꾹 눌러 위아래로 끌면 순서가 바뀌고, 그 순서대로 <b>전체 달력의 대표 썸네일</b>이 잡혀요. 이름 옆 뱃지를 누르면 그 유닛 달력만 볼 수 있어요. <b>✎</b>로 이름·색·함께 띄울 달력을 바꿔요.</p>` +
+      `<div class="ch-list sorted">${rowsHtml || '<div class="cc-sub">아직 채널이 없어요. 아래 <b>채널 관리</b>에서 추가해요.</div>'}</div>`;
 
     const chBody =
-      `<p class="set-desc">유튜브 핸들(@name)이나 채널 주소를 넣으면 <b>처음 영상부터 전체 기간</b>을 달력에 추가해요. <b>↻</b> 최신 50개, <b>전체</b> 처음부터 다시 받기, <b>✎</b> 이름·색·유닛 편집. 추가한 목록은 이 브라우저와 내 드라이브에만 저장돼요.</p>` +
+      `<p class="set-desc">유튜브 핸들(@name)이나 채널 주소를 넣으면 <b>처음 영상부터 전체 기간</b>을 달력에 추가해요. <b>↻</b> 최신 50개, <b>전체</b> 처음부터 다시 받기, <b>✎</b> 이름·색·함께 띄울 달력 편집. 추가한 목록은 이 브라우저와 내 드라이브에만 저장돼요.</p>` +
       `<div class="share-row"><input id="ccInput" placeholder="@handle 또는 채널 주소" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="ccAdd">추가</button></div>` +
       `<div class="cc-msg" id="ccMsg"></div>` +
       (cc.length ? `<div class="cc-list">${cc.map(ccRowHtml).join('')}</div>` : '') +
@@ -2407,6 +2625,89 @@
     if (sheetEl) { sheetEl.style.transition = ''; sheetEl.style.transform = ''; }
   }
 
+  /* ── 연·월 휠 피커 ─────────────────────────────────────── */
+  const YM_ITEM_H = 44;
+  const ymBack = $('ymBack'), ymBody = $('ymBody'), ymSheetEl = $('ymSheet');
+  let ymPick = null;   // {year, month}
+
+  function availableYears(){
+    const cy = new Date().getFullYear();
+    let min = 0;
+    S.items.forEach(it => {
+      const y = Number(String(it.date || '').slice(0, 4));
+      if (y && (!min || y < min)) min = y;
+    });
+    // 데이터가 있는 해부터, 그것보다 과거까지 훑을 수 있게 8년 치는 항상 열어 둔다
+    min = Math.min(min || cy, cy - 8);
+    const curY = Number(S.curMonth.slice(0, 4)) || cy;
+    const max = Math.max(cy, curY);
+    const out = [];
+    for (let y = Math.min(min, curY); y <= max; y++) out.push(y);
+    return out;
+  }
+
+  function ymDrumHtml(id, items, sel){
+    return `<div class="ym-drum" id="${id}" role="listbox">` +
+      `<div class="ym-pad"></div>` +
+      items.map(it => `<button type="button" class="ym-item${it.v === sel ? ' on' : ''}" role="option" aria-selected="${it.v === sel ? 'true' : 'false'}" data-v="${it.v}">${esc(it.label)}</button>`).join('') +
+      `<div class="ym-pad"></div></div>`;
+  }
+
+  function openYearMonthPicker(){
+    if (!ymBack || !ymBody) return;
+    const years = availableYears();
+    const curY = Number(S.curMonth.slice(0, 4)) || new Date().getFullYear();
+    const curM = Number(S.curMonth.slice(5, 7)) || (new Date().getMonth() + 1);
+    ymPick = {year: years.includes(curY) ? curY : years[years.length - 1], month: curM};
+    const months = Array.from({length: 12}, (_, i) => ({v: i + 1, label: `${i + 1}월`}));
+    ymBody.innerHTML = sheetHeadHtml('연 · 월 선택', '') +
+      `<div class="ym-wrap"><div class="ym-bar"></div>` +
+        ymDrumHtml('ymYears', years.map(y => ({v: y, label: `${y}`})), ymPick.year) +
+        ymDrumHtml('ymMonths', months, ymPick.month) +
+      `</div>` +
+      `<div class="ed-actions"><button type="button" class="btn-primary" id="ymGo">이동</button>` +
+        `<button type="button" class="btn-sec" id="ymCancel">취소</button></div>`;
+    ymBack.classList.add('open');
+    if (ymSheetEl) ymSheetEl.scrollTop = 0;
+
+    const yDrum = $('ymYears'), mDrum = $('ymMonths');
+    const bindDrum = (drum, key) => {
+      if (!drum) return;
+      const items = Array.from(drum.querySelectorAll('.ym-item'));
+      let timer = 0;
+      const sync = () => {
+        const idx = Math.max(0, Math.min(items.length - 1, Math.round(drum.scrollTop / YM_ITEM_H)));
+        ymPick[key] = Number(items[idx].dataset.v);
+        items.forEach((b, i) => { b.classList.toggle('on', i === idx); b.setAttribute('aria-selected', i === idx ? 'true' : 'false'); });
+      };
+      drum.addEventListener('scroll', () => {
+        clearTimeout(timer);
+        timer = setTimeout(sync, 70);
+      }, {passive: true});
+      items.forEach((b, i) => { b.onclick = () => drum.scrollTo({top: i * YM_ITEM_H, behavior: 'smooth'}); });
+      requestAnimationFrame(() => {
+        const idx = Math.max(0, items.findIndex(b => Number(b.dataset.v) === ymPick[key]));
+        drum.scrollTop = idx * YM_ITEM_H;
+      });
+    };
+    bindDrum(yDrum, 'year');
+    bindDrum(mDrum, 'month');
+
+    ymBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeYearMonthPicker; });
+    if ($('ymCancel')) $('ymCancel').onclick = closeYearMonthPicker;
+    if ($('ymGo')) $('ymGo').onclick = () => {
+      S.curMonth = `${ymPick.year}-${pad2(ymPick.month)}`;
+      sessionStorage.setItem('bg_month', S.curMonth);
+      closeYearMonthPicker();
+      renderAll();
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    };
+  }
+
+  function closeYearMonthPicker(){
+    if (ymBack) ymBack.classList.remove('open');
+  }
+
   /* ── 월 이동 / 모드 ────────────────────────────────── */
   function shiftMonth(delta){
     const [y, m] = S.curMonth.split('-').map(Number);
@@ -2430,6 +2731,11 @@
     $('modeYear').classList.toggle('on', S.mode === 'year');
     $('modeSeries').classList.toggle('on', S.mode === 'series');
     syncTimeEl.textContent = S.manifest ? fmtUpdated(S.manifest.updated) : '';
+    const chN = $('monthChName');
+    if (chN) {
+      const c = S.chMap[S.curCh];
+      chN.textContent = (S.curCh === 'all' || !c) ? '' : (isSubChannel(c) ? unitLabel(c) : shortName(c));
+    }
 
     renderChips();
     renderStats();
@@ -2453,6 +2759,7 @@
 
   /* 지금 열려 있는 시트(설정·채널 편집·라이버 선택) — 위에 뜬 것부터 */
   function openSheetEl(){
+    if (ymBack && ymBack.classList.contains('open') && ymSheetEl) return ymSheetEl;
     if (editBack && editBack.classList.contains('open') && editSheetEl) return editSheetEl;
     if (pickBack && pickBack.classList.contains('open') && pickSheetEl) return pickSheetEl;
     if (sheetBack.classList.contains('open') && sheetEl) return sheetEl;
@@ -2468,7 +2775,9 @@
 
     window.addEventListener('touchstart', e => {
       el = null; dragging = false; lastDy = 0;
+      if (chSort) return;
       if (e.touches.length !== 1) return;
+      if (e.target.closest && e.target.closest('.ym-drum')) return;   // 휠 피커는 드럼이 직접 스크롤한다
       const box = openSheetEl();
       if (!box) return;
       if (!(e.target === box || box.contains(e.target))) return;
@@ -2476,6 +2785,7 @@
     }, {passive: true});
 
     window.addEventListener('touchmove', e => {
+      if (chSort) return;   // 라이버 순서를 끌어 옮기는 중에는 시트가 따라오지 않는다
       if (!el || e.touches.length !== 1) return;
       const dy = e.touches[0].clientY - sy;
       lastDy = dy;
@@ -2709,10 +3019,17 @@
   function bindEvents(){
     $('openSetBtn').onclick = () => openSettingsSheet();
     sheetBack.addEventListener('click', e => { if (e.target === sheetBack) closeSheet(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetBack.classList.contains('open')) closeSheet(); });
+    if (ymBack) ymBack.addEventListener('click', e => { if (e.target === ymBack) closeYearMonthPicker(); });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (ymBack && ymBack.classList.contains('open')) closeYearMonthPicker();
+      else if (sheetBack.classList.contains('open')) closeSheet();
+    });
 
     $('prevM').onclick = () => shiftMonth(S.mode === 'year' ? -12 : -1);
     $('nextM').onclick = () => shiftMonth(S.mode === 'year' ? 12 : 1);
+    const mlb = $('monthLabel');
+    if (mlb) mlb.onclick = () => openYearMonthPicker();
 
     document.querySelectorAll('.fpill[data-f]').forEach(p => {
       p.addEventListener('click', () => { S.curFilter = p.dataset.f; renderAll(); });
@@ -2814,7 +3131,8 @@
   function readBootState(){
     S.fav = loadFav();
     S.curCh = sessionStorage.getItem('bg_ch') || (S.fav[0] || 'all');
-    if (S.curCh !== 'all' && !isPersonal(S.curCh)) S.curCh = S.fav[0] || 'all';
+    // 유닛 달력(S.curCh = 'oriens' 등)도 그대로 기억한다
+    if (S.curCh !== 'all' && !S.chMap[S.curCh] && !isPersonal(S.curCh)) S.curCh = S.fav[0] || 'all';
     S.curMonth = sessionStorage.getItem('bg_month') || TODAY.slice(0, 7);
     S.selectedDay = sessionStorage.getItem('bg_day') || '';
     const mode = sessionStorage.getItem('bg_mode') || 'month';
@@ -2881,6 +3199,7 @@
     bindEvents();
     initGestures();
     initSheetGestures();
+    initSortGuards();
     try { await ensureScope(S.curCh); } catch (e) { console.warn(e); }
     setLoading(false);
     renderAll();

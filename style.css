@@ -794,32 +794,54 @@ nav.chips{gap:10px;padding:9px 14px 8px;align-items:flex-start}
 
 /* ── 채널 목록 행 (순서·편집) ────────────────────────── */
 .ch-list{display:flex;flex-direction:column;gap:5px}
-.ch-row{display:flex;align-items:center;gap:6px}
+.ch-row{display:flex;align-items:center;gap:6px;position:relative}
+.ch-row.sorting{z-index:6}
+.ch-row.sorting .ch-pick{
+  background:color-mix(in srgb,var(--accent) 20%,var(--bg2));
+  border-color:color-mix(in srgb,var(--accent) 60%,transparent);
+  box-shadow:0 10px 24px rgba(0,0,0,.35);
+  transform:scale(1.015);
+}
+body.ch-sorting{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .ch-pick{
-  flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;
+  flex:1;min-width:0;display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:10px;
   background:var(--bg2);border:1px solid transparent;color:var(--ink2);font-size:12.5px;font-weight:700;text-align:left;
 }
 .ch-row.on .ch-pick{background:color-mix(in srgb,var(--accent) 13%,transparent);border-color:color-mix(in srgb,var(--accent) 38%,transparent);color:var(--ink)}
 .ch-dot{width:9px;height:9px;border-radius:50%;flex:none}
-.ch-nm{min-width:0;display:flex;align-items:center;gap:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ch-ck{margin-left:auto;color:var(--accent);font-size:12px;font-weight:800;flex:none}
-.ch-ord{display:flex;gap:2px;flex:none}
-.ch-ord button{
-  width:26px;height:30px;border-radius:8px;background:var(--bg2);border:1px solid var(--line);
-  color:var(--ink2);font-size:12px;font-weight:800;line-height:1;
+.ch-nm{min-width:0;display:flex;align-items:center;gap:4px;overflow:hidden;flex-wrap:nowrap}
+.ch-nm-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-cnt{font-size:10px;font-weight:700;color:var(--ink3);flex:none}
+.ch-ck{margin-left:auto;color:var(--accent);font-size:12px;font-weight:800;flex:none;line-height:1}
+button.ch-ck{
+  width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--accent) 22%,transparent);
 }
-.ch-ord button:disabled{opacity:.3}
+button.ch-ck:active{transform:scale(.9)}
+.ch-drag{
+  flex:none;width:24px;height:30px;border-radius:8px;display:grid;place-items:center;
+  color:var(--ink3);font-size:15px;font-weight:800;line-height:1;
+  touch-action:none;cursor:grab;
+}
+.ch-drag:active{color:var(--ink);background:var(--bg2)}
 .ch-edit{
   flex:none;width:30px;height:30px;border-radius:9px;background:var(--bg);
   border:1px solid var(--line);color:var(--ink2);font-size:13px;font-weight:700;
 }
 .ch-row.on .ch-edit{border-color:color-mix(in srgb,var(--accent) 40%,transparent);color:var(--ink)}
-.ch-sub{font-size:10.5px;font-weight:700;color:var(--ink3);margin:8px 0 2px}
+.ch-sub{font-size:10.5px;font-weight:700;color:var(--ink3);margin:10px 0 4px;display:flex;align-items:center;gap:5px}
+.ch-sub em{font-style:normal;font-weight:600;color:var(--ink3);opacity:.75;font-size:10px}
+.pick-hint{font-size:10px;font-weight:600;color:var(--ink3);margin:7px 2px 0;line-height:1.45}
 .unit-tag{
   font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:-.01em;
-  padding:1px 5px;border-radius:999px;flex:none;
+  padding:1px 5px;border-radius:999px;flex:none;display:inline-flex;align-items:center;line-height:1.5;
   background:color-mix(in srgb,var(--accent) 20%,transparent);color:color-mix(in srgb,var(--accent) 85%,var(--ink));
 }
+button.unit-tag.link{
+  border:0;font-family:inherit;cursor:pointer;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent) inset;
+}
+button.unit-tag.link:active{transform:scale(.94);opacity:.8}
 
 /* ── 설정 접기/펴기 ─────────────────────────────────── */
 .set-sec{border-bottom:1px solid var(--line);padding:2px 0}
@@ -854,16 +876,33 @@ nav.chips{gap:10px;padding:9px 14px 8px;align-items:flex-start}
   width:100%;border:1px solid var(--line);background:var(--bg2);color:var(--ink);
   border-radius:10px;padding:11px 12px;font-size:13.5px;font-family:inherit;font-weight:700;
 }
-.ed-colors{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ed-colors{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px;height:auto;overflow:visible;position:relative;z-index:0}
 .ed-colors input[type=color]{
   width:40px;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--bg2);padding:3px;flex:none;
 }
-.ed-sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line)}
+.ed-sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line);flex:none}
 .ed-sw:active{transform:scale(.92)}
-.ed-unit-block{margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--line)}
-.ed-actions{display:flex;gap:8px;margin-top:16px}
-.ed-actions .btn-primary{flex:1;text-align:center;padding:11px 14px}
-.ed-actions .btn-sec{flex:none;padding:11px 16px}
+
+/* 함께 표시 설정 묶음 — 위 컬러 줄과 절대 겹치지 않게 */
+.ed-group{
+  display:flex;flex-direction:column;gap:0;
+  margin-top:16px;padding:10px 12px 12px;border-radius:12px;
+  background:var(--bg2);border:1px solid var(--line);
+  height:auto;overflow:visible;position:relative;z-index:1;
+}
+.ed-unit{display:flex;align-items:flex-start;gap:8px;font-size:11.5px;font-weight:700;color:var(--ink2);cursor:pointer;line-height:1.4}
+.ed-unit input{flex:none;width:16px;height:16px;margin-top:1px;accent-color:var(--accent)}
+.ed-unit > span{display:block;min-width:0}
+.ed-unit em{display:block;font-style:normal;font-weight:600;font-size:10.5px;color:var(--ink3);margin-top:3px;line-height:1.45}
+.ed-group .ed-label{margin:14px 0 6px}
+.ed-group .cc-members{gap:5px}
+
+.ed-actions{display:flex;gap:8px;margin-top:18px}
+.ed-actions .btn-primary,
+.ed-actions .btn-sec{
+  flex:1 1 0;width:auto;min-width:0;margin-top:0;
+  white-space:nowrap;text-align:center;padding:12px 10px;
+}
 .ed-reset{display:block;width:100%;margin-top:8px;font-size:11px;font-weight:700;color:var(--ink3);padding:8px}
 
 /* ── 라이버 선택 시트 ───────────────────────────────── */
@@ -890,3 +929,49 @@ nav.chips{gap:10px;padding:9px 14px 8px;align-items:flex-start}
 .filter-tabs .fpill.heart{color:#f06a95}
 .filter-tabs .fpill.heart.on{background:#ff6a95;color:#fff}
 .stat-strip .st-heart{color:#f06a95}
+
+/* ── 헤더 재배치: 라이버 줄을 맨 위로, 연·월은 달력 바로 위로 ── */
+.head-row{justify-content:flex-end}
+header.top .chips-wrap{margin:6px -16px 0;border-bottom:0}
+header.top nav.chips{padding-bottom:6px;align-items:flex-start}
+.month-row{display:flex;align-items:center;gap:4px;padding:2px 0 8px}
+.month-row .mlabel{
+  background:none;border:0;font-family:inherit;color:var(--ink);
+  font-size:19px;font-weight:800;letter-spacing:-.03em;line-height:1.2;
+  padding:2px 6px;border-radius:9px;
+}
+.month-row .mlabel:active{background:var(--bg2)}
+.month-ch{
+  margin-left:auto;max-width:44%;font-size:11px;font-weight:700;color:var(--ink3);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* ── 연·월 휠 피커 ──────────────────────────────────── */
+#ymBack{z-index:78}
+.ym-sheet{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.ym-wrap{
+  position:relative;display:flex;gap:8px;justify-content:center;
+  height:220px;margin:6px 0 2px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 76%,transparent 100%);
+}
+.ym-bar{
+  position:absolute;left:6px;right:6px;top:50%;height:44px;transform:translateY(-50%);
+  border-radius:12px;pointer-events:none;z-index:0;
+  background:color-mix(in srgb,var(--accent) 12%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 32%,transparent);
+}
+.ym-drum{
+  position:relative;z-index:1;flex:1;max-width:170px;height:100%;overflow-y:auto;
+  scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;overscroll-behavior:contain;
+}
+.ym-drum::-webkit-scrollbar{display:none}
+.ym-pad{height:calc(50% - 22px)}
+.ym-item{
+  display:block;width:100%;height:44px;line-height:44px;text-align:center;
+  scroll-snap-align:center;scroll-snap-stop:always;
+  font-family:inherit;font-size:16.5px;font-weight:700;color:var(--ink3);
+  background:none;border:0;transition:color .12s,transform .12s;
+}
+.ym-item.on{color:var(--ink);font-weight:800;transform:scale(1.06)}

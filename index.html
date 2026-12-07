@@ -32,11 +32,6 @@
 
 <header class="top">
   <div class="head-row">
-    <div class="ym-group">
-      <button type="button" class="ym-btn" id="prevM" aria-label="이전 달">‹</button>
-      <span class="mlabel" id="monthLabel">2026.12</span>
-      <button type="button" class="ym-btn" id="nextM" aria-label="다음 달">›</button>
-    </div>
     <div class="head-actions">
       <div class="seg">
         <button type="button" class="mode-btn on" id="modeMonth">月</button>
@@ -46,14 +41,19 @@
       <button type="button" class="icon-btn" id="openSetBtn" aria-label="설정 · 내 최애 · 백업">⚙</button>
     </div>
   </div>
+  <div class="chips-wrap">
+    <nav class="chips" id="chips"></nav>
+  </div>
 </header>
-
-<div class="chips-wrap">
-  <nav class="chips" id="chips"></nav>
-</div>
 
 <main class="wrap">
   <section class="cal-col">
+    <div class="month-row">
+      <button type="button" class="ym-btn" id="prevM" aria-label="이전 달">‹</button>
+      <button type="button" class="mlabel" id="monthLabel" aria-label="연·월 선택">2026.12</button>
+      <button type="button" class="ym-btn" id="nextM" aria-label="다음 달">›</button>
+      <span class="month-ch" id="monthChName"></span>
+    </div>
     <div class="toolbar-row">
       <div class="filter-tabs">
         <button type="button" class="fpill on" data-f="all" title="전체">全</button>
@@ -152,6 +152,13 @@
   <div class="sheet" id="pickSheet" role="dialog" aria-modal="true">
     <div class="sheet-handle"></div>
     <div id="pickBody"></div>
+  </div>
+</div>
+
+<div class="sheet-back" id="ymBack">
+  <div class="sheet ym-sheet" id="ymSheet" role="dialog" aria-modal="true">
+    <div class="sheet-handle"></div>
+    <div id="ymBody"></div>
   </div>
 </div>
 
