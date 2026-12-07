@@ -783,13 +783,13 @@
 
   function isChannelOn(id){ return (S.fav || []).includes(id); }
   function linkedUnits(memberId){
-    return customChannels().filter(c => c.unit && Array.isArray(c.members) && c.members.includes(memberId)).map(c => c.id);
+    return customChannels().filter(c => c.isUnit && Array.isArray(c.members) && c.members.includes(memberId)).map(c => c.id);
   }
   function matchItem(it){
     if (S.curCh === 'all') {
       // 전체: 켜져 있는 채널(내 최애)의 영상 + 그 채널들이 엮인 유닛·합방만
       const meta = S.chMap[it.ch];
-      if (meta && meta.unit && Array.isArray(meta.members)) {
+      if (meta && meta.isUnit && Array.isArray(meta.members)) {
         return isChannelOn(it.ch) || meta.members.some(isChannelOn);
       }
       if (isPersonal(it.ch)) return isChannelOn(it.ch);
@@ -834,7 +834,7 @@
 
     const isCollabKw = t.includes('コラボ') || t.includes('합방') || t.includes('オフコラボ') || t.includes('ヴォルタ') || t.includes('にじクアドラ') || t.includes('相方') || t.includes('対決') || t.includes('打ち上げ') || t.includes('w/') || t.includes('×') || t.includes('くろなん') || t.includes('ろふまお');
     const chMeta = S.chMap[it.ch];
-    const isUnitCh = ['oriens', 'rofmao', 'vdlz', 'rhyzygy', 'chronoir', 'voltaction', 'speciale', 'skm', 'splare'].includes(it.ch) || !!(chMeta && chMeta.unit);
+    const isUnitCh = ['oriens', 'rofmao', 'vdlz', 'rhyzygy', 'chronoir', 'voltaction', 'speciale', 'skm', 'splare'].includes(it.ch) || !!(chMeta && chMeta.isUnit);
     if (it.ch === 'collab' || (Array.isArray(it.guests) && it.guests.length > 0) || isCollabKw || (isUnitCh && !cats.has('mengen'))) cats.add('collab');
 
     const isTalkKw = t.includes('雑談') || t.includes('朝活') || t.includes('니치아사') || t.includes('아사카츠') || t.includes('잡담') || t.includes('free talk') || t.includes('chat') || t.includes('マクド') || t.includes('ふつおた') || t.includes('アフタートーク') || t.includes('同時視聴') || t.includes('동시시청') || t.includes('リアクション') || t.includes('vlog');
@@ -1980,7 +1980,7 @@
           name: (got.channel.title || raw).slice(0, 40),
           ytName: (got.channel.title || '').slice(0, 80),
           handle: got.channel.handle || raw,
-          emoji: '⭐', color, unit: '내 채널', custom: true,
+          emoji: '⭐', color, unitLabel: '내 채널', custom: true,
           addedAt: new Date().toISOString()
         };
         saveCustomChannels(customChannels().concat([rec]));
@@ -2056,7 +2056,7 @@
             `<input type="color" class="cc-color" value="${esc(/^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#9B8CFF')}" title="채널 색">` +
             `<input class="cc-nm-edit" maxlength="40" value="${esc(c.name)}" autocomplete="off">` +
           `</div>` +
-          `<label class="cc-unit"><input type="checkbox" class="cc-unit-cb"${c.unit ? ' checked' : ''}>` +
+          `<label class="cc-unit"><input type="checkbox" class="cc-unit-cb"${c.isUnit ? ' checked' : ''}>` +
             `<span>유닛·공식 합방 채널<em>켜면 고른 멤버의 달력에도 이 채널 방송이 함께 보여요</em></span></label>` +
           `<div class="cc-members">${others.map(o =>
             `<button type="button" class="cchip${picked.has(o.id) ? ' on' : ''}" data-mem="${esc(o.id)}">${esc(o.name)}</button>`).join('') || '<span class="cc-sub">연결할 다른 채널이 없어요</span>'}</div>` +
@@ -2079,11 +2079,11 @@
           const cl = colInp && /^#[0-9a-f]{6}$/i.test(colInp.value) ? colInp.value : c.color;
           const isUnit = !!(unitCb && unitCb.checked);
           const members = Array.from(picked);
-          saveCustomChannels(customChannels().map(x => x.id === id ? Object.assign({}, x, { name: nm, color: cl, unit: isUnit, members }) : x));
+          saveCustomChannels(customChannels().map(x => x.id === id ? Object.assign({}, x, { name: nm, color: cl, isUnit, members }) : x));
           const ch = S.chMap[id];
-          if (ch) { ch.name = nm; ch.color = cl; ch.unit = isUnit; ch.members = members; }
+          if (ch) { ch.name = nm; ch.color = cl; ch.isUnit = isUnit; ch.members = members; }
           const sc = S.channels.find(x => x.id === id);
-          if (sc) { sc.name = nm; sc.color = cl; sc.unit = isUnit; sc.members = members; }
+          if (sc) { sc.name = nm; sc.color = cl; sc.isUnit = isUnit; sc.members = members; }
           renderChips();
           renderAll();
           openSettingsSheet();
