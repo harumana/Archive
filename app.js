@@ -811,7 +811,7 @@
   }
 
   function refreshStaleCustom(){
-    const list = customChannels();
+    const list = customChannels().filter(c => isChannelOn(c.id));
     if (!list.length) return;
     const idle = window.requestIdleCallback || (cb => setTimeout(cb, 800));
     idle(async () => {
