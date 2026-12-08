@@ -1097,18 +1097,18 @@
 
   function isChannelOn(id){ return (S.fav || []).includes(id); }
 
-  /* 이 채널을 볼 때 함께 보여줄 채널들 (기본은 UNIT_MEMBERS, 내가 고르면 그 목록) */
+  /* 이 채널을 볼 때 함께 보여줄 채널들 (유닛 달력은 설정된 멤버, 개인 채널은 UNIT_MEMBERS) */
   function unitOf(ch){
     const c = S.chMap[ch];
-    if (c && Array.isArray(c.members) && c.members.length) return [ch].concat(c.members.filter(x => x !== ch));
+    if (c && isSubChannel(c) && Array.isArray(c.members) && c.members.length) return [ch].concat(c.members.filter(x => x !== ch));
     return (UNIT_MEMBERS[ch] || [ch]).slice();
   }
-  /* 나를 "함께 볼 멤버"로 지정한 채널들 (+ 나를 유닛·그룹으로 지정한 내 채널들) */
+  /* 나를 유닛·그룹으로 지정한 채널들 */
   function linkedUnits(memberId){
     const out = new Set();
     S.channels.forEach(c => {
       if (c.id === memberId) return;
-      if (Array.isArray(c.members) && c.members.includes(memberId)) { out.add(c.id); return; }
+      if (isSubChannel(c) && Array.isArray(c.members) && c.members.includes(memberId)) { out.add(c.id); return; }
       if (c.group) {
         const sub = channelByToken(c.group);
         if (sub && sub.id === memberId) out.add(c.id);
@@ -2957,9 +2957,6 @@
     editOrigin = (pickBack && pickBack.classList.contains('open')) ? 'picker' : 'settings';
     const baseName = c._baseName || c.name || '';
     const picked = new Set(unitOf(id).filter(x => x !== id));
-    const others = S.channels.filter(x => x.id !== id && x.id !== 'collab');
-    const memberChips = others.filter(o => !isSubChannel(o));
-    const unitChips = others.filter(o => isSubChannel(o));
     const isCustomCh = !!c.custom;
     const grpSuggest = [];
     subChannels().forEach(u => {
@@ -2967,7 +2964,6 @@
       const l = unitLabel(u);
       if (l && !grpSuggest.some(g => normKey(g) === normKey(l))) grpSuggest.push(l);
     });
-    const chipHtml = o => `<button type="button" class="cchip${picked.has(o.id) ? ' on' : ''}" data-mem="${esc(o.id)}" aria-pressed="${picked.has(o.id) ? 'true' : 'false'}">${esc(isSubChannel(o) ? unitLabel(o) : shortName(o))}</button>`;
     const curColor = /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#64C8F0';
     const unitToggle = {t: '유닛 · 그룹 달력으로 보여주기', e: '켜면 유닛 달력에도 이 채널이 함께 떠요.'};
     editBody.innerHTML = sheetHeadHtml('채널 편집', '') +
@@ -2995,14 +2991,6 @@
             ? `<div class="ed-grp-chips">${grpSuggest.slice(0, 12).map(g => `<button type="button" class="cchip" data-grp="${esc(g)}">${esc(g)}</button>`).join('')}</div>`
             : '')
         : '') +
-      `<div class="ed-group">` +
-        `<div class="ed-gt"><b>이 채널 방송을 다른 달력에도 같이 띄우기</b>` +
-          `<span>고른 달력에서도 이 채널 방송이 함께 떠요. 누르면 켜지고, 다시 누르면 꺼져요.</span></div>` +
-        (memberChips.length ? `<div class="ed-gt-sub">라이버</div><div class="cc-members" id="edMembers">${memberChips.map(chipHtml).join('')}</div>` : '') +
-        (unitChips.length ? `<div class="ed-gt-sub">유닛 · 그룹 달력</div><div class="cc-members" id="edUnits">${unitChips.map(chipHtml).join('')}</div>` : '') +
-        (memberChips.length || unitChips.length ? '' : '<div class="cc-sub">같이 띄울 달력이 아직 없어요. 아래에서 채널을 먼저 추가해 주세요.</div>') +
-        `<button type="button" class="ed-add-ch" id="edAddCh">＋ 채널 추가해서 같이 띄우기</button>` +
-      `</div>` +
       `<div class="ed-actions"><button type="button" class="btn-primary" id="edSave">저장</button>` +
         `<button type="button" class="btn-sec" id="edCancel">취소</button></div>` +
       (isCustomCh
@@ -3064,14 +3052,6 @@
         autoBtn.textContent = label;
       }
     };
-    editBody.querySelectorAll('[data-mem]').forEach(chip => {
-      chip.onclick = () => {
-        const mid = chip.dataset.mem;
-        if (picked.has(mid)) picked.delete(mid); else picked.add(mid);
-        chip.classList.toggle('on', picked.has(mid));
-        chip.setAttribute('aria-pressed', picked.has(mid) ? 'true' : 'false');
-      };
-    });
     const grpInp = $('edGroup');
     editBody.querySelectorAll('[data-grp]').forEach(b => {
       b.onclick = () => {
@@ -3080,7 +3060,6 @@
         editBody.querySelectorAll('[data-grp]').forEach(x => x.classList.toggle('on', x === b && !!grpInp.value));
       };
     });
-    if ($('edAddCh')) $('edAddCh').onclick = () => { closeEditSheet(); openAddChannelSheet(); };
     const edFullBtn = $('edFull');
     if (edFullBtn) {
       edFullBtn.onclick = async () => {
@@ -3138,7 +3117,7 @@
       const patch = {
         alias: (nameInp && nameInp.value) || '',
         color: normHex(hexInp && hexInp.value) || normHex(colorInp && colorInp.value) || curColor,
-        members: Array.from(picked)
+        members: []
       };
       // '유닛 · 그룹 달력으로 보여주기'는 내 채널에서만 — 기본 채널은 켜져 있으면 '전체'에도 늘 함께 뜬다
       if (unitCb) patch.isUnit = !!unitCb.checked;
