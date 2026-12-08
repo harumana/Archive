@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v39';
+  const APP_VERSION = 'v40';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -171,7 +171,7 @@
       const arr = JSON.parse(localStorage.getItem('bg_custom_ch') || '[]');
       const list = Array.isArray(arr) ? arr.filter(c => c && c.id && c.channelId) : [];
       let changed = false;
-      const migKey = 'bg_mig_kuzuha_v38';
+      const migKey = 'bg_mig_kuzuha_v40';
       const needFix = !localStorage.getItem(migKey);
       list.forEach(c => {
         if (needFix && /kuzuha|葛葉|쿠즈하/i.test((c.name || '') + ' ' + (c.alias || '') + ' ' + (c.handle || ''))) {
@@ -179,6 +179,10 @@
           c.members = [];
           c.group = '';
           changed = true;
+          try {
+            const ov = JSON.parse(localStorage.getItem('bg_ch_ovr') || '{}');
+            if (ov && ov[c.id]) { delete ov[c.id].isUnit; delete ov[c.id].members; delete ov[c.id].group; localStorage.setItem('bg_ch_ovr', JSON.stringify(ov)); }
+          } catch (_) {}
         }
         if (!c.isUnit && Array.isArray(c.members) && c.members.length) {
           c.members = [];
@@ -1097,7 +1101,7 @@
     const cur = Object.assign({}, chOvr[id] || {});
     if ('alias' in patch) { const a = String(patch.alias || '').trim().slice(0, 40); if (a) cur.alias = a; else delete cur.alias; }
     if ('color' in patch) { const cl = String(patch.color || ''); if (/^#[0-9a-f]{6}$/i.test(cl)) cur.color = cl.toLowerCase(); else delete cur.color; }
-    if ('isUnit' in patch) { if (patch.isUnit) cur.isUnit = true; else delete cur.isUnit; }
+    if ('isUnit' in patch) { cur.isUnit = !!patch.isUnit; }
     if ('group' in patch) { const g = String(patch.group || '').trim().slice(0, 30); if (g) cur.group = g; else delete cur.group; }
     if ('members' in patch) { const m = (patch.members || []).filter(Boolean).slice(0, 20); if (m.length) cur.members = m; else delete cur.members; }
     if (Object.keys(cur).length) chOvr[id] = cur; else delete chOvr[id];
@@ -3116,7 +3120,7 @@
         ? `<label class="ed-unit ed-unit-top"><input type="checkbox" id="edUnit"${(c.isUnit ? ' checked' : '')}>` +
             `<span>${esc(unitToggle.t)}<em>${esc(unitToggle.e)}</em></span></label>`
         : '') +
-      (!isSubChannel(c)
+      (!isSubChannel(c) || isCustomCh
         ? `<label class="ed-label" for="edGroup">유닛 · 그룹 <span>여러 개면 쉼표나 · 로 구분 · 비우면 표시 안 해요</span></label>` +
           `<input class="ed-input" id="edGroup" maxlength="50" value="${esc(c.group || c.unit || '')}" placeholder="예: Oriens, ROF-MAO, ChroNoiR" autocomplete="off">` +
           (grpSuggest.length
