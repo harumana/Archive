@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v47';
+  const APP_VERSION = 'v48';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -588,10 +588,15 @@
   const DRIVE_FILE_NAME = 'archive-backup.json';
   const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file', 'https://www.googleapis.com/auth/drive'];
   const TOKEN_KEY = 'bg_g_session';
+  const DRIVE_ON_KEY = 'bg_drive_on';
   const SYNC_KEY_RE = /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|bg_)/;
   const syncState = { token: '', exp: 0, fileId: '', scopeIdx: 0, lastSaved: 0, busy: false, err: '', gis: null };
 
-  function driveConnected(){ return !!syncState.token && Date.now() < syncState.exp - 30000; }
+  function hasValidToken(){ return !!syncState.token && Date.now() < syncState.exp - 30000; }
+  function driveConnected(){
+    try { if (localStorage.getItem(DRIVE_ON_KEY) === '1') return true; } catch (e) {}
+    return hasValidToken();
+  }
 
   function savePayload(){
     const out = {
@@ -635,7 +640,10 @@
           if (resp && resp.access_token) {
             syncState.token = resp.access_token;
             syncState.exp = Date.now() + Number(resp.expires_in || 3500) * 1000;
-            try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ t: syncState.token, e: syncState.exp, s: syncState.scopeIdx })); } catch (e) {}
+            try {
+              localStorage.setItem(TOKEN_KEY, JSON.stringify({ t: syncState.token, e: syncState.exp, s: syncState.scopeIdx }));
+              localStorage.setItem(DRIVE_ON_KEY, '1');
+            } catch (e) {}
             resolve(syncState.token);
           } else {
             const code = (resp && resp.error) || 'access_denied';
@@ -763,8 +771,19 @@
     return changed;
   }
 
-  async function drivePullThenPush(){
+  async function ensureToken(interactiveIfNeeded){
+    if (hasValidToken()) return syncState.token;
+    if (!driveConnected()) return '';
+    try { return await requestToken(false); }
+    catch (e) {
+      if (interactiveIfNeeded) return await requestToken(true);
+      throw e;
+    }
+  }
+
+  async function drivePullThenPush(interactive){
     if (!driveConnected()) return false;
+    await ensureToken(!!interactive);
     const remote = await downloadDrive();
     mergeRemote(remote);
     await uploadDrive(savePayload());
@@ -775,7 +794,12 @@
   async function drivePush(){
     if (!driveConnected() || syncState.busy) return false;
     syncState.busy = true;
-    try { await uploadDrive(savePayload()); syncState.err = ''; return true; }
+    try {
+      await ensureToken(false);
+      await uploadDrive(savePayload());
+      syncState.err = '';
+      return true;
+    }
     catch (e) { syncState.err = (e && e.message) || '저장 실패'; return false; }
     finally { syncState.busy = false; }
   }
@@ -789,16 +813,17 @@
 
   function restoreSyncSession(){
     let raw = null;
-    try { raw = sessionStorage.getItem(TOKEN_KEY); } catch (e) {}
-    if (!raw) return false;
-    try {
-      const o = JSON.parse(raw);
-      if (o && o.t && o.e && Date.now() < o.e - 30000) {
-        syncState.token = o.t; syncState.exp = o.e; syncState.scopeIdx = o.s || 0;
-        return true;
-      }
-    } catch (e) {}
-    return false;
+    try { raw = localStorage.getItem(TOKEN_KEY); } catch (e) {}
+    if (raw) {
+      try {
+        const o = JSON.parse(raw);
+        if (o && o.t && o.e && Date.now() < o.e - 30000) {
+          syncState.token = o.t; syncState.exp = o.e; syncState.scopeIdx = o.s || 0;
+          return true;
+        }
+      } catch (e) {}
+    }
+    return driveConnected();
   }
 
 
@@ -2660,7 +2685,7 @@
     try {
       const raw = JSON.parse(localStorage.getItem('bg_fav_ch') || 'null');
       if (Array.isArray(raw)) {
-        const ids = raw.filter(id => isPersonal(id));
+        const ids = raw.filter(id => isPersonal(id) || isSubChannel(S.chMap[id]));
         if (ids.length) return ids;
       }
     } catch (e) {}
@@ -3437,7 +3462,7 @@
       if (btn) btn.disabled = true;
       setDriveMsg('동기화 중…');
       try {
-        await drivePullThenPush();
+        await drivePullThenPush(true);
         mergeCustomChannels();
         renderChips(); renderAll(); openSettingsSheet();
         toast('드라이브와 동기화했어요');
@@ -3448,7 +3473,7 @@
     };
     if ($('driveOff')) $('driveOff').onclick = () => {
       syncState.token = ''; syncState.exp = 0; syncState.fileId = '';
-      try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(DRIVE_ON_KEY); } catch (e) {}
       openSettingsSheet();
       toast('드라이브 연결을 끊었어요 (구글 쪽 권한은 계정에서 해제)');
     };
