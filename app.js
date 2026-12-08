@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v41';
+  const APP_VERSION = 'v42';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1187,9 +1187,10 @@
     return c.unit || c.name || '';
   }
   function unitTokensOf(c){
-    const explicit = (c && (c.group || (c.custom ? '' : c.unit))) ? String(c.group || c.unit) : '';
-    const toks = explicit.split(/\s*[·・|,]\s*/).map(s => s.trim()).filter(Boolean);
-    if (toks.length) return toks;
+    if (!c) return [];
+    if (c.group) {
+      return String(c.group).split(/\s*[·・|,]\s*/).map(s => s.trim()).filter(tok => !!subChannelOf(tok));
+    }
     return subChannels().filter(u => u.id !== c.id && (unitOf(c.id) || []).includes(u.id)).map(unitLabel);
   }
   /* 지금 켜 둔 라이버들과 이어진 유닛 달력부터, 그 뒤에 나머지 유닛 달력 */
