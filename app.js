@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v49';
+  const APP_VERSION = 'v50';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -3474,8 +3474,8 @@
     if ($('driveOff')) $('driveOff').onclick = () => {
       syncState.token = ''; syncState.exp = 0; syncState.fileId = '';
       try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(DRIVE_ON_KEY); } catch (e) {}
-      openSettingsSheet();
-      toast('드라이브 연결을 끊었어요 (구글 쪽 권한은 계정에서 해제)');
+      toast('드라이브 연결을 끊었어요');
+      setTimeout(() => location.reload(), 300);
     };
 
     $('shareCopy').onclick = async () => {
@@ -4195,7 +4195,44 @@
     }
   }
 
+  function showAuthGate(){
+    return new Promise(resolve => {
+      const gate = document.createElement('div');
+      gate.id = 'authGate';
+      gate.style.cssText = 'position:fixed;inset:0;z-index:9999;background:var(--bg,#0e1116);color:var(--ink,#f3f5f8);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;';
+      gate.innerHTML =
+        `<div style="max-width:340px;width:100%;background:var(--card,#181c24);border:1px solid var(--line,rgba(255,255,255,.08));border-radius:20px;padding:28px 22px;box-shadow:0 18px 44px rgba(0,0,0,.35)">` +
+          `<div style="font-size:28px;margin-bottom:8px">📅</div>` +
+          `<h2 style="margin:0 0 8px;font-size:20px;font-weight:800">아카이브</h2>` +
+          `<p style="margin:0 0 20px;font-size:13px;line-height:1.55;color:var(--ink2,#a8b0bd)">내 구글 드라이브에 채널·시청 체크·메모를 자동 저장해요.<br>구글 계정으로 로그인해 주세요.</p>` +
+          `<button type="button" id="authGateBtn" class="btn-primary" style="width:100%;padding:13px 16px;font-size:14px;font-weight:700;border-radius:12px">구글 계정으로 시작하기</button>` +
+          `<div id="authGateMsg" style="margin-top:12px;font-size:12px;min-height:18px;color:var(--sun,#f5b942)"></div>` +
+        `</div>`;
+      document.body.appendChild(gate);
+      const btn = $('authGateBtn');
+      const msg = $('authGateMsg');
+      btn.onclick = async () => {
+        btn.disabled = true;
+        msg.textContent = '구글 계정 연결 중…';
+        try {
+          await requestToken(true);
+          msg.textContent = '드라이브 기록 확인 중…';
+          await drivePullThenPush(true);
+          gate.remove();
+          resolve();
+        } catch (e) {
+          msg.textContent = (e && e.message) || '연결하지 못했어요. 다시 눌러 주세요.';
+          btn.disabled = false;
+        }
+      };
+    });
+  }
+
   async function boot(){
+    if (!driveConnected()) {
+      setLoading(false);
+      await showAuthGate();
+    }
     setLoading(true);
     loadChannelOverrides();
     loadSummaries();
