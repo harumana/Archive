@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v38';
+  const APP_VERSION = 'v39';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1121,7 +1121,14 @@
   function unitOf(ch){
     const c = S.chMap[ch];
     if (c && isSubChannel(c) && Array.isArray(c.members) && c.members.length) return [ch].concat(c.members.filter(x => x !== ch));
-    return (UNIT_MEMBERS[ch] || [ch]).slice();
+    const base = (UNIT_MEMBERS[ch] || [ch]).slice();
+    if (c && !isSubChannel(c) && c.group) {
+      String(c.group).split(/\s*[·・|,]\s*/).forEach(tok => {
+        const sub = subChannelOf(tok);
+        if (sub && !base.includes(sub.id)) base.push(sub.id);
+      });
+    }
+    return base;
   }
   /* 나를 유닛·그룹으로 지정한 채널들 */
   function linkedUnits(memberId){
@@ -3109,11 +3116,15 @@
         ? `<label class="ed-unit ed-unit-top"><input type="checkbox" id="edUnit"${(c.isUnit ? ' checked' : '')}>` +
             `<span>${esc(unitToggle.t)}<em>${esc(unitToggle.e)}</em></span></label>`
         : '') +
-      (isCustomCh
-        ? `<label class="ed-label" for="edGroup">유닛 · 그룹 <span>이름 옆에 붙는 뱃지 · 비우면 표시 안 해요</span></label>` +
-          `<input class="ed-input" id="edGroup" maxlength="30" value="${esc(c.group || '')}" placeholder="예: Oriens, FAC2RS, 내 채널" autocomplete="off">` +
+      (!isSubChannel(c)
+        ? `<label class="ed-label" for="edGroup">유닛 · 그룹 <span>여러 개면 쉼표나 · 로 구분 · 비우면 표시 안 해요</span></label>` +
+          `<input class="ed-input" id="edGroup" maxlength="50" value="${esc(c.group || c.unit || '')}" placeholder="예: Oriens, ROF-MAO, ChroNoiR" autocomplete="off">` +
           (grpSuggest.length
-            ? `<div class="ed-grp-chips">${grpSuggest.slice(0, 12).map(g => `<button type="button" class="cchip" data-grp="${esc(g)}">${esc(g)}</button>`).join('')}</div>`
+            ? `<div class="ed-grp-chips">${grpSuggest.slice(0, 14).map(g => {
+                const curToks = String(c.group || c.unit || '').split(/\s*[·・|,]\s*/).map(normKey).filter(Boolean);
+                const on = curToks.includes(normKey(g));
+                return `<button type="button" class="cchip${on ? ' on' : ''}" data-grp="${esc(g)}">${esc(g)}</button>`;
+              }).join('')}</div>`
             : '')
         : '') +
       `<div class="ed-actions"><button type="button" class="btn-primary" id="edSave">저장</button>` +
@@ -3178,11 +3189,24 @@
       }
     };
     const grpInp = $('edGroup');
+    const syncGrpChips = () => {
+      if (!grpInp) return;
+      const curToks = grpInp.value.split(/\s*[·・|,]\s*/).map(normKey).filter(Boolean);
+      editBody.querySelectorAll('[data-grp]').forEach(x => {
+        x.classList.toggle('on', curToks.includes(normKey(x.dataset.grp)));
+      });
+    };
+    if (grpInp) grpInp.addEventListener('input', syncGrpChips);
     editBody.querySelectorAll('[data-grp]').forEach(b => {
       b.onclick = () => {
         if (!grpInp) return;
-        grpInp.value = grpInp.value.trim() === b.dataset.grp ? '' : b.dataset.grp;
-        editBody.querySelectorAll('[data-grp]').forEach(x => x.classList.toggle('on', x === b && !!grpInp.value));
+        const rawToks = grpInp.value.split(/\s*[·・|,]\s*/).map(s => s.trim()).filter(Boolean);
+        const key = normKey(b.dataset.grp);
+        const idx = rawToks.findIndex(t => normKey(t) === key);
+        if (idx >= 0) rawToks.splice(idx, 1);
+        else rawToks.push(b.dataset.grp);
+        grpInp.value = rawToks.join(' · ');
+        syncGrpChips();
       };
     });
     const edFullBtn = $('edFull');
