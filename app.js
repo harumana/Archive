@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v42';
+  const APP_VERSION = 'v43';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -19,7 +19,7 @@
   const DEFAULT_FAV = ['mana', 'haru', 'taiga', 'sunny', 'kanae'];
   const UNIT_MEMBERS = {
     mana: ['mana', 'oriens'], haru: ['haru', 'rofmao', 'vdlz'], taiga: ['taiga', 'rhyzygy'],
-    kanae: ['kanae', 'chronoir'], kanato: ['kanato', 'voltaction'], seraph: ['seraph', 'voltaction'],
+    kanae: ['kanae', 'chronoir', 'seitokai'], kanato: ['kanato', 'voltaction'], seraph: ['seraph', 'voltaction'],
     sunny: ['sunny'], facs: ['facs']
   };
   const ANNIS = [
@@ -1273,7 +1273,7 @@
   const BASE_LABELS = CAT_ORDER.map(k => CAT_LABEL[k]);
   const BASE_KEY = {};
   CAT_ORDER.forEach(k => { BASE_KEY[CAT_LABEL[k]] = k; });
-  const UNIT_CH_IDS = ['oriens', 'rofmao', 'vdlz', 'rhyzygy', 'chronoir', 'voltaction', 'speciale', 'skm', 'splare'];
+  const UNIT_CH_IDS = ['oriens', 'rofmao', 'vdlz', 'rhyzygy', 'chronoir', 'seitokai', 'voltaction', 'speciale', 'skm', 'splare'];
 
   function normTagKey(s){ return String(s == null ? '' : s).toLowerCase().replace(/[\s·・.,|/()\[\]{}【】『』「」\-_～~!?！？]/g, ''); }
   /* 기본 태그 순서대로 정렬하고, 같은 태그·빈 태그를 걸러낸다 */

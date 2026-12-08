@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T23:11:38+09:00",
+ "updated": "2026-12-09T00:18:31+09:00",
  "channels": [
   {
    "id": "mana",
@@ -187,6 +187,17 @@
    "ytChannelId": "UC0nC50_Q8qvLbtFe6FtXpuw",
    "core": false,
    "avatar": "https://yt3.googleusercontent.com/6D4Xb6EnJMQ11ocHXyNWVq7UTQyjjPeQYv2nDc8oJvRJSjf3CzpY9ngYklFFhwX4u3Ru2eK-jw=s176-c-k-c0x00ffffff-no-rj"
+  },
+  {
+   "id": "seitokai",
+   "name": "칠차원 학생회",
+   "ja": "七次元生徒会",
+   "emoji": "🏫",
+   "color": "#E6A23C",
+   "unit": "칠차원 학생회",
+   "ytChannelId": "UCHRCp0CSacVnTVS2Z4x9xYg",
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/inhz2XArF9ZAxUjYu34PZrDH8lHBHHnJCHWVSwGHh7rlr-0h5XoYAbCkIXdgAvT9hd20NfaqWg=s900-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "collab",
