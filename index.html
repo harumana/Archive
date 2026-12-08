@@ -37,6 +37,7 @@
         <button type="button" class="mode-btn on" id="modeMonth">月</button>
         <button type="button" class="mode-btn" id="modeYear">年</button>
         <button type="button" class="mode-btn" id="modeSeries">시리즈</button>
+        <button type="button" class="mode-btn" id="modeScrap">스크랩</button>
       </div>
       <button type="button" class="icon-btn" id="openSetBtn" aria-label="설정 · 내 최애 · 백업">⚙</button>
     </div>
@@ -56,13 +57,6 @@
       <div class="row-tools">
         <button type="button" class="tool-btn" id="toggleSearchBtn" aria-label="검색" title="검색"><span class="b-dot"></span>🔍</button>
         <button type="button" class="tool-btn" id="toggleFilterBtn" aria-label="필터" title="필터"><span class="b-dot"></span>필터</button>
-        <button type="button" class="tool-btn note" id="memoPill" aria-label="내 메모 · 트윗 캡처" title="내 메모 · 트윗 캡처">
-          <svg class="fpill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M14 3.6H6.7A2.2 2.2 0 0 0 4.5 5.8v12.4a2.2 2.2 0 0 0 2.2 2.2h10.6a2.2 2.2 0 0 0 2.2-2.2V9z"/>
-            <path d="M13.9 3.6v3.3a2.1 2.1 0 0 0 2.1 2.1h3.4"/>
-            <path d="M8.4 12.4h7.2M8.4 15.9h4.6"/>
-          </svg>
-        </button>
       </div>
     </div>
     <div class="active-filters" id="activeFilters" hidden></div>
@@ -80,26 +74,18 @@
 
     <div class="drawer filter-drawer" id="filterDrawer">
       <div class="fgroup">
-        <span class="fgl">시청 상태</span>
+        <span class="fgl">상태</span>
         <div class="filter-sub-row" id="watchBar">
           <button type="button" class="cpill on" data-watch-f="all">전체</button>
-          <button type="button" class="cpill" data-watch-f="unwatched">미시청</button>
-          <button type="button" class="cpill" data-watch-f="watched">시청완료</button>
-        </div>
-      </div>
-      <div class="fgroup">
-        <span class="fgl">표시 · 보관 <small>여러 개 함께 켤 수 있어요</small></span>
-        <div class="filter-sub-row wrap" id="flagBar">
-          <button type="button" class="cpill" data-flag="todo">保 보류</button>
-          <button type="button" class="cpill heart" data-flag="star">♥ 레전드</button>
-          <button type="button" class="cpill" data-flag="memo">메모 · 트윗</button>
-          <button type="button" class="cpill" data-flag="done">요약만 보기</button>
-          <button type="button" class="cpill" data-flag="shorts">쇼츠 숨기기</button>
+          <button type="button" class="cpill" data-watch-f="unwatched" aria-label="미시청" title="미시청">未</button>
+          <button type="button" class="cpill" data-watch-f="watched" aria-label="시청완료" title="시청완료">完</button>
+          <button type="button" class="cpill" data-flag="todo" aria-label="보류" title="보류">保</button>
+          <button type="button" class="cpill heart" data-flag="star" aria-label="레전드" title="레전드">♥</button>
         </div>
       </div>
       <div class="fgroup">
         <span class="fgl">종류</span>
-        <div class="filter-sub-row wrap" id="catBar">
+        <div class="filter-sub-row" id="catBar">
           <button type="button" class="cpill on" data-cat="all">전체</button>
           <button type="button" class="cpill" data-cat="song">노래</button>
           <button type="button" class="cpill" data-cat="talk">잡담</button>
@@ -108,11 +94,13 @@
           <button type="button" class="cpill" data-cat="mengen">멘겐</button>
         </div>
       </div>
-      <div class="fgroup" id="hashGroup" style="display:none">
-        <span class="fgl">태그</span>
-        <div class="hash-bar" id="hashBar"></div>
+      <div class="fgroup">
+        <span class="fgl">보기</span>
+        <div class="filter-sub-row wrap" id="viewBar">
+          <button type="button" class="fswitch" data-flag="done" role="switch" aria-checked="false"><span class="fs-track"><i></i></span>요약만</button>
+          <button type="button" class="fswitch" data-flag="shorts" role="switch" aria-checked="false"><span class="fs-track"><i></i></span>쇼츠 숨김</button>
+        </div>
       </div>
-      <div class="stat-strip" id="statStrip"></div>
     </div>
 
     <div class="cal-box" id="calBox">
@@ -135,11 +123,11 @@
     <div class="day-lives" id="dayLives"></div>
   </section>
 
-  <section class="side-col">
+  <section class="side-col" id="sideCol">
     <div class="sec-head">
       <h3 id="listTitle">12월 목록</h3>
       <span id="listCount">0건</span>
-      <button type="button" class="memo-add" id="memoAddBtn" hidden>＋ 새 메모</button>
+      <button type="button" class="memo-add" id="memoAddBtn" hidden>＋ 새 스크랩</button>
     </div>
     <div class="ep-list" id="epList"></div>
   </section>

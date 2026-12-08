@@ -1256,3 +1256,31 @@ header.top nav.chips{padding-bottom:6px;align-items:flex-start}
 .img-pick-box{text-align:left}
 .img-add-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .img-list{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+
+/* ── archive-v33: 4탭 (月 · 年 · 시리즈 · 스크랩) · 필터 3줄 ── */
+/* 시리즈·스크랩 탭에서는 연·월 이동을 숨기고 🔍·필터만 남긴다 */
+.month-row.nav-off #prevM,
+.month-row.nav-off #monthLabel,
+.month-row.nav-off #nextM{display:none}
+.month-row.nav-off .row-tools{margin-left:auto}
+
+/* 필터 3줄째: 요약만 · 쇼츠 숨김 스위치 */
+.fswitch{
+  display:inline-flex;align-items:center;gap:7px;
+  font-size:12px;font-weight:700;color:var(--ink2);
+  background:transparent;border:0;padding:4px 2px;line-height:1.15;
+}
+.fswitch + .fswitch{margin-left:14px}
+.fs-track{
+  position:relative;display:inline-block;width:30px;height:18px;border-radius:999px;
+  background:color-mix(in srgb,var(--ink3) 42%,transparent);transition:background .16s ease;
+}
+.fs-track i{
+  position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
+  background:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.28);
+  transition:transform .16s ease;
+}
+.fswitch.on{color:var(--ink);font-weight:800}
+.fswitch.on .fs-track{background:var(--accent)}
+.fswitch.on .fs-track i{transform:translateX(12px)}
+.fswitch:active{opacity:.85}
