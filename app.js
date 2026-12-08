@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v48';
+  const APP_VERSION = 'v49';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -3394,11 +3394,11 @@
       `<button type="button" class="btn-sec" id="dataRefresh" style="width:100%;margin-top:10px">지금 새로고침 <small style="font-weight:600;color:var(--ink3)">· 내 라이버 최근 방송까지</small></button>`;
 
     const setupPromptText =
-      `아래 아카이브 웹앱에 내 최애 초기 세팅 도와줘!\n` +
+      `아래 아카이브 웹앱에 내 최애 초기 세팅해 줘!\n` +
       `https://harumana.github.io/Archive/\n\n` +
       `1. 내 최애 유튜버/라이버: [여기에 이름 입력]\n` +
-      `2. 각 채널 유튜브 핸들(@handle), 대표 컬러코드(#HEX), 소속 유닛 찾아서 알려 줘.\n` +
-      `3. 앱에서 '⋯ 편집 → ＋ 라이버/유닛 추가'로 넣는 법까지 안내해 줘!`;
+      `2. 각 채널 유튜브 핸들(@handle), 대표 컬러코드(#HEX), 소속 유닛까지 다 찾아서\n` +
+      `3. 웹앱에 직접 등록·적용해 주고, 바로 쓸 수 있는 내 전용 링크나 백업 파일로 넘겨 줘!`;
 
     const promptBody =
       `<p class="set-desc">다른 사람이나 새 기기에서 시작할 때, 아래 프롬프트를 복사해서 내 피클한테 보내면 핸들·공식 색·유닛까지 한 번에 찾아서 세팅을 도와줘요.</p>` +
