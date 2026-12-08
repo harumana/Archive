@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v54';
+  const APP_VERSION = 'v55';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1953,11 +1953,12 @@
       return;
     }
     const sortBar =
-      `<div class="sr-sort-bar" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px">` +
+      `<div class="sr-sort-bar" style="display:flex;justify-content:flex-end;margin:0 0 10px">` +
+      `<select id="seriesSortSel" aria-label="시리즈 정렬" style="background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:12px;font-weight:600">` +
       [['recent', '최신순'], ['count', '편수 많은 순'], ['remain', '미시청 남은 순'], ['name', '가나다순']].map(([k, lbl]) =>
-        `<button type="button" class="fchip${sortBy === k ? ' on' : ''}" data-ssort="${k}">${lbl}</button>`
+        `<option value="${k}"${sortBy === k ? ' selected' : ''}>${lbl}</option>`
       ).join('') +
-      `</div>`;
+      `</select></div>`;
     seriesBox.innerHTML = sortBar + list.map(g => {
       const ch = chObj({ch: g.ch});
       const eps = g.items.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
@@ -1983,13 +1984,12 @@
       return html;
     }).join('');
 
-    seriesBox.querySelectorAll('[data-ssort]').forEach(b => {
-      b.addEventListener('click', () => {
-        S.seriesSort = b.dataset.ssort;
-        try { localStorage.setItem('bg_series_sort', S.seriesSort); } catch (e) {}
-        renderSeries();
-      });
-    });
+    const sSel = $('seriesSortSel');
+    if (sSel) sSel.onchange = () => {
+      S.seriesSort = sSel.value;
+      try { localStorage.setItem('bg_series_sort', S.seriesSort); } catch (e) {}
+      renderSeries();
+    };
     seriesBox.querySelectorAll('[data-skey]').forEach(el => {
       el.addEventListener('click', () => {
         const k = el.dataset.skey;
