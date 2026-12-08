@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-08T09:05:00+09:00",
- "generated": "2026-12-08T09:10:31+09:00",
- "total": 1642,
+ "updated": "2026-12-08T23:11:38+09:00",
+ "generated": "2026-12-08T23:11:38+09:00",
+ "total": 1649,
  "channels": {
   "mana": {
    "name": "히바치 마나",
-   "count": 337
+   "count": 338
   },
   "haru": {
    "name": "카이다 하루",
@@ -13,7 +13,7 @@
   },
   "taiga": {
    "name": "카미나가 타이가",
-   "count": 151
+   "count": 152
   },
   "sunny": {
    "name": "써니 브리스코",
@@ -21,7 +21,7 @@
   },
   "kanae": {
    "name": "카나에",
-   "count": 141
+   "count": 142
   },
   "kanato": {
    "name": "후우라 카나토",
@@ -29,7 +29,7 @@
   },
   "seraph": {
    "name": "세라프 다즐가든",
-   "count": 103
+   "count": 105
   },
   "facs": {
    "name": "팍투르즈",
@@ -41,11 +41,11 @@
   },
   "chronoir": {
    "name": "크로노아르",
-   "count": 62
+   "count": 63
   },
   "rofmao": {
    "name": "로후마오",
-   "count": 23
+   "count": 24
   },
   "oriens": {
    "name": "오리엔스",
