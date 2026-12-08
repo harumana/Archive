@@ -1085,3 +1085,174 @@ header.top nav.chips{padding-bottom:6px;align-items:flex-start}
 
 /* 긴 태그도 카드·상세 폭을 넘지 않게 */
 .ep-top .tag, .sheet-head .tag{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── 내 메모 · 트윗 캡처 (archive-v32) ──────────────────
+   상단 상태 줄의 메모 버튼: 컬러 이모지 대신 currentColor 단색 라인 아이콘 */
+.filter-tabs .fpill.note{display:inline-flex;align-items:center;justify-content:center;min-width:34px;padding:4px 10px;color:var(--ink2)}
+.filter-tabs .fpill.note .fpill-ic{width:14px;height:14px;display:block}
+.filter-tabs .fpill.note.on{color:var(--bg)}
+.filter-tabs .fpill.note.on .fpill-ic{stroke-width:1.9}
+
+/* 목록 헤더 옆 + 새 메모 */
+.sec-head{align-items:center;gap:8px}
+.sec-head #listCount{margin-left:auto}
+.memo-add{
+  font-size:11.5px;font-weight:800;color:var(--ink);background:var(--bg2);
+  border:1px solid var(--line);border-radius:999px;padding:5px 10px;white-space:nowrap;flex:none;
+}
+.memo-add:active{transform:scale(.97)}
+.memo-add[hidden]{display:none}
+
+/* 달력 칸의 메모 표시 — 작은 단색 점 */
+.memo-mark{
+  position:absolute;right:5px;bottom:5px;width:5px;height:5px;border-radius:50%;
+  background:var(--ink);opacity:.85;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--bg) 70%,transparent);
+  pointer-events:none;
+}
+
+/* 메모 모아보기 카드 */
+.memo-day{
+  font-size:11px;font-weight:800;color:var(--ink3);letter-spacing:.02em;
+  margin:12px 0 4px;padding-top:2px;
+}
+.memo-day:first-child{margin-top:2px}
+.memo-card{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:flex-start;
+  background:var(--bg2);border-radius:12px;padding:10px 11px;cursor:pointer;
+}
+.memo-card:active{opacity:.82}
+.memo-card .mc-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:10.5px;color:var(--ink3);margin-bottom:3px}
+.memo-card .mc-ch{font-weight:800;color:var(--ink2)}
+.memo-card .mc-title{font-size:13px;font-weight:700;line-height:1.35;letter-spacing:-.01em;overflow-wrap:anywhere}
+.memo-card .mc-note{
+  font-size:12px;color:var(--ink2);margin-top:3px;line-height:1.45;white-space:pre-wrap;
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;
+}
+.memo-card .mc-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.memo-card .mc-link{font-size:10.5px;color:var(--ink3);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.memo-card .mc-shots{display:flex;gap:4px;flex:none;max-width:44%}
+.memo-card .mc-shots img{
+  width:56px;height:56px;border-radius:8px;object-fit:cover;display:block;background:var(--bg);
+  border:1px solid var(--line);
+}
+.memo-card .mc-shots .more{
+  width:56px;height:56px;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:800;
+  background:var(--bg);border:1px solid var(--line);color:var(--ink2);
+}
+
+/* 선택한 날 스트립 (메모 모드) */
+.dl-memo{
+  display:grid;gap:2px;background:var(--bg2);border-radius:10px;padding:8px 10px;cursor:pointer;min-width:0;
+}
+.dl-memo:active{opacity:.82}
+.dl-memo b{font-size:12px;font-weight:700;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl-memo span{font-size:11px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 입력 시트: 여러 장 사진 */
+.img-list{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.img-list:empty{display:none}
+.img-thumb{position:relative;width:66px;height:66px;border-radius:9px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.img-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.img-del{
+  position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;
+  background:rgba(8,10,14,.72);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;
+}
+.img-add-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.img-hint{font-size:10.5px;color:var(--ink3)}
+
+/* 상세: 첨부 사진 여러 장 */
+.img-gallery{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;margin-bottom:2px;-webkit-overflow-scrolling:touch}
+.img-gallery img{height:120px;width:auto;border-radius:10px;display:block;background:var(--bg2);border:1px solid var(--line);flex:none}
+
+/* 상세 액션 줄 다듬기 — 복사는 작게, 피클에게 보내기가 주인공 · 完 은 초록 */
+.copy-row{align-items:center;gap:6px}
+.copy-row #copyBtn{flex:0 0 auto;padding:8px 10px;font-size:11.5px;font-weight:700;color:var(--ink2);gap:4px}
+.copy-row #pickleBtn{flex:1 1 auto;min-width:0}
+.btn-watch.on{background:var(--done);color:#06202a}
+.mini-act.chk.on{background:var(--done);color:#06202a;border-color:transparent}
+
+/* 상세 시청 상태: 未 | 完 2칸 세그먼트 (390px 한 줄 유지) */
+.sheet-actions{align-items:center;gap:6px}
+.btn-yt,.btn-link{flex:1 1 96px;min-width:0;font-size:12.5px;padding:9px 8px;white-space:nowrap}
+.watch-seg{
+  display:inline-flex;flex:0 0 auto;background:var(--bg2);border-radius:10px;padding:2px;gap:2px;
+  box-shadow:inset 0 0 0 1px var(--line);
+}
+.ws-btn{
+  min-width:30px;height:30px;padding:0 7px;border-radius:8px;background:transparent;
+  font-size:12.5px;font-weight:800;letter-spacing:.02em;color:var(--ink3);line-height:1;
+}
+.ws-btn:active{transform:scale(.96)}
+.ws-btn.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.ws-btn.done.on{background:var(--done);color:#06202a;box-shadow:none}
+
+/* 액션 두 줄 배치 — 390px에서 글자 줄바꿈 없이 */
+.sheet-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-bottom:12px;flex-wrap:nowrap}
+.act-row{display:flex;align-items:center;gap:6px;min-width:0}
+.act-row.top .btn-yt,.act-row.top .btn-link{flex:1 1 auto;min-width:0}
+.act-row.top.end{justify-content:flex-end}
+.act-row .btn-copy{flex:0 0 auto;padding:8px 10px;font-size:11.5px;color:var(--ink2);white-space:nowrap}
+.act-row.bottom .watch-seg,.act-row.bottom .btn-watch{flex:0 0 auto}
+.act-row.bottom #pickleBtn{flex:1 1 auto;min-width:0;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act-row .btn-watch{white-space:nowrap}
+
+/* 요약 붙여넣기 칸: 버튼을 누를 때만 뜨는 팝업 카드 */
+.sum-edit.sum-edit-open{
+  box-shadow:0 10px 30px rgba(0,0,0,.22), inset 0 0 0 1px color-mix(in srgb,var(--accent) 34%,transparent);
+  border-radius:14px;
+}
+.sum-edit .sum-input{min-height:110px}
+
+/* 세그먼트 '켜짐'이 실제로 밝게 보이도록 (라이트/다크 공통) */
+.ws-btn.on{background:color-mix(in srgb,var(--ink) 16%,var(--bg2));color:var(--ink)}
+.ws-btn.done.on{background:var(--done);color:#06202a}
+.act-row.bottom .btn-watch{background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line)}
+.act-row.bottom .btn-watch.todo-on{box-shadow:none}
+.act-row.bottom .btn-watch.star-on{box-shadow:none}
+
+/* 메모 카드 태그 칩 — 카드 배경 위에서도 또렷하게 */
+.memo-card .mc-tags .tag{
+  background:var(--bg);color:var(--ink2);border-radius:6px;padding:2px 6px;font-size:10px;
+  box-shadow:inset 0 0 0 1px var(--line);
+}
+
+/* ── 상단 정리: 달력 위 얇은 툴 줄 + 활성 필터 칩 (archive-v32) ── */
+#monthChName{display:none}
+.row-tools{margin-left:auto;display:flex;align-items:center;gap:2px;flex:none}
+.row-tools .tool-btn{height:28px;padding:0 7px;border-radius:9px}
+.row-tools .tool-btn.note{width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.row-tools .tool-btn.note .fpill-ic{width:15px;height:15px;display:block}
+.row-tools .tool-btn.note.on{background:var(--ink);color:var(--bg)}
+.month-row{align-items:center;gap:2px}
+
+.active-filters{
+  display:flex;align-items:center;gap:6px;overflow-x:auto;padding:0 0 8px;margin-top:-4px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.active-filters[hidden]{display:none}
+.active-filters::-webkit-scrollbar{display:none}
+.af-chip{
+  display:inline-flex;align-items:center;gap:5px;flex:none;
+  font-size:11px;font-weight:700;color:var(--ink);
+  background:var(--bg2);border:1px solid var(--line);border-radius:999px;
+  padding:4px 9px 4px 10px;line-height:1.15;
+}
+.af-chip.heart{color:#f06a95;border-color:color-mix(in srgb,#f06a95 32%,transparent);background:color-mix(in srgb,#f06a95 10%,transparent)}
+.af-chip:active{opacity:.8}
+.af-chip i{font-style:normal;font-size:12px;line-height:1;color:var(--ink3);font-weight:800}
+.af-chip.heart i{color:#f06a95}
+
+/* 필터 드로어: 다중 선택 줄 */
+.fgroup .fgl small{font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink3);margin-left:5px;font-size:9.5px}
+.filter-sub-row.wrap{flex-wrap:wrap}
+.filter-drawer .cpill.heart.on{background:#ff6a95;color:#fff}
+.filter-drawer .cpill[data-flag="memo"].on{background:var(--ink);color:var(--bg)}
+
+/* 필터 드로어: 다크에서도 칩 경계가 보이게 */
+.filter-drawer .cpill{box-shadow:inset 0 0 0 1px var(--line)}
+.filter-drawer .cpill.on{box-shadow:none}
+
+/* 사진 고르기: 썸네일과 같은 줄에 */
+.img-pick-box{text-align:left}
+.img-add-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.img-list{display:flex;flex-wrap:wrap;gap:6px;margin:0}

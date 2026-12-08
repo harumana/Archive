@@ -4,8 +4,10 @@
   'use strict';
 
   /* ── 상수 ───────────────────────────────────────────── */
-  const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', etc:'일정'};
-  const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', etc:'#64C8F0'};
+  const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'메모 · 트윗', etc:'일정'};
+  const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
+  /* 메모 표시용 단색 라인 아이콘 (컬러 이모지 대신 currentColor) */
+  const NOTE_ICON = '<svg class="fpill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.6H6.7A2.2 2.2 0 0 0 4.5 5.8v12.4a2.2 2.2 0 0 0 2.2 2.2h10.6a2.2 2.2 0 0 0 2.2-2.2V9z"/><path d="M13.9 3.6v3.3a2.1 2.1 0 0 0 2.1 2.1h3.4"/><path d="M8.4 12.4h7.2M8.4 15.9h4.6"/></svg>';
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
 
   const PERSONAL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs'];
@@ -69,6 +71,7 @@
     fav: DEFAULT_FAV.slice(),
     curCh: 'mana', curMonth: TODAY.slice(0, 7),
     curFilter: 'all', curCat: 'all', curHash: '', query: '',
+    fTodo: false, fStar: false, fMemo: sessionStorage.getItem('bg_memo') === '1',
     showShorts: localStorage.getItem('bg_show_shorts') !== '0',
     doneOnly: localStorage.getItem('bg_done_only') === '1',
     selectedDay: '', grassMode: localStorage.getItem('bg_grass_mode') || 'all',
@@ -1484,8 +1487,8 @@
       if (S.doneOnly && !(summaryText(it) || it.status === 'done')) return false;
       if (S.curFilter === 'watched' && !isWatched(it.id)) return false;
       if (S.curFilter === 'unwatched' && (isWatched(it.id) || isUpcoming(it))) return false;
-      if (S.curFilter === 'todo' && !isTodo(it.id)) return false;
-      if (S.curFilter === 'star' && !isStar(it.id)) return false;
+      if (S.fTodo && !isTodo(it.id)) return false;
+      if (S.fStar && !isStar(it.id)) return false;
       if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
       if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
       if (q) {
@@ -1493,6 +1496,64 @@
         if (!hay.includes(q)) return false;
       }
       return true;
+    });
+  }
+
+  /* ── 내 메모 · 트윗 캡처 ───────────────────────────────
+     '📝' 모드는 지금 보는 라이버 안에서
+       ① 직접 추가한 메모·트윗(kind === 'memo')
+       ② 방송에 남긴 한줄 후기(memo_)
+     를 날짜순으로 모아 보여준다. S.curFilter === 'memo' 가 그 상태. */
+  function isMemoMode(){ return !!S.fMemo; }
+  function noteTextOf(it){
+    if (!it) return '';
+    if (it.isCustom) return it.summary || '';
+    return getMemo(it.id);
+  }
+  function memoEntries(){
+    const out = [];
+    allItems().forEach(it => {
+      if (!it || !it.date) return;
+      if (!matchItem(it)) return;
+      if (it.isCustom && it.kind !== 'memo') return;
+      const note = it.isCustom ? (it.summary || '') : getMemo(it.id);
+      if (!it.isCustom && !note) return;
+      const imgs = it.isCustom
+        ? (Array.isArray(it.imgs) && it.imgs.length ? it.imgs : (it.customImg ? [it.customImg] : []))
+        : [];
+      out.push({
+        id: it.id, item: it, date: it.date, time: it.time || '',
+        title: it.koTitle || it.title || '메모', ch: it.ch || '',
+        note, imgs, url: it.url || '', custom: !!it.isCustom
+      });
+    });
+    out.sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+    return out;
+  }
+  function memoEntriesViewed(){
+    let list = memoEntries();
+    const q = S.query.trim().toLowerCase();
+    if (q) list = list.filter(e => [e.title, e.note, e.url].join(' ').toLowerCase().includes(q));
+    if (S.curHash) list = list.filter(e => extractHashtags(e.note).includes(S.curHash));
+    /* 시청 상태·보관 필터도 메모 모아보기에 그대로 */
+    if (S.curFilter === 'watched') list = list.filter(e => isWatched(e.id));
+    if (S.curFilter === 'unwatched') list = list.filter(e => !isWatched(e.id) && !isUpcoming(e.item || {}));
+    if (S.fTodo) list = list.filter(e => isTodo(e.id));
+    if (S.fStar) list = list.filter(e => isStar(e.id));
+    return list;
+  }
+  function memoShotsOf(it){
+    if (!it || !it.isCustom) return [];
+    if (Array.isArray(it.imgs) && it.imgs.length) return it.imgs;
+    return it.customImg ? [it.customImg] : [];
+  }
+  function dayHasMemo(list){
+    return (list || []).some(x => {
+      if (!x) return false;
+      if (x.kind === 'memo') return true;              // 직접 추가한 메모·트윗
+      if (x.isCustom) return false;                    // 다른 종류의 직접 일정
+      if (x.custom === true || x.item) return true;    // 메모 모드 항목
+      return !!getMemo(x.id);                          // 방송에 남긴 한줄 후기
     });
   }
 
@@ -1626,6 +1687,34 @@
     if (!el) return;
     const ds = forceDate || S.selectedDay || (S.curMonth === TODAY.slice(0, 7) ? TODAY : '');
     if (!ds || (!forceDate && !ds.startsWith(S.curMonth))) { el.innerHTML = ''; return; }
+
+    /* 메모 모드: 그 날의 메모·트윗만 모아 보여주고 + 새 메모로 바로 이어진다 */
+    if (isMemoMode()) {
+      const rows = sourceItems.filter(x => x.date === ds).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      const mm = Number(ds.slice(5, 7)), dd = Number(ds.slice(8, 10));
+      let h = `<div class="dl-head"><b>${mm}/${dd} · 메모 ${rows.length}개</b>` +
+        `<button type="button" class="dl-add-btn" id="dlMemoAddBtn">＋ 새 메모</button></div>`;
+      if (!rows.length) {
+        h += '<div class="dl-empty">이 날 메모가 아직 없어요.</div>';
+      } else {
+        h += '<div class="dl-grid">' + rows.map(r => {
+          const note = r.note != null ? r.note : (r.isCustom ? (r.summary || '') : getMemo(r.id));
+          const title = r.title || r.koTitle || '메모';
+          return `<div class="dl-memo" data-mid="${esc(r.id)}"><b>${esc(title)}</b>` +
+            `<span>${esc((note || '').replace(/\s+/g, ' ').slice(0, 80) || '사진만 있는 메모')}</span></div>`;
+        }).join('') + '</div>';
+      }
+      el.innerHTML = h;
+      const addBtn = $('dlMemoAddBtn');
+      if (addBtn) addBtn.onclick = () => openAddForm(ds, null, {kind: 'memo'});
+      el.querySelectorAll('.dl-memo').forEach(card => {
+        card.addEventListener('click', () => {
+          const it = findItemById(card.dataset.mid);
+          if (it) openDetail(it);
+        });
+      });
+      return;
+    }
     const list = sourceItems.filter(x => x.date === ds).sort((x, y) => (x.time || '').localeCompare(y.time || ''));
     const mm = Number(ds.slice(5, 7)), dd = Number(ds.slice(8, 10));
     const md = ds.slice(5);
@@ -1699,6 +1788,7 @@
       const cover = coverOf(list);
       const hasDone = list.some(x => x.status === 'done');
       const hasStar = list.some(x => isStar(x.id));
+      const hasMemo = dayHasMemo(list);
 
       html += `<div class="${cls.join(' ')}" data-day="${ds}">`;
       html += `<div class="day-num"><span class="d">${d}</span>`;
@@ -1713,6 +1803,7 @@
         if (list.every(x => isWatched(x.id))) html += `<span class="w-mark">✓</span>`;
         html += `</div>`;
       }
+      if (hasMemo) html += `<span class="memo-mark" title="메모 있음"></span>`;
       html += `</div>`;
     }
 
@@ -1723,6 +1814,11 @@
         sessionStorage.setItem('bg_day', S.selectedDay);
         calGridEl.querySelectorAll('.day-cell.sel').forEach(c => c.classList.remove('sel'));
         cell.classList.add('sel');
+        /* 메모 모드에서 아무것도 없는 날 → 바로 그 날짜의 메모 입력 시트 */
+        if (isMemoMode() && !items.some(x => x.date === S.selectedDay)) {
+          openAddForm(S.selectedDay, null, {kind: 'memo'});
+          return;
+        }
         renderDayLives(items);
       });
     });
@@ -1923,6 +2019,54 @@
     });
   }
 
+  /* ── 메모 모아보기 목록 ────────────────────────────── */
+  function renderMemoList(entries){
+    const q = S.query.trim();
+    listCountEl.textContent = `${entries.length}건`;
+    listTitleEl.textContent = S.curHash ? `${S.curHash} 모아보기` : (q ? '메모 검색 결과' : '내 메모 · 트윗');
+    if (!entries.length) {
+      epListEl.innerHTML =
+        '<div class="empty-state">아직 모은 메모가 없어요.<br>달력의 빈 날짜를 누르거나 <b>＋ 새 메모</b>로 트윗 캡처를 남겨 보세요.</div>';
+      return;
+    }
+    const DOW = ['일','월','화','수','목','금','토'];
+    let lastDay = '';
+    epListEl.innerHTML = entries.map(e => {
+      let head = '';
+      if (e.date !== lastDay) {
+        lastDay = e.date;
+        const dt = new Date(e.date + 'T00:00:00');
+        const dow = isNaN(dt.getTime()) ? '' : ` (${DOW[dt.getDay()]})`;
+        head = `<div class="memo-day">${esc(e.date.replace(/-/g, '.'))}${dow}</div>`;
+      }
+      const ch = e.ch ? (S.chMap[e.ch] ? chLabel({ch: e.ch}) : e.ch) : '';
+      const kindTag = e.custom
+        ? `<span class="tag custom">${esc(KIND_LABEL.memo)}</span>`
+        : '<span class="tag cat">한줄 후기</span>';
+      const tags = extractHashtags(e.note).slice(0, 4)
+        .map(t => `<span class="tag cat">${esc(t)}</span>`).join('');
+      /* 태그는 아래 칩으로 보여주니 본문에서는 빼고 읽기 쉽게 */
+      const noteBody = tags ? (e.note || '').replace(/#[0-9A-Za-z가-힣ぁ-んァ-ヶ一-龥_]+/g, '').replace(/[ \t]+$/gm, '').trim() : (e.note || '');
+      const linkTxt = e.url ? e.url.replace(/^https?:\/\//, '').slice(0, 42) : '';
+      const shots = (e.imgs && e.imgs.length)
+        ? `<div class="mc-shots">` + e.imgs.slice(0, 2).map(src => `<img src="${esc(src)}" alt="" loading="lazy">`).join('') +
+          (e.imgs.length > 2 ? `<span class="more">+${e.imgs.length - 2}</span>` : '') + `</div>`
+        : (e.custom ? '' : `<div class="mc-shots"><img src="${thumbSrc(e.item)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy"></div>`);
+      const body = `<div class="mc-top">${ch ? `<span class="mc-ch">${esc(ch)}</span>` : ''}${kindTag}</div>` +
+        `<div class="mc-title">${esc(e.title)}</div>` +
+        (noteBody ? `<div class="mc-note">${esc(noteBody)}</div>` : '') +
+        (tags ? `<div class="mc-tags">${tags}</div>` : '') +
+        (linkTxt ? `<div class="mc-link">🔗 ${esc(linkTxt)}</div>` : '');
+      return head + `<div class="memo-card" data-mid="${esc(e.id)}"><div style="min-width:0">${body}</div>${shots}</div>`;
+    }).join('');
+    epListEl.querySelectorAll('.memo-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const it = findItemById(card.dataset.mid);
+        if (it) openDetail(it);
+      });
+    });
+  }
+
   /* ── 클립보드 ───────────────────────────────────────── */
   async function copyText(text){
     try {
@@ -1965,7 +2109,7 @@
     ];
     if (url) lines.push(`링크: ${url}`);
     lines.push('');
-    lines.push("3~5문장으로 짧게 정리해주고, 앱 '요약 붙여넣기' 칸에 넣기 좋게 써줘.");
+    lines.push("내용 빠짐없이 정리해주고, 앱 '요약 붙여넣기' 칸에 넣기 좋게 써줘.");
     lines.push(`내 드라이브 archive-backup.json 의 summaries["${it.id}"] 에도 같이 넣어줘.`);
     return lines.join('\n');
   }
@@ -1986,12 +2130,12 @@
     if (rich && it.quotes && it.quotes.length) h += it.quotes.map(q => `<div class="q-item"><div class="q-ja">${esc(q.ja)}</div><div class="q-ko">${esc(q.ko)}</div></div>`).join('');
     h += `</div>`;
 
-    h += `<div class="note-box sum-box sum-edit" id="sumEditBox" style="${sum ? 'display:none' : ''}">` +
+    h += `<div class="note-box sum-box sum-edit" id="sumEditBox" style="display:none">` +
       `<h4>요약 붙여넣기 · 직접 입력</h4>` +
       `<textarea id="sumInput" class="f-in sm sum-input" rows="4" placeholder="피클이나 다른 AI에게 받은 요약을 그대로 붙여넣어 주세요">${esc(rec ? rec.text : (it.summary || ''))}</textarea>` +
       `<div class="note-edit-actions">` +
       `<button type="button" class="btn-mini primary" id="sumSave">저장</button>` +
-      (sum ? `<button type="button" class="btn-mini" id="sumCancel">취소</button>` : '') +
+      `<button type="button" class="btn-mini" id="sumCancel">취소</button>` +
       (rec ? `<button type="button" class="btn-mini" id="sumClear">${it.summary ? '원래 요약으로' : '지우기'}</button>` : '') +
       `</div>` +
       `<p class="sum-hint">저장하면 내 드라이브 archive-backup.json 의 summaries 에도 함께 담겨요.</p>` +
@@ -2029,32 +2173,42 @@
 
     const imgFit = it.customImg ? 'object-fit:contain;background:#0e1014' : '';
     h += `<div class="hero-thumb"><img src="${thumbSrc(it)}" data-fallback="${PLACEHOLDER}" alt="" style="${imgFit}"></div>`;
+    /* 사진을 여러 장 담은 메모·트윗은 아래에 이어서 */
+    if (it.isCustom) {
+      const shots = memoShotsOf(it).slice(1);
+      if (shots.length) h += `<div class="img-gallery">` + shots.map(src => `<img src="${esc(src)}" alt="">`).join('') + `</div>`;
+    }
     h += `<h3 class="sheet-title">${esc(mainTitle)}</h3>`;
     if (it.koTitle && it.title && it.koTitle !== it.title) h += `<p class="sheet-rawtitle">${esc(it.title)}</p>`;
     else h += `<div style="height:6px"></div>`;
 
-    h += `<div class="sheet-actions">`;
+    /* 액션 두 줄: 윗줄은 [방송 보러가기][복사], 아랫줄은 [未|完][保][♥][피클에게 보내기] */
+    const canCopy = !it.isCustom || !!ytUrl;
+    let topParts = '';
+    const topLink = it.isCustom
+      ? (ytUrl ? `<a class="btn-link" href="${esc(ytUrl)}" target="_blank" rel="noopener">링크 열기</a>` : '')
+      : `<a class="btn-yt" href="${esc(ytUrl)}" target="_blank" rel="noopener">▶ 방송 보러가기</a>`;
+    topParts += topLink;
+    if (canCopy) topParts += `<button type="button" class="btn-copy" id="copyBtn">📋 복사</button>`;
     if (it.isCustom) {
-      if (ytUrl) h += `<a class="btn-link" href="${esc(ytUrl)}" target="_blank" rel="noopener">링크 열기</a>`;
-    } else {
-      h += `<a class="btn-yt" href="${esc(ytUrl)}" target="_blank" rel="noopener">▶ 유튜브</a>`;
+      topParts += `<button type="button" class="btn-watch" id="editCustomBtn">수정</button>`;
+      topParts += `<button type="button" class="btn-danger" id="delCustomBtn">삭제</button>`;
     }
-    h += `<button type="button" class="btn-watch state${watched ? ' on' : ''}" id="watchBtn" title="${watched ? '完 · 누르면 未로' : '未 · 누르면 完으로'}" aria-label="${watched ? '시청 완료' : '미시청'}" aria-pressed="${watched ? 'true' : 'false'}">${watched ? '完' : '未'}</button>`;
-    h += `<button type="button" class="btn-watch state${todo ? ' todo-on' : ''}" id="todoBtn" title="保 · 꼭 볼 것" aria-label="꼭 볼 것" aria-pressed="${todo ? 'true' : 'false'}">保</button>`;
-    h += `<button type="button" class="btn-watch state${star ? ' star-on' : ''}" id="starBtn" title="♥ · 또 볼 것" aria-label="또 볼 것 · 레전드" aria-pressed="${star ? 'true' : 'false'}">♥</button>`;
-    if (it.isCustom) {
-      h += `<button type="button" class="btn-watch" id="editCustomBtn">수정</button>`;
-      h += `<button type="button" class="btn-danger" id="delCustomBtn">삭제</button>`;
-    }
-    h += `</div>`;
 
-    if (!it.isCustom || ytUrl) {
-      h += `<div class="copy-row">` +
-        `<button type="button" class="btn-copy" id="copyBtn">📋 복사</button>` +
-        `<button type="button" class="btn-copy pickle" id="pickleBtn">💌 피클에게 보내기</button>` +
-        (navigator.share ? `<button type="button" class="btn-copy share" id="shareReqBtn">공유</button>` : '') +
-        `</div>`;
-    }
+    let bottomParts = '';
+    /* 시청 상태: 未 | 完 2칸 세그먼트 — 본 뒤에는 자연스럽게 完을 누르게 */
+    bottomParts += `<div class="watch-seg" id="watchSeg" role="group" aria-label="시청 상태">` +
+      `<button type="button" class="ws-btn${watched ? '' : ' on'}" data-watch="0" aria-label="미시청" aria-pressed="${watched ? 'false' : 'true'}">未</button>` +
+      `<button type="button" class="ws-btn done${watched ? ' on' : ''}" data-watch="1" aria-label="시청 완료" aria-pressed="${watched ? 'true' : 'false'}">完</button>` +
+      `</div>`;
+    bottomParts += `<button type="button" class="btn-watch state${todo ? ' todo-on' : ''}" id="todoBtn" title="保 · 꼭 볼 것" aria-label="꼭 볼 것" aria-pressed="${todo ? 'true' : 'false'}">保</button>`;
+    bottomParts += `<button type="button" class="btn-watch state${star ? ' star-on' : ''}" id="starBtn" title="♥ · 또 볼 것" aria-label="또 볼 것 · 레전드" aria-pressed="${star ? 'true' : 'false'}">♥</button>`;
+    if (canCopy) bottomParts += `<button type="button" class="btn-copy pickle" id="pickleBtn">💌 피클에게 보내기</button>`;
+
+    h += `<div class="sheet-actions">` +
+      (topParts ? `<div class="act-row top${topLink ? '' : ' end'}">${topParts}</div>` : '') +
+      `<div class="act-row bottom">${bottomParts}</div>` +
+      `</div>`;
 
     if (!it.isCustom) h += summarySectionHtml(it);
 
@@ -2073,7 +2227,9 @@
       (tsChips ? `<div class="ts-chips" style="margin-top:${memo ? '6px' : '2px'}">${tsChips}</div>` : '') +
       `</div></div>`;
 
-    h += `<div id="noteQuickRow" class="note-quick" style="${hasNote ? 'display:none' : 'display:flex'}">` +
+    /* 메모·트윗은 그 자체가 메모라 '한줄 후기' 줄은 접어 둔다 */
+    const quickStyle = it.isCustom && it.kind === 'memo' ? 'display:none' : (hasNote ? 'display:none' : 'display:flex');
+    h += `<div id="noteQuickRow" class="note-quick" style="${quickStyle}">` +
       `<button type="button" class="tool-btn" id="openMemoBtn">+ 한줄 후기</button>` +
       `<button type="button" class="tool-btn" id="openTsBtn">+ 하이라이트</button>` +
       `</div>`;
@@ -2097,7 +2253,15 @@
     sheetBack.classList.add('open');
 
     $('closeSheet').onclick = closeSheet;
-    $('watchBtn').onclick = () => { toggleWatched(it.id); openDetail(it); renderAll(); };
+    const watchSeg = $('watchSeg');
+    if (watchSeg) {
+      watchSeg.querySelectorAll('[data-watch]').forEach(b => {
+        b.onclick = () => {
+          const want = b.dataset.watch === '1';
+          if (want !== isWatched(it.id)) { toggleWatched(it.id); openDetail(it); renderAll(); }
+        };
+      });
+    }
     $('todoBtn').onclick = () => { toggleTodo(it.id); openDetail(it); renderAll(); };
     $('starBtn').onclick = () => { toggleStar(it.id); openDetail(it); renderAll(); };
 
@@ -2177,12 +2341,6 @@
         toast(ok ? '복사했어요 · 피클 채팅에 붙여넣어 주세요' : '복사에 실패했어요. 길게 눌러 복사해 주세요.');
       };
     }
-    const shareReqBtn = $('shareReqBtn');
-    if (shareReqBtn) {
-      shareReqBtn.onclick = () => {
-        navigator.share({ title: mainTitle, text: pickleRequest(it) }).catch(() => {});
-      };
-    }
 
     /* 방송 요약 저장 / 수정 / 지우기 */
     const sumEditBtn = $('sumEditBtn');
@@ -2190,7 +2348,10 @@
       sumEditBtn.onclick = () => {
         const box = $('sumEditBox');
         if (!box) return;
+        const view = $('sumBox');
+        if (view) view.style.display = 'none';   // 요약 박스는 접고 편집 칸만 띄운다
         box.style.display = '';
+        box.classList.add('sum-edit-open');
         const inp = $('sumInput');
         if (inp) {
           inp.focus();
@@ -2412,21 +2573,32 @@
     $('closeSheet').onclick = closeSheet;
   }
 
-  /* ── 이미지 압축 ────────────────────────────────────── */
-  function compressImageFile(file){
+  /* ── 이미지 압축 ──────────────────────────────────────
+     긴 변 maxSide 이하 JPEG 로 줄인다 (기본 1000px / 0.72) —
+     localStorage·archive-backup.json 이 감당할 수 있는 크기로. */
+  function drawToJpeg(img, maxSide, quality){
+    let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    const long = Math.max(w, h);
+    if (long > maxSide) {
+      const k = maxSide / long;
+      w = Math.round(w * k); h = Math.round(h * k);
+    }
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, w); cv.height = Math.max(1, h);
+    const ctx = cv.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    return cv.toDataURL('image/jpeg', quality);
+  }
+  function compressImageFile(file, maxSide, quality){
+    const side = maxSide || 1000, q = quality || 0.72;
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
-        img.onload = () => {
-          const maxW = 720;
-          let w = img.width, h = img.height;
-          if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
-          const cv = document.createElement('canvas');
-          cv.width = w; cv.height = h;
-          cv.getContext('2d').drawImage(img, 0, 0, w, h);
-          resolve(cv.toDataURL('image/jpeg', 0.78));
-        };
+        img.onload = () => { try { resolve(drawToJpeg(img, side, q)); } catch (e) { reject(e); } };
         img.onerror = reject;
         img.src = reader.result;
       };
@@ -2434,17 +2606,28 @@
       reader.readAsDataURL(file);
     });
   }
+  function shrinkDataUrl(dataUrl, maxSide, quality){
+    return new Promise(resolve => {
+      if (!dataUrl) { resolve(''); return; }
+      const img = new Image();
+      img.onload = () => { try { resolve(drawToJpeg(img, maxSide, quality)); } catch (e) { resolve(dataUrl); } };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
 
   /* ── 일정 추가/수정 ─────────────────────────────────── */
-  function openAddForm(defaultDate, editItem){
+  function openAddForm(defaultDate, editItem, opts){
+    const o = opts || {};
     const dt = (editItem && editItem.date) || defaultDate || S.selectedDay || TODAY;
     const tm = (editItem && editItem.time) || '';
     const chVal = (editItem && editItem.ch) || (S.curCh !== 'all' ? S.curCh : 'mana');
-    const kindVal = (editItem && editItem.kind) || 'mengen';
+    const kindVal = (editItem && editItem.kind) || o.kind || (isMemoMode() ? 'memo' : 'mengen');
     const titleVal = (editItem && editItem.title) || '';
     const urlVal = (editItem && editItem.url) || '';
     const memoVal = (editItem && editItem.summary) || '';
-    let imgData = (editItem && editItem.customImg) || '';
+    const MAX_IMGS = 4;
+    let imgs = editItem ? memoShotsOf(editItem).slice() : [];
 
     const chOpts = S.channels.filter(c => isPersonal(c.id))
       .map(c => `<option value="${c.id}"${chVal === c.id ? ' selected' : ''}>${esc(shortName(c))}</option>`).join('');
@@ -2452,72 +2635,123 @@
       .map(k => `<option value="${k}"${kindVal === k ? ' selected' : ''}>${esc(KIND_LABEL[k])}</option>`).join('');
 
     sheetBody.innerHTML =
-      `<div class="sheet-head"><b style="font-size:15.5px">${editItem ? '일정 수정' : '새 일정'}</b>` +
+      `<div class="sheet-head"><b style="font-size:15.5px" id="fHeadTitle">${editItem ? '일정 수정' : '새 일정'}</b>` +
       `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
       `<div class="form-row">` +
         `<div class="form-group"><label>날짜</label><input type="date" id="fDate" class="f-in" value="${esc(dt)}"></div>` +
-        `<div class="form-group"><label>시간</label><input type="time" id="fTime" class="f-in" value="${esc(tm)}"></div>` +
+        `<div class="form-group" id="fTimeWrap"><label>시간</label><input type="time" id="fTime" class="f-in" value="${esc(tm)}"></div>` +
       `</div>` +
       `<div class="form-row">` +
         `<div class="form-group"><label>라이버</label><select id="fCh" class="f-in">${chOpts}</select></div>` +
         `<div class="form-group"><label>구분</label><select id="fKind" class="f-in">${kindOpts}</select></div>` +
       `</div>` +
-      `<div class="form-group"><label>제목</label><input type="text" id="fTitle" class="f-in" placeholder="예: 마나 멘겐 / 크리스마스 콘서트" value="${esc(titleVal)}"></div>` +
-      `<div class="form-group"><label>트윗 캡처 / 사진</label>` +
+      `<div class="form-group"><label id="fTitleLb">제목</label><input type="text" id="fTitle" class="f-in" placeholder="예: 마나 멘겐 / 크리스마스 콘서트" value="${esc(titleVal)}"></div>` +
+      `<div class="form-group"><label>트윗 캡처 / 사진 <span style="font-weight:600;color:var(--ink3)">(여러 장 가능)</span></label>` +
         `<div class="img-pick-box">` +
-          `<label class="img-pick-btn" for="fImg">사진 고르기</label>` +
-          `<input type="file" id="fImg" accept="image/*">` +
-          `<div class="img-preview${imgData ? ' show' : ''}" id="fImgPrevWrap">` +
-            `<img id="fImgPrev" src="${imgData}" alt="">` +
-            `<button type="button" class="img-clear" id="fImgClear">사진 지우기</button>` +
+          `<div class="img-add-row">` +
+            `<div class="img-list" id="fImgList"></div>` +
+            `<label class="img-pick-btn" for="fImg">사진 고르기</label>` +
+            `<span class="img-hint" id="fImgHint"></span>` +
           `</div>` +
+          `<input type="file" id="fImg" accept="image/*" multiple>` +
         `</div>` +
       `</div>` +
-      `<div class="form-group"><label>링크</label><input type="url" id="fUrl" class="f-in" placeholder="https://x.com/..." value="${esc(urlVal)}"></div>` +
-      `<div class="form-group"><label>메모</label><textarea id="fMemo" class="f-in" placeholder="메모">${esc(memoVal)}</textarea></div>` +
+      `<div class="form-group"><label>트윗 · 참고 링크</label><input type="url" id="fUrl" class="f-in" placeholder="https://x.com/..." value="${esc(urlVal)}"></div>` +
+      `<div class="form-group"><label id="fMemoLb">메모</label><textarea id="fMemo" class="f-in" placeholder="메모">${esc(memoVal)}</textarea></div>` +
+      `<div class="form-group"><label>#태그</label><input type="text" id="fTags" class="f-in" placeholder="#태그 (선택 · 메모에 함께 저장돼요)" value=""></div>` +
       `<button type="button" class="btn-primary" id="fSave">${editItem ? '저장' : '추가'}</button>`;
 
     sheetBack.classList.add('open');
     $('closeSheet').onclick = closeSheet;
 
+    /* 사진 여러 장 — 클라이언트 캔버스로 긴 변 1000px JPEG 로 줄여 담는다 */
+    function renderImgs(){
+      const listEl = $('fImgList');
+      const hintEl = $('fImgHint');
+      if (!listEl) return;
+      listEl.innerHTML = imgs.map((src, i) =>
+        `<div class="img-thumb"><img src="${esc(src)}" alt="">` +
+        `<button type="button" class="img-del" data-del="${i}" aria-label="사진 빼기">✕</button></div>`
+      ).join('');
+      listEl.querySelectorAll('[data-del]').forEach(b => {
+        b.onclick = () => { imgs.splice(Number(b.dataset.del), 1); renderImgs(); };
+      });
+      if (hintEl) hintEl.textContent = imgs.length ? `${imgs.length}/${MAX_IMGS}장` : '긴 변 1000px로 줄여 저장해요';
+    }
+    renderImgs();
+
     const fImg = $('fImg');
-    const prevWrap = $('fImgPrevWrap');
-    const prevImg = $('fImgPrev');
     fImg.onchange = async () => {
-      if (!fImg.files || !fImg.files[0]) return;
-      try {
-        imgData = await compressImageFile(fImg.files[0]);
-        prevImg.src = imgData;
-        prevWrap.classList.add('show');
-      } catch (e) {}
+      const files = Array.from(fImg.files || []);
+      fImg.value = '';
+      for (const file of files) {
+        if (imgs.length >= MAX_IMGS) { toast(`사진은 ${MAX_IMGS}장까지 담을 수 있어요`); break; }
+        try { imgs.push(await compressImageFile(file, 1000, 0.72)); } catch (e) {}
+      }
+      renderImgs();
     };
-    $('fImgClear').onclick = () => {
-      imgData = ''; fImg.value = ''; prevImg.src = ''; prevWrap.classList.remove('show');
-    };
-    $('fSave').onclick = () => {
+
+    /* 종류에 따라 라벨·칸을 바꿔 메모·트윗 폼으로 */
+    const fKindSel = $('fKind');
+    function syncKind(){
+      const isMemo = fKindSel.value === 'memo';
+      const headEl = $('fHeadTitle');
+      if (headEl) headEl.textContent = editItem ? '일정 수정' : (isMemo ? '새 메모 · 트윗' : '새 일정');
+      $('fTitleLb').textContent = isMemo ? '제목 · 한줄 메모' : '제목';
+      $('fTitle').placeholder = isMemo ? '예: 새 앨범 티저 트윗 / 방송에서 말한 것' : '예: 마나 멘겐 / 크리스마스 콘서트';
+      $('fMemoLb').textContent = isMemo ? '함께 남길 메모' : '메모';
+      $('fMemo').placeholder = isMemo ? '기억해 둘 내용을 적어 두세요' : '메모';
+      $('fTimeWrap').style.display = isMemo ? 'none' : '';
+    }
+    fKindSel.onchange = syncKind;
+    syncKind();
+
+    $('fSave').onclick = async () => {
       const date = $('fDate').value;
-      const title = $('fTitle').value.trim();
-      if (!date || !title) { $('fTitle').focus(); return; }
+      const kind = $('fKind').value;
+      const rawTitle = $('fTitle').value.trim();
+      const tagRaw = $('fTags').value.trim();
+      const summary = [$('fMemo').value.trim(), tagRaw].filter(Boolean).join('\n');
+      if (!date) { $('fDate').focus(); return; }
+      if (!rawTitle && !(kind === 'memo' && (summary || imgs.length))) { $('fTitle').focus(); return; }
+      const title = rawTitle || (summary.split('\n')[0] || '').slice(0, 60) || '메모';
       const id = (editItem && editItem.id) || ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
       const obj = {
         id, isCustom: true, ch: $('fCh').value,
-        kind: $('fKind').value, date,
+        kind, date,
         time: $('fTime').value, title,
         url: $('fUrl').value.trim(),
-        summary: $('fMemo').value.trim(),
-        customImg: imgData, status: 'done'
+        summary,
+        customImg: imgs[0] || '', imgs: imgs.slice(), status: 'done'
       };
-      try {
-        localStorage.setItem('custom_ev_' + id, JSON.stringify(obj));
-      } catch (e) {
-        toast('사진이 커서 저장하지 못했어요. 사진을 빼고 다시 시도해 주세요.');
+      const ok = await saveCustomItem(obj);
+      if (!ok) {
+        toast('사진이 커서 저장하지 못했어요. 사진 수를 줄여 다시 시도해 주세요.');
         return;
       }
       S.selectedDay = date; sessionStorage.setItem('bg_day', S.selectedDay);
       S.curMonth = date.slice(0, 7); sessionStorage.setItem('bg_month', S.curMonth);
       closeSheet();
       renderAll();
+      toast(kind === 'memo' ? '메모를 저장했어요' : '일정을 저장했어요');
     };
+  }
+
+  /* 직접 추가한 일정·메모 저장 — 용량이 모자라면 사진을 한 번 더 줄여 재시도 */
+  async function saveCustomItem(obj){
+    const key = 'custom_ev_' + obj.id;
+    try {
+      localStorage.setItem(key, JSON.stringify(obj));
+      return true;
+    } catch (e) {
+      try {
+        const small = [];
+        for (const src of (obj.imgs || [])) small.push(await shrinkDataUrl(src, 640, 0.55));
+        const retry = Object.assign({}, obj, {imgs: small, customImg: small[0] || ''});
+        localStorage.setItem(key, JSON.stringify(retry));
+        return true;
+      } catch (e2) { return false; }
+    }
   }
 
   /* ── 설정 · 내 최애 · 백업 ──────────────────────────── */
@@ -3121,7 +3355,7 @@
         `<div><span>전체 방송</span><b>${total}건</b></div>` +
         `<div><span>내가 본 방송</span><b>${watchedCnt}건</b></div>` +
         `<div><span>내가 고친 태그</span><b>${userTagCount()}건</b></div>` +
-        `<div><span>불러온 채널</span><b>${S.loadedCh.size}/${S.channels.length}</b></div>` +
+        `<div><span>켜 둔 채널</span><b>${S.fav.length}개</b></div>` +
       `</div>` +
       `<button type="button" class="btn-sec" id="dataRefresh" style="width:100%;margin-top:10px">지금 새로고침 <small style="font-weight:600;color:var(--ink3)">· 내 라이버 최근 방송까지</small></button>`;
 
@@ -3495,16 +3729,55 @@
     renderAll();
   }
 
+  /* 켜 둔 필터를 한 줄 칩으로 — × 로 바로 해제 */
+  function renderActiveFilters(){
+    const el = $('activeFilters');
+    if (!el) return;
+    const chips = [];
+    if (S.curFilter === 'unwatched') chips.push(['미시청', 'watch']);
+    else if (S.curFilter === 'watched') chips.push(['시청완료', 'watch']);
+    if (S.fTodo) chips.push(['保 보류', 'todo']);
+    if (S.fStar) chips.push(['♥ 레전드', 'star']);
+    if (S.fMemo) chips.push(['메모 · 트윗', 'memo']);
+    if (S.doneOnly) chips.push(['요약만', 'done']);
+    if (!S.showShorts) chips.push(['쇼츠 숨김', 'shorts']);
+    if (S.curCat !== 'all') chips.push([CAT_LABEL[S.curCat] || S.curCat, 'cat']);
+    if (S.curHash) chips.push([S.curHash, 'hash']);
+    if (S.query.trim()) chips.push([`“${S.query.trim().slice(0, 12)}”`, 'query']);
+    if (!chips.length) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = chips.map(([label, key]) =>
+      `<button type="button" class="af-chip${key === 'star' ? ' heart' : ''}" data-af="${key}">${esc(label)}<i aria-hidden="true">×</i></button>`
+    ).join('');
+    el.querySelectorAll('[data-af]').forEach(b => {
+      b.onclick = () => {
+        const k = b.dataset.af;
+        if (k === 'watch') S.curFilter = 'all';
+        else if (k === 'todo') S.fTodo = false;
+        else if (k === 'star') S.fStar = false;
+        else if (k === 'memo') { S.fMemo = false; sessionStorage.setItem('bg_memo', '0'); }
+        else if (k === 'done') { S.doneOnly = false; localStorage.setItem('bg_done_only', '0'); }
+        else if (k === 'shorts') { S.showShorts = true; localStorage.setItem('bg_show_shorts', '1'); }
+        else if (k === 'cat') S.curCat = 'all';
+        else if (k === 'hash') S.curHash = '';
+        else if (k === 'query') { S.query = ''; const si = $('searchInput'); if (si) si.value = ''; const sc = $('searchClr'); if (sc) sc.classList.remove('show'); }
+        renderAll();
+      };
+    });
+  }
+
   /* ── 전체 렌더 ──────────────────────────────────────── */
   function renderAll(){
-    document.querySelectorAll('.fpill[data-f], .fpill-sub[data-f]').forEach(x => x.classList.toggle('on', x.dataset.f === S.curFilter));
     document.querySelectorAll('.cpill[data-cat]').forEach(x => x.classList.toggle('on', x.dataset.cat === S.curCat));
+    document.querySelectorAll('[data-watch-f]').forEach(x => x.classList.toggle('on', x.dataset.watchF === S.curFilter));
+    const flagOn = {todo: S.fTodo, star: S.fStar, memo: S.fMemo, done: S.doneOnly, shorts: !S.showShorts};
+    document.querySelectorAll('[data-flag]').forEach(x => x.classList.toggle('on', !!flagOn[x.dataset.flag]));
+    const memoPill = $('memoPill');
+    if (memoPill) { memoPill.classList.toggle('on', S.fMemo); memoPill.setAttribute('aria-pressed', S.fMemo ? 'true' : 'false'); }
     $('toggleSearchBtn').classList.toggle('has-active', !!S.query.trim());
-    $('toggleFilterBtn').classList.toggle('has-active', S.curFilter === 'unwatched' || S.curCat !== 'all' || !S.showShorts || S.doneOnly || !!S.curHash);
-    const st = $('shortsToggle');
-    if (st) { st.classList.toggle('on', !S.showShorts); st.setAttribute('aria-checked', String(!S.showShorts)); }
-    const dt = $('doneToggle');
-    if (dt) { dt.classList.toggle('on', S.doneOnly); dt.setAttribute('aria-checked', String(S.doneOnly)); }
+    const anyFilter = S.curFilter !== 'all' || S.fTodo || S.fStar || S.fMemo || S.curCat !== 'all' || !S.showShorts || S.doneOnly || !!S.curHash || !!S.query.trim();
+    $('toggleFilterBtn').classList.toggle('has-active', anyFilter);
+    renderActiveFilters();
     $('modeMonth').classList.toggle('on', S.mode === 'month');
     $('modeYear').classList.toggle('on', S.mode === 'year');
     $('modeSeries').classList.toggle('on', S.mode === 'series');
@@ -3519,7 +3792,23 @@
     renderStats();
     renderAnni();
     renderHashBar();
-    const items = getFiltered();
+    const memoMode = isMemoMode();
+    const memoBtn = $('memoAddBtn');
+    if (memoBtn) memoBtn.hidden = !memoMode;
+    let items;
+    if (memoMode) {
+      const all = memoEntriesViewed();
+      /* 달력에는 메모가 있는 날의 실제 항목(사진·썸네일)을 그린다 */
+      const calItems = all.filter(x => (x.date || '').startsWith(S.curMonth)).map(x => x.item).filter(Boolean);
+      $('calBox').style.display = (S.mode === 'month' && S.channels.length) ? '' : 'none';
+      grassBox.style.display = 'none';
+      seriesBox.style.display = 'none';
+      $('dayLives').style.display = S.channels.length ? '' : 'none';
+      if (!S.channels.length) renderEmptyHome();
+      else { renderCalendar(calItems); renderMemoList(all); }
+      return;
+    }
+    items = getFiltered();
     $('calBox').style.display = (S.mode === 'month' && S.channels.length) ? '' : 'none';
     grassBox.style.display = (S.mode === 'year' && S.channels.length) ? '' : 'none';
     seriesBox.style.display = (S.mode === 'series' && S.channels.length) ? '' : 'none';
@@ -3811,15 +4100,27 @@
     const mlb = $('monthLabel');
     if (mlb) mlb.onclick = () => openYearMonthPicker();
 
-    document.querySelectorAll('.fpill[data-f]').forEach(p => {
-      p.addEventListener('click', () => { S.curFilter = p.dataset.f; renderAll(); });
+    /* 시청 상태 (단일) */
+    document.querySelectorAll('[data-watch-f]').forEach(p => {
+      p.addEventListener('click', () => { S.curFilter = p.dataset.watchF; renderAll(); });
     });
-    document.querySelectorAll('.fpill-sub[data-f]').forEach(p => {
+    /* 표시 · 보관 (다중) */
+    document.querySelectorAll('[data-flag]').forEach(p => {
       p.addEventListener('click', () => {
-        S.curFilter = S.curFilter === p.dataset.f ? 'all' : p.dataset.f;
+        const f = p.dataset.flag;
+        if (f === 'todo') S.fTodo = !S.fTodo;
+        else if (f === 'star') S.fStar = !S.fStar;
+        else if (f === 'memo') setMemoMode(!S.fMemo);
+        else if (f === 'done') { S.doneOnly = !S.doneOnly; localStorage.setItem('bg_done_only', S.doneOnly ? '1' : '0'); }
+        else if (f === 'shorts') { S.showShorts = !S.showShorts; localStorage.setItem('bg_show_shorts', S.showShorts ? '1' : '0'); }
         renderAll();
       });
     });
+    /* 달력 위 메모 아이콘 — 바로 메모 모아보기 */
+    const memoPill = $('memoPill');
+    if (memoPill) memoPill.onclick = () => { setMemoMode(!S.fMemo); renderAll(); };
+    const memoAdd = $('memoAddBtn');
+    if (memoAdd) memoAdd.onclick = () => openAddForm(S.selectedDay || TODAY, null, {kind: 'memo'});
     document.querySelectorAll('.cpill[data-cat]').forEach(p => {
       p.addEventListener('click', () => { S.curCat = p.dataset.cat; renderAll(); });
     });
@@ -3872,16 +4173,7 @@
       openDetail(pool[Math.floor(Math.random() * pool.length)]);
     };
 
-    if ($('doneToggle')) $('doneToggle').addEventListener('click', () => {
-      S.doneOnly = !S.doneOnly;
-      localStorage.setItem('bg_done_only', S.doneOnly ? '1' : '0');
-      renderAll();
-    });
-    $('shortsToggle').addEventListener('click', () => {
-      S.showShorts = !S.showShorts;
-      localStorage.setItem('bg_show_shorts', S.showShorts ? '1' : '0');
-      renderAll();
-    });
+    /* 요약만 보기 · 쇼츠 숨기기는 필터 드로어의 다중 선택 칩으로 옮겼다 */
 
     $('modeMonth').onclick = () => setMode('month');
     $('modeYear').onclick = () => setMode('year');
@@ -3896,9 +4188,16 @@
     }, true);
   }
 
+  function setMemoMode(on){
+    S.fMemo = !!on;
+    sessionStorage.setItem('bg_memo', S.fMemo ? '1' : '0');
+    if (S.fMemo && S.mode !== 'month') { S.mode = 'month'; sessionStorage.setItem('bg_mode', 'month'); }
+  }
+
   async function setMode(m){
     S.mode = m;
     sessionStorage.setItem('bg_mode', m);
+    if (m !== 'month' && S.fMemo) setMemoMode(false);
     if (m !== 'month' && S.loadedCh.size < allChannelIds().length) {
       setLoading(true);
       try { await ensureScope(S.curCh); } catch (e) {}
@@ -3917,6 +4216,7 @@
     S.selectedDay = sessionStorage.getItem('bg_day') || '';
     const mode = sessionStorage.getItem('bg_mode') || 'month';
     S.mode = ['month', 'year', 'series'].includes(mode) ? mode : 'month';
+    S.fMemo = sessionStorage.getItem('bg_memo') === '1' && S.mode === 'month';
 
     // ?ch=mana,haru 공유 링크
     const params = new URLSearchParams(location.search);

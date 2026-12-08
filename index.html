@@ -53,20 +53,19 @@
       <button type="button" class="mlabel" id="monthLabel" aria-label="연·월 선택">2026.12</button>
       <button type="button" class="ym-btn" id="nextM" aria-label="다음 달">›</button>
       <span class="month-ch" id="monthChName"></span>
-    </div>
-    <div class="toolbar-row">
-      <div class="filter-tabs">
-        <button type="button" class="fpill on" data-f="all" title="전체">全</button>
-        <button type="button" class="fpill" data-f="unwatched" title="미시청 · 안 본 방송">未</button>
-        <button type="button" class="fpill" data-f="todo" title="꼭 볼 것">保</button>
-        <button type="button" class="fpill" data-f="watched" title="시청 완료">完</button>
-        <button type="button" class="fpill heart" data-f="star" title="또 볼 것 · 레전드">♥</button>
-      </div>
-      <div class="tool-icons">
-        <button type="button" class="tool-btn" id="toggleSearchBtn" aria-label="검색"><span class="b-dot"></span>🔍</button>
-        <button type="button" class="tool-btn" id="toggleFilterBtn" aria-label="필터"><span class="b-dot"></span>필터</button>
+      <div class="row-tools">
+        <button type="button" class="tool-btn" id="toggleSearchBtn" aria-label="검색" title="검색"><span class="b-dot"></span>🔍</button>
+        <button type="button" class="tool-btn" id="toggleFilterBtn" aria-label="필터" title="필터"><span class="b-dot"></span>필터</button>
+        <button type="button" class="tool-btn note" id="memoPill" aria-label="내 메모 · 트윗 캡처" title="내 메모 · 트윗 캡처">
+          <svg class="fpill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 3.6H6.7A2.2 2.2 0 0 0 4.5 5.8v12.4a2.2 2.2 0 0 0 2.2 2.2h10.6a2.2 2.2 0 0 0 2.2-2.2V9z"/>
+            <path d="M13.9 3.6v3.3a2.1 2.1 0 0 0 2.1 2.1h3.4"/>
+            <path d="M8.4 12.4h7.2M8.4 15.9h4.6"/>
+          </svg>
+        </button>
       </div>
     </div>
+    <div class="active-filters" id="activeFilters" hidden></div>
 
     <div class="drawer" id="searchDrawer">
       <div class="search-row">
@@ -81,15 +80,26 @@
 
     <div class="drawer filter-drawer" id="filterDrawer">
       <div class="fgroup">
-        <span class="fgl">보기</span>
-        <div class="filter-sub-row">
-          <label class="fswitch"><span>요약만 보기</span><button type="button" class="sw" id="doneToggle" role="switch" aria-checked="false"><i></i></button></label>
-          <label class="fswitch"><span>쇼츠 숨기기</span><button type="button" class="sw" id="shortsToggle" role="switch" aria-checked="false"><i></i></button></label>
+        <span class="fgl">시청 상태</span>
+        <div class="filter-sub-row" id="watchBar">
+          <button type="button" class="cpill on" data-watch-f="all">전체</button>
+          <button type="button" class="cpill" data-watch-f="unwatched">미시청</button>
+          <button type="button" class="cpill" data-watch-f="watched">시청완료</button>
+        </div>
+      </div>
+      <div class="fgroup">
+        <span class="fgl">표시 · 보관 <small>여러 개 함께 켤 수 있어요</small></span>
+        <div class="filter-sub-row wrap" id="flagBar">
+          <button type="button" class="cpill" data-flag="todo">保 보류</button>
+          <button type="button" class="cpill heart" data-flag="star">♥ 레전드</button>
+          <button type="button" class="cpill" data-flag="memo">메모 · 트윗</button>
+          <button type="button" class="cpill" data-flag="done">요약만 보기</button>
+          <button type="button" class="cpill" data-flag="shorts">쇼츠 숨기기</button>
         </div>
       </div>
       <div class="fgroup">
         <span class="fgl">종류</span>
-        <div class="filter-sub-row" id="catBar">
+        <div class="filter-sub-row wrap" id="catBar">
           <button type="button" class="cpill on" data-cat="all">전체</button>
           <button type="button" class="cpill" data-cat="song">노래</button>
           <button type="button" class="cpill" data-cat="talk">잡담</button>
@@ -129,6 +139,7 @@
     <div class="sec-head">
       <h3 id="listTitle">12월 목록</h3>
       <span id="listCount">0건</span>
+      <button type="button" class="memo-add" id="memoAddBtn" hidden>＋ 새 메모</button>
     </div>
     <div class="ep-list" id="epList"></div>
   </section>
