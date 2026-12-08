@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v52';
+  const APP_VERSION = 'v53';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1938,14 +1938,27 @@
       if (!groups[gKey]) groups[gKey] = {key: gKey, title: sk, ch: it.ch, items: []};
       groups[gKey].items.push(it);
     });
-    const list = Object.values(groups).filter(g => g.items.length >= 2)
-      .sort((a, b) => (b.items[0].date || '').localeCompare(a.items[0].date || ''));
+    const latestOf = g => g.items.reduce((m, x) => ((x.date || '') > m ? (x.date || '') : m), '');
+    const remainOf = g => g.items.filter(x => !isWatched(x.id)).length;
+    const sortBy = S.seriesSort || (S.seriesSort = localStorage.getItem('bg_series_sort') || 'recent');
+    const list = Object.values(groups).filter(g => g.items.length >= 2).sort((a, b) => {
+      if (sortBy === 'count') return (b.items.length - a.items.length) || latestOf(b).localeCompare(latestOf(a));
+      if (sortBy === 'remain') return (remainOf(b) - remainOf(a)) || latestOf(b).localeCompare(latestOf(a));
+      if (sortBy === 'name') return a.title.localeCompare(b.title, 'ko');
+      return latestOf(b).localeCompare(latestOf(a));
+    });
 
     if (!list.length) {
       seriesBox.innerHTML = '<div class="empty-state">묶을 수 있는 2화 이상 시리즈가 없어요.</div>';
       return;
     }
-    seriesBox.innerHTML = list.map(g => {
+    const sortBar =
+      `<div class="sr-sort-bar" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px">` +
+      [['recent', '최신순'], ['count', '편수 많은 순'], ['remain', '미시청 남은 순'], ['name', '가나다순']].map(([k, lbl]) =>
+        `<button type="button" class="fchip${sortBy === k ? ' on' : ''}" data-ssort="${k}">${lbl}</button>`
+      ).join('') +
+      `</div>`;
+    seriesBox.innerHTML = sortBar + list.map(g => {
       const ch = chObj({ch: g.ch});
       const eps = g.items.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
       const doneCnt = eps.filter(x => isWatched(x.id)).length;
@@ -1970,6 +1983,13 @@
       return html;
     }).join('');
 
+    seriesBox.querySelectorAll('[data-ssort]').forEach(b => {
+      b.addEventListener('click', () => {
+        S.seriesSort = b.dataset.ssort;
+        try { localStorage.setItem('bg_series_sort', S.seriesSort); } catch (e) {}
+        renderSeries();
+      });
+    });
     seriesBox.querySelectorAll('[data-skey]').forEach(el => {
       el.addEventListener('click', () => {
         const k = el.dataset.skey;
