@@ -294,25 +294,49 @@
     return added;
   }
 
-  async function refreshBuiltinRecent(onProgress){
-    if (!builtinEnabled()) return 0;
-    const targets = S.channels.filter(c => PERSONAL_IDS.includes(c.id) && c.ytChannelId);
-    let added = 0;
-    for (let i = 0; i < targets.length; i++) {
-      const c = targets[i];
-      if (onProgress) onProgress(`${shortName(c)} 최근 방송 확인 중… ${i + 1}/${targets.length}`);
-      try {
-        const data = await fetchCustomChannel({ channelId: c.ytChannelId }, '', null, { days: 30, maxPages: 1 });
-        const items = toLiveItems(c, data.videos);
-        const prev = liveCache(c.id);
-        const byId = new Map((prev ? prev.items : []).map(x => [x.id, x]));
-        items.forEach(x => byId.set(x.id, x));
-        const merged = Array.from(byId.values()).sort((a, b) => String(b.date + (b.time || '')).localeCompare(String(a.date + (a.time || ''))));
-        saveLiveCache(c.id, merged);
-        added += registerLiveItems(items);
-      } catch (e) { console.warn('recent fail', c.id, e); }
+  /* 한 채널의 최근 30일을 프록시로 조회해 JSON 에 없는 영상만 더한다 */
+  async function refreshChannelRecent(c){
+    const data = await fetchCustomChannel({ channelId: c.ytChannelId }, '', null, { days: 30, maxPages: 1 });
+    const items = toLiveItems(c, data.videos);
+    const prev = liveCache(c.id);
+    const byId = new Map((prev ? prev.items : []).map(x => [x.id, x]));
+    items.forEach(x => byId.set(x.id, x));
+    const merged = Array.from(byId.values()).sort((a, b) => String(b.date + (b.time || '')).localeCompare(String(a.date + (a.time || ''))));
+    saveLiveCache(c.id, merged);
+    return registerLiveItems(items);
+  }
+
+  /* 새로고침 대상 — 홈에 켜 둔 채널(내 최애)과, 그 채널을 볼 때 달력에 함께 뜨는
+     유닛·그룹 달력만. 홈에서 끈 채널은 부르지 않는다(프록시·유튜브 조회를 아낀다). */
+  function refreshTargets(){
+    const customs = new Map(customChannels().map(c => [c.id, c]));
+    const out = [];
+    const seen = new Set();
+    const push = id => {
+      if (!id || seen.has(id)) return;
+      const mine = customs.get(id);
+      if (mine) { seen.add(id); out.push({ id, custom: mine }); return; }
+      const c = S.chMap[id] || S.channels.find(x => x.id === id);
+      if (!c || !c.ytChannelId) return;
+      seen.add(id);
+      out.push({ id, ch: c });
+    };
+    (S.fav || []).forEach(id => {
+      push(id);
+      if (customs.has(id)) return;
+      (unitOf(id) || []).forEach(uid => { if (uid !== id) push(uid); });   // 같이 보는 유닛 달력
+    });
+    return out;
+  }
+
+  const targetName = t => shortName(t.custom || t.ch) || t.id;
+
+  async function refreshTarget(t){
+    if (t.custom) {
+      const res = await refreshCustomChannel(t.custom, false);   // 증분 1페이지
+      return (res && res.added) || 0;
     }
-    return added;
+    return await refreshChannelRecent(t.ch);
   }
 
   /* ── 채널 대표 색 ───────────────────────────────────── */
@@ -324,6 +348,107 @@
     return CC_PALETTE[h % CC_PALETTE.length];
   }
   const hex2 = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  /* 컬러코드 → #RRGGBB. '#f8b' · 'ff8fb1' · '#FF8FB1' 모두 받는다(잘못된 값은 '') */
+  function normHex(v){
+    const s = String(v == null ? '' : v).trim();
+    if (s.startsWith('#')) {
+      const b = s.slice(1);
+      if (/^[0-9a-f]{3}$/i.test(b)) return '#' + b.split('').map(ch => ch + ch).join('').toUpperCase();
+      return /^[0-9a-f]{6}$/i.test(b) ? '#' + b.toUpperCase() : '';
+    }
+    return /^[0-9a-f]{6}$/i.test(s) ? '#' + s.toUpperCase() : '';
+  }
+
+  /* 니지산지 공식 이미지 컬러 — 공식 사이트 라이버 페이지 배경색 기준
+     (にじさんじ Wiki 'カラーコードまとめ' 2026-12 확인). 키는 라이버 이름(일본어·영어).
+     표에 없는 채널만 프사에서 색을 뽑는다. */
+  const OFFICIAL_COLORS = {
+    'Aadya（アディア）':'#D4AF37','Aia Amare':'#FFFEF7','Alban Knox':'#FF5F00','Aster Arcadia':'#6662A4',
+    'Claude Clawmark':'#7D3CAF','Doppio Dropscythe':'#A50082','Elira Pendora':'#95C8D8',
+    'Enna Alouette':'#858ED1','Finana Ryugu':'#35D9AD','Freodore':'#AA0037','Fulgur Ovid':'#FF0000',
+    'Hex Haywire':'#007199','Ike Eveland':'#348EC7','Kaelix Debonair':'#CDCD00',
+    'Klara Charmwood':'#DFCDBF','Kotoka Torahime':'#DC6B9A','Kunai Nakasato':'#3C6E64',
+    'Kyo Kaneko':'#00AFCC','Luca Kaneshiro':'#D4AF37','Maria Marionette':'#E55A9B',
+    'Meloco Kyoran':'#A09BD8','Millie Parfait':'#FEBC87','Mysta Rias':'#C3552B',
+    'Nina Kosaka':'#660000','Noor（ヌール）':'#D31717','Petra Gurin':'#FFAE42','Pomu Rainpuff':'#258E70',
+    'Rei7':'#4BB3CE','Reimu Endou':'#B90B4A','Ren Zotto':'#429B76','Rosemi Lovelock':'#DC3753',
+    'Ryoma Barrenwort':'#952D22','Scarle Yonaguni':'#E60012','Seible':'#0A44AA',
+    'Shu Yamino':'#A660A7','Sonny Brisko':'#FFF321','Uki Violeta':'#B600FF',
+    'Vantacrow Bringer':'#8728E1','Ver Vermillion':'#D5345E','Vezalius Bandage':'#C34196',
+    'Victoria Brightshield':'#D7D2EB','Vihaan（ビハン）':'#1F3A31','Vox Akuma':'#960018',
+    'Yu Q. Wilson':'#F5EB28','Yugo Asuma':'#1F51FF','Zeal Ginjoka':'#007328','えま★おうがすと':'#B32F51',
+    'える':'#E2364F','でびでび・でびる':'#444C7D','ぷりん・らら・もーど':'#FFCEF1','ぽめろ・ぱんち':'#FFEEA0','ましろ爻':'#1E2232',
+    'アクシア・クローネ':'#00A6FE','アズラ セシリア':'#1B486F','アミシア ミシェラ':'#45E101','アルス・アルマル':'#7FD6E2',
+    'アンジュ・カトリーナ':'#C83C35','イ シウ':'#811528','イ ロハ':'#FDFF7A','イブラヒム':'#7CA1F0','ウィフィ':'#A7FFF4',
+    'エクス・アルビオ':'#5C9BBC','エトナ クリムソン':'#DC143C','エリー・コニファー':'#DAFFF9','オ ジユ':'#F1F4F4',
+    'オリバー・エバンス':'#BCC37E','カエン':'#FE8114','ガオン':'#F9E072','ギルザレンⅢ世':'#002FA7',
+    'グウェル・オス・ガール':'#F04B2D','シア エカフィラ':'#F2F680','シェリン・バーガンディ':'#6C2735','シスカ レオンタイン':'#FFDFA0',
+    'シスター・クレア':'#DFC6A8','シン ギル':'#B0C4C7','シン ユヤ':'#7ACFAD','ジョー・力一':'#D598DD','セフィナ':'#C92235',
+    'セラフ・ダズルガーデン':'#DC3C41','ゼア コルネリア':'#FBEC5D','ソ ナギ':'#7C86DE','ソフィア・ヴァレンタイン':'#C8C3DC',
+    'タカ ラジマン':'#303764','チェ アラ':'#FF6064','デレム カド':'#F6D4DF','ドーラ':'#A83E4A','ナ セラ':'#FEECF3',
+    'ナギサ アルシニア':'#CC338B','ナラ ハラマウン':'#26C2CD','ニュイ・ソシエール':'#D24E5F','ハ ユン':'#B14D4D',
+    'ハクレン':'#C8FFFF','ハナ マキア':'#FFEFD5','ハン チホ':'#645E5D','バン ハダ':'#DDBC0B','ヒョナ エラティオラ':'#800020',
+    'フミ':'#F4E49D','フレン・E・ルスタリオ':'#EC1D2F','ベルモンド・バンデラス':'#683D46','ボンニフィエール プラナジャ':'#00FFCD',
+    'ミカ メラティカ':'#DDBFF8','ミユ オッタフィア':'#FFAB75','ミラン・ケストレル':'#2C35BD','ミン スゥーハ':'#5AC8FF',
+    'メリッサ・キンレンカ':'#D3F377','モイラ':'#91ABD0','ヤン ナリ':'#FAD1D6','ユ ルリ':'#FDEFEC','ライ ガリレイ':'#7DF9FF',
+    'ライラ アルストロエメリア':'#F78181','ラトナ・プティ':'#F36C21','リクサ ディレンドラ':'#FF0103','リゼ・ヘルエスタ':'#42FFFF',
+    'リュ ハリ':'#96CEEB','リュール・ファクトゥール':'#FFBDC2','ルイス・キャミー':'#E86A74','ルンルン':'#D8E9FC',
+    'レイン・パターソン':'#F74848','レオス・ヴィンセント':'#234A87','レザ アファンルナ':'#765CB8','レヨン':'#558E8D',
+    'レヴィ・エリファ':'#FF5A00','ロビュスト・ファクトゥール':'#AED8F9','ローレン・イロアス':'#C10E49','ローロー':'#FE8114',
+    '一橋綾人':'#9FCEC9','七瀬すず菜':'#9DD9B9','三枝明那':'#F03C32','不破湊':'#BF69F4','久遠千歳':'#FBD5F1',
+    '九里詠太':'#CC8F7A','五十嵐梨花':'#FF8C3C','五木左京':'#F3A4A9','伊波ライ':'#DCFF50','伏見ガク':'#FFCB5B',
+    '佐伯イッテツ':'#8C4664','倉持めると':'#EB4682','健屋花那':'#FF2FA2','先斗寧':'#5A7DFF','八朔ゆず':'#FCCA4D',
+    '出雲霞':'#A9D6E3','剣持刀也':'#A590AF','加賀美ハヤト':'#B9ADB9','勇気ちひろ':'#7BB3EE','北小路ヒスイ':'#38B48B',
+    '北見遊征':'#FF6E1E','十河ののは':'#7DC7B0','千凛あゆむ':'#543298','卯月コウ':'#F9E97A','叢雲カゲツ':'#6EB487',
+    '叶':'#ABD3D8','司賀りこ':'#FFE36C','名伽尾アズマ':'#F7A57D','周央サンゴ':'#EF8468','四季凪アキラ':'#235AAA',
+    '城瀬いすみ':'#E5E2F6','塚原大地':'#4A4A5C','壱百満天原サロメ':'#CD3796','夕陽リリ':'#BFFFFF','夜牛詩乃':'#BD81D4',
+    '夜見れな':'#F7265A','夢月ロア':'#D8368D','夢追翔':'#AC324B','天ヶ瀬むゆ':'#FA5578','天宮こころ':'#C5EDFF',
+    '奈羅花':'#A02655','宇佐美リト':'#FAC31E','宇志海いちご':'#FFCACE','安土桃':'#F295CE','家長むぎ':'#FF899D',
+    '小々波いるか':'#4270B2','小柳ロウ':'#5A5FAA','小清水透':'#CDA5FF','小野町春香':'#FF336E','山田龍一郎':'#82ACC8',
+    '山神カルタ':'#384B5A','弦月藤士郎':'#B43246','御伽原江良':'#FFBE5C','御子神琴音':'#D0669A','愛園愛美':'#F98FB7',
+    '戌亥とこ':'#92F3A4','成瀬鳴':'#E06489','文野環':'#EBDDB4','早乙女ベリー':'#DF6D7C','早瀬走':'#AA7BE8',
+    '明楽レイ':'#A9CEEC','星導ショウ':'#A58CDC','星川サラ':'#FAB80D','春崎エアル':'#4B5F9E','月ノ美兎':'#E43F3B',
+    '月見しずく':'#E354AF','朝日南アカネ':'#B7282E','本間ひまわり':'#FBE340','来栖夏芽':'#8AD1EF','東堂コハク':'#EA930A',
+    '栞葉るり':'#2887FF','桜凛月':'#C57FC7','梢桃音':'#FFC6E2','森中花咲':'#C8F39A','椎名唯華':'#F1C8DE',
+    '榊ネス':'#C2AAE6','樋口楓':'#FBAF71','水面まどか':'#FF8184','海夜叉神':'#7DC5ED','海妹四葉':'#FFE632',
+    '渋谷ハジメ':'#D7FAD7','渚トラウト':'#77B6C2','渡会雲雀':'#192332','瀬戸美夜子':'#C4FF2B','物述有栖':'#81D4E2',
+    '猫屋敷美紅':'#FF8C73','獅子堂あかり':'#FFD728','珠乃井ナナ':'#63AED9','甲斐田晴':'#4DD7E3','男虎':'#442657',
+    '町田ちま':'#80C8EF','白砂あやね':'#54A2E5','白雪巴':'#6E3FE7','皇れお':'#EEB1CC','相羽ういは':'#324CAC',
+    '矢車りね':'#FEECD8','石神のぞみ':'#E6325F','社築':'#B6C6F2','神永タイガ':'#E4D571','神田笑一':'#F4D35B',
+    '空星きらめ':'#44DDF4','立伝都々':'#C31E5A','竜胆尊':'#745BFF','童田明治':'#E34E4F','笹木咲':'#EF9AAF',
+    '篠宮ゆの':'#AAD9F4','綺沙良':'#846FC7','緋八マナ':'#64C8F0','緑仙':'#5DCCAB','舞元啓介':'#094078',
+    '花畑チャイカ':'#40CF84','花籠つばさ':'#818FBF','葉加瀬冬雪':'#EEFFFF','葉山舞鈴':'#72D5CE','葛葉':'#ACA7BB',
+    '蝸堂みかる':'#FFE673','西園チグサ':'#3A8FB7','語部紡':'#07A4E3','赤城ウェン':'#FF8C9B','赤羽葉子':'#CA636C',
+    '轟京子':'#E66186','遠北千南':'#FCC5DC','郡道美玲':'#A20063','酒寄颯馬':'#BA6EA5','鈴原るる':'#FFADBB',
+    '鈴木勝':'#7B788A','鈴谷アキ':'#F2F9C3','鈴鹿詩子':'#FA4F62','鏑木ろこ':'#198CAA','長尾景':'#625DA1',
+    '闇夜乃モルル':'#EC4676','雨森小夜':'#756F7D','雪城眞尋':'#B4E9FF','雪汝':'#85AFE9','雲母たまこ':'#FFD264',
+    '静凛':'#745399','風楽奏斗':'#F0F0F5','飛鳥ひな':'#FAD8DC','魁星':'#0C6F72','魔使マオ':'#C93965',
+    '魔界ノりりむ':'#EF6F94','鷹宮リオン':'#CC3D7B','黒井しば':'#585C82','黛灰':'#086776',
+  };
+  function normName(s){
+    return String(s == null ? '' : s).toLowerCase()
+      .replace(/[\s\u3000·・,./\\|()\[\]{}'"“”‘’\-–—_~〜!！?？:：+＋&＆#]/g, '');
+  }
+  /* 이름 → 공식 색. ① 표에 정확히 있는 이름 ② 아카이브 채널(유닛 달력 포함) 이름 ③ 채널 제목에 들어 있는 이름 */
+  function officialColorFor(...names){
+    const list = names.filter(Boolean).map(normName).filter(Boolean);
+    if (!list.length) return '';
+    for (const k of list) if (OFFICIAL_COLORS_BY_NORM[k]) return OFFICIAL_COLORS_BY_NORM[k];
+    for (const k of list) {
+      const mine = (S.channels || []).find(c => {
+        if (!c || !c.color) return false;
+        return [c.ja, c.name, c.alias, SHORT_NAMES[c.id]].filter(Boolean).map(normName).includes(k);
+      });
+      if (mine) return mine.color;   // 유닛·그룹 달력은 아카이브와 같은 색으로
+    }
+    for (const [k, hex] of OFFICIAL_COLOR_LIST) {
+      if (k.length < 3) continue;
+      if (list.some(n => n.includes(k))) return hex;
+    }
+    return '';
+  }
+  const OFFICIAL_COLOR_LIST = Object.keys(OFFICIAL_COLORS).map(k => [normName(k), OFFICIAL_COLORS[k]]);
+  const OFFICIAL_COLORS_BY_NORM = OFFICIAL_COLOR_LIST.reduce((m, x) => { if (x[0]) m[x[0]] = x[1]; return m; }, {});
   function rgbToHsl(r, g, b){
     r /= 255; g /= 255; b /= 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
@@ -1386,7 +1511,7 @@
   }
   function avHtml(c){
     const col = (c && c.color) || '#64C8F0';
-    if (c && c.avatar) return `<span class="av" style="--c:${esc(col)}"><img src="${esc(c.avatar)}" alt="" loading="lazy"></span>`;
+    if (c && c.avatar) return `<span class="av has-img" style="--c:${esc(col)}"><i class="av-fb">${esc(avatarText(c))}</i><img src="${esc(c.avatar)}" alt="" loading="lazy"></span>`;
     return `<span class="av" style="--c:${esc(col)}">${esc(avatarText(c))}</span>`;
   }
   function renderChips(){
@@ -2771,14 +2896,18 @@
     const curColor = /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#64C8F0';
     const unitToggle = {t: "이 채널을 '유닛 · 그룹 달력'으로 보여주기", e: "켜면 라이버 목록 아래 유닛 달력에도 이 채널이 따로 보여요."};
     editBody.innerHTML = sheetHeadHtml('채널 편집', '') +
-      `<div class="ed-hero"><span class="ed-av" id="edAv" style="--c:${esc(curColor)}">${esc(avatarText(c))}</span>` +
+      `<div class="ed-hero"><span class="ed-av${c.avatar ? ' has-img' : ''}" id="edAv" style="--c:${esc(curColor)}">${c.avatar ? `<i class="av-fb">${esc(avatarText(c))}</i><img src="${esc(c.avatar)}" alt="">` : esc(avatarText(c))}</span>` +
         `<div class="ed-hero-t"><b id="edNameShown">${esc(shortName(c))}</b>` +
         `<small>${esc(c.ytName || c.handle || baseName)}</small></div></div>` +
       `<label class="ed-label" for="edName">이름(별칭) <span>비우면 기본 이름</span></label>` +
       `<input class="ed-input" id="edName" maxlength="40" value="${esc(c.alias || '')}" placeholder="${esc(baseName)}" autocomplete="off">` +
-      `<label class="ed-label">채널 색</label>` +
-      `<div class="ed-colors"><input type="color" id="edColor" value="${esc(curColor)}" aria-label="채널 색">` +
+      `<label class="ed-label" for="edColorHex">채널 색 <span>컬러코드를 직접 넣어도 돼요</span></label>` +
+      `<div class="ed-colors"><input type="color" id="edColor" value="${esc(curColor.toLowerCase())}" aria-label="채널 색">` +
         COLOR_PRESETS.map(p => `<button type="button" class="ed-sw" data-sw="${p}" style="background:${p}" aria-label="${p}"></button>`).join('') +
+      `</div>` +
+      `<div class="ed-hex-row">` +
+        `<input class="ed-input ed-hex" id="edColorHex" maxlength="7" value="${esc(curColor.toUpperCase())}" placeholder="#64C8F0" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="컬러코드 직접 입력">` +
+        `<button type="button" class="ed-auto" id="edColorAuto">${officialColorFor(c.ja, c.name, c.ytName, c.handle, c.alias, c.id) ? '공식 색 적용' : '프사 색 자동'}</button>` +
       `</div>` +
       (isCustomCh
         ? `<label class="ed-label" for="edGroup">유닛 · 그룹 <span>이름 옆에 붙는 뱃지 · 비우면 표시 안 해요</span></label>` +
@@ -2809,20 +2938,54 @@
     if (editBack) editBack.classList.add('open');
     if (editSheetEl) { editSheetEl.scrollTop = 0; editSheetEl.style.transform = ''; }
 
-    const nameInp = $('edName'), colorInp = $('edColor'), unitCb = $('edUnit');
+    const nameInp = $('edName'), colorInp = $('edColor'), hexInp = $('edColorHex'), autoBtn = $('edColorAuto'), unitCb = $('edUnit');
     const nameShown = $('edNameShown'), av = $('edAv');
+    /* #edColor · .ed-sw · #edColorHex · #edAv 를 한 값으로 묶는다 */
+    const syncColor = (val, keepHex) => {
+      const h = normHex(val);
+      if (!h) return '';
+      if (colorInp) colorInp.value = h.toLowerCase();
+      if (hexInp && !keepHex) hexInp.value = h;
+      if (av) av.style.setProperty('--c', h);
+      return h;
+    };
     const setNameShown = () => {
       const v = (nameInp.value || '').trim();
       nameShown.textContent = v || shortName(Object.assign({}, c, {alias: ''}));
     };
     if (nameInp) nameInp.addEventListener('input', setNameShown);
     editBody.querySelectorAll('[data-sw]').forEach(sw => {
-      sw.onclick = () => {
-        colorInp.value = sw.dataset.sw;
-        if (av) { av.style.setProperty('--c', sw.dataset.sw); }
-      };
+      sw.onclick = () => syncColor(sw.dataset.sw);
     });
-    if (colorInp) colorInp.addEventListener('input', () => { if (av) av.style.setProperty('--c', colorInp.value); });
+    if (colorInp) colorInp.addEventListener('input', () => syncColor(colorInp.value, true));
+    if (hexInp) {
+      hexInp.addEventListener('input', () => syncColor(hexInp.value, true));
+      hexInp.addEventListener('blur', () => {
+        hexInp.value = normHex(hexInp.value) || (colorInp && normHex(colorInp.value)) || curColor.toUpperCase();
+      });
+      hexInp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); hexInp.blur(); } });
+    }
+    if (autoBtn) autoBtn.onclick = async () => {
+      const official = officialColorFor(c.ja, c.name, c.ytName, c.handle, c.alias, c.id);
+      if (official) {
+        syncColor(official);
+        toast('공식 이미지 컬러를 넣었어요');
+        return;
+      }
+      const label = autoBtn.textContent;
+      autoBtn.disabled = true;
+      autoBtn.textContent = '뽑는 중…';
+      try {
+        syncColor(await pickChannelColor(c.avatar, c.id || baseName));
+        toast(c.avatar ? '프사에서 대표 색을 뽑았어요' : '프리셋에서 골랐어요');
+      } catch (e) {
+        console.warn('auto color fail', e);
+        toast('색을 뽑지 못했어요');
+      } finally {
+        autoBtn.disabled = false;
+        autoBtn.textContent = label;
+      }
+    };
     editBody.querySelectorAll('[data-mem]').forEach(chip => {
       chip.onclick = () => {
         const mid = chip.dataset.mem;
@@ -2872,7 +3035,7 @@
     if ($('edSave')) $('edSave').onclick = () => {
       const patch = {
         alias: (nameInp && nameInp.value) || '',
-        color: (colorInp && colorInp.value) || curColor,
+        color: normHex(hexInp && hexInp.value) || normHex(colorInp && colorInp.value) || curColor,
         members: Array.from(picked)
       };
       // '유닛 · 그룹 달력으로 보여주기'는 내 채널에서만 — 기본 채널은 켜져 있으면 '전체'에도 늘 함께 뜬다
@@ -3053,7 +3216,8 @@
           return;
         }
         setCcMsg(`${got.channel.title} 대표 색 고르는 중…`);
-        const color = await pickChannelColor(got.channel && got.channel.thumbnail, chId);
+        const official = officialColorFor(got.channel.title, got.channel.handle, raw, chId);
+        const color = official || await pickChannelColor(got.channel && got.channel.thumbnail, chId);
         const rec = {
           id: 'yt_' + chId,
           channelId: chId,
@@ -3443,18 +3607,20 @@
       try {
         const man = await fetchJSON('data/manifest.json').catch(() => null);
         if (man) S.manifest = man;
-        const ids = Array.from(S.loadedCh).filter(id => PERSONAL_IDS.includes(id));
+        // 켜 둔 기본 채널의 정적 JSON만 다시 읽는다
+        const ids = Array.from(S.loadedCh).filter(id => PERSONAL_IDS.includes(id) && isChannelOn(id));
         await Promise.all(ids.map(id => fetchJSON(`data/channels/${encodeURIComponent(id)}.json`)
           .then(doc => registerItems(doc.items))
           .catch(() => {})));
       } catch (e) {}
-      try {
-        added = await refreshBuiltinRecent(m => { syncTimeEl.textContent = m; });
-      } catch (e) { console.warn('recent refresh', e); }
     }
-    for (const c of customChannels()) {
-      try { await refreshCustomChannel(c, false); }
-      catch (e) { console.warn('pull refresh fail', c.id, e); }
+    // 켜 둔 채널(내장 + 내 채널)만 한 줄로 세워 차례로 확인한다
+    const targets = refreshTargets();
+    for (let i = 0; i < targets.length; i++) {
+      const t = targets[i];
+      syncTimeEl.textContent = `${targetName(t)} 최근 방송 확인 중… ${i + 1}/${targets.length}`;
+      try { added += await refreshTarget(t); }
+      catch (e) { console.warn('pull refresh fail', t.id, e); }
     }
     if (driveConnected()) {
       try { await drivePullThenPush(); mergeCustomChannels(); } catch (e) { syncState.err = (e && e.message) || '동기화 실패'; }

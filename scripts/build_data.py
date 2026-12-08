@@ -2,7 +2,7 @@
 """broadcast-guide/data.js → 웹앱용 정적 데이터로 분리.
 
 생성물
-  data/channels.json          채널 메타(id, name, ja, emoji, color, unit, ytChannelId, core)
+  data/channels.json          채널 메타(id, name, ja, emoji, color, unit, ytChannelId, avatar, core)
   data/channels/{id}.json     채널별 방송 배열(item 객체 그대로)
   data/guests/{id}.json       개인 채널별 '게스트로 등장한 다른 채널 방송' 배열
   data/manifest.json          마지막 갱신 시각 + 채널별 요약
@@ -67,6 +67,19 @@ def main():
     else:
         updated = now_kst.isoformat()
 
+    out_data = os.path.join(args.out)
+    # 기존 channels.json 의 avatar(유튜브 프사 URL)는 원본 data.js 에 없으므로 재생성해도 유지한다
+    prev_avatars = {}
+    prev_path = os.path.join(out_data, 'channels.json')
+    if os.path.exists(prev_path):
+        try:
+            with open(prev_path, encoding='utf-8') as f:
+                for c in (json.load(f).get('channels') or []):
+                    if c.get('id') and c.get('avatar'):
+                        prev_avatars[c['id']] = c['avatar']
+        except Exception:
+            pass
+
     channels = []
     for ch in data.get('channels', []):
         cid = ch['id']
@@ -89,6 +102,11 @@ def main():
                 c['core'] = False
                 c['virtual'] = True
 
+    for c in channels:   # 프사 URL 복원 (원본 data.js 에는 없다)
+        av = prev_avatars.get(c['id'])
+        if av:
+            c['avatar'] = av
+
     known_ids = {c['id'] for c in channels}
 
     by_ch = {}
@@ -99,7 +117,6 @@ def main():
         if cid not in known_ids:
             by_ch.setdefault('collab', []).extend(by_ch.pop(cid))
 
-    out_data = os.path.join(args.out)
     for sub in ('channels', 'guests'):
         os.makedirs(os.path.join(out_data, sub), exist_ok=True)
 

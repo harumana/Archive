@@ -9,7 +9,8 @@
    "color": "#64C8F0",
    "unit": "Oriens",
    "ytChannelId": "UCqXxS-9x9Ha_UiH6hG4kh5Q",
-   "core": true
+   "core": true,
+   "avatar": "https://yt3.googleusercontent.com/k1aBj2y8MU03gU5RXhHDN_J7ou1otAfxWhqAUTfad04RYYirsErlS5OufFrhgnbRAY7H8aw8fw=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "haru",
@@ -19,7 +20,8 @@
    "color": "#4DD7E3",
    "unit": "VΔLZ · ROF-MAO",
    "ytChannelId": "UCo2N7C-Z91waaR6lF3LL_jw",
-   "core": true
+   "core": true,
+   "avatar": "https://yt3.googleusercontent.com/XSW6DhbQaMcBBO8oU5p5FH55Yqp3M_wrjGTbJYVT68jlf4MjoZaISXqdeyXtEFheWiyfxPVTQw=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "taiga",
@@ -29,7 +31,8 @@
    "color": "#E4D571",
    "unit": "RhyZyGy",
    "ytChannelId": "UCxTIuegV_Vqx11ctdeezPRQ",
-   "core": true
+   "core": true,
+   "avatar": "https://yt3.googleusercontent.com/SA8ozd3YsB5v2J_K3cMeeAqtT5BuTJMLLzFVi1CDL7jDpTd07hdAj_mKjMNGu7vaJH7IUqTnoA=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "sunny",
@@ -39,7 +42,8 @@
    "color": "#FDF109",
    "unit": "Noctyx",
    "ytChannelId": "UCuuAb_72QzK0M1USPMEl1yw",
-   "core": true
+   "core": true,
+   "avatar": "https://yt3.googleusercontent.com/f9e1apz6Pgrbx9tD0EEKDDmSCMo7Zcopq2lo-_snLXG6Al-i63HsWxa1WHWBiUJ3iih8fK_5xk0=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "kanae",
@@ -49,7 +53,8 @@
    "color": "#ABD3D8",
    "unit": "게이머즈 · 학생회",
    "ytChannelId": "UCspv01oxUFf_MTSipURRhkA",
-   "core": true
+   "core": true,
+   "avatar": "https://yt3.googleusercontent.com/jqa21VQlm5H8S7h0S7flUT18lGt30ynTZPW2JUnF-ET5Wi8idRjOn6orVhsYnvIOUIzafUYa6w=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "kanato",
@@ -59,7 +64,8 @@
    "color": "#F0F0F5",
    "unit": "VOLTACTION",
    "ytChannelId": "UCC7rRD6P7RQcx0hKv9RQP4w",
-   "core": false
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/oZ33Q5iMwNyfcqODF2zw65lDve4sZOK6L0Co0rPUb96qZbyVqPF5a8scUNC7-FIvChDSO1EdUNY=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "seraph",
@@ -69,7 +75,8 @@
    "color": "#DC3C41",
    "unit": "VOLTACTION",
    "ytChannelId": "UC5dJFf4m-mEcoyJRfhBljoA",
-   "core": false
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/WQWhoRjo3ctqsgi8JjJlnuXO_4WlnxQsoKiCdao4-119zULaqNAbV8U-Y9B2lJMH9YeNTHly=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "facs",
@@ -79,7 +86,8 @@
    "color": "#FFBDC2",
    "unit": "뤼에르 · 로뷔스트",
    "ytChannelId": "UCOlST3jJKEG3RIf_MYha58Q",
-   "core": false
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/n1RijxpOxZx0hYtOvXhp4WDi-aFIvic-PEqA1VL8FqezM1Y_1J5O_RHKQZaogAD2G42LeZbbwnc=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "voltaction",
@@ -89,7 +97,8 @@
    "color": "#9B8CF0",
    "unit": "VOLTACTION",
    "ytChannelId": "UCNRh9kkByBTYLo0IJupnAug",
-   "core": false
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/CDiAuzgMmNbDGT97VxPwHBUUocOIW5lEePP7AtFt7hitaoZF0ugMq-3Zv1TvdFVpZtd5w9FImD0=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "chronoir",
@@ -99,7 +108,8 @@
    "color": "#7A6FD8",
    "unit": "ChroNoiR",
    "ytChannelId": "UCz6vnIbgiqFT9xUcD6Bp65Q",
-   "core": false
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/jyLd3OmIOfFqkhAw09ukAieroCVBEw1HuO7TMCVW_Kq6DcGsM13c8gq2AtYKy1sKGLGJRFVE=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "rofmao",
@@ -109,7 +119,8 @@
    "color": "#E8845A",
    "unit": "ROF-MAO",
    "ytChannelId": "UCwi4P78SVunSYAGrvC9aKcw",
-   "core": false
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/x9Z_zhZyW3lXwIIqdiexZ-cf8i7bLMLMBolpd9yRVbnoFDu0lwdUIB7aBxCsNJx0n4z8iWc9IQ=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "oriens",
@@ -119,7 +130,8 @@
    "color": "#5FB8E8",
    "unit": "Oriens",
    "ytChannelId": "UCwNNw9kUM-Bo0n2ktXOPB7Q",
-   "core": false
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/t67uZ8R9sA0FXqgkNJhh7A7LZTVxO0q7SXuB61cwYZJo7Q3lybTa5MijFDpMuJhCYVnlFt3v=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "rhyzygy",
@@ -129,7 +141,8 @@
    "color": "#E4D571",
    "unit": "RhyZyGy",
    "ytChannelId": "UCM1pPyAoHMn56Dyk8HBhdSg",
-   "core": false
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/jHlTAbOgKRCbVZ1eB2qtkcR-RGlQsyOw692a7FaG5uVYreMR9uSbcgYgvvqDaDND0gQHbHznVAo=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "vdlz",
@@ -139,7 +152,8 @@
    "color": "#4DD7E3",
    "unit": "VΔLZ",
    "ytChannelId": "UCh-GyPNxvjTsza0ptjnkh1w",
-   "core": false
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/BY-J7__bTTeY0lEesEt_AeL_sx6zQ7VOtkN6pjLU-AtC7oietMhNdLX-JRUqKKEdPH5ZOc9-qQ=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "speciale",
@@ -149,7 +163,8 @@
    "color": "#D46A9F",
    "unit": "Speciale",
    "ytChannelId": "UCZzBZtqCowlyG4ZXr6R_pIw",
-   "core": false
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/r5GXItpW5wUYVImqm7H7ogPT0Xb9avKPOe3KeS45CRYznLaKVHwb_Bk8Nm3OqU4GLTv9Qanezg=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "skm",
@@ -159,7 +174,8 @@
    "color": "#8FB56A",
    "unit": "3SKM",
    "ytChannelId": "UCiphSlsDcJJQ7mDqR9Q3SdA",
-   "core": false
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/GGLK6RHS23ciA3H4nOUdVzSHxW98xuEXA_oefqBGyq_Zvu5LI6J29c92RakfnX85mG-rzxxLaw=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "splare",
@@ -169,7 +185,8 @@
    "color": "#F0A8C0",
    "unit": "すぷれあ",
    "ytChannelId": "UC0nC50_Q8qvLbtFe6FtXpuw",
-   "core": false
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/6D4Xb6EnJMQ11ocHXyNWVq7UTQyjjPeQYv2nDc8oJvRJSjf3CzpY9ngYklFFhwX4u3Ru2eK-jw=s176-c-k-c0x00ffffff-no-rj"
   },
   {
    "id": "collab",

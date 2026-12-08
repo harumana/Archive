@@ -810,14 +810,17 @@ nav.chips{gap:10px;padding:9px 14px 8px;align-items:flex-start}
   -webkit-tap-highlight-color:transparent;
 }
 .avchip .av{
-  width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  width:36px;height:36px;border-radius:50%;display:grid;place-items:center;position:relative;
   font-size:13px;font-weight:800;line-height:1;overflow:hidden;
   background:color-mix(in srgb,var(--c) 20%,var(--bg2));
   color:color-mix(in srgb,var(--c) 70%,var(--ink));
   box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 45%,transparent);
   transition:transform .14s ease, box-shadow .14s ease;
 }
-.avchip .av img{width:100%;height:100%;object-fit:cover}
+.av-fb{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:800;line-height:1}
+.avchip .av img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover}
+.avchip .av.has-img{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--c) 55%,transparent)}
+.avchip.on .av.has-img{box-shadow:0 0 0 2px var(--c)}
 .avchip .av-nm{
   max-width:46px;font-size:10.5px;font-weight:700;letter-spacing:-.02em;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink3);
@@ -898,11 +901,14 @@ button.unit-tag.link:active{transform:scale(.94);opacity:.8}
 /* ── 채널 편집 시트 ─────────────────────────────────── */
 .ed-hero{display:flex;align-items:center;gap:10px;margin:6px 0 14px}
 .ed-av{
-  width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;
+  width:46px;height:46px;border-radius:50%;display:grid;place-items:center;position:relative;flex:none;
   font-size:17px;font-weight:800;overflow:hidden;
   background:color-mix(in srgb,var(--c) 20%,var(--bg2));color:color-mix(in srgb,var(--c) 70%,var(--ink));
   box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 50%,transparent);
 }
+.ed-av .av-fb{font-size:17px}
+.ed-av img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover}
+.ed-av.has-img{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 60%,transparent)}
 .ed-hero-t{min-width:0;display:flex;flex-direction:column;gap:2px}
 .ed-hero-t b{font-size:15px;font-weight:800;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ed-hero-t small{font-size:11px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -918,6 +924,19 @@ button.unit-tag.link:active{transform:scale(.94);opacity:.8}
 }
 .ed-sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line);flex:none}
 .ed-sw:active{transform:scale(.92)}
+.ed-hex-row{display:flex;align-items:center;gap:7px;margin-top:7px}
+.ed-hex{
+  flex:1;min-width:0;text-transform:uppercase;letter-spacing:.05em;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;
+  padding:10px 11px;
+}
+.ed-auto{
+  flex:none;border:1px solid var(--line);background:var(--bg2);color:var(--ink2);
+  border-radius:10px;padding:0 11px;height:40px;font-size:11.5px;font-weight:800;
+  font-family:inherit;white-space:nowrap;
+}
+.ed-auto:active{transform:scale(.96)}
+.ed-auto[disabled]{opacity:.55}
 
 /* 함께 표시 설정 묶음 — 위 컬러 줄과 절대 겹치지 않게 */
 .ed-group{
