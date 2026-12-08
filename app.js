@@ -336,6 +336,8 @@
       const res = await refreshCustomChannel(t.custom, false);   // 증분 1페이지
       return (res && res.added) || 0;
     }
+    // 정적 JSON을 먼지 읽어 두어야 '새 방송 N개'가 과다 집계되지 않는다
+    if (!S.loadedCh.has(t.ch.id)) await loadChannel(t.ch.id).catch(() => {});
     return await refreshChannelRecent(t.ch);
   }
 
