@@ -1203,6 +1203,34 @@ header.top nav.chips{padding-bottom:6px;align-items:flex-start}
 }
 .sum-edit .sum-input{min-height:110px}
 
+/* 상세 액션 버튼 통일 (눈에 거슬리는 원색·이모지 제거, 높이·라운드 일관성) */
+.act-row.top .btn-yt,.act-row.top .btn-link{
+  height:40px;padding:0 14px;border-radius:11px;
+  background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;
+  border:none;box-shadow:none;
+}
+.yt-tri{color:#ef4444;font-size:11px;line-height:1}
+.act-row.top .btn-copy{
+  height:40px;padding:0 13px;border-radius:11px;
+  background:var(--bg2);color:var(--ink2);font-size:12.5px;font-weight:600;
+  border:1px solid var(--line);gap:5px;
+}
+.act-row.bottom .watch-seg{height:38px;border-radius:10px;padding:2px}
+.act-row.bottom .ws-btn{height:100%;padding:0 12px;border-radius:8px;font-size:13px}
+.act-row.bottom .btn-watch{
+  height:38px;min-width:42px;padding:0 10px;border-radius:10px;
+  font-size:13.5px;font-weight:700;
+}
+.act-row.bottom #pickleBtn{
+  height:38px;padding:0 12px;border-radius:10px;
+  background:var(--bg2);color:var(--ink);font-size:12.5px;font-weight:600;
+  border:1px solid var(--line);gap:6px;
+}
+.sum-edit-btn{
+  font-size:11.5px;font-weight:600;color:var(--ink2);background:var(--bg);
+  border:1px solid var(--line);border-radius:8px;padding:4px 10px;
+}
+
 /* 세그먼트 '켜짐'이 실제로 밝게 보이도록 (라이트/다크 공통) */
 .ws-btn.on{background:color-mix(in srgb,var(--ink) 16%,var(--bg2));color:var(--ink)}
 .ws-btn.done.on{background:var(--done);color:#06202a}

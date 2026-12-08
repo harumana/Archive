@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v53';
+  const APP_VERSION = 'v54';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -2185,7 +2185,7 @@
     const sum = summaryText(it);
     const rich = !rec && it.status === 'done';
     let h = `<div class="note-box sum-box" id="sumBox">` +
-      `<h4><span>방송 요약</span><button type="button" class="sum-edit-btn" id="sumEditBtn">${sum ? '고치기' : '＋ 요약 붙여넣기'}</button></h4>`;
+      `<h4><span>방송 요약</span><button type="button" class="sum-edit-btn" id="sumEditBtn">${sum ? '편집' : '＋ 요약 입력'}</button></h4>`;
     if (sum) h += `<p class="sum-text">${esc(sum)}</p>`;
     else h += `<p class="sum-empty">아직 요약이 없어요. 피클에게 받은 요약을 아래 칸에 붙여넣으면 이 방송에 저장돼요.</p>`;
     if (rich && it.bullets && it.bullets.length) h += `<ul class="note-list">` + it.bullets.map(b => `<li>${esc(b)}</li>`).join('') + `</ul>`;
@@ -2247,11 +2247,13 @@
     /* 액션 두 줄: 윗줄은 [방송 보러가기][복사], 아랫줄은 [未|完][保][★][피클에게 보내기] */
     const canCopy = !it.isCustom || !!ytUrl;
     let topParts = '';
+    const copySvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+    const reqSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
     const topLink = it.isCustom
       ? (ytUrl ? `<a class="btn-link" href="${esc(ytUrl)}" target="_blank" rel="noopener">링크 열기</a>` : '')
-      : `<a class="btn-yt" href="${esc(ytUrl)}" target="_blank" rel="noopener">▶ 방송 보러가기</a>`;
+      : `<a class="btn-yt" href="${esc(ytUrl)}" target="_blank" rel="noopener"><span class="yt-tri">▶</span> 방송 보러가기</a>`;
     topParts += topLink;
-    if (canCopy) topParts += `<button type="button" class="btn-copy" id="copyBtn">📋 복사</button>`;
+    if (canCopy) topParts += `<button type="button" class="btn-copy" id="copyBtn">${copySvg}<span>복사</span></button>`;
     if (it.isCustom) {
       topParts += `<button type="button" class="btn-watch" id="editCustomBtn">수정</button>`;
       topParts += `<button type="button" class="btn-danger" id="delCustomBtn">삭제</button>`;
@@ -2265,7 +2267,7 @@
       `</div>`;
     bottomParts += `<button type="button" class="btn-watch state${todo ? ' todo-on' : ''}" id="todoBtn" title="保 · 꼭 볼 것" aria-label="꼭 볼 것" aria-pressed="${todo ? 'true' : 'false'}">保</button>`;
     bottomParts += `<button type="button" class="btn-watch state${star ? ' star-on' : ''}" id="starBtn" title="★ · 즐겨찾기" aria-label="즐겨찾기 별" aria-pressed="${star ? 'true' : 'false'}">★</button>`;
-    if (canCopy) bottomParts += `<button type="button" class="btn-copy pickle" id="pickleBtn">💌 피클에게 보내기</button>`;
+    if (canCopy) bottomParts += `<button type="button" class="btn-copy pickle" id="pickleBtn">${reqSvg}<span>요약 요청 복사</span></button>`;
 
     h += `<div class="sheet-actions">` +
       (topParts ? `<div class="act-row top${topLink ? '' : ' end'}">${topParts}</div>` : '') +
