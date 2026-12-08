@@ -2608,24 +2608,10 @@
     return `${base}?ch=${S.fav.join(',')}`;
   }
 
-  function ccRowHtml(c){
-    const cache = customCache(c.channelId);
-    const n = cache ? (cache.count != null ? cache.count : cache.items.length) : 0;
-    const when = cache ? fmtUpdated(cache.fetchedAt) : '';
-    return `<div class="cc-item" data-cc="${esc(c.id)}">` +
-      `<span class="cc-dot" style="background:${esc(c.color || '#9B8CFF')}"></span>` +
-      `<span class="cc-nm"><b>${esc(c.name)}</b><small>${cache ? `전체 ${n}개 · ${esc(when)}` : '아직 불러오지 못했어요'}</small></span>` +
-      `<button type="button" class="cc-btn" data-cc-edit="${esc(c.id)}" title="이름·색 바꾸기">✎</button>` +
-      `<button type="button" class="cc-btn" data-cc-refresh="${esc(c.id)}" title="최신 50개만 빠르게 확인">↻</button>` +
-      `<button type="button" class="cc-btn wide" data-cc-full="${esc(c.id)}" title="처음부터 전체 기간 다시 받기">전체</button>` +
-      `<button type="button" class="cc-btn del" data-cc-del="${esc(c.id)}" title="삭제">✕</button>` +
-    `</div>`;
-  }
-
   function openAddChannelSheet(){
     openSettingsSheet();
     setTimeout(() => {
-      const sec = sheetBody.querySelector('details[data-sec="ch"]');
+      const sec = sheetBody.querySelector('details[data-sec="fav"]');
       if (sec) sec.open = true;
       const i = $('ccInput');
       if (i) { i.focus(); i.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
@@ -2705,6 +2691,27 @@
       `</div>` +
       (on ? `<button type="button" class="ch-drag" data-drag="${esc(c.id)}" aria-label="순서 변경 · 꾹 눌러 위아래로">≡</button>` : '') +
       `<button type="button" class="ch-edit" data-ch-edit="${esc(c.id)}" aria-label="${esc(shortName(c))} 편집">✎</button>` +
+    `</div>`;
+  }
+  /* 설정 시트의 한 줄 — 니지보이스 '라이버 선택'처럼 납작한 목록
+     ≡ (켜진 채널만) · 이름+뱃지 · ↻ (내가 추가한 채널만) · ✎ · ✓ */
+  function setRowHtml(c, on, opt){
+    opt = opt || {};
+    const units = unitTagHtml(c.id);
+    const ck = on
+      ? `<button type="button" class="ch-ck on" data-off="${esc(c.id)}" aria-label="${esc(shortName(c))} 끄기" title="끄기">✓</button>`
+      : `<button type="button" class="ch-ck" data-on="${esc(c.id)}" aria-label="${esc(shortName(c))} 켜기" title="켜기"></button>`;
+    return `<div class="ch-row flat${on ? ' on' : ''}" data-row="${esc(c.id)}" data-onrow="${on ? '1' : '0'}">` +
+      (on
+        ? `<button type="button" class="ch-drag" data-drag="${esc(c.id)}" aria-label="순서 변경 · 꾹 눌러 위아래로">≡</button>`
+        : `<span class="ch-drag gap" aria-hidden="true"></span>`) +
+      `<div class="ch-pick" role="button" tabindex="0" data-fav="${esc(c.id)}" aria-pressed="${on ? 'true' : 'false'}">` +
+        `<span class="ch-dot" style="background:${esc(c.color || '#64C8F0')}"></span>` +
+        `<span class="ch-nm"><span class="ch-nm-t">${esc(shortName(c))}</span>${units}</span>` +
+      `</div>` +
+      (opt.custom ? `<button type="button" class="ch-act" data-cc-refresh="${esc(c.id)}" aria-label="${esc(shortName(c))} 최신 영상 새로고침" title="최신 영상 새로고침">↻</button>` : '') +
+      `<button type="button" class="ch-act" data-ch-edit="${esc(c.id)}" aria-label="${esc(shortName(c))} 편집" title="편집">✎</button>` +
+      ck +
     `</div>`;
   }
   /* 유닛·서브 채널 한 줄 (그 달력만 보기) */
@@ -2962,7 +2969,7 @@
     });
     const chipHtml = o => `<button type="button" class="cchip${picked.has(o.id) ? ' on' : ''}" data-mem="${esc(o.id)}" aria-pressed="${picked.has(o.id) ? 'true' : 'false'}">${esc(isSubChannel(o) ? unitLabel(o) : shortName(o))}</button>`;
     const curColor = /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#64C8F0';
-    const unitToggle = {t: "이 채널을 '유닛 · 그룹 달력'으로 보여주기", e: "켜면 라이버 목록 아래 유닛 달력에도 이 채널이 따로 보여요."};
+    const unitToggle = {t: '유닛 · 그룹 달력으로 보여주기', e: '켜면 유닛 달력에도 이 채널이 함께 떠요.'};
     editBody.innerHTML = sheetHeadHtml('채널 편집', '') +
       `<div class="ed-hero"><span class="ed-av${c.avatar ? ' has-img' : ''}" id="edAv" style="--c:${esc(curColor)}">${c.avatar ? `<i class="av-fb">${esc(avatarText(c))}</i><img src="${esc(c.avatar)}" alt="">` : esc(avatarText(c))}</span>` +
         `<div class="ed-hero-t"><b id="edNameShown">${esc(shortName(c))}</b>` +
@@ -2978,6 +2985,10 @@
         `<button type="button" class="ed-auto" id="edColorAuto">${officialColorFor(c.ja, c.name, c.ytName, c.handle, c.alias, c.id) ? '공식 색 적용' : '프사 색 자동'}</button>` +
       `</div>` +
       (isCustomCh
+        ? `<label class="ed-unit ed-unit-top"><input type="checkbox" id="edUnit"${(c.isUnit ? ' checked' : '')}>` +
+            `<span>${esc(unitToggle.t)}<em>${esc(unitToggle.e)}</em></span></label>`
+        : '') +
+      (isCustomCh
         ? `<label class="ed-label" for="edGroup">유닛 · 그룹 <span>이름 옆에 붙는 뱃지 · 비우면 표시 안 해요</span></label>` +
           `<input class="ed-input" id="edGroup" maxlength="30" value="${esc(c.group || '')}" placeholder="예: Oriens, FAC2RS, 내 채널" autocomplete="off">` +
           (grpSuggest.length
@@ -2991,15 +3002,14 @@
         (unitChips.length ? `<div class="ed-gt-sub">유닛 · 그룹 달력</div><div class="cc-members" id="edUnits">${unitChips.map(chipHtml).join('')}</div>` : '') +
         (memberChips.length || unitChips.length ? '' : '<div class="cc-sub">같이 띄울 달력이 아직 없어요. 아래에서 채널을 먼저 추가해 주세요.</div>') +
         `<button type="button" class="ed-add-ch" id="edAddCh">＋ 채널 추가해서 같이 띄우기</button>` +
-        (isCustomCh
-          ? `<label class="ed-unit"><input type="checkbox" id="edUnit"${(c.isUnit ? ' checked' : '')}>` +
-              `<span>${esc(unitToggle.t)}<em>${esc(unitToggle.e)}</em></span></label>`
-          : '') +
       `</div>` +
       `<div class="ed-actions"><button type="button" class="btn-primary" id="edSave">저장</button>` +
         `<button type="button" class="btn-sec" id="edCancel">취소</button></div>` +
       (isCustomCh
-        ? `<button type="button" class="ed-del" id="edDel">채널 삭제</button>`
+        ? `<div class="ed-manage">` +
+            `<button type="button" class="ed-full" id="edFull">↻ 전체 다시 받기</button>` +
+            `<button type="button" class="ed-del" id="edDel">채널 삭제</button>` +
+          `</div>`
         : (S.fav.includes(id) ? `<button type="button" class="ed-del soft" id="edOff">이 채널 끄기 · 목록에서 빼기</button>` : '')) +
       `<button type="button" class="ed-reset" id="edReset">기본값으로 되돌리기</button>`;
 
@@ -3071,13 +3081,37 @@
       };
     });
     if ($('edAddCh')) $('edAddCh').onclick = () => { closeEditSheet(); openAddChannelSheet(); };
+    const edFullBtn = $('edFull');
+    if (edFullBtn) {
+      edFullBtn.onclick = async () => {
+        if (edFullBtn.disabled) return;
+        const label = edFullBtn.textContent;
+        edFullBtn.disabled = true;
+        edFullBtn.textContent = '전체 기간 다시 받는 중…';
+        try {
+          const res = await refreshCustomChannel(c, true, d => {
+            if (d && d.collected) edFullBtn.textContent = `다시 받는 중… ${d.collected}개`;
+          });
+          S.loadedCh.add(c.id);
+          closeEditSheet();
+          if (editOrigin === 'picker') renderChannelPicker();
+          else if (sheetBack.classList.contains('open')) openSettingsSheet();
+          renderAll();
+          toast(`${c.name} 전체 ${res.total}개 다시 받았어요`);
+        } catch (e) {
+          edFullBtn.disabled = false;
+          edFullBtn.textContent = label;
+          toast((e && e.message) || '다시 받지 못했어요');
+        }
+      };
+    }
     const edDelBtn = $('edDel');
     if (edDelBtn) {
       let once = false;
       edDelBtn.onclick = () => {
         if (!once) {
           once = true;
-          edDelBtn.textContent = '정말 삭제할까요? 등록된 방송 기록도 지워져요';
+          edDelBtn.textContent = '정말 삭제할까요?';
           edDelBtn.classList.add('confirm');
           return;
         }
@@ -3134,11 +3168,14 @@
     sheetBody.querySelectorAll('details.set-sec').forEach(d => { prevOpen[d.dataset.sec] = d.open; });
     const prevScroll = sheetEl ? sheetEl.scrollTop : 0;
     const personal = S.channels.filter(c => isPersonal(c.id) || c.custom);
-    const cc = customChannels();
     const mine = S.fav.map(id => S.chMap[id]).filter(Boolean);
     const rest = personal.filter(c => !S.fav.includes(c.id));
-    const rowsHtml = mine.map((c, i) => chRowHtml(c, true, i, mine.length, 'toggle')).join('') +
-      (rest.length ? `<div class="ch-sub">꺼진 채널</div>` + rest.map(c => chRowHtml(c, false, -1, mine.length, 'toggle')).join('') : '');
+    /* 기본 채널과 내가 추가한 채널을 한 목록에 — 켜진 채널 / 꺼진 채널 */
+    const rowsHtml =
+      (mine.length ? `<div class="ch-sub">켜진 채널 <em>${mine.length}개</em></div>` : '') +
+      mine.map(c => setRowHtml(c, true, {custom: !!c.custom})).join('') +
+      (rest.length ? `<div class="ch-sub">꺼진 채널 <em>${rest.length}개</em></div>` +
+        rest.map(c => setRowHtml(c, false, {custom: !!c.custom})).join('') : '');
 
     const keys = [];
     for (let i = 0; i < localStorage.length; i++) {
@@ -3150,16 +3187,13 @@
     const up = (S.manifest && S.manifest.updated) || '';
 
     const favBody =
-      `<p class="set-desc">고른 라이버만 달력에 떠요. <b>≡</b> 손잡이나 행을 꾹 눌러 위아래로 끌면 순서가 바뀌고, 그 순서대로 <b>전체 달력의 대표 썸네일</b>이 잡혀요. 이름 옆 뱃지를 누르면 그 유닛 달력만 볼 수 있어요. <b>✎</b>로 이름·색·같이 띄울 달력을 정해요.</p>` +
-      `<div class="ch-list sorted">${rowsHtml || '<div class="cc-sub">아직 채널이 없어요. 아래 <b>채널 관리</b>에서 추가해요.</div>'}</div>`;
-
-    const chBody =
-      `<p class="set-desc">유튜브 핸들(@name)이나 채널 주소를 넣으면 <b>처음 영상부터 전체 기간</b>을 달력에 추가해요. <b>↻</b> 최신 50개, <b>전체</b> 처음부터 다시 받기, <b>✎</b> 이름·색·유닛 뱃지·같이 띄울 달력 정하기. 추가한 목록은 이 브라우저와 내 드라이브에만 저장돼요.</p>` +
+      `<p class="set-desc">끌어서 순서를 바꾸고, 이름 옆 뱃지를 누르면 그 유닛 달력만 봐요. <b>✎</b>로 이름·색을 정해요.</p>` +
+      `<div class="ch-list sorted flat">${rowsHtml || '<div class="cc-sub">아직 채널이 없어요. 아래에서 추가해요.</div>'}</div>` +
+      `<div class="ss-div"></div>` +
       `<div class="share-row"><input id="ccInput" placeholder="@handle 또는 채널 주소" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="ccAdd">추가</button></div>` +
       `<div class="cc-msg" id="ccMsg"></div>` +
-      (cc.length ? `<div class="cc-list">${cc.map(ccRowHtml).join('')}</div>` : '') +
       (builtinEnabled()
-        ? `<div class="ss-div"></div><button type="button" class="btn-sec" id="presetOff" style="width:100%">기본 채널 화면에서 숨기기</button>`
+        ? `<button type="button" class="btn-sec set-hide" id="presetOff">기본 채널 화면에서 숨기기</button>`
         : '');
 
     const driveBody =
@@ -3193,8 +3227,7 @@
 
     sheetBody.innerHTML =
       sheetHeadHtml('설정', '') +
-      setSec('fav', '내 라이버', `${S.fav.length}명`, favBody, prevOpen.fav !== false) +
-      setSec('ch', '채널 관리', cc.length ? `${cc.length}개 추가됨` : '', chBody, !!prevOpen.ch) +
+      setSec('fav', '채널', `${S.fav.length}개 켜짐`, favBody, prevOpen.fav !== false) +
       setSec('drive', '구글 드라이브 동기화', driveConnected() ? '연결됨' : '기기 바뀜 대비', driveBody, !!prevOpen.drive) +
       setSec('backup', '공유 · 백업', '', backupBody, !!prevOpen.backup) +
       setSec('data', '데이터', '', dataBody, !!prevOpen.data);
@@ -3313,71 +3346,26 @@
     if (ccInput) ccInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCustomChannel(); } });
     if ($('ccAdd')) $('ccAdd').onclick = addCustomChannel;
 
+    /* ↻ — 이 줄에서 바로 최신 영상만 확인 (시트는 그대로) */
     sheetBody.querySelectorAll('[data-cc-refresh]').forEach(b => {
       b.onclick = async () => {
         const id = b.dataset.ccRefresh;
         const c = customChannels().find(x => x.id === id);
         if (!c) return;
+        const label = b.textContent;
         b.disabled = true;
-        setCcMsg(`${c.name} 최신 영상 확인 중…`);
+        b.textContent = '…';
         try {
           const res = await refreshCustomChannel(c, false);
           S.loadedCh.add(c.id);
-          closeSheet();
           renderAll();
           toast(`${c.name} 최신화 · 새 영상 ${res.added}개 (전체 ${res.total}개)`);
         } catch (e) {
           setCcMsg((e && e.message) || '최신화하지 못했어요.', 'var(--sun)');
+        } finally {
           b.disabled = false;
+          b.textContent = label;
         }
-      };
-    });
-
-    sheetBody.querySelectorAll('[data-cc-full]').forEach(b => {
-      b.onclick = async () => {
-        const id = b.dataset.ccFull;
-        const c = customChannels().find(x => x.id === id);
-        if (!c) return;
-        b.disabled = true;
-        setCcMsg(`${c.name} 전체 기간 다시 받는 중…`);
-        try {
-          const res = await refreshCustomChannel(c, true, d => {
-            if (d && d.collected) setCcMsg(`${c.name} 전체 기간 다시 받는 중… ${d.collected}개`);
-          });
-          S.loadedCh.add(c.id);
-          closeSheet();
-          renderAll();
-          toast(`${c.name} 전체 ${res.total}개 다시 받았어요`);
-        } catch (e) {
-          setCcMsg((e && e.message) || '다시 받지 못했어요.', 'var(--sun)');
-          b.disabled = false;
-        }
-      };
-    });
-
-    sheetBody.querySelectorAll('[data-cc-edit]').forEach(b => {
-      b.onclick = () => openChannelEdit(b.dataset.ccEdit);
-    });
-
-    sheetBody.querySelectorAll('[data-cc-del]').forEach(b => {
-      b.onclick = () => {
-        const id = b.dataset.ccDel;
-        const c = customChannels().find(x => x.id === id);
-        const row = b.closest('.cc-item');
-        if (!c || !row) return;
-        const ask = document.createElement('span');
-        ask.className = 'cc-ask';
-        ask.innerHTML = '<button type="button" class="cc-btn del yes">삭제</button>' +
-                        '<button type="button" class="cc-btn no">취소</button>';
-        b.replaceWith(ask);
-        ask.querySelector('.no').onclick = () => { openSettingsSheet(); };
-        ask.querySelector('.yes').onclick = () => {
-          if (!deleteCustomChannel(id)) return;
-          toast(`${c.name} 삭제했어요`);
-          closeSheet();
-          renderChips();
-          renderAll();
-        };
       };
     });
 
