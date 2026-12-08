@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v37';
+  const APP_VERSION = 'v38';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -169,7 +169,25 @@
   function customChannels(){
     try {
       const arr = JSON.parse(localStorage.getItem('bg_custom_ch') || '[]');
-      return Array.isArray(arr) ? arr.filter(c => c && c.id && c.channelId) : [];
+      const list = Array.isArray(arr) ? arr.filter(c => c && c.id && c.channelId) : [];
+      let changed = false;
+      const migKey = 'bg_mig_kuzuha_v38';
+      const needFix = !localStorage.getItem(migKey);
+      list.forEach(c => {
+        if (needFix && /kuzuha|葛葉|쿠즈하/i.test((c.name || '') + ' ' + (c.alias || '') + ' ' + (c.handle || ''))) {
+          c.isUnit = false;
+          c.members = [];
+          c.group = '';
+          changed = true;
+        }
+        if (!c.isUnit && Array.isArray(c.members) && c.members.length) {
+          c.members = [];
+          changed = true;
+        }
+      });
+      if (needFix) localStorage.setItem(migKey, '1');
+      if (changed) localStorage.setItem('bg_custom_ch', JSON.stringify(list));
+      return list;
     } catch (e) { return []; }
   }
   function saveCustomChannels(arr){
