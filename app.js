@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v43';
+  const APP_VERSION = 'v44';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -2764,7 +2764,7 @@
     return `<div class="ch-row${cur ? ' on' : ''}" data-row="${esc(u.id)}" data-onrow="0">` +
       `<div class="ch-pick" role="button" tabindex="0" data-pick="${esc(u.id)}">` +
         `<span class="ch-dot" style="background:${esc(u.color || '#64C8F0')}"></span>` +
-        `<span class="ch-nm"><span class="ch-nm-t">${esc(unitLabel(u))}</span></span>` +
+        `<span class="ch-nm"><span class="ch-nm-t">${esc(unitLabel(u))}</span>${cur ? '<em class="ch-unit-on" style="margin-left:6px;font-style:normal;font-size:11px;color:var(--accent)">보기 중</em>' : ''}</span>` +
         (cnt ? `<span class="ch-cnt">${cnt}개</span>` : '') +
         `<span class="ch-ck">${cur ? '✓' : ''}</span>` +
       `</div></div>`;
@@ -2791,7 +2791,12 @@
       b.onclick = (e) => { e.stopPropagation(); if (toggleFavChannel(b.dataset.off) && after) after(); };
     });
     root.querySelectorAll('[data-pick]').forEach(b => {
-      b.onclick = () => { closeChannelPicker(); switchChannel(b.dataset.pick); };
+      b.onclick = () => {
+        const target = b.dataset.pick;
+        const next = (S.curCh === target) ? 'all' : target;
+        closeChannelPicker();
+        switchChannel(next);
+      };
     });
     root.querySelectorAll('[data-unit]').forEach(b => {
       b.onclick = (e) => { e.stopPropagation(); closeChannelPicker(); switchChannel(b.dataset.unit); };
