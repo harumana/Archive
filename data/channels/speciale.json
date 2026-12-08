@@ -1,1 +1,329 @@
-{"id":"speciale","items":[{"id":"jS0kzcG9qeU","ch":"speciale","date":"2026-10-27","time":"19:30","title":"【#すぺしゃーれラビットカフェ】食べて飲んで、期間限定OPENのコラボカフェを大紹介！【にじさんじ/七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト】","duration":"1:10:11","status":"raw"},{"id":"bX4t7sNnYbs","ch":"speciale","date":"2026-10-08","time":"24:30","title":"【 同時視聴 】#すぺしゃーれ3DLive 5人で振り返りながら同時視聴！【にじさんじ/七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト】","duration":"1:44:34","status":"raw"},{"id":"WdiU4YbVU6w","ch":"speciale","date":"2026-10-02","time":"","title":"【#すぺしゃーれ3DLive】Speciale 3D Live 🍽️【にじさんじ/七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト】","duration":"1:15:59","status":"raw"},{"id":"AS4znwrha3o","ch":"speciale","date":"2026-10-02","time":"","title":"#すぺしゃーれ3DLive いよいよ今日！ #shorts 【七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト/にじさんじ】","duration":"0:59","status":"raw"},{"id":"F-IaNHsstcg","ch":"speciale","date":"2026-10-01","time":"","title":"#すぺしゃーれ3DLive まであと1日！ #shorts 【七瀬すず菜/早乙女ベリー/雲母たまこ/にじさんじ】","duration":"0:59","status":"raw"},{"id":"Tn2-P8LVWMI","ch":"speciale","date":"2026-09-30","time":"","title":"#すぺしゃーれ3DLive まであと2日！ #shorts 【酒寄颯馬/渚トラウト/にじさんじ】","duration":"0:59","status":"raw"},{"id":"zY20Wh0h2JU","ch":"speciale","date":"2026-09-29","time":"21:00","title":"【 告知あり 】#Speciale 3Dで体力測定！ポイントゲットで告知！？【にじさんじ/七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト】","duration":"1:11:59","status":"raw"},{"id":"wKg7QtwSYZ4","ch":"speciale","date":"2026-08-13","time":"","title":"#夜の踊り子 💃🏻すぺしゃーれで！！ #踊ってみた #shorts","duration":"","status":"raw"},{"id":"W5_WSpmcba8","ch":"speciale","date":"2026-08-13","time":"","title":"Blessing - Speciale【歌ってみた】","duration":"","status":"raw"},{"id":"4Q-__l7n6uU","ch":"speciale","date":"2026-08-13","time":"","title":"【 #Speciale2周年 】約2年ぶり一致するまで終われまテンで揃ったら告知！【にじさんじ/七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト】","duration":"","status":"raw"},{"id":"vE93dj_pCYo","ch":"speciale","date":"2026-08-12","time":"","title":"#エアロピクルス 🥒すぺしゃーれで！！ #踊ってみた #shorts","duration":"","status":"raw"},{"id":"W_SS06amz78","ch":"speciale","date":"2026-08-11","time":"","title":"#にじさんじ体操第一🌈すぺしゃーれで！！ #踊ってみた #shorts","duration":"","status":"raw"},{"id":"2uqHAHjK1I4","ch":"speciale","date":"2026-05-16","time":"","title":"【Speciale】3Dお披露目ティザーPV","duration":"","status":"raw"},{"id":"Cw1Wsx8F2GI","ch":"speciale","date":"2026-04-29","time":"","title":"【#こうじ喫茶すぺしゃーれ】祝！にじフェス出店！Specialeの純喫茶スタイル、初お披露目です！【Speciale｜にじさんじ】","duration":"","status":"raw"},{"id":"cr6Sq3phtbk","ch":"speciale","date":"2025-12-24","time":"","title":"チュルリラ・チュルリラ・ダッダッダ！ - Speciale【歌ってみた】","duration":"","status":"raw"}]}
+{
+  "id": "speciale",
+  "items": [
+    {
+      "id": "jS0kzcG9qeU",
+      "ch": "speciale",
+      "date": "2026-10-27",
+      "time": "19:30",
+      "title": "【#すぺしゃーれラビットカフェ】食べて飲んで、期間限定OPENのコラボカフェを大紹介！【にじさんじ/七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト】",
+      "duration": "1:10:11",
+      "status": "raw"
+    },
+    {
+      "id": "bX4t7sNnYbs",
+      "ch": "speciale",
+      "date": "2026-10-08",
+      "time": "24:30",
+      "title": "【 同時視聴 】#すぺしゃーれ3DLive 5人で振り返りながら同時視聴！【にじさんじ/七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト】",
+      "duration": "1:44:34",
+      "status": "raw"
+    },
+    {
+      "id": "WdiU4YbVU6w",
+      "ch": "speciale",
+      "date": "2026-10-02",
+      "time": "",
+      "title": "【#すぺしゃーれ3DLive】Speciale 3D Live 🍽️【にじさんじ/七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト】",
+      "duration": "1:15:59",
+      "status": "raw"
+    },
+    {
+      "id": "AS4znwrha3o",
+      "ch": "speciale",
+      "date": "2026-10-02",
+      "time": "",
+      "title": "#すぺしゃーれ3DLive いよいよ今日！ #shorts 【七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト/にじさんじ】",
+      "duration": "0:59",
+      "status": "raw"
+    },
+    {
+      "id": "F-IaNHsstcg",
+      "ch": "speciale",
+      "date": "2026-10-01",
+      "time": "",
+      "title": "#すぺしゃーれ3DLive まであと1日！ #shorts 【七瀬すず菜/早乙女ベリー/雲母たまこ/にじさんじ】",
+      "duration": "0:59",
+      "status": "raw"
+    },
+    {
+      "id": "Tn2-P8LVWMI",
+      "ch": "speciale",
+      "date": "2026-09-30",
+      "time": "",
+      "title": "#すぺしゃーれ3DLive まであと2日！ #shorts 【酒寄颯馬/渚トラウト/にじさんじ】",
+      "duration": "0:59",
+      "status": "raw"
+    },
+    {
+      "id": "zY20Wh0h2JU",
+      "ch": "speciale",
+      "date": "2026-09-29",
+      "time": "21:00",
+      "title": "【 告知あり 】#Speciale 3Dで体力測定！ポイントゲットで告知！？【にじさんじ/七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト】",
+      "duration": "1:11:59",
+      "status": "raw"
+    },
+    {
+      "id": "wKg7QtwSYZ4",
+      "ch": "speciale",
+      "date": "2026-08-13",
+      "time": "",
+      "title": "#夜の踊り子 💃🏻すぺしゃーれで！！ #踊ってみた #shorts",
+      "duration": "0:19",
+      "status": "raw"
+    },
+    {
+      "id": "W5_WSpmcba8",
+      "ch": "speciale",
+      "date": "2026-08-13",
+      "time": "",
+      "title": "Blessing - Speciale【歌ってみた】",
+      "duration": "4:36",
+      "status": "raw"
+    },
+    {
+      "id": "4Q-__l7n6uU",
+      "ch": "speciale",
+      "date": "2026-08-13",
+      "time": "",
+      "title": "【 #Speciale2周年 】約2年ぶり一致するまで終われまテンで揃ったら告知！【にじさんじ/七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト】",
+      "duration": "1:07:18",
+      "status": "raw"
+    },
+    {
+      "id": "vE93dj_pCYo",
+      "ch": "speciale",
+      "date": "2026-08-12",
+      "time": "",
+      "title": "#エアロピクルス 🥒すぺしゃーれで！！ #踊ってみた #shorts",
+      "duration": "0:15",
+      "status": "raw"
+    },
+    {
+      "id": "W_SS06amz78",
+      "ch": "speciale",
+      "date": "2026-08-11",
+      "time": "",
+      "title": "#にじさんじ体操第一🌈すぺしゃーれで！！ #踊ってみた #shorts",
+      "duration": "0:34",
+      "status": "raw"
+    },
+    {
+      "id": "2uqHAHjK1I4",
+      "ch": "speciale",
+      "date": "2026-05-16",
+      "time": "",
+      "title": "【Speciale】3Dお披露目ティザーPV",
+      "duration": "2:41",
+      "status": "raw"
+    },
+    {
+      "id": "Cw1Wsx8F2GI",
+      "ch": "speciale",
+      "date": "2026-04-29",
+      "time": "",
+      "title": "【#こうじ喫茶すぺしゃーれ】祝！にじフェス出店！Specialeの純喫茶スタイル、初お披露目です！【Speciale｜にじさんじ】",
+      "duration": "1:06:27",
+      "status": "raw"
+    },
+    {
+      "id": "cr6Sq3phtbk",
+      "ch": "speciale",
+      "date": "2025-12-24",
+      "time": "",
+      "title": "チュルリラ・チュルリラ・ダッダッダ！ - Speciale【歌ってみた】",
+      "duration": "3:19",
+      "status": "raw"
+    },
+    {
+      "id": "C0i5BG7rBnU",
+      "ch": "speciale",
+      "date": "2025-08-13",
+      "time": "21:30",
+      "title": "はっぴーでぃっぷまじっく！！ - Speciale",
+      "duration": "3:23",
+      "status": "done"
+    },
+    {
+      "id": "cdoKCq5t8PI",
+      "ch": "speciale",
+      "date": "2025-08-13",
+      "time": "19:59",
+      "title": "【 #Speciale1周年 】記念パーティー！【にじさんじ/七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト】",
+      "duration": "1:21:58",
+      "status": "done"
+    },
+    {
+      "id": "XwgOhQqfEYA",
+      "ch": "speciale",
+      "date": "2025-08-12",
+      "time": "",
+      "title": "【レシピ動画】カフェレストランSpeciale記念日の特別レシピ",
+      "duration": "10:43",
+      "status": "done"
+    },
+    {
+      "id": "xGxZVVRQ3Qs",
+      "ch": "speciale",
+      "date": "2025-07-06",
+      "time": "18:00",
+      "title": "Mr. Showtime - Speciale【歌ってみた】",
+      "duration": "3:50",
+      "status": "done"
+    },
+    {
+      "id": "4dae1Xi-_DE",
+      "ch": "speciale",
+      "date": "2025-06-09",
+      "time": "19:59",
+      "title": "【オフコラボ】Speciale初コスメ案件で全面対決？！【#にじBCL /にじさんじ/七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト】",
+      "duration": "1:15:54",
+      "status": "done"
+    },
+    {
+      "id": "LC1M5h-JMUM",
+      "ch": "speciale",
+      "date": "2025-04-09",
+      "time": "21:00",
+      "title": "【オフコラボ】#すぺしゃーれコラボカフェ OPEN！【にじさんじ/七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト】",
+      "duration": "1:09:38",
+      "status": "done"
+    },
+    {
+      "id": "unQusL4fY5s",
+      "ch": "speciale",
+      "date": "2025-03-11",
+      "time": "20:00",
+      "title": "【真】Specialeお弁当ドラフト【にじさんじ/七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬/渚トラウト】",
+      "duration": "1:44:01",
+      "status": "done"
+    },
+    {
+      "id": "GKCyuUkI7mI",
+      "ch": "speciale",
+      "date": "2025-02-13",
+      "time": "22:00",
+      "title": "にっこり^^調査隊のテーマ - Speciale【歌ってみた】",
+      "duration": "3:28",
+      "status": "done"
+    },
+    {
+      "id": "u7h7UL9cR_g",
+      "ch": "speciale",
+      "date": "2025-02-01",
+      "time": "",
+      "title": "【ライブ映像】シュガーソングとビターステップ(にじさんじ歌謡祭2024) - Speciale【歌ってみた】",
+      "duration": "4:15",
+      "status": "done"
+    },
+    {
+      "id": "-X12D_Lxzf8",
+      "ch": "speciale",
+      "date": "2024-12-25",
+      "time": "",
+      "title": "【クリスマスレシピ】しっとり✨自宅でお店級！クグロフ・マロングラッセ #クリスマス #レシピ #にじさんじ #スペシャーレ",
+      "duration": "1:00",
+      "status": "done"
+    },
+    {
+      "id": "mPFikIcnZP4",
+      "ch": "speciale",
+      "date": "2024-12-25",
+      "time": "",
+      "title": "【クリスマスレシピ】食べごたえ抜群！おいしいローストチキンの作り方  #クリスマス #レシピ #にじさんじ #スペシャーレ",
+      "duration": "0:56",
+      "status": "done"
+    },
+    {
+      "id": "ybCSUMOmyR0",
+      "ch": "speciale",
+      "date": "2024-12-24",
+      "time": "",
+      "title": "【クリスマスレシピ】ホームパーティにも！おうちで簡単キッシュ✨ #クリスマス #レシピ #にじさんじ #スペシャーレ",
+      "duration": "0:56",
+      "status": "done"
+    },
+    {
+      "id": "ZtG0RN1Qjmw",
+      "ch": "speciale",
+      "date": "2024-12-23",
+      "time": "20:00",
+      "title": "【レシピ動画】カフェレストランSpecialeクリスマスの特別レシピ",
+      "duration": "10:02",
+      "status": "done"
+    },
+    {
+      "id": "NIc_1T8Xzw4",
+      "ch": "speciale",
+      "date": "2024-12-23",
+      "time": "",
+      "title": "【クリスマスレシピ】簡単絶品！オシャレな前菜に！りんごとさつまいものポタージュ #クリスマス #レシピ #にじさんじ #スペシャーレ",
+      "duration": "0:39",
+      "status": "done"
+    },
+    {
+      "id": "U8y5oBkix8o",
+      "ch": "speciale",
+      "date": "2024-10-24",
+      "time": "20:00",
+      "title": "【オフコラボ】Specialeお弁当ドラフト【にじさんじ/七瀬すず菜/早乙女ベリー/雲母たまこ/酒寄颯馬】",
+      "duration": "1:31:37",
+      "status": "done"
+    },
+    {
+      "id": "o8CKnLwyMvk",
+      "ch": "speciale",
+      "date": "2024-08-30",
+      "time": "",
+      "title": "くっきんどりーみんらんど - Speciale",
+      "duration": "0:35",
+      "status": "done"
+    },
+    {
+      "id": "Arkn_2p0O4U",
+      "ch": "speciale",
+      "date": "2024-08-27",
+      "time": "19:30",
+      "title": "【レシピ動画】カフェレストランSpecialeおすすめコース",
+      "duration": "7:07",
+      "status": "done"
+    },
+    {
+      "id": "EoCsdPEfGIc",
+      "ch": "speciale",
+      "date": "2024-08-21",
+      "time": "",
+      "title": "無限ぺポリダンス ~男子編~ #すぺしゃーれ #にじさんじ",
+      "duration": "0:06",
+      "status": "done"
+    },
+    {
+      "id": "guoMv6O5ynI",
+      "ch": "speciale",
+      "date": "2024-08-20",
+      "time": "",
+      "title": "無限ペポリダンス ~女子編~ #すぺしゃーれ #にじさんじ",
+      "duration": "0:06",
+      "status": "done"
+    },
+    {
+      "id": "v5ebL2NFJU0",
+      "ch": "speciale",
+      "date": "2024-08-16",
+      "time": "23:00",
+      "title": "くっきんどりーみんらんど - Speciale",
+      "duration": "3:53",
+      "status": "done"
+    },
+    {
+      "id": "cHXUA_K_lFY",
+      "ch": "speciale",
+      "date": "2024-08-16",
+      "time": "",
+      "title": "にじさんじ新人VTuber Speciale(すぺしゃーれ)",
+      "duration": "1:00",
+      "status": "done"
+    }
+  ]
+}
