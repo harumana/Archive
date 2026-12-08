@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v44';
+  const APP_VERSION = 'v45';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -2766,8 +2766,11 @@
         `<span class="ch-dot" style="background:${esc(u.color || '#64C8F0')}"></span>` +
         `<span class="ch-nm"><span class="ch-nm-t">${esc(unitLabel(u))}</span>${cur ? '<em class="ch-unit-on" style="margin-left:6px;font-style:normal;font-size:11px;color:var(--accent)">보기 중</em>' : ''}</span>` +
         (cnt ? `<span class="ch-cnt">${cnt}개</span>` : '') +
-        `<span class="ch-ck">${cur ? '✓' : ''}</span>` +
-      `</div></div>`;
+      `</div>` +
+      (u.custom ? `<button type="button" class="ch-act" data-cc-refresh="${esc(u.id)}" aria-label="${esc(unitLabel(u))} 최신 영상 새로고침" title="최신 영상 새로고침">↻</button>` : '') +
+      `<button type="button" class="ch-act" data-ch-edit="${esc(u.id)}" aria-label="${esc(unitLabel(u))} 편집" title="편집">✎</button>` +
+      `<button type="button" class="ch-ck" data-fav="${esc(u.id)}" aria-label="${esc(unitLabel(u))} 상단 고정"></button>` +
+    `</div>`;
   }
   function bindChRows(root, after){
     root.querySelectorAll('[data-fav]').forEach(b => {
