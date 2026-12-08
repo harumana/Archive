@@ -173,6 +173,24 @@
     localStorage.setItem('bg_custom_ch', JSON.stringify(arr));
     scheduleSync();
   }
+  /* 내가 추가한 채널을 지운다 — 채널 목록·영상 캐시·최애에서 같이 빠진다 */
+  function deleteCustomChannel(id){
+    const c = customChannels().find(x => x.id === id);
+    if (!c) return false;
+    saveCustomChannels(customChannels().filter(x => x.id !== id));
+    try { localStorage.removeItem('ytch_' + c.channelId); } catch (e) {}
+    S.channels = S.channels.filter(x => x.id !== id);
+    delete S.chMap[id];
+    dropChannelItems(id);
+    S.fav = S.fav.filter(x => x !== id);
+    if (!S.fav.length) S.fav = ['mana'];
+    saveFav();
+    if (S.curCh === id) {
+      S.curCh = S.fav[0];
+      sessionStorage.setItem('bg_ch', S.curCh);
+    }
+    return true;
+  }
   const customIds = () => customChannels().map(c => c.id);
   const isPersonal = id => PERSONAL_IDS.includes(id) || customIds().includes(id);
 
@@ -430,6 +448,7 @@
       preset: builtinEnabled() ? PRESET_JJOO : '',
       customChannels: customChannels(),
       summaries: localSummaries(),
+      tags: loadTags(),
       keys: {}
     };
     for (let i = 0; i < localStorage.length; i++) {
@@ -556,10 +575,29 @@
       } catch (e) {}
     });
     const keys = remote.keys || {};
+    let tagsFromKeys = false;
     Object.keys(keys).forEach(k => {
       if (!SYNC_KEY_RE.test(k) || k === 'bg_custom_ch' || k === 'bg_fav_ch' || k === 'bg_preset') return;
-      if (localStorage.getItem(k) === null) { localStorage.setItem(k, keys[k]); changed = true; }
+      if (localStorage.getItem(k) === null) {
+        localStorage.setItem(k, keys[k]);
+        changed = true;
+        if (k === TAG_KEY) tagsFromKeys = true;
+      }
     });
+    if (tagsFromKeys) loadTags(true);
+    /* 태그(tags 맵) — 다른 기기에서 고른 태그를 합칩니다. 내 기기에 있는 값은 그대로 둔다. */
+    const remoteTags = (remote && remote.tags) || {};
+    let tagsMerged = false;
+    Object.keys(remoteTags).forEach(id => {
+      const v = remoteTags[id];
+      if (!Array.isArray(v)) return;
+      const mine = loadTags();
+      if (mine[id] !== undefined) return;
+      mine[id] = normTagList(v);
+      changed = true;
+      tagsMerged = true;
+    });
+    if (tagsMerged) saveTagMap(true);
     try {
       const local = customChannels();
       const byId = new Map(local.map(c => [c.channelId, c]));
@@ -569,7 +607,7 @@
       if (changed) localStorage.setItem('bg_custom_ch', JSON.stringify(Array.from(byId.values())));
     } catch (e) {}
     if (!localStorage.getItem(PRESET_KEY) && remote.preset) { localStorage.setItem(PRESET_KEY, PRESET_JJOO); changed = true; }
-    if (changed) loadSummaries();   // keys 로 들어온 summary_* 도 메모리에 반영
+    if (changed) { loadSummaries(); loadTags(true); }   // keys 로 들어온 summary_* · bg_tags 도 메모리에 반영
     return changed;
   }
 
@@ -1065,25 +1103,219 @@
     return !it.isCustom && !it.duration && it.date && it.date >= TODAY;
   }
 
-  function getCats(it){
-    if (it.isCustom) return it.kind === 'mengen' ? ['mengen'] : ['talk'];
-    const cats = new Set();
+  /* ── 태그 ────────────────────────────────────────────────
+     자동 태그: 제목 키워드(노래·잡담·게임·콜라보·멘겐) + 시리즈 이름(extractSeriesKey).
+     내가 상세 화면에서 고친 태그가 있으면 그것만 쓴다.
+     내 태그는 tags 맵({영상id: [태그…]})으로 localStorage(bg_tags)와
+     드라이브 백업(archive-backup.json)의 tags 에 함께 담긴다. */
+  const TAG_KEY = 'bg_tags';
+  const CAT_ORDER = ['song', 'talk', 'game', 'collab', 'mengen'];
+  const BASE_LABELS = CAT_ORDER.map(k => CAT_LABEL[k]);
+  const BASE_KEY = {};
+  CAT_ORDER.forEach(k => { BASE_KEY[CAT_LABEL[k]] = k; });
+  const UNIT_CH_IDS = ['oriens', 'rofmao', 'vdlz', 'rhyzygy', 'chronoir', 'voltaction', 'speciale', 'skm', 'splare'];
+
+  function normTagKey(s){ return String(s == null ? '' : s).toLowerCase().replace(/[\s·・.,|/()\[\]{}【】『』「」\-_～~!?！？]/g, ''); }
+  /* 기본 태그 순서대로 정렬하고, 같은 태그·빈 태그를 걸러낸다 */
+  function orderTags(arr){
+    const base = [], extra = [];
+    (arr || []).forEach(t => { if (BASE_KEY[t]) base.push(t); else extra.push(t); });
+    base.sort((a, b) => CAT_ORDER.indexOf(BASE_KEY[a]) - CAT_ORDER.indexOf(BASE_KEY[b]));
+    return base.concat(extra).filter((t, i, a) => a.indexOf(t) === i);
+  }
+  function normTagList(arr){
+    const out = [];
+    (Array.isArray(arr) ? arr : []).forEach(x => {
+      const v = String(x == null ? '' : x).trim().replace(/^#+/, '').slice(0, 20);
+      if (v && !out.includes(v) && out.length < 12) out.push(v);
+    });
+    return orderTags(out);
+  }
+  let tagMap = null;
+  function loadTags(force){
+    if (tagMap && !force) return tagMap;
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(TAG_KEY) || '{}'); } catch (e) { o = null; }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) o = {};
+    const out = {};
+    Object.keys(o).forEach(id => {
+      if (!Array.isArray(o[id])) return;
+      out[id] = normTagList(o[id]);   // 빈 배열은 '태그 없음'으로 내가 정했다는 뜻
+    });
+    tagMap = out;
+    return tagMap;
+  }
+  function saveTagMap(silent){
+    try { localStorage.setItem(TAG_KEY, JSON.stringify(tagMap || {})); } catch (e) { console.warn('tag save fail', e); }
+    if (!silent) scheduleSync();
+  }
+  function getUserTags(id){ const m = loadTags(); return Array.isArray(m[id]) ? m[id].slice() : null; }
+  function setUserTags(id, arr){
+    const m = loadTags();
+    m[id] = normTagList(arr);
+    saveTagMap();
+    return m[id];
+  }
+  function clearUserTags(id){
+    const m = loadTags();
+    delete m[id];
+    saveTagMap();
+  }
+  function userTagCount(){ return Object.keys(loadTags()).length; }
+
+  /* 제목 키워드 — 일본어·한국어·영어 방송 제목에 맞춰 넓게 */
+  const CAT_KW = {
+    mengen: ['メン限', 'メンバー限定', 'メンバーシップ限定', 'メンバーシップ', 'メンシプ', '会員限定', '멘겐', '멤버십', '멤버 한정', 'members only', 'members-only'],
+    song: [
+      '歌枠', '歌ってみた', '歌配信', '歌い手', 'うた', '弾き語り', '弾いてみた', 'カラオケ', 'karaoke', 'singing', '노래', '노래방', '커버', 'カバー', 'music', '音楽', '演奏', 'リサイタル', 'セッション', 'concert', '콘서트',
+      'official mv', '踊ってみた', '踊っ', '歌詞', 'アカペラ', 'acapella', '合唱', '歌唱', '楽曲', 'オリジナル曲', '試聴', 'xfd', 'ダンス', 'ボカロ', '歌', 'アルバム', 'シングル', 'remix', 'リミックス', 'feat'
+    ],
+    talk: [
+      '雑談', 'ざつだん', '朝活', '夜活', 'まったり', 'ゆるり', 'ゆったり', 'のんびり', '癒し', 'チル', 'おはよう', 'はなし', 'おしゃべり', 'おやつ', 'お茶', 'カフェ', '카페', '점심', '아침',
+      '昼夜逆転', '初配信', '記念配信', '記念', '기념', '告知', 'お知らせ', 'おしらせ', '報告', '振り返り', '反省会', '質問', '相談', 'マシュマロ', 'ましゅまろ', '凸待ち', 'お披露目', '新衣装', '新ビジュアル', '新ボイス',
+      '3d', 'アフタートーク', 'after talk', '同時視聴', '동시시청', 'リアクション', 'reaction', '리액션', '作業配信', '作業用', '手料理', '料理', '食べ', 'ご飯', 'ごはん', '試食', '買い物', '散歩',
+      'フリートーク', 'free talk', 'トーク', 'ラジオ', 'radio', 'vlog', '브이로그', '잡담', '소통', '일상', '먹방', '쿡방', '요리', '회고', '근황', '생일', '誕生日', 'anniversary', '記念日',
+      '視聴者参加', 'アンケート', 'クイズ', '퀴즈', '読み聞かせ', '朗読', '座談会', '인사', '挨拶', '인터뷰', 'インタビュー', '특별', '特別番組', 'お祝い', '축하',
+      '수다', '썰', '티키타카', '일기', '日記', 'ボイス', 'グッズ', 'goods', 'お菓子', '뉴스', 'news', 'ニュース', '공지', '선물', 'プレゼント', '모의고사', '종강', '개강', '출근', '퇴근',
+      '会議', '회의', 'お便り', '연하장', '年賀状', '初めまして', 'はじめまして', '드라이브', '리뷰', 'review', '소개', '紹介', 'おすすめ', '추천', '이야기', 'リラックス', 'asmr'
+    ],
+    game: [
+      'マインクラフト', 'マイクラ', '마크', '원신', '젤다', '마리오', '마리카', 'マリカ', 'マリパ', '포켓몬', 'ポケモン', 'ぽこあ', 'ぽこ あ', '스플래툰', 'スプラ', 'スプラトゥーン', '에이펙스', 'apex', 'ヴァロ', 'valorant', '발로란트',
+      'スト6', 'ストリートファイター', '스파6', '雀魂', 'じゃんたま', '작혼', '麻雀', 'マージャン', 'デッドバイデイライト', 'dbd', 'gta', 'minecraft', 'roblox', 'ロブロックス', 'カービィ', '커비', 'ホラゲ', 'ホラー', '호러',
+      'ダンガンロンパ', 'モンハン', 'モンスターハンター', '몬헌', 'あつ森', 'あつまれ', 'スマブラ', '大乱闘', 'テトリス', '테트리스', 'シャドバ', 'シャドウバース', 'ポケモンunite', 'スイカゲーム', 'ウマ娘', '프로세카', 'プロセカ', 'ブルアカ', '블루아카', 'アークナイツ', '명일방주', 'にじark',
+      'ゲーム', '게임', '実況', '初見プレイ', '初見', '神ゲー', 'クリア', '게이머', 'ゲーマー', 'pcゲーム', 'インディーゲーム', 'steam', '스팀', '롤', '배그', '콘솔', '닌텐도', '스위치', 'オーバーウォッチ', '오버워치', '명조', '스타레일', '리그오브레전드', '하스스톤', '던파', '메이플', '보드게임',
+      'ボードゲーム', 'パズル', 'パーティゲーム', 'アクションゲーム', 'rpg', '脱出ゲーム', '謎解き', 'マリオパーティ', '桃鉄', 'ドンキーコング', 'どうぶつの森', '牧場', '牧場物語', 'サバイバル', 'ローグライク', 'ローグライト',
+      'among us', 'amongus', 'phasmophobia', 'content warning', 'lethal company', 'lethal', 'subnautica', 'stardew', 'terraria', 'tekken', '鉄拳', 'street fighter', 'overwatch', 'fortnite', '포르나이트', 'genshin', 'honkai', 'split fiction', 'it takes two', 'モンスト', 'パワプロ', 'ウイイレ', 'efootball', 'ark survival',
+      'バイオハザード', 'biohazard', 'silent hill', 'サイレントヒル', 'deadlock', 'elden', 'エルデン', 'ピクミン', '피크민', '漢字', '폴아웃', 'ポケモンgo', 'ポケスリ', 'ポケモンスリープ', 'サンドボックス', 'クラフト', 'イカ祭り', 'スプラ', 'フォートナイト', 'レゴ', 'レトロゲーム', 'ファミコン', 'switch', 'ps5',
+      'sekiro', 'liminal', 'powerwash', 'aion2', 'パチスロ', 'スロット', 'カジノ', '포커', '人狼', '마피아', 'ボンバーマン', 'ぷよぷよ', 'テイルズ', 'ドラクエ', 'ドラゴンクエスト', 'ファイナルファンタジー', 'ff14', 'ff7', 'ワイルズ', 'エルデンリング', '테일즈', '던전', '図鑑', 'スカッシュ', 'サーモンラン', 'ぷにぷに', 'サカつく', 'ホロウナイト', 'メガテン', 'ペルソナ', 'バトロワ'
+    ],
+    collab: [
+      'コラボ', '합방', 'オフコラボ', 'にじクアドラ', '相方', '対決', '대결', '打ち上げ', 'くろなん', 'ろふまお', '凸待ち', '凸', '合流', '集合', '共演', 'ゲスト', 'guest', '連動', '共同', '協力', 'でんぺ',
+      '顔合わせ', 'スクリム', 'チーム', '팀', '対談', '대담', '합동', '연합', 'と一緒', '와 함께', '같이', 'collab', '콜라보', '참가', '参加型', '同時配信', '동시방송', '서버', '×'
+    ]
+  };
+  const CAT_RE = {
+    song: [/\bmv\b/, /\bsing\b/, /\bsong\b/, /\bcover\b/, /\bdj\b/],
+    talk: [/\bchat\b/, /\btalk\b/, /\bvlog\b/, /\b3d\b/, /\basmr\b/],
+    game: [/\bapex\b/, /\blol\b/, /\bark\b/, /\brepo\b/, /\blethal\b/, /\bdbd\b/, /\bgta\b/, /\brpg\b/, /\bfps\b/, /\bgame\b/, /\bplay\b/, /\bow\b/],
+    collab: [/\bvs\.?\b/, /\bw\//, /\bft\.?\b/],
+    mengen: [/\bmembers?\b/]
+  };
+
+  const autoTagCache = new Map();
+  function baseTagsOf(it){
     const t = ((it.title || '') + ' ' + (it.koTitle || '')).toLowerCase();
-    if (t.includes('メン限') || t.includes('メンバー限定') || t.includes('멘겐') || t.includes('멤버십')) cats.add('mengen');
-    if (t.includes('歌枠') || t.includes('歌ってみた') || t.includes('karaoke') || t.includes('singing') || t.includes('노래') || t.includes('cover') || t.includes('커버') || t.includes('mv') || t.includes('踊ってみた') || t.includes('弾いてみた') || t.includes('演奏会')) cats.add('song');
-
-    const isCollabKw = t.includes('コラボ') || t.includes('합방') || t.includes('オフコラボ') || t.includes('ヴォルタ') || t.includes('にじクアドラ') || t.includes('相方') || t.includes('対決') || t.includes('打ち上げ') || t.includes('w/') || t.includes('×') || t.includes('くろなん') || t.includes('ろふまお');
+    const hit = c => (CAT_KW[c] || []).some(k => t.includes(k)) || (CAT_RE[c] || []).some(re => re.test(t));
+    const has = {};
+    CAT_ORDER.forEach(c => { has[c] = hit(c); });
     const chMeta = S.chMap[it.ch];
-    const isUnitCh = ['oriens', 'rofmao', 'vdlz', 'rhyzygy', 'chronoir', 'voltaction', 'speciale', 'skm', 'splare'].includes(it.ch) || !!(chMeta && chMeta.isUnit);
-    if (it.ch === 'collab' || (Array.isArray(it.guests) && it.guests.length > 0) || isCollabKw || (isUnitCh && !cats.has('mengen'))) cats.add('collab');
+    const isUnitCh = UNIT_CH_IDS.includes(it.ch) || !!(chMeta && chMeta.isUnit);
+    if (it.ch === 'collab' || (Array.isArray(it.guests) && it.guests.length > 0) || (isUnitCh && !has.mengen)) has.collab = true;
+    // 내용 태그가 하나도 안 잡히면 게임(멤버십·내 채널은 잡담)으로 둔다
+    if (!has.song && !has.talk && !has.game && !has.collab) has[has.mengen || it.isCustomCh ? 'talk' : 'game'] = true;
+    return CAT_ORDER.filter(c => has[c]).map(c => CAT_LABEL[c]);
+  }
 
-    const isTalkKw = t.includes('雑談') || t.includes('朝活') || t.includes('니치아사') || t.includes('아사카츠') || t.includes('잡담') || t.includes('free talk') || t.includes('chat') || t.includes('マクド') || t.includes('ふつおた') || t.includes('アフタートーク') || t.includes('同時視聴') || t.includes('동시시청') || t.includes('リアクション') || t.includes('vlog');
-    if (isTalkKw) cats.add('talk');
-
-    const isGameKw = t.includes('ピクミン') || t.includes('피크민') || t.includes('valorant') || t.includes('ヴァロ') || t.includes('スプラ') || t.includes('splatoon') || t.includes('マイクラ') || t.includes('原神') || t.includes('ホラ') || t.includes('漢字でgo') || t.includes('apex') || t.includes('deadlock') || t.includes('potato') || t.includes('elden') || t.includes('biohazard') || t.includes('アソビ大全') || t.includes('ltk') || t.includes('mistria') || t.includes('phantom blade') || t.includes('night') || t.includes('夜勤') || t.includes('pool loop') || t.includes('lol') || t.includes('league of legends') || t.includes('切り抜き');
-    if (isGameKw) cats.add('game');
-    else if (cats.size === 0) cats.add(it.isCustomCh ? 'talk' : 'game');
-    return Array.from(cats);
+  /* 시리즈 이름도 태그로 — 같은 이름이 2번 이상 나오는 것만 진짜 시리즈다 */
+  const SERIES_JUNK = ['雑談', 'ざつだん', '歌枠', '歌ってみた', '歌配信', '弾き語り', '弾いてみた', '踊ってみた', 'カバー', 'ゲーム', 'ゲーム実況', '実況', 'コラボ', 'メン限', 'メンバー限定', 'メンバーシップ', '同時視聴', '朝活', '夜活', '凸待ち', '切り抜き', 'きりぬき', 'shorts', 'short', 'ショート', '告知', 'お知らせ', 'おしらせ', '記念', '記念配信', '振り返り', '初配信', 'おはよう', '잡담', '노래', '게임', '커버', '멘겐', '멤버십', '기념', '생일', '誕生日', '연하장', '年賀状', 'アニメ', '애니', 'pv', '티저', '티저pv', '리액션', 'リアクション', '동시시청', '雑談配信', 'おしゃべり'];
+  const SERIES_JUNK_NORM = new Set(SERIES_JUNK.map(normTagKey));
+  const BASE_NORM = new Set(BASE_LABELS.map(normTagKey));
+  const CH_NAME_STATIC = ['にじさんじ', '니지산지', 'nijisanji', 'nijisanji en', 'anycolor', 'にじさんじen'];
+  let chNameNormCache = { n: -1, set: null };
+  function channelNameNorms(){
+    if (chNameNormCache.n === S.channels.length && chNameNormCache.set) return chNameNormCache.set;
+    const set = new Set(CH_NAME_STATIC.map(normTagKey));
+    S.channels.forEach(c => {
+      [c.name, c.unit, c.alias, SHORT_NAMES[c.id], TAB_NAMES[c.id], c.id].forEach(v => { if (v) set.add(normTagKey(v)); });
+    });
+    chNameNormCache = { n: S.channels.length, set };
+    return set;
+  }
+  let seriesFreqCache = { n: -1, map: {} };
+  function seriesFreqMap(){
+    const n = S.items.size + getCustomItems().length;
+    if (seriesFreqCache.n === n) return seriesFreqCache.map;
+    const map = {};
+    allItems().forEach(it => {
+      if (it.isCustom) return;
+      const raw = extractSeriesKey(it);
+      if (raw) map[raw] = (map[raw] || 0) + 1;
+    });
+    seriesFreqCache = { n, map };
+    return map;
+  }
+  function seriesTagOf(it){
+    if (it.isCustom) return '';
+    const raw = extractSeriesKey(it);
+    if (!raw) return '';
+    if ((seriesFreqMap()[raw] || 0) < 2) return '';
+    const k = String(raw)
+      .replace(/[#＃][^\s#＃]+/g, ' ')
+      .replace(/[（(][^)）]*[)）]/g, ' ')
+      .replace(/[『』「」]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!k || k.length > 20) return '';
+    const n = normTagKey(k);
+    if (n.length < 2) return '';
+    if (BASE_NORM.has(n) || SERIES_JUNK_NORM.has(n) || channelNameNorms().has(n)) return '';
+    return k;
+  }
+  function autoTags(it){
+    if (it.isCustom) return [CAT_LABEL[it.kind === 'mengen' ? 'mengen' : 'talk']];
+    const key = it.id + '|' + (it.title || '') + '|' + (it.koTitle || '');
+    let base = autoTagCache.get(key);
+    if (!base) {
+      base = baseTagsOf(it);
+      if (autoTagCache.size > 4000) autoTagCache.clear();
+      autoTagCache.set(key, base);
+    }
+    const s = seriesTagOf(it);
+    return s ? base.concat([s]) : base.slice();
+  }
+  /* 화면에 보여줄 태그 — 내가 고친 태그가 있으면 그것, 없으면 자동 태그 */
+  function getTags(it){
+    const mine = getUserTags(it.id);
+    return mine ? mine.slice() : autoTags(it);
+  }
+  /* 분류 필터(노래·잡담·게임·콜라보·멘겐)에 쓰는 기본 태그 키 */
+  function tagKeysOf(it){
+    const keys = new Set();
+    getTags(it).forEach(t => {
+      const k = BASE_KEY[t] || BASE_KEY[String(t).replace(/\s*[（(][^)）]*[)）]\s*$/, '').trim()];
+      if (k) keys.add(k);
+    });
+    return keys;
+  }
+  function tagBadgesHtml(tags){
+    return (tags || []).map(t => `<span class="tag ${BASE_KEY[t] ? 'cat' : 'ser'}">${esc(t)}</span>`).join('');
+  }
+  /* 상세 화면의 인라인 태그 편집 박스 */
+  let tagEditOpenId = '';
+  let tagFocusNext = false;
+  function tagEditBoxHtml(it, tags, isMine){
+    const base = CAT_ORDER.map(k => {
+      const on = tags.includes(CAT_LABEL[k]);
+      return `<button type="button" class="tagchip${on ? ' on' : ''}" data-tag-base="${k}" aria-pressed="${on ? 'true' : 'false'}">${esc(CAT_LABEL[k])}</button>`;
+    }).join('');
+    const extraHtml = tags.filter(t => !BASE_KEY[t]).map(t =>
+      `<span class="tagchip extra">${esc(t)}<button type="button" class="tagchip-x" data-tag-del="${esc(t)}" aria-label="${esc(t)} 빼기">×</button></span>`
+    ).join('');
+    return `<div class="tag-edit-box" id="tagEditBox">` +
+      `<h4>태그 수정 <small>${isMine ? '내가 고친 태그' : '자동 태그'}</small></h4>` +
+      `<div class="tag-row">${base}</div>` +
+      (extraHtml ? `<div class="tag-row">${extraHtml}</div>` : '') +
+      `<div class="tag-add-row">` +
+        `<input type="text" id="tagInput" class="f-in sm" placeholder="태그 직접 추가 (예: 아사카츠, 기념)" maxlength="20" enterkeyhint="done" autocomplete="off">` +
+        `<button type="button" class="tag-add-btn" id="tagAdd">추가</button>` +
+      `</div>` +
+      `<div class="tag-edit-actions">` +
+        (isMine
+          ? `<button type="button" class="tag-mini" id="tagReset">자동 태그로 되돌리기</button>`
+          : `<span class="tag-hint">제목과 시리즈에서 자동으로 붙은 태그예요</span>`) +
+        `<button type="button" class="tag-mini" id="tagDone">닫기</button>` +
+      `</div>` +
+      `</div>`;
   }
 
   function extractSeriesKey(it){
@@ -1127,10 +1359,10 @@
       if (S.curFilter === 'unwatched' && (isWatched(it.id) || isUpcoming(it))) return false;
       if (S.curFilter === 'todo' && !isTodo(it.id)) return false;
       if (S.curFilter === 'star' && !isStar(it.id)) return false;
-      if (S.curCat !== 'all' && !getCats(it).includes(S.curCat)) return false;
+      if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
       if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
       if (q) {
-        const hay = [it.title, it.koTitle, it.summary, summaryText(it), getMemo(it.id), (it.bullets || []).join(' ')].join(' ').toLowerCase();
+        const hay = [it.title, it.koTitle, it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' ')].join(' ').toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1519,13 +1751,13 @@
       const memo = getMemo(it.id);
       const sum = summaryText(it);
       const upcoming = isUpcoming(it);
-      const cats = getCats(it);
+      const tags = getTags(it);
       const tStr = fmtTime(it.time);
       const dStr = fmtDur(it.duration);
       const tagHtml = it.isCustom
         ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`
         : (upcoming ? `<span class="tag up">예정</span>` : ((it.status === 'done' || sum) ? `<span class="tag done">요약</span>` : ''));
-      const catHtml = cats.slice(0, 2).map(c => `<span class="tag cat">${esc(CAT_LABEL[c] || c)}</span>`).join('');
+      const catHtml = tagBadgesHtml(tags.slice(0, 3));
       return `<div class="ep-card" data-vid="${esc(it.id)}">` +
         `<div class="ep-thumb"><img src="${thumbSrc(it)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
         (dStr ? `<span class="dur">${esc(dStr)}</span>` : '') +
@@ -1642,6 +1874,7 @@
 
   /* ── 상세 시트 ──────────────────────────────────────── */
   function openDetail(it){
+    if (tagEditOpenId && tagEditOpenId !== it.id) tagEditOpenId = '';
     const ch = chObj(it);
     const watched = isWatched(it.id);
     const todo = isTodo(it.id);
@@ -1652,7 +1885,8 @@
     const mainTitle = it.koTitle || it.title;
     const tStr = fmtTime(it.time);
     const dStr = fmtDur(it.duration);
-    const catBadges = getCats(it).map(c => `<span class="tag cat">${esc(CAT_LABEL[c] || c)}</span>`).join('');
+    const catBadges = tagBadgesHtml(getTags(it));
+    const tagOpen = tagEditOpenId === it.id;
 
     let h = `<div class="sheet-head">` +
       `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">` +
@@ -1660,9 +1894,11 @@
       (it.isCustom ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>` : '') +
       (isUpcoming(it) ? `<span class="tag up">예정</span>` : '') +
       catBadges +
+      `<button type="button" class="tag-edit-btn${tagOpen ? ' on' : ''}" id="tagEditBtn" aria-expanded="${tagOpen ? 'true' : 'false'}" aria-label="태그 수정">✎ 태그</button>` +
       `<span style="font-size:12px;color:var(--ink3)">${esc(it.date)}${tStr ? ' · ' + esc(tStr) : ''}${dStr ? ' · ' + esc(dStr) : ''}</span>` +
       `</div>` +
       `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>`;
+    if (tagOpen) h += tagEditBoxHtml(it, getTags(it), Array.isArray(getUserTags(it.id)));
 
     const imgFit = it.customImg ? 'object-fit:contain;background:#0e1014' : '';
     h += `<div class="hero-thumb"><img src="${thumbSrc(it)}" data-fallback="${PLACEHOLDER}" alt="" style="${imgFit}"></div>`;
@@ -1737,6 +1973,67 @@
     $('watchBtn').onclick = () => { toggleWatched(it.id); openDetail(it); renderAll(); };
     $('todoBtn').onclick = () => { toggleTodo(it.id); openDetail(it); renderAll(); };
     $('starBtn').onclick = () => { toggleStar(it.id); openDetail(it); renderAll(); };
+
+    /* 태그 수정 — 기본 5개는 켜고 끄기, 시리즈·커스텀은 ×로 빼고 입력으로 추가 */
+    const tagEditBtn = $('tagEditBtn');
+    if (tagEditBtn) tagEditBtn.onclick = () => {
+      tagEditOpenId = tagOpen ? '' : it.id;
+      openDetail(it);
+    };
+    const tagBox = $('tagEditBox');
+    if (tagBox) {
+      const applyTags = arr => {
+        setUserTags(it.id, arr);
+        openDetail(it);
+        renderAll();
+      };
+      tagBox.querySelectorAll('[data-tag-base]').forEach(b => {
+        b.onclick = () => {
+          const label = CAT_LABEL[b.dataset.tagBase];
+          const cur = getTags(it);
+          const i = cur.indexOf(label);
+          if (i >= 0) cur.splice(i, 1); else cur.push(label);
+          applyTags(cur);
+        };
+      });
+      tagBox.querySelectorAll('[data-tag-del]').forEach(b => {
+        b.onclick = () => {
+          const cur = getTags(it).filter(t => t !== b.dataset.tagDel);
+          applyTags(cur);
+        };
+      });
+      const tagIn = $('tagInput');
+      const doAddTag = () => {
+        const v = ((tagIn && tagIn.value) || '').trim().replace(/^#+/, '');
+        if (!v) { if (tagIn) tagIn.focus(); return; }
+        const cur = getTags(it);
+        if (cur.includes(v)) { toast('이미 있는 태그예요'); return; }
+        tagFocusNext = true;
+        applyTags(cur.concat([v]));
+      };
+      const tagAddBtn = $('tagAdd');
+      if (tagAddBtn) tagAddBtn.onclick = doAddTag;
+      if (tagIn) tagIn.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); doAddTag(); }
+      });
+      const tagResetBtn = $('tagReset');
+      if (tagResetBtn) {
+        let once = false;
+        tagResetBtn.onclick = () => {
+          if (!once) { once = true; tagResetBtn.textContent = '정말 자동 태그로?'; return; }
+          clearUserTags(it.id);
+          openDetail(it);
+          renderAll();
+          toast('자동 태그로 되돌렸어요');
+        };
+      }
+      const tagDoneBtn = $('tagDone');
+      if (tagDoneBtn) tagDoneBtn.onclick = () => { tagEditOpenId = ''; openDetail(it); };
+      if (tagFocusNext) {
+        tagFocusNext = false;
+        if (tagIn) setTimeout(() => { try { tagIn.focus(); } catch (e) {} }, 40);
+      }
+    }
 
     const copyBtn = $('copyBtn');
     if (copyBtn) {
@@ -2149,12 +2446,9 @@
         `<b>아직 채널이 없어요</b>` +
         `<p>좋아하는 유튜버의 핸들(@name)이나 채널 주소를 넣으면<br>처음 영상부터 전체 기간이 이 달력에 차곡차곡 쌓여요.<br>추가한 채널은 내 브라우저와 내 구글 드라이브에만 저장돼요.</p>` +
         `<button type="button" class="btn-primary" id="homeAdd" style="display:inline-flex;padding:10px 18px">＋ 채널 추가</button>` +
-        (builtinEnabled() ? '' : `<button type="button" class="btn-sec" id="homePreset" style="margin-top:8px">기본 채널(니지산지 8명) 불러오기</button>`) +
       `</div>`;
     const add = $('homeAdd');
     if (add) add.onclick = openAddChannelSheet;
-    const pre = $('homePreset');
-    if (pre) pre.onclick = () => { enableBuiltin(true); location.href = location.pathname + '?preset=' + PRESET_JJOO; };
   }
 
   /* ── 설정 · 채널 편집 · 라이버 선택 ─────────────────── */
@@ -2475,9 +2769,7 @@
     });
     const chipHtml = o => `<button type="button" class="cchip${picked.has(o.id) ? ' on' : ''}" data-mem="${esc(o.id)}" aria-pressed="${picked.has(o.id) ? 'true' : 'false'}">${esc(isSubChannel(o) ? unitLabel(o) : shortName(o))}</button>`;
     const curColor = /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#64C8F0';
-    const unitToggle = isCustomCh
-      ? {t: "이 채널을 '유닛 · 그룹 달력'으로 보여주기", e: "켜면 라이버 목록 아래 유닛 달력에도 이 채널이 따로 보이고, '전체' 달력에도 함께 떠요."}
-      : {t: "'전체' 달력에도 띄우기", e: "켜면 '전체' 달력에서 이 채널 방송도 함께 떠요."};
+    const unitToggle = {t: "이 채널을 '유닛 · 그룹 달력'으로 보여주기", e: "켜면 라이버 목록 아래 유닛 달력에도 이 채널이 따로 보여요."};
     editBody.innerHTML = sheetHeadHtml('채널 편집', '') +
       `<div class="ed-hero"><span class="ed-av" id="edAv" style="--c:${esc(curColor)}">${esc(avatarText(c))}</span>` +
         `<div class="ed-hero-t"><b id="edNameShown">${esc(shortName(c))}</b>` +
@@ -2502,11 +2794,16 @@
         (unitChips.length ? `<div class="ed-gt-sub">유닛 · 그룹 달력</div><div class="cc-members" id="edUnits">${unitChips.map(chipHtml).join('')}</div>` : '') +
         (memberChips.length || unitChips.length ? '' : '<div class="cc-sub">같이 띄울 달력이 아직 없어요. 아래에서 채널을 먼저 추가해 주세요.</div>') +
         `<button type="button" class="ed-add-ch" id="edAddCh">＋ 채널 추가해서 같이 띄우기</button>` +
-        `<label class="ed-unit"><input type="checkbox" id="edUnit"${c.isUnit ? ' checked' : ''}>` +
-          `<span>${esc(unitToggle.t)}<em>${esc(unitToggle.e)}</em></span></label>` +
+        (isCustomCh
+          ? `<label class="ed-unit"><input type="checkbox" id="edUnit"${(c.isUnit ? ' checked' : '')}>` +
+              `<span>${esc(unitToggle.t)}<em>${esc(unitToggle.e)}</em></span></label>`
+          : '') +
       `</div>` +
       `<div class="ed-actions"><button type="button" class="btn-primary" id="edSave">저장</button>` +
         `<button type="button" class="btn-sec" id="edCancel">취소</button></div>` +
+      (isCustomCh
+        ? `<button type="button" class="ed-del" id="edDel">채널 삭제</button>`
+        : (S.fav.includes(id) ? `<button type="button" class="ed-del soft" id="edOff">이 채널 끄기 · 목록에서 빼기</button>` : '')) +
       `<button type="button" class="ed-reset" id="edReset">기본값으로 되돌리기</button>`;
 
     if (editBack) editBack.classList.add('open');
@@ -2543,15 +2840,43 @@
       };
     });
     if ($('edAddCh')) $('edAddCh').onclick = () => { closeEditSheet(); openAddChannelSheet(); };
+    const edDelBtn = $('edDel');
+    if (edDelBtn) {
+      let once = false;
+      edDelBtn.onclick = () => {
+        if (!once) {
+          once = true;
+          edDelBtn.textContent = '정말 삭제할까요? 등록된 방송 기록도 지워져요';
+          edDelBtn.classList.add('confirm');
+          return;
+        }
+        if (!deleteCustomChannel(id)) return;
+        closeEditSheet();
+        if (editOrigin === 'picker') renderChannelPicker();
+        else if (sheetBack.classList.contains('open')) openSettingsSheet();
+        renderChips();
+        renderAll();
+        toast(`${c.name} 채널을 삭제했어요`);
+      };
+    }
+    const edOffBtn = $('edOff');
+    if (edOffBtn) edOffBtn.onclick = () => {
+      if (!toggleFavChannel(id)) return;
+      closeEditSheet();
+      if (editOrigin === 'picker') renderChannelPicker();
+      else if (sheetBack.classList.contains('open')) openSettingsSheet();
+      toast('채널을 꼈어요 · 설정에서 다시 켤 수 있어요');
+    };
     editBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeEditSheet; });
     if ($('edCancel')) $('edCancel').onclick = closeEditSheet;
     if ($('edSave')) $('edSave').onclick = () => {
       const patch = {
         alias: (nameInp && nameInp.value) || '',
         color: (colorInp && colorInp.value) || curColor,
-        isUnit: !!(unitCb && unitCb.checked),
         members: Array.from(picked)
       };
+      // '유닛 · 그룹 달력으로 보여주기'는 내 채널에서만 — 기본 채널은 켜져 있으면 '전체'에도 늘 함께 뜬다
+      if (unitCb) patch.isUnit = !!unitCb.checked;
       if (grpInp) patch.group = grpInp.value;
       saveChannelOverride(id, patch);
       closeEditSheet();
@@ -2602,11 +2927,9 @@
       `<div class="share-row"><input id="ccInput" placeholder="@handle 또는 채널 주소" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="ccAdd">추가</button></div>` +
       `<div class="cc-msg" id="ccMsg"></div>` +
       (cc.length ? `<div class="cc-list">${cc.map(ccRowHtml).join('')}</div>` : '') +
-      `<div class="ss-div"></div>` +
-      `<p class="set-desc">기본 접속은 빈 화면이에요. 니지산지 8명 기본 채널은 아래로 복원돼요. (이미 기록이 있으면 자동으로 켜져 있어요)</p>` +
       (builtinEnabled()
-        ? `<button type="button" class="btn-sec" id="presetOff" style="width:100%">기본 채널 화면에서 숨기기</button>`
-        : `<button type="button" class="btn-primary" id="presetOn" style="display:block;width:100%;text-align:center">기본 채널 불러오기</button>`);
+        ? `<div class="ss-div"></div><button type="button" class="btn-sec" id="presetOff" style="width:100%">기본 채널 화면에서 숨기기</button>`
+        : '');
 
     const driveBody =
       `<p class="set-desc">내 구글 계정에 채널 목록·별칭·색·순서·시청 체크·한줄 후기·설정을 자동 저장해요. 다른 기기에서 같은 계정으로 연결하면 그대로 복원되고, <b>이 기기에 있는 기록은 지우지 않고 합칩니다</b>. (영상 목록은 용량이 커서 저장하지 않고 다시 받아요)</p>` +
@@ -2621,7 +2944,7 @@
       `<div class="share-row"><input id="shareUrl" readonly value="${esc(shareUrl())}"><button type="button" id="shareCopy">링크 복사</button></div>` +
       `<button type="button" class="btn-sec" id="shareNative" style="display:none">공유하기</button>` +
       `<div class="ss-div"></div>` +
-      `<p class="set-desc">체크·찜·★·한줄 후기·별칭·순서·직접 추가한 일정을 파일로 내보내거나 다시 불러와요. 기존 미니앱에서 내보낸 archive-backup 파일도 복원돼요.</p>` +
+      `<p class="set-desc">체크·찜·★·한줄 후기·별칭·순서·태그·직접 추가한 일정을 파일로 내보내거나 다시 불러와요. 기존 미니앱에서 내보낸 archive-backup 파일도 복원돼요.</p>` +
       `<a class="btn-primary" id="exportBtn" style="display:block;text-align:center" download="archive-backup-${TODAY}.json">JSON 파일로 백업 내보내기</a>` +
       `<label class="btn-sec" for="importFile">백업 파일에서 복원하기</label>` +
       `<input type="file" id="importFile" accept="application/json,.json" style="display:none">` +
@@ -2632,6 +2955,7 @@
         `<div><span>마지막 갱신</span><b>${esc(fmtUpdated(up) || '-')}</b></div>` +
         `<div><span>전체 방송</span><b>${total}건</b></div>` +
         `<div><span>내가 본 방송</span><b>${watchedCnt}건</b></div>` +
+        `<div><span>내가 고친 태그</span><b>${userTagCount()}건</b></div>` +
         `<div><span>불러온 채널</span><b>${S.loadedCh.size}/${S.channels.length}</b></div>` +
       `</div>` +
       `<button type="button" class="btn-sec" id="dataRefresh" style="width:100%;margin-top:10px">지금 새로고침 <small style="font-weight:600;color:var(--ink3)">· 내 라이버 최근 방송까지</small></button>`;
@@ -2657,7 +2981,6 @@
     bindChRows(sheetBody, () => openSettingsSheet());
 
     /* ── 기본 채널 프리셋 ── */
-    if ($('presetOn')) $('presetOn').onclick = () => { enableBuiltin(true); location.href = location.pathname + '?preset=' + PRESET_JJOO; };
     if ($('presetOff')) $('presetOff').onclick = () => { disableBuiltin(); closeSheet(); renderChips(); renderAll(); toast('기본 채널을 숨겼어요 (기록은 그대로)'); };
 
     /* ── 구글 드라이브 동기화 ── */
@@ -2817,18 +3140,7 @@
         b.replaceWith(ask);
         ask.querySelector('.no').onclick = () => { openSettingsSheet(); };
         ask.querySelector('.yes').onclick = () => {
-          saveCustomChannels(customChannels().filter(x => x.id !== id));
-          try { localStorage.removeItem('ytch_' + c.channelId); } catch (e) {}
-          S.channels = S.channels.filter(x => x.id !== id);
-          delete S.chMap[id];
-          dropChannelItems(id);
-          S.fav = S.fav.filter(x => x !== id);
-          if (!S.fav.length) S.fav = ['mana'];
-          saveFav();
-          if (S.curCh === id) {
-            S.curCh = S.fav[0];
-            sessionStorage.setItem('bg_ch', S.curCh);
-          }
+          if (!deleteCustomChannel(id)) return;
           toast(`${c.name} 삭제했어요`);
           closeSheet();
           renderChips();
@@ -2884,11 +3196,23 @@
               try { localStorage.setItem(SUM_PREFIX + id, JSON.stringify(rec)); cnt++; } catch (e) {}
             });
           }
+          // 같은 백업 파일의 tags 맵({영상id: [태그…]})도 받아 준다
+          if (obj && obj.tags && typeof obj.tags === 'object' && !Array.isArray(obj.tags)) {
+            const mine = loadTags(true);
+            Object.keys(obj.tags).forEach(id => {
+              if (!Array.isArray(obj.tags[id])) return;
+              if (mine[id] !== undefined) return;   // 이 기기의 태그가 우선
+              mine[id] = normTagList(obj.tags[id]);
+              cnt++;
+            });
+            saveTagMap(true);
+          }
           const msg = $('backupMsg');
           msg.style.color = 'var(--done)';
           msg.textContent = `${cnt}개 기록을 복원했어요!`;
           loadChannelOverrides();
           loadSummaries();
+          loadTags(true);
           mergeCustomChannels();
           applyChannelOverrides();
           try {
@@ -2908,6 +3232,7 @@
   }
 
   function closeSheet(){
+    tagEditOpenId = '';
     sheetBack.classList.remove('open');
     if (sheetEl) { sheetEl.style.transition = ''; sheetEl.style.transform = ''; }
   }
@@ -3447,10 +3772,9 @@
     loadSummaries();
 
     /* 기본 접속은 빈 화면 — 내 최애가 친구에게 보이지 않는다.
-       ?preset=jjoo 또는 설정의 불러오기, 그리고 이미 기록이 있는 기존 사용자만 기본 카탈로그를 쓴다. */
+       기본 카탈로그는 ?preset=jjoo 로 직접 열거나, 이미 기록이 있는 내 기기, 내 드라이브 백업으로만 켜진다. */
     const params = new URLSearchParams(location.search);
     const presetParam = (params.get('preset') || '').toLowerCase();
-    const chParam0 = (params.get('ch') || '').trim();
     if (localStorage.getItem(PRESET_KEY) === null) {
       let hasMine = false;
       for (let i = 0; i < localStorage.length; i++) {
@@ -3460,7 +3784,6 @@
       if (hasMine) localStorage.setItem(PRESET_KEY, PRESET_JJOO);
     }
     if (presetParam === PRESET_JJOO || presetParam === 'builtin' || presetParam === '1') enableBuiltin(true);
-    else if (chParam0 && chParam0.split(',').some(id => PERSONAL_IDS.includes(id.trim()))) enableBuiltin(true);
 
     try {
       if (builtinEnabled()) {
@@ -3495,7 +3818,30 @@
     refreshStaleCustom();
     registerSW();
     if (restoreSyncSession()) {
-      drivePullThenPush().then(ch => { if (ch) { mergeCustomChannels(); renderChips(); renderAll(); } }).catch(() => {});
+      drivePullThenPush().then(async ch => {
+        /* 드라이브 백업이 기본 채널을 켜 두었다면(내 백업) 이 기기에서도 이어서 불러온다 */
+        const lacksBuiltin = builtinEnabled() && !S.channels.some(c => PERSONAL_IDS.includes(c.id));
+        if (lacksBuiltin) {
+          try {
+            const [chDoc, man] = await Promise.all([
+              fetchJSON('data/channels.json'),
+              fetchJSON('data/manifest.json').catch(() => null)
+            ]);
+            const builtinList = chDoc.channels || [];
+            S.channels = builtinList.concat(S.channels.filter(c => !builtinList.some(b => b.id === c.id)));
+            S.channels.forEach(c => { S.chMap[c.id] = c; });
+            if (man) S.manifest = man;
+            S.fav = loadFav();
+            if (S.curCh !== 'all' && !S.chMap[S.curCh]) S.curCh = S.fav[0] || 'all';
+            applyChannelOverrides();
+            try { await ensureScope(S.curCh); } catch (e) {}
+            renderChips();
+            renderAll();
+          } catch (e) { console.warn('builtin restore fail', e); }
+          return;
+        }
+        if (ch) { mergeCustomChannels(); renderChips(); renderAll(); }
+      }).catch(() => {});
     }
   }
 
