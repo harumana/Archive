@@ -6,8 +6,6 @@
   /* ── 상수 ───────────────────────────────────────────── */
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'메모 · 트윗', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
-  /* 메모 표시용 단색 라인 아이콘 (컬러 이모지 대신 currentColor) */
-  const NOTE_ICON = '<svg class="fpill-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.6H6.7A2.2 2.2 0 0 0 4.5 5.8v12.4a2.2 2.2 0 0 0 2.2 2.2h10.6a2.2 2.2 0 0 0 2.2-2.2V9z"/><path d="M13.9 3.6v3.3a2.1 2.1 0 0 0 2.1 2.1h3.4"/><path d="M8.4 12.4h7.2M8.4 15.9h4.6"/></svg>';
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
 
   const PERSONAL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs'];
