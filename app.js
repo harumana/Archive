@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v40';
+  const APP_VERSION = 'v41';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -2971,7 +2971,12 @@
       `<div class="ch-list sorted flat">${rowsHtml || '<div class="cc-sub">아직 채널이 없어요. 아래에서 추가해요.</div>'}</div>` +
       (units.length ? `<div class="ch-sub">유닛 채널 <em>탭하면 그 유닛 달력</em></div><div class="ch-list">${units.map(subRowHtml).join('')}</div>` : '') +
       `<div class="ss-div"></div>` +
-      `<div class="share-row"><input id="ccInput" placeholder="@handle 또는 채널 주소" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="ccAdd">추가</button></div>` +
+      `<div class="ch-sub">채널 추가 <em>라이버 · 유닛 따로 추가</em></div>` +
+      `<div class="ed-grp-chips" id="ccKindTabs" style="margin-bottom:8px">` +
+        `<button type="button" class="cchip on" data-add-kind="liver">＋ 라이버 추가</button>` +
+        `<button type="button" class="cchip" data-add-kind="unit">＋ 유닛 추가</button>` +
+      `</div>` +
+      `<div class="share-row"><input id="ccInput" placeholder="라이버 @handle 또는 채널 주소" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="ccAdd">추가</button></div>` +
       `<div class="cc-msg" id="ccMsg"></div>`;
     pickBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeChannelPicker; });
     bindChRows(pickBody, renderChannelPicker);
@@ -2985,6 +2990,15 @@
     const ccMsg = root.querySelector('#ccMsg');
     if (!ccInput) return;
     const addBtn = root.querySelector('#ccAdd');
+    let addAsUnit = false;
+    root.querySelectorAll('[data-add-kind]').forEach(btn => {
+      btn.onclick = () => {
+        addAsUnit = (btn.dataset.addKind === 'unit');
+        root.querySelectorAll('[data-add-kind]').forEach(x => x.classList.toggle('on', x === btn));
+        ccInput.placeholder = addAsUnit ? '유닛 @handle 또는 채널 주소' : '라이버 @handle 또는 채널 주소';
+        if (addBtn) addBtn.textContent = addAsUnit ? '유닛 추가' : '라이버 추가';
+      };
+    });
     const setCcMsg = (t, col) => { if (!ccMsg) return; ccMsg.textContent = t || ''; ccMsg.style.color = col || 'var(--ink3)'; };
 
     const addCustomChannel = async () => {
@@ -3020,7 +3034,8 @@
           ytName: (got.channel.title || '').slice(0, 80),
           handle: got.channel.handle || raw,
           avatar: got.channel.thumbnail || '',
-          emoji: '⭐', color, unitLabel: '내 채널', custom: true,
+          emoji: '⭐', color, unitLabel: addAsUnit ? '유닛' : '내 채널', custom: true,
+          isUnit: addAsUnit,
           addedAt: new Date().toISOString()
         };
         saveCustomChannels(customChannels().concat([rec]));
@@ -3116,10 +3131,6 @@
         `<input class="ed-input ed-hex" id="edColorHex" maxlength="7" value="${esc(curColor.toUpperCase())}" placeholder="#64C8F0" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="컬러코드 직접 입력">` +
         `<button type="button" class="ed-auto" id="edColorAuto">${officialColorFor(c.ja, c.name, c.ytName, c.handle, c.alias, c.id) ? '공식 색 적용' : '프사 색 자동'}</button>` +
       `</div>` +
-      (isCustomCh
-        ? `<label class="ed-unit ed-unit-top"><input type="checkbox" id="edUnit"${(c.isUnit ? ' checked' : '')}>` +
-            `<span>${esc(unitToggle.t)}<em>${esc(unitToggle.e)}</em></span></label>`
-        : '') +
       (!isSubChannel(c) || isCustomCh
         ? `<label class="ed-label" for="edGroup">유닛 · 그룹 <span>여러 개면 쉼표나 · 로 구분 · 비우면 표시 안 해요</span></label>` +
           `<input class="ed-input" id="edGroup" maxlength="50" value="${esc(c.group || c.unit || '')}" placeholder="예: Oriens, ROF-MAO, ChroNoiR" autocomplete="off">` +
