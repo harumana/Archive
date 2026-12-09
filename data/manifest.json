@@ -1,15 +1,15 @@
 {
- "updated": "2026-12-09T23:33:59+09:00",
- "generated": "2026-12-09T23:33:59+09:00",
- "total": 18799,
+ "updated": "2026-12-09T23:56:20+09:00",
+ "generated": "2026-12-09T23:56:20+09:00",
+ "total": 19216,
  "channels": {
   "mana": {
    "name": "히바치 마나",
-   "count": 1118
+   "count": 1160
   },
   "haru": {
    "name": "카이다 하루",
-   "count": 2400
+   "count": 2518
   },
   "taiga": {
    "name": "카미나가 타이가",
@@ -17,19 +17,19 @@
   },
   "sunny": {
    "name": "써니 브리스코",
-   "count": 835
+   "count": 862
   },
   "kanae": {
    "name": "카나에",
-   "count": 5151
+   "count": 5210
   },
   "kanato": {
    "name": "후우라 카나토",
-   "count": 1206
+   "count": 1244
   },
   "seraph": {
    "name": "세라프 다즐가든",
-   "count": 1068
+   "count": 1138
   },
   "facs": {
    "name": "팍투르즈",
@@ -41,7 +41,7 @@
   },
   "chronoir": {
    "name": "ChroNoiR",
-   "count": 1162
+   "count": 1200
   },
   "rofmao": {
    "name": "로후마오",
@@ -81,7 +81,7 @@
   },
   "isumi": {
    "name": "시로세 이스미",
-   "count": 356
+   "count": 360
   },
   "ryuichiro": {
    "name": "야마다 류이치로",
@@ -89,11 +89,11 @@
   },
   "reo": {
    "name": "스메라기 레오",
-   "count": 572
+   "count": 586
   },
   "yuno": {
    "name": "시노미야 유노",
-   "count": 339
+   "count": 346
   },
   "kuzuha": {
    "name": "쿠즈하",
