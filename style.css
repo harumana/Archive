@@ -1255,6 +1255,8 @@ header.top nav.chips{padding-bottom:6px;align-items:flex-start}
 #monthChName{display:none}
 .row-tools{margin-left:auto;display:flex;align-items:center;gap:2px;flex:none}
 .row-tools .tool-btn{height:28px;padding:0 7px;border-radius:9px}
+.row-tools .tool-btn.star-tool{font-size:13.5px;padding:0 7px;color:var(--ink3)}
+.row-tools .tool-btn.star-tool.on{color:var(--star);background:color-mix(in srgb,var(--star) 15%,transparent)}
 .row-tools .tool-btn.note{width:30px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .row-tools .tool-btn.note .fpill-ic{width:15px;height:15px;display:block}
 .row-tools .tool-btn.note.on{background:var(--ink);color:var(--bg)}
