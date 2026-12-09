@@ -14,6 +14,7 @@
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -129,6 +130,28 @@ def iso_time(dt):
     return dt.strftime('%H:%M')
 
 
+def fetch_scheduled_kst(vid):
+    """유튜브 watch 페이지에서 예정 방송의 최신 시작 시각(KST)을 조회한다."""
+    try:
+        req = urllib.request.Request(
+            f'https://www.youtube.com/watch?v={vid}',
+            headers={'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'ja,en;q=0.9'},
+        )
+        with urllib.request.urlopen(req, timeout=8) as r:
+            html = r.read().decode('utf-8', 'replace')
+        m = re.search(r'"scheduledStartTime"\s*:\s*"(\d+)"', html)
+        if m:
+            dt = datetime.fromtimestamp(int(m.group(1)), tz=timezone.utc).astimezone(KST)
+            return dt.strftime('%Y-%m-%d'), dt.strftime('%H:%M')
+        m2 = re.search(r'"startDate"\s*:\s*"([^"]+)"', html)
+        if m2:
+            dt = datetime.fromisoformat(m2.group(1).replace('Z', '+00:00')).astimezone(KST)
+            return dt.strftime('%Y-%m-%d'), dt.strftime('%H:%M')
+    except Exception:
+        pass
+    return None, None
+
+
 def sort_items(items):
     return sorted(items, key=lambda it: (it.get('date') or '', it.get('time') or it.get('pub') or '',
                                          it.get('id') or ''), reverse=True)
@@ -151,10 +174,16 @@ def main():
 
     # 채널별 방송 로드
     store = {}
+    existing_by_id = {}
     for c in channels:
         doc = load_json(DATA / 'channels' / (c['id'] + '.json')) or {}
-        store[c['id']] = list(doc.get('items') or [])
-    known_ids = {it['id'] for items in store.values() for it in items}
+        items_list = list(doc.get('items') or [])
+        store[c['id']] = items_list
+        for it in items_list:
+            if it.get('id'):
+                existing_by_id[it['id']] = it
+    known_ids = set(existing_by_id.keys())
+    today_str = now_kst().strftime('%Y-%m-%d')
 
     targets = []
     for c in channels:
@@ -167,6 +196,7 @@ def main():
         targets.append((OFFICIAL_CATEGORY, OFFICIAL_CHANNEL))
 
     added = []
+    updated_existing = []
     errors = []
     for cid, yt in targets:
         try:
@@ -189,6 +219,20 @@ def main():
         n = 0
         for ent in entries:
             if ent['id'] in known_ids:
+                old = existing_by_id.get(ent['id'])
+                if old and not old.get('duration') and (old.get('date') or '') >= today_str:
+                    changed = False
+                    if ent['title'] and old.get('title') != ent['title']:
+                        old['title'] = ent['title']
+                        changed = True
+                    nd, nt = fetch_scheduled_kst(ent['id'])
+                    if nd and (old.get('date') != nd or (nt and old.get('time') != nt)):
+                        old['date'] = nd
+                        if nt:
+                            old['time'] = nt
+                        changed = True
+                    if changed:
+                        updated_existing.append(old)
                 continue
             if cid == OFFICIAL_CATEGORY:
                 guests = detect_guests(ent['title'])
@@ -216,7 +260,7 @@ def main():
         if args.verbose:
             print(f'  · {cid}: RSS {len(entries)}건 중 신규 {n}건')
 
-    if not added:
+    if not added and not updated_existing:
         print('새 영상 없음. 변경하지 않습니다.')
         if errors:
             print('실패한 채널: ' + '; '.join(errors), file=sys.stderr)
