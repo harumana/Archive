@@ -1731,6 +1731,7 @@
   function getFiltered(prefix){
     const q = S.query.trim().toLowerCase();
     return allItems().filter(it => {
+      if (it.isCustom && it.kind === 'memo') return false;   /* 스크랩은 스크랩 탭에서만 */
       if (prefix) {
         if (!it.date || !it.date.startsWith(prefix)) return false;
       } else if (!q && !S.curHash && (!it.date || !it.date.startsWith(S.curMonth))) return false;
@@ -2354,6 +2355,7 @@
     const yearItems = scrap
       ? memoEntriesViewed({prefix: year}).map(e => e.item)
       : allItems().filter(it => {
+          if (it.isCustom && it.kind === 'memo') return false;   /* 스크랩은 스크랩 탭에서만 */
           if (!it.date || !it.date.startsWith(year + '-')) return false;
           if (!matchItem(it)) return false;
           if (!S.showShorts && isShort(it)) return false;
@@ -2418,6 +2420,7 @@
   /* ── 시리즈 ─────────────────────────────────────────── */
   function renderSeries(){
     const pool = allItems().filter(it => {
+      if (it.isCustom && it.kind === 'memo') return false;   /* 스크랩은 스크랩 탭에서만 */
       if (!matchItem(it)) return false;
       if (!S.showShorts && isShort(it)) return false;
       return true;
