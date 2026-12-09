@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v80';
+  const APP_VERSION = 'v81';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1944,6 +1944,46 @@
     }
   }
 
+  function isAlwaysOnLive(item){
+    const t = String(item.title || '');
+    if (/\bstation\b|ステーション|24時間|24h|作業用bgm|ループ配信/i.test(t)) return true;
+    if (item.status === 'live' && item.start) {
+      const ms = Date.now() - Date.parse(item.start);
+      if (Number.isFinite(ms) && ms > 48 * 3600 * 1000) return true;
+    }
+    return false;
+  }
+  function liveFavRank(item, map){
+    const c = map && map.get(item.chId);
+    if (!c) return 9;
+    const isFav = Array.isArray(S.fav) && S.fav.includes(c.id);
+    if (isFav && !c.isUnit) return 0;   // 내 즐겨찾기 개인 라이버 최우선
+    if (isFav) return 1;                // 내 즐겨찾기 유닛
+    if (!c.isUnit) return 2;            // 기타 개인 채널
+    return 3;                           // 기타 유닛 채널
+  }
+  function sortMineLive(list, map){
+    return list.slice().sort((a, b) => {
+      const sa = isAlwaysOnLive(a) ? 1 : 0, sb = isAlwaysOnLive(b) ? 1 : 0;
+      if (sa !== sb) return sa - sb;
+      const ra = liveFavRank(a, map), rb = liveFavRank(b, map);
+      if (ra !== rb) return ra - rb;
+      return (b.views || 0) - (a.views || 0);
+    });
+  }
+  function sortMineUp(list, map){
+    return list.slice().sort((a, b) => {
+      const ta = Date.parse(a.start || '') || 0, tb = Date.parse(b.start || '') || 0;
+      // 같은 시간(또는 5분 이내) 예정이면 내 즐겨찾기 라이버가 앞
+      if (Math.abs(ta - tb) <= 5 * 60 * 1000) {
+        const ra = liveFavRank(a, map), rb = liveFavRank(b, map);
+        if (ra !== rb) return ra - rb;
+      }
+      if (ta !== tb) return ta - tb;
+      return liveFavRank(a, map) - liveFavRank(b, map);
+    });
+  }
+
   /* 방송 탭 달력 위 — 한 줄 알약 칩 */
   function renderLiveStrip(){
     const el = $('liveStrip');
@@ -1966,8 +2006,10 @@
     }
 
     const map = liveMyMap();
-    const mineLive = d.live.filter(x => map.has(x.chId));
-    const mineUp = d.upcoming.filter(x => map.has(x.chId));
+    const mineLiveAll = sortMineLive(d.live.filter(x => map.has(x.chId)), map);
+    const mineLive = mineLiveAll.filter(x => !isAlwaysOnLive(x));
+    const mineStations = mineLiveAll.filter(x => isAlwaysOnLive(x));
+    const mineUp = sortMineUp(d.upcoming.filter(x => map.has(x.chId)), map);
     const lead = mineLive.length
       ? `<span class="ls-lead"><i class="ls-dot"></i>생방</span>`
       : (mineUp.length
@@ -1981,7 +2023,10 @@
     mineUp.forEach(x => {
       pills.push(`<button type="button" class="ls-pill is-up" data-lv="${esc(x.id)}"><span class="ls-tm">${esc(liveHM(x.start))}</span>${esc(liveChName(x, map))}</button>`);
     });
-    const empty = (!mineLive.length && !mineUp.length)
+    mineStations.forEach(x => {
+      pills.push(`<button type="button" class="ls-pill is-station" data-lv="${esc(x.id)}">상시 · ${esc(liveChName(x, map))}</button>`);
+    });
+    const empty = (!mineLive.length && !mineUp.length && !mineStations.length)
       ? `<span class="ls-empty">내 채널은 지금 조용해요</span>` : '';
     const sig = lead + '|' + empty + '|' + pills.join('');
     if (el.dataset.sig === sig && el.childElementCount) return;   // 같은 내용이면 스크롤 위치를 지킨다
@@ -2069,9 +2114,12 @@
       return;
     }
     const map = liveMyMap();
-    const mineLive = d.live.filter(x => map.has(x.chId));
-    const mineUp = d.upcoming.filter(x => map.has(x.chId));
-    const others = d.live.filter(x => !map.has(x.chId));
+    const mineLiveAll = sortMineLive(d.live.filter(x => map.has(x.chId)), map);
+    const mineLive = mineLiveAll.filter(x => !isAlwaysOnLive(x));
+    const mineStations = mineLiveAll.filter(x => isAlwaysOnLive(x));
+    const mineUp = sortMineUp(d.upcoming.filter(x => map.has(x.chId)), map);
+    const others = d.live.filter(x => !map.has(x.chId) && !isAlwaysOnLive(x));
+    const otherStations = d.live.filter(x => !map.has(x.chId) && isAlwaysOnLive(x));
     const f = LIVE.filter;
     const shown = others.filter(x => f === 'all' || x.branch === f);
 
@@ -2085,6 +2133,11 @@
     } else {
       html += liveGrid(mineLive.concat(mineUp), map);
     }
+    if (mineStations.length) {
+      html += `<div class="lv-station-row"><span class="lv-station-lbl">상시</span>` +
+        mineStations.map(x => `<a class="lv-station-chip" href="${esc(liveWatchUrl(x.id))}" target="_blank" rel="noopener">${esc(liveChName(x, map))} Station</a>`).join('') +
+        `</div>`;
+    }
     html += `</div>`;
 
     html += `<div class="live-sec"><div class="live-sec-h"><b>🌐 니지산지 지금 생방</b>` +
@@ -2093,6 +2146,11 @@
       `</span></div>`;
     if (!shown.length) html += `<div class="lv-none">지금은 다른 생방이 없어요</div>`;
     else html += liveGrid(shown, map);
+    if (otherStations.length && f !== 'EN') {
+      html += `<div class="lv-station-row"><span class="lv-station-lbl">상시</span>` +
+        otherStations.map(x => `<a class="lv-station-chip" href="${esc(liveWatchUrl(x.id))}" target="_blank" rel="noopener">${esc(liveChName(x, map))}</a>`).join('') +
+        `</div>`;
+    }
     html += `</div></div>`;
 
     sheetBody.innerHTML = html;

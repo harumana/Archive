@@ -776,6 +776,7 @@ button.ls-lead:active{opacity:.65}
 .ls-pill .ls-tm{font-size:11px;font-weight:800;color:var(--sat);font-variant-numeric:tabular-nums}
 .ls-pill.is-live{background:color-mix(in srgb,var(--sun) 11%,var(--bg2));border-color:color-mix(in srgb,var(--sun) 26%,transparent)}
 .ls-pill.is-up{background:color-mix(in srgb,var(--sat) 9%,var(--bg2));border-color:color-mix(in srgb,var(--sat) 22%,transparent)}
+.ls-pill.is-station{height:23px;padding:0 7px;font-size:10.5px;font-weight:600;color:var(--ink3);opacity:.78}
 .ls-all{font-weight:800;color:var(--ink2);padding:0 8px}
 .ls-empty{flex:none;font-size:11.5px;color:var(--ink3);white-space:nowrap}
 
@@ -789,6 +790,9 @@ button.ls-lead:active{opacity:.65}
 .lv-f.on{background:var(--ink);color:var(--bg);border-color:transparent}
 .lv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media (min-width:640px){.lv-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}}
+.lv-station-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)}
+.lv-station-lbl{font-size:10.5px;font-weight:700;color:var(--ink3)}
+.lv-station-chip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--bg2);color:var(--ink2);font-size:10.5px;font-weight:600}
 .lv-card{display:block;min-width:0;border-radius:10px;overflow:hidden;background:var(--bg2);border:1px solid var(--line)}
 .lv-card:active{transform:scale(.985);opacity:.92}
 .lv-thumb{position:relative;display:block;aspect-ratio:16/9;background:var(--bg2);overflow:hidden}
