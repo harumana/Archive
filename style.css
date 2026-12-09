@@ -1335,10 +1335,7 @@ header.top nav.chips{padding-bottom:6px;align-items:flex-start}
 .row-tools .tool-btn.note.on{background:var(--ink);color:var(--bg)}
 .month-row{align-items:center;gap:2px}
 
-.active-filters{
-  display:flex;align-items:center;gap:6px;overflow-x:auto;padding:0 0 8px;margin-top:-4px;
-  scrollbar-width:none;-webkit-overflow-scrolling:touch;
-}
+.active-filters{display:none !important}
 .active-filters[hidden]{display:none}
 .active-filters::-webkit-scrollbar{display:none}
 .af-chip{

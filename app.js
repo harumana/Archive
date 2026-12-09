@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v88';
+  const APP_VERSION = 'v89';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -5578,23 +5578,41 @@
     };
 
     const searchInput = $('searchInput'), searchClr = $('searchClr');
-    let searchTimer = null, searchAllLoaded = false;
-    searchInput.addEventListener('input', () => {
+    let searchTimer = null, searchAllLoaded = false, composing = false;
+    function applySearchNow(){
+      clearTimeout(searchTimer);
       S.query = searchInput.value;
       searchClr.classList.toggle('show', !!S.query);
-      renderAll();
-      clearTimeout(searchTimer);
       if (S.query.trim() && !searchAllLoaded) {
-        searchTimer = setTimeout(async () => {
-          searchAllLoaded = true;
-          setLoading(true);
-          await ensureAll();
-          setLoading(false);
-          renderAll();
-        }, 350);
+        searchAllLoaded = true;
+        setLoading(true);
+        ensureAll().then(() => { setLoading(false); renderAll(); });
+      } else {
+        renderAll();
+      }
+    }
+    searchInput.addEventListener('compositionstart', () => { composing = true; });
+    searchInput.addEventListener('compositionend', () => {
+      composing = false;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(applySearchNow, 220);
+    });
+    searchInput.addEventListener('input', e => {
+      searchClr.classList.toggle('show', !!searchInput.value);
+      if (composing || (e && e.isComposing)) return;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(applySearchNow, 260);
+    });
+    searchInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        composing = false;
+        applySearchNow();
+        searchInput.blur();
       }
     });
     searchClr.onclick = () => {
+      clearTimeout(searchTimer);
       searchInput.value = '';
       S.query = '';
       searchClr.classList.remove('show');
