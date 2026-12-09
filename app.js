@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v71';
+  const APP_VERSION = 'v72';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1821,10 +1821,9 @@
     });
     return m;
   }
-  const LIVE_NAME_FIX = {facs: '팍투르즈'};
   function liveChName(item, map){
     const c = map && map.get(item.chId);
-    if (c) return String(c.alias || LIVE_NAME_FIX[c.id] || TAB_NAMES[c.id] || c.name || '').trim();
+    if (c) return String(c.alias || SHORT_NAMES[c.id] || c.name || '').trim();
     return String(item.chName || '').split('/')[0].trim();
   }
   function liveHM(iso){
