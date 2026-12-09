@@ -1687,7 +1687,13 @@
       if (k.length >= 2) return k;
     }
     const clean = raw.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[#＃]\s*[0-9]+/g, '').trim();
-    if (/にじクアドラ/.test(clean)) return '에이펙스/롤 #にじクアドラ';
+    // #にじクアドラ 는 게임별 대회라 안쪽 게임 표기가 있으면 그 게임 시리즈로 묶는다
+    if (/にじクアドラ/.test(clean)) {
+      if (/\bvalorant\b|ヴァロラント/i.test(clean)) return 'VALORANT';
+      if (/\bapex\b|エーペックス/i.test(clean)) return 'Apex Legends';
+      if (/league\s*of\s*legends|\bLoL\b/i.test(clean)) return 'League of Legends';
+      return '에이펙스/롤 #にじクアドラ';
+    }
     if (/\bapex\b|エーペックス/i.test(clean)) return 'Apex Legends';
     if (/minecraft|マイクラ|マインクラフト/i.test(clean)) return 'Minecraft';
     if (/\bvalorant\b|ヴァロラント/i.test(clean)) return 'VALORANT';

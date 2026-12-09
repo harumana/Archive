@@ -1,93 +1,113 @@
 {
-  "updated": "2026-12-09T07:06:46+09:00",
-  "generated": "2026-12-08T23:11:38+09:00",
-  "total": 16376,
-  "channels": {
-    "mana": {
-      "name": "히바치 마나",
-      "count": 1117
-    },
-    "haru": {
-      "name": "카이다 하루",
-      "count": 2394
-    },
-    "taiga": {
-      "name": "카미나가 타이가",
-      "count": 152
-    },
-    "sunny": {
-      "name": "써니 브리스코",
-      "count": 820
-    },
-    "kanae": {
-      "name": "카나에",
-      "count": 5135
-    },
-    "kanato": {
-      "name": "후우라 카나토",
-      "count": 1192
-    },
-    "seraph": {
-      "name": "세라프 다즐가든",
-      "count": 1057
-    },
-    "facs": {
-      "name": "팍투르즈",
-      "count": 21
-    },
-    "voltaction": {
-      "name": "볼텍션",
-      "count": 1115
-    },
-    "chronoir": {
-      "name": "ChroNoiR",
-      "count": 1148
-    },
-    "rofmao": {
-      "name": "로후마오",
-      "count": 613
-    },
-    "oriens": {
-      "name": "오리엔스",
-      "count": 45
-    },
-    "rhyzygy": {
-      "name": "리지지",
-      "count": 31
-    },
-    "vdlz": {
-      "name": "VΔLZ",
-      "count": 250
-    },
-    "speciale": {
-      "name": "스페샬레",
-      "count": 36
-    },
-    "skm": {
-      "name": "3SKM",
-      "count": 482
-    },
-    "splare": {
-      "name": "스프레아",
-      "count": 333
-    },
-    "collab": {
-      "name": "공식·타 채널 합방",
-      "count": 8
-    },
-    "seitokai": {
-      "count": 427,
-      "file": "data/channels/seitokai.json"
-    }
+ "updated": "2026-12-09T22:07:42+09:00",
+ "generated": "2026-12-09T22:07:42+09:00",
+ "total": 18661,
+ "channels": {
+  "mana": {
+   "name": "히바치 마나",
+   "count": 1118
   },
-  "guests": {
-    "mana": 0,
-    "haru": 1,
-    "taiga": 24,
-    "sunny": 1,
-    "kanae": 13,
-    "kanato": 8,
-    "seraph": 8,
-    "facs": 0
+  "haru": {
+   "name": "카이다 하루",
+   "count": 2395
+  },
+  "taiga": {
+   "name": "카미나가 타이가",
+   "count": 154
+  },
+  "sunny": {
+   "name": "써니 브리스코",
+   "count": 820
+  },
+  "kanae": {
+   "name": "카나에",
+   "count": 5136
+  },
+  "kanato": {
+   "name": "후우라 카나토",
+   "count": 1193
+  },
+  "seraph": {
+   "name": "세라프 다즐가든",
+   "count": 1057
+  },
+  "facs": {
+   "name": "팍투르즈",
+   "count": 21
+  },
+  "voltaction": {
+   "name": "볼텍션",
+   "count": 1116
+  },
+  "chronoir": {
+   "name": "ChroNoiR",
+   "count": 1149
+  },
+  "rofmao": {
+   "name": "로후마오",
+   "count": 613
+  },
+  "oriens": {
+   "name": "오리엔스",
+   "count": 45
+  },
+  "rhyzygy": {
+   "name": "리지지",
+   "count": 31
+  },
+  "vdlz": {
+   "name": "VΔLZ",
+   "count": 250
+  },
+  "speciale": {
+   "name": "스페샬레",
+   "count": 36
+  },
+  "skm": {
+   "name": "3SKM",
+   "count": 483
+  },
+  "splare": {
+   "name": "스프레아",
+   "count": 333
+  },
+  "seitokai": {
+   "name": "칠차원 학생회",
+   "count": 428
+  },
+  "collab": {
+   "name": "공식·타 채널 합방",
+   "count": 8
+  },
+  "isumi": {
+   "name": "시로세 이스미",
+   "count": 341
+  },
+  "ryuichiro": {
+   "name": "야마다 류이치로",
+   "count": 150
+  },
+  "reo": {
+   "name": "스메라기 레오",
+   "count": 557
+  },
+  "yuno": {
+   "name": "시노미야 유노",
+   "count": 324
+  },
+  "kuzuha": {
+   "name": "쿠즈하",
+   "count": 903
   }
+ },
+ "guests": {
+  "mana": 0,
+  "haru": 1,
+  "taiga": 24,
+  "sunny": 1,
+  "kanae": 13,
+  "kanato": 8,
+  "seraph": 8,
+  "facs": 0
+ }
 }
