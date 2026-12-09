@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v78';
+  const APP_VERSION = 'v79';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1703,6 +1703,14 @@
     if (/マリオカート|mario\s*kart/i.test(clean)) return 'マリオカート';
     if (/雀魂/.test(clean)) return '雀魂';
     if (/\bltk\b/i.test(clean)) return 'LTK';
+    if (/v最|vtuber最協/i.test(clean)) return 'V最';
+    if (/ポケモン|pok[eé]mon/i.test(clean)) return 'ポケモン';
+    if (/ブレス\s*オブ\s*ザ\s*ワイルド|botw/i.test(clean)) return 'ZELDA BOTW';
+    if (/ティアーズ\s*オブ\s*ザ\s*キングダム|totk/i.test(clean)) return 'ZELDA TOTK';
+    if (/ゼルダ|zelda/i.test(clean)) return 'ゼルダの伝説';
+    if (/バイオハザード|biohazard|resident\s*evil/i.test(clean)) return 'バイオハザード';
+    if (/崩壊.*スターレイル|スタレ/.test(clean)) return '崩壊：スターレイル';
+    if (/dead\s*by\s*daylight|\bdbd\b/i.test(clean)) return 'Dead by Daylight';
     if (/fields of mistria/i.test(clean)) return 'Fields of Mistria';
     if (/vsf renovation/i.test(clean)) return 'VSF RENOVATION';
     if (/surgetown/i.test(clean)) return 'SurgeTown';
