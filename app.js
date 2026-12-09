@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v70';
+  const APP_VERSION = 'v71';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -47,12 +47,12 @@
     {ch:'facs', md:'11-27', label:'FAC2RS 데뷔일', icon:'🎉'}
   ];
   const SHORT_NAMES = {
-    mana:'히바치 마나', haru:'카이다 하루', taiga:'카미나가 타이가', sunny:'써니 브리스코',
-    kanae:'카나에', kanato:'후우라 카나토', seraph:'세라프 다즐가든', facs:'FAC2RS',
-    isumi:'시로세 이스미', ryuichiro:'야마다 류이치로', reo:'스메라기 레오', yuno:'시노미야 유노', kuzuha:'쿠즈하',
-    voltaction:'볼텍션', chronoir:'ChroNoiR', rofmao:'로후마오',
-    oriens:'오리엔스', rhyzygy:'리지지', vdlz:'VΔLZ',
-    speciale:'스페샬레', skm:'3SKM', splare:'스프레아', collab:'합방'
+    mana:'緋八マナ', haru:'甲斐田晴', taiga:'神永タイガ', sunny:'Sonny Brisko',
+    kanae:'叶', kanato:'風楽奏斗', seraph:'セラフ・ダズルガーデン', facs:'FAC2RS',
+    isumi:'白瀬いすみ', ryuichiro:'山田龍一郎', reo:'皇れお', yuno:'篠宮ゆの', kuzuha:'葛葉',
+    voltaction:'VOLTACTION', chronoir:'ChroNoiR', rofmao:'ROF-MAO',
+    oriens:'Oriens', rhyzygy:'RhyZyGy', vdlz:'VΔLZ',
+    speciale:'Speciale', skm:'3SKM', splare:'すぷれあ', collab:'합방'
   };
   const TAB_NAMES = {
     mana:'마나', haru:'하루', taiga:'타이가', sunny:'써니',
@@ -3528,7 +3528,7 @@
         `<div class="ed-hero-t"><b id="edNameShown">${esc(shortName(c))}</b>` +
         `<small>${esc(c.ytName || c.handle || baseName)}</small></div></div>` +
       `<label class="ed-label" for="edName">이름(별칭) <span>비우면 기본 이름</span></label>` +
-      `<input class="ed-input" id="edName" maxlength="40" value="${esc(c.alias || '')}" placeholder="${esc(baseName)}" autocomplete="off">` +
+      `<input class="ed-input" id="edName" maxlength="40" value="${esc(c.alias || baseName)}" placeholder="${esc(baseName)}" autocomplete="off">` +
       `<label class="ed-label" for="edColorHex">채널 색 <span>컬러코드를 직접 넣어도 돼요</span></label>` +
       `<div class="ed-colors"><input type="color" id="edColor" value="${esc(curColor.toLowerCase())}" aria-label="채널 색">` +
         COLOR_PRESETS.map(p => `<button type="button" class="ed-sw" data-sw="${p}" style="background:${p}" aria-label="${p}"></button>`).join('') +
@@ -3684,8 +3684,9 @@
     editBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeEditSheet; });
     if ($('edCancel')) $('edCancel').onclick = closeEditSheet;
     if ($('edSave')) $('edSave').onclick = () => {
+      const rawAlias = (nameInp && nameInp.value.trim()) || '';
       const patch = {
-        alias: (nameInp && nameInp.value) || '',
+        alias: (rawAlias === baseName) ? '' : rawAlias,
         color: normHex(hexInp && hexInp.value) || normHex(colorInp && colorInp.value) || curColor,
         members: []
       };
