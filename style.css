@@ -29,8 +29,14 @@
     backdrop-filter:blur(16px);
     -webkit-backdrop-filter:blur(16px);
     border-bottom:1px solid var(--line);
-    padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+    padding:calc(10px + env(safe-area-inset-top)) 16px 6px;
   }
+  .brand-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    max-width:1080px;margin:0 auto;padding:0 0 6px;min-height:28px;
+  }
+  .brand-title{font-size:17px;font-weight:800;letter-spacing:-.03em;color:var(--ink)}
+  .brand-sub{font-size:12px;font-weight:600;color:var(--ink3)}
   .head-row{
     display:flex;align-items:center;justify-content:space-between;gap:8px;
     max-width:1080px;margin:0 auto;
@@ -60,7 +66,8 @@
   .icon-add:active{transform:scale(.92)}
 
   /* Member Tabs */
-  .chips-wrap{border-bottom:1px solid var(--line);background:var(--bg)}
+  .chips-wrap{background:transparent}
+  .chips-wrap[hidden]{display:none}
   nav.chips{
     display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:12px;
     padding:7px 16px;max-width:1080px;margin:0 auto;min-width:0;align-items:center;
