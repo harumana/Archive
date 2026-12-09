@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v93';
+  const APP_VERSION = 'v94';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1198,6 +1198,22 @@
     else localStorage.setItem('star_' + id, '1');
     scheduleSync();
   }
+  /* 시리즈 즐겨찾기 — 그룹 키(`${채널}::${시리즈}`)를 bg_fav_series 에 저장 (드라이브 백업 포함) */
+  const FAV_SERIES_KEY = 'bg_fav_series';
+  function favSeries(){
+    try {
+      const a = JSON.parse(localStorage.getItem(FAV_SERIES_KEY) || '[]');
+      return Array.isArray(a) ? a.filter(x => typeof x === 'string') : [];
+    } catch (e) { return []; }
+  }
+  function toggleFavSeries(key){
+    const a = favSeries();
+    const i = a.indexOf(key);
+    if (i >= 0) a.splice(i, 1); else a.push(key);
+    try { localStorage.setItem(FAV_SERIES_KEY, JSON.stringify(a.slice(-400))); } catch (e) {}
+    scheduleSync();
+    return i < 0;
+  }
   function parseTsSeconds(tok){
     const parts = tok.trim().split(':').map(Number);
     if (parts.some(isNaN)) return null;
@@ -1770,26 +1786,31 @@
   function getFiltered(prefix){
     const q = S.query.trim().toLowerCase();
     return allItems().filter(it => {
-      if (it.isCustom && it.kind === 'memo') return false;   /* 스크랩은 스크랩 탭에서만 */
       if (prefix) {
         if (!it.date || !it.date.startsWith(prefix)) return false;
       } else if (!q && !S.curHash && (!it.date || !it.date.startsWith(S.curMonth))) return false;
       if ((q || S.curHash) && !it.date) return false;
-      if (!matchItem(it)) return false;
-      if (!S.showShorts && isShort(it)) return false;
-      if (S.doneOnly && !(summaryText(it) || it.status === 'done')) return false;
-      if (S.curFilter === 'watched' && !isWatched(it.id)) return false;
-      if (S.curFilter === 'unwatched' && (isWatched(it.id) || isUpcoming(it))) return false;
-      if (S.fTodo && !isTodo(it.id)) return false;
-      if (S.fStar && !isStar(it.id)) return false;
-      if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
-      if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
-      if (q) {
-        const hay = [it.title, it.koTitle, it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' ')].join(' ').toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
+      return passCommonFilter(it, q);
     });
+  }
+
+  /* 월 달력·연 달력·시리즈가 같이 쓰는 공통 필터 (별표·시청·할일·태그·검색어 …) */
+  function passCommonFilter(it, q){
+    if (it.isCustom && it.kind === 'memo') return false;   /* 스크랩은 스크랩 탭에서만 */
+    if (!matchItem(it)) return false;
+    if (!S.showShorts && isShort(it)) return false;
+    if (S.doneOnly && !(summaryText(it) || it.status === 'done')) return false;
+    if (S.curFilter === 'watched' && !isWatched(it.id)) return false;
+    if (S.curFilter === 'unwatched' && (isWatched(it.id) || isUpcoming(it))) return false;
+    if (S.fTodo && !isTodo(it.id)) return false;
+    if (S.fStar && !isStar(it.id)) return false;
+    if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
+    if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
+    if (q) {
+      const hay = [it.title, it.koTitle, it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' ')].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
   }
 
   /* ── 내 스크랩 (트윗 캡처 · 메모 · 방송 한줄 후기) ──
@@ -1837,6 +1858,8 @@
     if (S.curFilter === 'unwatched') list = list.filter(e => !isWatched(e.id) && !isUpcoming(e.item || {}));
     if (S.fTodo) list = list.filter(e => isTodo(e.id));
     if (S.fStar) list = list.filter(e => isStar(e.id));
+    if (S.doneOnly) list = list.filter(e => !e.item || e.item.isCustom || summaryText(e.item) || e.item.status === 'done');
+    if (S.curCat !== 'all') list = list.filter(e => !e.item || e.item.isCustom || tagKeysOf(e.item).has(S.curCat));
     return list;
   }
   function memoShotsOf(it){
@@ -2410,21 +2433,24 @@
     const baseCol = S.curCh === 'all' ? '#64C8F0' : ((ch && ch.color) || '#64C8F0');
     const yearItems = scrap
       ? memoEntriesViewed({prefix: year}).map(e => e.item)
-      : allItems().filter(it => {
-          if (it.isCustom && it.kind === 'memo') return false;   /* 스크랩은 스크랩 탭에서만 */
-          if (!it.date || !it.date.startsWith(year + '-')) return false;
-          if (!matchItem(it)) return false;
-          if (!S.showShorts && isShort(it)) return false;
-          return true;
-        });
+      : (() => {
+          const q = S.query.trim().toLowerCase();
+          return allItems().filter(it => {
+            if (!it.date || !it.date.startsWith(year + '-')) return false;
+            return passCommonFilter(it, q);   /* 월 달력과 같은 별표·필터·검색 기준 */
+          });
+        })();
     const byDay = {};
     yearItems.forEach(it => { if (it && it.date) (byDay[it.date] = byDay[it.date] || []).push(it); });
 
-    let h = `<div class="grass-head"><b>${year}년 ${scrap ? '스크랩' : '잔디'}</b>` +
-      (scrap ? '' : `<div class="seg">` +
-      `<button type="button" class="mode-btn${S.grassMode === 'all' ? ' on' : ''}" id="gmAll">방송</button>` +
-      `<button type="button" class="mode-btn${S.grassMode === 'watched' ? ' on' : ''}" id="gmWatch">내 시청</button>` +
-      `</div>`) + `</div>`;
+    let h = '';
+    if (!scrap) {
+      /* 연 제목은 위 헤더(`${year}년`)가 이미 보여 준다 — 여기엔 보기 전환만 */
+      h += `<div class="grass-head"><div class="seg">` +
+        `<button type="button" class="mode-btn${S.grassMode === 'all' ? ' on' : ''}" id="gmAll">방송</button>` +
+        `<button type="button" class="mode-btn${S.grassMode === 'watched' ? ' on' : ''}" id="gmWatch">내 시청</button>` +
+        `</div></div>`;
+    }
     h += `<div class="grass-months">`;
     for (let m = 1; m <= 12; m++) {
       const mKey = `${year}-${pad2(m)}`;
@@ -2446,7 +2472,7 @@
         if (ds === S.selectedDay) cls.push('sel');
         cells += `<div class="${cls.join(' ')}" data-gday="${ds}" style="${bg}" title="${ds} · ${cnt}건"></div>`;
       }
-      h += `<div class="gm-card"><div class="gm-title">${m}월<span>${mCount}</span></div><div class="gm-grid">${cells}</div></div>`;
+      h += `<div class="gm-card"><div class="gm-title" data-gm="${m}" role="button" tabindex="0" aria-label="${year}년 ${m}월 달력 열기">${m}월<i class="gm-go" aria-hidden="true">›</i><span>${mCount}</span></div><div class="gm-grid">${cells}</div></div>`;
     }
     h += `</div>`;
     h += `<div class="grass-legend"><span>${scrap ? '칸을 누르면 그날 스크랩 · 빈 칸은 새 스크랩' : '칸을 누르면 그날 방송이 아래에 떠요'}</span>` +
@@ -2458,6 +2484,17 @@
 
     if ($('gmAll')) $('gmAll').onclick = () => { S.grassMode = 'all'; localStorage.setItem('bg_grass_mode', 'all'); renderAll(); };
     if ($('gmWatch')) $('gmWatch').onclick = () => { S.grassMode = 'watched'; localStorage.setItem('bg_grass_mode', 'watched'); renderAll(); };
+    /* 월 제목 → 그 달 달력으로 (방송 탭이면 방송 월, 스크랩 탭이면 스크랩 월) */
+    const openMonth = (m) => {
+      S.curMonth = `${year}-${pad2(m)}`;
+      sessionStorage.setItem('bg_month', S.curMonth);
+      S.selectedDay = '';
+      setZoom('month');
+    };
+    grassBox.querySelectorAll('[data-gm]').forEach(el => {
+      el.addEventListener('click', () => openMonth(el.dataset.gm));
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMonth(el.dataset.gm); } });
+    });
     grassBox.querySelectorAll('[data-gday]').forEach(el => {
       el.addEventListener('click', () => {
         const ds = el.dataset.gday;
@@ -2492,7 +2529,16 @@
     const latestOf = g => g.items.reduce((m, x) => ((x.date || '') > m ? (x.date || '') : m), '');
     const remainOf = g => g.items.filter(x => !isWatched(x.id)).length;
     const sortBy = S.seriesSort || (S.seriesSort = localStorage.getItem('bg_series_sort') || 'recent');
-    const list = Object.values(groups).filter(g => g.items.length >= 2).sort((a, b) => {
+    const q = S.query.trim().toLowerCase();
+    const favs = new Set(favSeries());
+    const list = Object.values(groups).filter(g => g.items.length >= 2).filter(g => {
+      if (!q) return true;
+      // 시리즈 이름이나 그 안의 방송 제목에 검색어가 걸리면 남긴다
+      if (String(g.title || '').toLowerCase().includes(q)) return true;
+      return g.items.some(it => String(it.title || '').toLowerCase().includes(q) || String(it.koTitle || '').toLowerCase().includes(q));
+    }).sort((a, b) => {
+      const fa = favs.has(a.key) ? 1 : 0, fb = favs.has(b.key) ? 1 : 0;
+      if (fa !== fb) return fb - fa;   // ★ 즐겨찾기 시리즈는 항상 맨 위
       if (sortBy === 'count') return (b.items.length - a.items.length) || latestOf(b).localeCompare(latestOf(a));
       if (sortBy === 'remain') return (remainOf(b) - remainOf(a)) || latestOf(b).localeCompare(latestOf(a));
       if (sortBy === 'name') return a.title.localeCompare(b.title, 'ko');
@@ -2500,7 +2546,9 @@
     });
 
     if (!list.length) {
-      seriesBox.innerHTML = '<div class="empty-state">묶을 수 있는 2화 이상 시리즈가 없어요.</div>';
+      seriesBox.innerHTML = q
+        ? `<div class="empty-state">“${esc(S.query.trim().slice(0, 20))}”에 맞는 시리즈가 없어요.</div>`
+        : '<div class="empty-state">묶을 수 있는 2화 이상 시리즈가 없어요.</div>';
       return;
     }
     const sortBar =
@@ -2518,6 +2566,7 @@
       const isOpen = !!S.expandedSeries[g.key];
       let html = `<div class="sr-card">`;
       html += `<div class="sr-head" data-skey="${esc(g.key)}">`;
+      html += `<button type="button" class="sr-star${favs.has(g.key) ? ' on' : ''}" data-sfav="${esc(g.key)}" aria-label="시리즈 즐겨찾기" aria-pressed="${favs.has(g.key) ? 'true' : 'false'}">${favs.has(g.key) ? '★' : '☆'}</button>`;
       html += `<span class="sr-title">${esc(shortName(ch))} · ${esc(g.title)}</span>`;
       html += `<span class="sr-meta">${doneCnt}/${eps.length}화 ${isOpen ? '▴' : '▾'}</span>`;
       html += `</div>`;
@@ -2541,6 +2590,13 @@
       try { localStorage.setItem('bg_series_sort', S.seriesSort); } catch (e) {}
       renderSeries();
     };
+    seriesBox.querySelectorAll('[data-sfav]').forEach(el => {
+      el.addEventListener('click', e => {
+        e.stopPropagation();
+        toggleFavSeries(el.dataset.sfav);
+        renderSeries();
+      });
+    });
     seriesBox.querySelectorAll('[data-skey]').forEach(el => {
       el.addEventListener('click', () => {
         const k = el.dataset.skey;
