@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v92';
+  const APP_VERSION = 'v93';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -285,7 +285,9 @@
       time: v.time || '',
       title: v.title || '',
       duration: v.duration || '',
-      isCustomCh: true
+      isCustomCh: true,
+      mengen: v.mengen === true || v.member === true,
+      src: (v.mengen === true || v.member === true) ? 'mo' : ''
     })).filter(it => it.id && it.date);
   }
 
@@ -996,8 +998,7 @@
   function scopeChannels(ch){
     if (ch === 'all') return allChannelIds();
     const ids = new Set([ch]);
-    unitOf(ch).forEach(id => ids.add(id));
-    linkedUnits(ch).forEach(id => ids.add(id));
+    watchUnitIds(ch).forEach(id => ids.add(id));
     return allChannelIds().filter(id => ids.has(id));
   }
 
@@ -1244,6 +1245,8 @@
     if ('isUnit' in patch) { cur.isUnit = !!patch.isUnit; }
     if ('group' in patch) { const g = String(patch.group || '').trim().slice(0, 30); if (g) cur.group = g; else delete cur.group; }
     if ('members' in patch) { const m = (patch.members || []).filter(Boolean).slice(0, 20); if (m.length) cur.members = m; else delete cur.members; }
+    if ('inUnitCal' in patch) { if (patch.inUnitCal === false) cur.inUnitCal = false; else delete cur.inUnitCal; }
+    if ('unitScope' in patch) { if (patch.unitScope === false) cur.unitScope = false; else delete cur.unitScope; }
     if (Object.keys(cur).length) chOvr[id] = cur; else delete chOvr[id];
     try { localStorage.setItem(CH_OVR_KEY, JSON.stringify(chOvr)); } catch (e) {}
     applyChannelOverride(id);
@@ -1289,6 +1292,33 @@
         if (sub && sub.id === memberId) out.add(c.id);
       }
     });
+    return Array.from(out);
+  }
+  /* 채널별 '달력에 함께 보기' 설정 (기본 둘 다 켜짐, 끌 때만 저장)
+     inUnitCal  : 유닛 달력에 이 라이버 포함
+     unitScope  : 개인이 달력에 유닛 방송 포함 */
+  function chPrefOn(id, key){
+    const ov = chOvr[id];
+    return !(ov && ov[key] === false);
+  }
+  function inUnitCalOn(id){ return chPrefOn(id, 'inUnitCal'); }
+  function unitScopeOn(id){ return chPrefOn(id, 'unitScope'); }
+  /* 이 채널을 볼 때 함께 보여줄 다른 채널들 — 꺼 둔 쪽은 빠진다 */
+  function watchUnitIds(ch){
+    const c = S.chMap[ch];
+    if (c && isSubChannel(c)) {
+      const out = new Set(unitOf(ch).slice(1).filter(id => inUnitCalOn(id)));
+      // 이 유닛을 자기 유닛으로 두는 개인 채널도 유닛 달력에 함께 (채널별로 끌 수 있다)
+      S.channels.forEach(pc => {
+        if (pc.id === ch || isSubChannel(pc)) return;
+        if (unitOf(pc.id).includes(ch) && inUnitCalOn(pc.id)) out.add(pc.id);
+      });
+      return Array.from(out);
+    }
+    if (!unitScopeOn(ch)) return [];
+    const out = new Set();
+    unitOf(ch).forEach(id => { if (id !== ch) out.add(id); });
+    linkedUnits(ch).forEach(id => out.add(id));
     return Array.from(out);
   }
   /* ── 유닛/서브 채널 (개인 채널이 아닌 달력들) ─────────────
@@ -1362,10 +1392,10 @@
       if (Array.isArray(it.guests) && it.guests.some(isChannelOn)) return true;
       return false;
     }
-    const list = unitOf(S.curCh);
-    if (list && list.includes(it.ch)) return true;
+    const list = [S.curCh].concat(watchUnitIds(S.curCh));
+    if (list.includes(it.ch)) return true;
     if (it.ch === S.curCh) return true;
-    if (linkedUnits(S.curCh).includes(it.ch)) return true;   // 이 멤버와 연결해 둔 유닛 채널
+    if (watchUnitIds(S.curCh).includes(it.ch)) return true;   // 이 채널과 함께 보기로 한 유닛 채널
     if (Array.isArray(it.guests) && it.guests.includes(S.curCh)) return true;
     return false;
   }
@@ -1512,6 +1542,8 @@
     const hit = c => (CAT_KW[c] || []).some(k => t.includes(k)) || (CAT_RE[c] || []).some(re => re.test(t));
     const has = {};
     CAT_ORDER.forEach(c => { has[c] = hit(c); });
+    // 멤버십 전용(UUMO)에서 온 영상은 제목에 표기가 없어도 멘겐으로 둔다
+    if (it.mengen === true || it.src === 'mo') has.mengen = true;
     const chMeta = S.chMap[it.ch];
     const isUnitCh = UNIT_CH_IDS.includes(it.ch) || !!(chMeta && chMeta.isUnit);
     if (it.ch === 'collab' || (Array.isArray(it.guests) && it.guests.length > 0) || (isUnitCh && !has.mengen)) has.collab = true;
@@ -1650,6 +1682,7 @@
   function extractSeriesKey(it){
     const raw = (it.title || '').trim();
     // 멤버 한정·멘겐은 제목이 달라도 한 시리즈로 묶는다
+    if (it.mengen === true || it.src === 'mo') return '멘겐 (멤버십 한정)';
     if (/メン限|メンバー限定|メンバーシップ限定|メンバーシップ|멘겐|멤버십\s*한정|멤버\s*한정|멤버한정/.test(raw)) return '멘겐 (멤버십 한정)';
     if (raw.includes('朝活')) return '아사카츠 (아침방송)';
     const m = /^(?:[#＃]?\d+|最終回|第?\d+[話回]|part\.?\s*\d+)?\s*【([^】]+)】/i.exec(raw);
@@ -1878,9 +1911,10 @@
 
   /* ── 다가오는 기념일 ──────────────────────────────────── */
   function renderAnni(){
+    const watch = S.curCh === 'all' ? [] : watchUnitIds(S.curCh);
     const pool = ANNIS.filter(a => {
       if (S.curCh === 'all') return isChannelOn(a.ch);
-      return a.ch === S.curCh || unitOf(S.curCh).includes(a.ch) || linkedUnits(S.curCh).includes(a.ch);
+      return a.ch === S.curCh || watch.includes(a.ch);
     });
     if (!pool.length) { anniStripEl.style.display = 'none'; return; }
     const now = new Date(TODAY + 'T00:00:00');
@@ -2237,7 +2271,7 @@
     const list = sourceItems.filter(x => x.date === ds).sort((x, y) => (x.time || '').localeCompare(y.time || ''));
     const mm = Number(ds.slice(5, 7)), dd = Number(ds.slice(8, 10));
     const md = ds.slice(5);
-    const dayAnnis = ANNIS.filter(a => a.md === md && (S.curCh === 'all' || a.ch === S.curCh || unitOf(S.curCh).includes(a.ch) || linkedUnits(S.curCh).includes(a.ch)));
+    const dayAnnis = ANNIS.filter(a => a.md === md && (S.curCh === 'all' || a.ch === S.curCh || watchUnitIds(S.curCh).includes(a.ch)));
     const anniStr = dayAnnis.map(a => ` ${a.icon} ${a.label}`).join('');
     let html = `<div class="dl-head"><b>${mm}/${dd} · ${list.length}개${esc(anniStr)}</b><button type="button" class="dl-add-btn" id="dlAddBtn">+ 이 날 추가</button></div>`;
     if (!list.length) {
@@ -2256,7 +2290,7 @@
       if (tStr) html += `<span class="dl-tm">${esc(tStr)}</span>`;
       html += `<button type="button" class="dl-chk${w ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="체크">✓</button>`;
       html += `</div>`;
-      if (S.curCh === 'all' || unitOf(S.curCh).length > 1 || linkedUnits(S.curCh).length) html += `<div class="dl-name">${esc(chLabel(it))}</div>`;
+      if (S.curCh === 'all' || watchUnitIds(S.curCh).length) html += `<div class="dl-name">${esc(chLabel(it))}</div>`;
       html += `<div class="dl-title">${it.isCustom ? '[' + esc(KIND_LABEL[it.kind] || '일정') + '] ' : ''}${esc(it.koTitle || it.title)}</div>`;
       html += `</div>`;
     });
@@ -2297,7 +2331,7 @@
       const md = ds.slice(5);
       const dow = (firstDow + d - 1) % 7;
       const list = byDay[d] || [];
-      const dayAnni = ANNIS.find(a => a.md === md && (S.curCh === 'all' || a.ch === S.curCh || unitOf(S.curCh).includes(a.ch) || linkedUnits(S.curCh).includes(a.ch)));
+      const dayAnni = ANNIS.find(a => a.md === md && (S.curCh === 'all' || a.ch === S.curCh || watchUnitIds(S.curCh).includes(a.ch)));
       const cls = ['day-cell'];
       if (dow === 0) cls.push('sun');
       if (dow === 6) cls.push('sat');
@@ -3986,6 +4020,12 @@
               }).join('')}</div>`
             : '')
         : '') +
+      (!isSubChannel(c)
+        ? `<div class="ed-watch">` +
+            `<label class="ed-switch"><span>유닛 달력에 이 라이버 포함</span><input type="checkbox" id="edInUnitCal"${inUnitCalOn(id) ? ' checked' : ''}><i aria-hidden="true"></i></label>` +
+            `<label class="ed-switch"><span>개인 달력에 유닛 방송 포함</span><input type="checkbox" id="edScopeUnit"${unitScopeOn(id) ? ' checked' : ''}><i aria-hidden="true"></i></label>` +
+          `</div>`
+        : '') +
       `<div class="ed-actions"><button type="button" class="btn-primary" id="edSave">저장</button>` +
         `<button type="button" class="btn-sec" id="edCancel">취소</button></div>` +
       (isCustomCh
@@ -4131,6 +4171,9 @@
       // '유닛 · 그룹 달력으로 보여주기'는 내 채널에서만 — 기본 채널은 켜져 있으면 '전체'에도 늘 함께 뜬다
       if (unitCb) patch.isUnit = !!unitCb.checked;
       if (grpInp) patch.group = grpInp.value;
+      const inUnitCb = $('edInUnitCal'), scopeCb = $('edScopeUnit');
+      if (inUnitCb) patch.inUnitCal = !!inUnitCb.checked;
+      if (scopeCb) patch.unitScope = !!scopeCb.checked;
       saveChannelOverride(id, patch);
       closeEditSheet();
       if (editOrigin === 'picker') renderChannelPicker();

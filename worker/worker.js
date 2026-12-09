@@ -516,10 +516,32 @@ async function handleRequest(request, env) {
 
     // 1) 업로드 재생목록을 최근 것부터 훑는다 (1 unit / 페이지)
     const found = [];
+    const seenIds = new Set();
     let pageToken = startToken;
     let pages = 0;
     let truncated = false;
     let tooOld = false;
+
+    // 재생목록 한 항목을 found 에 넣는다. 이미 있으면 건너뛰고, 기간보다 오래됐으면 'old'.
+    const collect = (sn, cd, member) => {
+      const vid = cd && cd.videoId;
+      if (!vid || seenIds.has(vid)) return '';
+      const s = sn || {};
+      const title = s.title || '';
+      if (title === 'Private video' || title === 'Deleted video') return '';
+      const published = (cd && cd.videoPublishedAt) || s.publishedAt || '';
+      const d = new Date(published);
+      if (!isNaN(d.getTime()) && d < from) return 'old';
+      seenIds.add(vid);
+      found.push({
+        id: vid,
+        title,
+        publishedAt: published,
+        thumb: (s.thumbnails && (s.thumbnails.medium || s.thumbnails.high || s.thumbnails.default) || {}).url || '',
+        member: !!member,
+      });
+      return 'ok';
+    };
 
     while (pages < maxPages) {
       const pl = await ytGet(env, 'playlistItems', {
@@ -531,29 +553,69 @@ async function handleRequest(request, env) {
       pages++;
       const items = pl.items || [];
       for (const it of items) {
-        const vid = it.contentDetails && it.contentDetails.videoId;
-        const sn = it.snippet || {};
-        const title = sn.title || '';
-        const published = (it.contentDetails && it.contentDetails.videoPublishedAt) || sn.publishedAt || '';
-        if (!vid) continue;
-        if (title === 'Private video' || title === 'Deleted video') continue;
-        const d = new Date(published);
-        if (!isNaN(d.getTime()) && d < from) { tooOld = true; break; }
-        found.push({
-          id: vid,
-          title,
-          publishedAt: published,
-          thumb: (sn.thumbnails && (sn.thumbnails.medium || sn.thumbnails.high || sn.thumbnails.default) || {}).url || '',
-        });
+        if (collect(it.snippet, it.contentDetails, false) === 'old') { tooOld = true; break; }
       }
       pageToken = pl.nextPageToken || '';
       if (tooOld || !pageToken) break;
       if (pages >= maxPages && pageToken) truncated = true;
     }
 
-    // 2) 영상 길이·실제 방송 시작 시각 (1 unit / 50개)
+    /* 1b) 멤버십 전용 재생목록(UUMO...)도 함께 읽는다.
+       이어받기(pageToken) 호출에서는 건너뛰어 같은 영상이 겹치지 않게 한다.
+       재생목록이 없거나 권한이 없으면 API 오류를 삼키고, 그때는 재생목록 RSS(최근 15개)로 보완한다. */
+    const umoPlaylist = /^UC[\w-]{22}$/.test(channel.id) ? 'UUMO' + channel.id.slice(2) : '';
+    const umo = { playlist: umoPlaylist, tried: false, included: false, source: '', count: 0, error: '' };
+    if (umoPlaylist && !startToken) {
+      umo.tried = true;
+      const uMax = Math.min(4, maxPages);   // subrequest 한도(무료 50) 안에서 4페이지(200개)까지
+      try {
+        let uTok = '';
+        let uPages = 0;
+        let uStop = false;
+        while (uPages < uMax && !uStop) {
+          const pl = await ytGet(env, 'playlistItems', {
+            part: 'snippet,contentDetails',
+            playlistId: umoPlaylist,
+            maxResults: '50',
+            ...(uTok ? { pageToken: uTok } : {}),
+          });
+          uPages++;
+          for (const it of (pl.items || [])) {
+            if (collect(it.snippet, it.contentDetails, true) === 'old') { uStop = true; break; }
+          }
+          uTok = pl.nextPageToken || '';
+          if (!uTok) break;
+        }
+        pages += uPages;
+        umo.included = true;
+        umo.source = 'api';
+      } catch (e) {
+        umo.error = (e && e.code) || 'error';
+        try {
+          const feed = await fetch(`https://www.youtube.com/feeds/videos.xml?playlist_id=${encodeURIComponent(umoPlaylist)}`, {
+            headers: { 'Accept': 'application/xml,text/xml' },
+          });
+          if (feed.ok) {
+            const xml = await feed.text();
+            for (const ent of xml.split('<entry>').slice(1)) {
+              const vid = xmlTag(ent, 'yt:videoId');
+              if (!vid) continue;
+              const title = decodeXml(xmlTag(ent, 'title'));
+              const published = xmlTag(ent, 'published');
+              const thumb = (ent.match(/<media:thumbnail[^>]*url="([^"]+)"/) || [])[1] || '';
+              collect({ title, publishedAt: published, thumbnails: { medium: { url: thumb } } }, { videoId: vid, videoPublishedAt: published }, true);
+            }
+            umo.included = true;
+            umo.source = 'rss';
+          }
+        } catch (e2) { /* RSS 도 실패하면 없는 셈 친다 */ }
+      }
+      umo.count = found.filter(v => v.member).length;
+    }
+
+    // 2) 영상 길이·실제 방송 시작 시각 (1 unit / 50개) — 멤버십 전용 영상은 API 상세를 건너뛴다
     const detail = new Map();
-    for (const ids of chunk(found.map(v => v.id), 50)) {
+    for (const ids of chunk(found.filter(v => !v.member).map(v => v.id), 50)) {
       const r = await ytGet(env, 'videos', {
         part: 'contentDetails,liveStreamingDetails,snippet',
         id: ids.join(','),
@@ -575,6 +637,9 @@ async function handleRequest(request, env) {
       return {
         id: v.id,
         title: v.title,
+        member: !!v.member,
+        mengen: !!v.member,
+        src: v.member ? 'mo' : '',
         thumb: v.thumb || (sn.thumbnails && sn.thumbnails.medium && sn.thumbnails.medium.url) || '',
         publishedAt: v.publishedAt,
         publishedDate: pubK ? pubK.date : '',
@@ -605,7 +670,8 @@ async function handleRequest(request, env) {
       truncated,
       pages,
       nextPageToken: truncated ? pageToken : '',
-      quotaUsed: 1 /*channels*/ + pages /*playlistItems*/ + Math.ceil(found.length / 50) /*videos*/,
+      umo,
+      quotaUsed: 1 /*channels*/ + pages /*playlistItems*/ + Math.ceil(found.filter(v => !v.member).length / 50) /*videos*/,
       fetchedAt: now.toISOString(),
       videos,
     };
@@ -618,6 +684,17 @@ async function handleRequest(request, env) {
   } catch (e) {
     return fail(e, env);
   }
+}
+
+function xmlTag(xml, name) {
+  const m = new RegExp('<' + name + '[^>]*>([\\s\\S]*?)</' + name + '>').exec(xml || '');
+  return m ? m[1] : '';
+}
+
+function decodeXml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 }
 
 export default {
