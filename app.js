@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v84';
+  const APP_VERSION = 'v85';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1039,6 +1039,14 @@
     if (h12 === 0 && ap === 'AM') h12 = 12;
     return `${ap} ${h12}:${min}`;
   }
+  /* 날짜 칩 — '2026-12-09' → '12/9 (수)' */
+  function chipDate(d){
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ''));
+    if (!m) return d || '';
+    const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const dow = ['일','월','화','수','목','금','토'][dt.getDay()] || '';
+    return `${Number(m[2])}/${Number(m[3])} (${dow})`;
+  }
   function fmtDur(d){
     if (!d) return '';
     const p = d.trim().split(':').map(Number);
@@ -1769,7 +1777,8 @@
       out.push({
         id: it.id, item: it, date: it.date, time: it.time || '',
         title: it.koTitle || it.title || '메모', ch: it.ch || '',
-        note, imgs, url: it.url || '', custom: !!it.isCustom
+        note, imgs, url: it.url || '', custom: !!it.isCustom,
+        tweet: it.tweet || null
       });
     });
     out.sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
@@ -2607,22 +2616,51 @@
       /* 태그는 아래 칩으로 보여주니 본문에서는 빼고 읽기 쉽게 */
       const noteBody = tags ? (e.note || '').replace(/#[0-9A-Za-z가-힣ぁ-んァ-ヶ一-龥_]+/g, '').replace(/[ \t]+$/gm, '').trim() : (e.note || '');
       const linkTxt = e.url ? e.url.replace(/^https?:\/\//, '').slice(0, 42) : '';
-      const shots = (e.imgs && e.imgs.length)
-        ? `<div class="mc-shots">` + e.imgs.slice(0, 2).map(src => `<img src="${esc(src)}" alt="" loading="lazy">`).join('') +
-          (e.imgs.length > 2 ? `<span class="more">+${e.imgs.length - 2}</span>` : '') + `</div>`
-        : (e.custom ? '' : `<div class="mc-shots"><img src="${thumbSrc(e.item)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy"></div>`);
+      const tw = e.tweet || null;
+      const fulls = (tw && tw.photoFull && tw.photoFull.length) ? tw.photoFull : [];
+      const shots = tw
+        ? ''   /* 트윗은 본문 아래 1~4장 격자로 전부 보여준다 */
+        : ((e.imgs && e.imgs.length)
+          ? `<div class="mc-shots">` + e.imgs.slice(0, 2).map((src, i) =>
+              `<img src="${esc(src)}" alt="" loading="lazy"${isTweetImg(src) ? ' referrerpolicy="no-referrer"' : ''}${fulls[i] ? ` data-full="${esc(fulls[i])}"` : ''}>`).join('') +
+            (e.imgs.length > 2 ? `<span class="more">+${e.imgs.length - 2}</span>` : '') + `</div>`
+          : (e.custom ? '' : `<div class="mc-shots"><img src="${thumbSrc(e.item)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy"></div>`));
+      const quote = tw && tw.quote
+        ? `<div class="mc-quote">↪ <b>@${esc(tw.quote.handle || '')}</b> ${esc(tweetFirstLine(tw.quote.text, 70))}</div>` : '';
+      const titleHtml = tw && tw.handle
+        ? `${esc(e.title)} <span class="mc-handle">@${esc(tw.handle)}</span>`
+        : esc(e.title);
       const body = `<div class="mc-top">${ch ? `<span class="mc-ch">${esc(ch)}</span>` : ''}${kindTag}</div>` +
-        `<div class="mc-title">${esc(e.title)}</div>` +
+        `<div class="mc-title">${titleHtml}</div>` +
         (noteBody ? `<div class="mc-note">${esc(noteBody)}</div>` : '') +
+        quote +
         (tags ? `<div class="mc-tags">${tags}</div>` : '') +
-        (linkTxt ? `<div class="mc-link">🔗 ${esc(linkTxt)}</div>` : '');
-      return head + `<div class="memo-card" data-mid="${esc(e.id)}"><div style="min-width:0">${body}</div>${shots}</div>`;
+        (linkTxt ? `<div class="mc-link">🔗 ${esc(linkTxt)}${tw ? `<button type="button" class="mc-copy" data-mcopy="${esc(e.id)}">복사</button>` : ''}</div>` : '');
+      const grid = (tw && e.imgs && e.imgs.length)
+        ? `<div class="mc-grid n${Math.min(4, e.imgs.length)}">` + e.imgs.slice(0, 4).map((src, i) =>
+            `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer"${fulls[i] ? ` data-full="${esc(fulls[i])}"` : ''}>`).join('') + `</div>`
+        : '';
+      return head + `<div class="memo-card${tw ? ' tw-card' : ''}" data-mid="${esc(e.id)}"><div style="min-width:0">${body}${grid}</div>${shots}</div>`;
     }).join('');
     epListEl.querySelectorAll('.memo-card').forEach(card => {
-      card.addEventListener('click', () => {
+      card.addEventListener('click', ev => {
+        const im = ev.target && ev.target.closest ? ev.target.closest('img[data-full]') : null;
+        if (im) { ev.stopPropagation(); window.open(im.dataset.full, '_blank', 'noopener'); return; }
+        if (ev.target && ev.target.closest && ev.target.closest('[data-mcopy]')) return;
         const it = findItemById(card.dataset.mid);
         if (it) openDetail(it);
       });
+    });
+    epListEl.querySelectorAll('[data-mcopy]').forEach(b => {
+      b.onclick = async ev => {
+        ev.stopPropagation();
+        const it = findItemById(b.dataset.mcopy);
+        if (!it) return;
+        const t = it.tweet || {};
+        const txt = [t.text || it.summary || it.title, it.url].filter(Boolean).join('\n');
+        const ok = await copyText(txt);
+        toast(ok ? '복사했어요' : '복사하지 못했어요');
+      };
     });
   }
 
@@ -2731,11 +2769,18 @@
     if (tagOpen) h += tagEditBoxHtml(it, getTags(it), Array.isArray(getUserTags(it.id)));
 
     const imgFit = it.customImg ? 'object-fit:contain;background:#0e1014' : '';
-    h += `<div class="hero-thumb"><img src="${thumbSrc(it)}" data-fallback="${PLACEHOLDER}" alt="" style="${imgFit}"></div>`;
+    const twFull = (it.tweet && it.tweet.photoFull) || [];
+    const heroSrc = thumbSrc(it);
+    h += `<div class="hero-thumb"><img src="${esc(heroSrc)}" data-fallback="${PLACEHOLDER}" alt="" style="${imgFit}"${isTweetImg(heroSrc) ? ' referrerpolicy="no-referrer" data-full="' + esc(twFull[0] || heroSrc) + '"' : ''}></div>`;
     /* 사진을 여러 장 담은 메모·트윗은 아래에 이어서 */
     if (it.isCustom) {
-      const shots = memoShotsOf(it).slice(1);
-      if (shots.length) h += `<div class="img-gallery">` + shots.map(src => `<img src="${esc(src)}" alt="">`).join('') + `</div>`;
+      const allShots = memoShotsOf(it);
+      const shots = allShots.slice(1);
+      if (shots.length) h += `<div class="img-gallery">` + shots.map((src, i) =>
+        `<img src="${esc(src)}" alt=""${isTweetImg(src) ? ' referrerpolicy="no-referrer" data-full="' + esc(twFull[i + 1] || src) + '"' : ''}>`).join('') + `</div>`;
+    }
+    if (it.tweet && it.tweet.quote) {
+      h += `<div class="dt-quote">↪ <b>@${esc(it.tweet.quote.handle || '')}</b> ${esc(tweetFirstLine(it.tweet.quote.text, 120))}</div>`;
     }
     h += `<h3 class="sheet-title">${esc(mainTitle)}</h3>`;
     if (it.koTitle && it.title && it.koTitle !== it.title) h += `<p class="sheet-rawtitle">${esc(it.title)}</p>`;
@@ -2812,6 +2857,10 @@
 
     sheetBody.innerHTML = h;
     sheetBack.classList.add('open');
+    sheetBody.querySelectorAll('img[data-full]').forEach(im => {
+      im.style.cursor = 'zoom-in';
+      im.onclick = ev => { ev.stopPropagation(); window.open(im.dataset.full, '_blank', 'noopener'); };
+    });
 
     $('closeSheet').onclick = closeSheet;
     const watchSeg = $('watchSeg');
@@ -3060,34 +3109,33 @@
   /* ── 일정 추가/수정 ─────────────────────────────────── */
   function openAddForm(defaultDate, editItem, opts){
     const o = opts || {};
-    const dt = (editItem && editItem.date) || defaultDate || S.selectedDay || TODAY;
-    const tm = (editItem && editItem.time) || '';
-    const chVal = (editItem && editItem.ch) || (S.curCh !== 'all' ? S.curCh : 'mana');
-    const kindVal = (editItem && editItem.kind) || o.kind || (isMemoMode() ? 'memo' : 'mengen');
-    const titleVal = (editItem && editItem.title) || '';
-    const urlVal = (editItem && editItem.url) || '';
-    const memoVal = (editItem && editItem.summary) || '';
     const MAX_IMGS = 4;
+    const isEdit = !!editItem;
+    const st = {
+      date: (editItem && editItem.date) || defaultDate || S.selectedDay || TODAY,
+      time: (editItem && editItem.time) || '',
+      ch: (editItem && editItem.ch) || (S.curCh !== 'all' ? S.curCh : 'mana'),
+      kind: (editItem && editItem.kind) || o.kind || (isMemoMode() ? 'memo' : 'mengen'),
+      title: (editItem && editItem.title) || '',
+      url: (editItem && editItem.url) || '',
+      body: (editItem && editItem.summary) || '',
+      tweet: (editItem && editItem.tweet) || null
+    };
     let imgs = editItem ? memoShotsOf(editItem).slice() : [];
+    let fallbackImg = '';        /* 사진 없는 트윗 → 작성자 프로필 사진이 달력 대표 사진 */
+    let touched = { title: !!st.title, body: !!st.body, date: isEdit };
+    let twState = st.tweet ? 'done' : '';
+    let busy = false;
+    let refreshShots = () => {};
+    let refreshChip = () => {};
 
-    const chOpts = S.channels.filter(c => isPersonal(c.id))
-      .map(c => `<option value="${c.id}"${chVal === c.id ? ' selected' : ''}>${esc(shortName(c))}</option>`).join('');
-    const kindOpts = Object.keys(KIND_LABEL)
-      .map(k => `<option value="${k}"${kindVal === k ? ' selected' : ''}>${esc(KIND_LABEL[k])}</option>`).join('');
+    const chOpts = () => S.channels.filter(c => isPersonal(c.id))
+      .map(c => `<option value="${c.id}"${st.ch === c.id ? ' selected' : ''}>${esc(shortName(c))}</option>`).join('');
+    const kindOpts = () => Object.keys(KIND_LABEL)
+      .map(k => `<option value="${k}"${st.kind === k ? ' selected' : ''}>${esc(KIND_LABEL[k])}</option>`).join('');
 
-    sheetBody.innerHTML =
-      `<div class="sheet-head"><b style="font-size:15.5px" id="fHeadTitle">${editItem ? '일정 수정' : '새 일정'}</b>` +
-      `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
-      `<div class="form-row">` +
-        `<div class="form-group"><label>날짜</label><input type="date" id="fDate" class="f-in" value="${esc(dt)}"></div>` +
-        `<div class="form-group" id="fTimeWrap"><label>시간</label><input type="time" id="fTime" class="f-in" value="${esc(tm)}"></div>` +
-      `</div>` +
-      `<div class="form-row">` +
-        `<div class="form-group"><label>라이버</label><select id="fCh" class="f-in">${chOpts}</select></div>` +
-        `<div class="form-group"><label>구분</label><select id="fKind" class="f-in">${kindOpts}</select></div>` +
-      `</div>` +
-      `<div class="form-group"><label id="fTitleLb">제목</label><input type="text" id="fTitle" class="f-in" placeholder="예: 마나 멘겐 / 크리스마스 콘서트" value="${esc(titleVal)}"></div>` +
-      `<div class="form-group"><label>트윗 캡처 / 사진 <span style="font-weight:600;color:var(--ink3)">(여러 장 가능)</span></label>` +
+    function imgsBlock(){
+      return `<div class="form-group"><label>사진 <span style="font-weight:600;color:var(--ink3)">(여러 장 가능)</span></label>` +
         `<div class="img-pick-box">` +
           `<div class="img-add-row">` +
             `<div class="img-list" id="fImgList"></div>` +
@@ -3095,90 +3143,295 @@
             `<span class="img-hint" id="fImgHint"></span>` +
           `</div>` +
           `<input type="file" id="fImg" accept="image/*" multiple>` +
-        `</div>` +
-      `</div>` +
-      `<div class="form-group"><label>트윗 · 참고 링크</label><input type="url" id="fUrl" class="f-in" placeholder="https://x.com/..." value="${esc(urlVal)}"></div>` +
-      `<div class="form-group"><label id="fMemoLb">메모</label><textarea id="fMemo" class="f-in" placeholder="메모">${esc(memoVal)}</textarea></div>` +
-      `<div class="form-group"><label>#태그</label><input type="text" id="fTags" class="f-in" placeholder="#태그 (선택 · 메모에 함께 저장돼요)" value=""></div>` +
-      `<button type="button" class="btn-primary" id="fSave">${editItem ? '저장' : '추가'}</button>`;
-
-    sheetBack.classList.add('open');
-    $('closeSheet').onclick = closeSheet;
-
-    /* 사진 여러 장 — 클라이언트 캔버스로 긴 변 1000px JPEG 로 줄여 담는다 */
-    function renderImgs(){
-      const listEl = $('fImgList');
-      const hintEl = $('fImgHint');
-      if (!listEl) return;
-      listEl.innerHTML = imgs.map((src, i) =>
-        `<div class="img-thumb"><img src="${esc(src)}" alt="">` +
-        `<button type="button" class="img-del" data-del="${i}" aria-label="사진 빼기">✕</button></div>`
-      ).join('');
-      listEl.querySelectorAll('[data-del]').forEach(b => {
-        b.onclick = () => { imgs.splice(Number(b.dataset.del), 1); renderImgs(); };
-      });
-      if (hintEl) hintEl.textContent = imgs.length ? `${imgs.length}/${MAX_IMGS}장` : '긴 변 1000px로 줄여 저장해요';
+        `</div></div>`;
     }
-    renderImgs();
 
-    const fImg = $('fImg');
-    fImg.onchange = async () => {
-      const files = Array.from(fImg.files || []);
-      fImg.value = '';
-      for (const file of files) {
-        if (imgs.length >= MAX_IMGS) { toast(`사진은 ${MAX_IMGS}장까지 담을 수 있어요`); break; }
-        try { imgs.push(await compressImageFile(file, 1000, 0.72)); } catch (e) {}
+    function render(){
+      const isMemo = st.kind === 'memo';
+      const head = `<div class="sheet-head"><b style="font-size:15.5px" id="fHeadTitle">${isEdit ? '수정' : (isMemo ? '새 스크랩' : '새 일정')}</b>` +
+        (isMemo
+          ? `<label class="f-date-chip" title="날짜 바꾸기"><span id="fDateTxt">${esc(chipDate(st.date))}</span><i>▾</i>` +
+            `<input type="date" id="fDate" value="${esc(st.date)}" aria-label="날짜"></label>`
+          : '') +
+        `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>`;
+
+      if (isMemo) {
+        sheetBody.innerHTML = head +
+          `<div class="mp-photo" id="fPhotoBox">` +
+            `<img id="fPhoto" alt="" hidden>` +
+            `<div class="mp-ph" id="fPhotoEmpty">달력에 채울 사진<span>X 링크를 넣으면 첫 사진이 자동으로 들어와요</span></div>` +
+            `<label class="mp-ph-btn" for="fImg">+ 사진 바꾸기</label>` +
+            `<input type="file" id="fImg" accept="image/*" multiple>` +
+          `</div>` +
+          `<div class="form-group">` +
+            `<label for="fUrl">링크 <span class="fg-opt">선택</span></label>` +
+            `<input type="url" id="fUrl" class="f-in" inputmode="url" autocomplete="off" spellcheck="false" placeholder="X(트위터) 링크를 붙이면 자동으로 채워요" value="${esc(st.url)}">` +
+          `</div>` +
+          `<div class="tw-prev" id="fTwPrev" hidden></div>` +
+          `<div class="form-group">` +
+            `<label for="fMemo">내용 · 한줄 메모 <span class="fg-opt">선택</span></label>` +
+            `<textarea id="fMemo" class="f-in" rows="3" placeholder="X 링크를 붙이면 본문이 여기로 들어와요">${esc(st.body)}</textarea>` +
+          `</div>` +
+          `<button type="button" class="btn-primary" id="fSave">${isEdit ? '저장' : '스크랩 저장'}</button>` +
+          `<details class="memo-more" id="fMore">` +
+            `<summary>세부 설정 <span class="mm-sub">라이버 · 태그</span></summary>` +
+            `<div class="mm-body">` +
+              `<div class="form-group"><label>라이버</label><select id="fCh" class="f-in">${chOpts()}</select></div>` +
+              `<div class="form-group"><label for="fTitle">제목 · 작성자</label><input type="text" id="fTitle" class="f-in" value="${esc(st.title)}" placeholder="비워 두면 내용 첫 줄"></div>` +
+              `<div class="form-group"><label>사진 <span style="font-weight:600;color:var(--ink3)" id="fImgHint"></span></label>` +
+                `<div class="img-list" id="fImgList"></div>` +
+              `</div>` +
+              `<div class="form-group"><label for="fTags">#태그</label><input type="text" id="fTags" class="f-in" value="" placeholder="#태그 (선택 · 내용에 함께 저장돼요)"></div>` +
+              `<div class="form-group"><label for="fKind">구분</label><select id="fKind" class="f-in">${kindOpts()}</select></div>` +
+            `</div>` +
+          `</details>`;
+      } else {
+        sheetBody.innerHTML = head +
+          `<div class="form-row">` +
+            `<div class="form-group"><label>날짜</label><input type="date" id="fDate" class="f-in" value="${esc(st.date)}"></div>` +
+            `<div class="form-group"><label>시간</label><input type="time" id="fTime" class="f-in" value="${esc(st.time)}"></div>` +
+          `</div>` +
+          `<div class="form-row">` +
+            `<div class="form-group"><label>라이버</label><select id="fCh" class="f-in">${chOpts()}</select></div>` +
+            `<div class="form-group"><label>구분</label><select id="fKind" class="f-in">${kindOpts()}</select></div>` +
+          `</div>` +
+          `<div class="form-group"><label for="fTitle">제목</label><input type="text" id="fTitle" class="f-in" placeholder="예: 마나 멘겐 / 크리스마스 콘서트" value="${esc(st.title)}"></div>` +
+          imgsBlock() +
+          `<div class="form-group"><label for="fUrl">참고 링크</label><input type="url" id="fUrl" class="f-in" placeholder="https://..." value="${esc(st.url)}"></div>` +
+          `<div class="form-group"><label for="fMemo">메모</label><textarea id="fMemo" class="f-in" placeholder="메모">${esc(st.body)}</textarea></div>` +
+          `<div class="form-group"><label for="fTags">#태그</label><input type="text" id="fTags" class="f-in" placeholder="#태그 (선택 · 메모에 함께 저장돼요)" value=""></div>` +
+          `<button type="button" class="btn-primary" id="fSave">${isEdit ? '저장' : '추가'}</button>`;
+      }
+
+      sheetBack.classList.add('open');
+      $('closeSheet').onclick = closeSheet;
+
+      /* 사진 여러 장 — 클라이언트 캔버스로 긴 변 1000px JPEG 로 줄여 담는다 */
+      function renderImgs(){
+        const listEl = $('fImgList');
+        const hintEl = $('fImgHint');
+        if (listEl) {
+          listEl.innerHTML = imgs.map((src, i) =>
+            `<div class="img-thumb"><img src="${esc(src)}" alt=""${isTweetImg(src) ? ' referrerpolicy="no-referrer"' : ''}>` +
+            `<button type="button" class="img-del" data-del="${i}" aria-label="사진 빼기">✕</button></div>`
+          ).join('');
+          listEl.querySelectorAll('[data-del]').forEach(b => {
+            b.onclick = () => { imgs.splice(Number(b.dataset.del), 1); renderImgs(); };
+          });
+        }
+        if (hintEl) hintEl.textContent = imgs.length ? `(${imgs.length}/${MAX_IMGS})` : '';
+        renderPhoto();
+      }
+      /* 달력에 채울 대표 사진 한 장 */
+      function renderPhoto(){
+        const img = $('fPhoto'), empty = $('fPhotoEmpty');
+        if (!img) return;
+        const src = imgs[0] || fallbackImg || '';
+        const box = $('fPhotoBox');
+        if (box) box.classList.toggle('is-av', /profile_images/.test(src));
+        if (src) {
+          img.src = src;
+          img.setAttribute('referrerpolicy', 'no-referrer');
+          img.hidden = false;
+          if (empty) empty.hidden = true;
+        } else {
+          img.hidden = true;
+          img.removeAttribute('src');
+          if (empty) empty.hidden = false;
+        }
       }
       renderImgs();
-    };
 
-    /* 종류에 따라 라벨·칸을 바꿔 메모·트윗 폼으로 */
-    const fKindSel = $('fKind');
-    function syncKind(){
-      const isMemo = fKindSel.value === 'memo';
-      const headEl = $('fHeadTitle');
-      if (headEl) headEl.textContent = editItem ? '일정 수정' : (isMemo ? '새 스크랩' : '새 일정');
-      $('fTitleLb').textContent = isMemo ? '제목 · 한줄 메모' : '제목';
-      $('fTitle').placeholder = isMemo ? '예: 새 앨범 티저 트윗 / 방송에서 말한 것' : '예: 마나 멘겐 / 크리스마스 콘서트';
-      $('fMemoLb').textContent = isMemo ? '함께 남길 메모' : '메모';
-      $('fMemo').placeholder = isMemo ? '기억해 둘 내용을 적어 두세요' : '메모';
-      $('fTimeWrap').style.display = isMemo ? 'none' : '';
-    }
-    fKindSel.onchange = syncKind;
-    syncKind();
+      /* 날짜 칩 — 누르면 날짜 input이 바로 열린다 */
+      const fDateEl = $('fDate');
+      const syncChip = () => { const t = $('fDateTxt'); if (t) t.textContent = chipDate(fDateEl ? fDateEl.value : st.date); };
+      syncChip();
+      refreshShots = renderImgs;
+      refreshChip = () => { if (fDateEl) fDateEl.value = st.date; syncChip(); };
 
-    $('fSave').onclick = async () => {
-      const date = $('fDate').value;
-      const kind = $('fKind').value;
-      const rawTitle = $('fTitle').value.trim();
-      const tagRaw = $('fTags').value.trim();
-      const summary = [$('fMemo').value.trim(), tagRaw].filter(Boolean).join('\n');
-      if (!date) { $('fDate').focus(); return; }
-      if (!rawTitle && !(kind === 'memo' && (summary || imgs.length))) { $('fTitle').focus(); return; }
-      const title = rawTitle || (summary.split('\n')[0] || '').slice(0, 60) || '메모';
-      const id = (editItem && editItem.id) || ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
-      const obj = {
-        id, isCustom: true, ch: $('fCh').value,
-        kind, date,
-        time: $('fTime').value, title,
-        url: $('fUrl').value.trim(),
-        summary,
-        customImg: imgs[0] || '', imgs: imgs.slice(), status: 'done'
+      const fImg = $('fImg');
+      if (fImg) fImg.onchange = async () => {
+        const files = Array.from(fImg.files || []);
+        fImg.value = '';
+        for (const file of files) {
+          if (imgs.length >= MAX_IMGS) { toast(`사진은 ${MAX_IMGS}장까지 담을 수 있어요`); break; }
+          try {
+            const data = await compressImageFile(file, 1000, 0.72);
+            /* 스크랩: 고른 사진이 달력 대표 사진이 된다 */
+            if (isMemo) imgs.unshift(data); else imgs.push(data);
+          } catch (e) {}
+        }
+        renderImgs();
       };
-      const ok = await saveCustomItem(obj);
-      if (!ok) {
-        toast('사진이 커서 저장하지 못했어요. 사진 수를 줄여 다시 시도해 주세요.');
+
+      /* 값이 바뀐 칸은 자동 채움으로 덮어쓰지 않는다 */
+      if ($('fTitle')) $('fTitle').addEventListener('input', () => { touched.title = true; });
+      if ($('fMemo')) $('fMemo').addEventListener('input', () => { touched.body = true; });
+      if (fDateEl) fDateEl.addEventListener('change', () => { touched.date = true; st.date = fDateEl.value; syncChip(); });
+      if ($('fCh')) $('fCh').addEventListener('change', () => { st.ch = $('fCh').value; });
+      if ($('fKind')) $('fKind').onchange = () => {
+        readDom();
+        st.kind = $('fKind').value;
+        touched = { title: !!st.title, body: !!st.body, date: true };
+        render();
+      };
+
+      if (isMemo) bindMemo();
+
+      $('fSave').onclick = async () => {
+        readDom();
+        const kind = st.kind;
+        const rawTitle = (st.title || '').trim();
+        const tagRaw = ($('fTags') ? $('fTags').value.trim() : '');
+        const body = (st.body || '').trim();
+        if (!st.date) { if ($('fDate')) $('fDate').focus(); return; }
+        if (kind === 'memo') {
+          if (!body && !rawTitle && !imgs.length && !st.tweet) {
+            if ($('fMemo')) $('fMemo').focus();
+            return;
+          }
+        } else if (!rawTitle && !body && !imgs.length) {
+          if ($('fTitle')) $('fTitle').focus();
+          return;
+        }
+        const summary = [body, tagRaw].filter(Boolean).join('\n');
+        const fallback = (st.tweet && st.tweet.author) || summary.split('\n')[0] || '';
+        const title = rawTitle || fallback.slice(0, 60) || '메모';
+        const id = (editItem && editItem.id) || ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+        const obj = {
+          id, isCustom: true, ch: st.ch || 'mana',
+          kind, date: st.date,
+          time: st.time || '', title,
+          url: (st.url || '').trim(),
+          summary,
+          customImg: imgs[0] || fallbackImg || '', imgs: imgs.slice(), status: 'done'
+        };
+        if (kind === 'memo' && st.tweet && st.tweet.id) {
+          obj.tweet = {
+            id: String(st.tweet.id),
+            author: st.tweet.author || '',
+            handle: st.tweet.handle || '',
+            text: st.tweet.text || '',
+            photos: (st.tweet.photos || []).slice(0, 4),
+            photoFull: (st.tweet.photoFull || []).slice(0, 4),
+            videoThumb: st.tweet.videoThumb || '',
+            quote: st.tweet.quote || null,
+            date: st.tweet.date || ''
+          };
+          if (!obj.url) obj.url = st.tweet.url || '';
+        }
+        const ok = await saveCustomItem(obj);
+        if (!ok) {
+          toast('사진이 커서 저장하지 못했어요. 사진 수를 줄여 다시 시도해 주세요.');
+          return;
+        }
+        S.selectedDay = st.date; sessionStorage.setItem('bg_day', S.selectedDay);
+        S.curMonth = st.date.slice(0, 7); sessionStorage.setItem('bg_month', S.curMonth);
+        closeSheet();
+        renderAll();
+        toast(kind === 'memo' ? '스크랩을 저장했어요' : '일정을 저장했어요');
+      };
+
+      if (isMemo) renderTwPreview();
+    }
+
+    function readDom(){
+      const v = id => { const el = $(id); return el ? el.value : undefined; };
+      if (v('fDate') !== undefined) st.date = v('fDate');
+      if (v('fTime') !== undefined) st.time = v('fTime');
+      if (v('fCh') !== undefined) st.ch = v('fCh');
+      if (v('fTitle') !== undefined) st.title = v('fTitle');
+      if (v('fUrl') !== undefined) st.url = v('fUrl');
+      if (v('fMemo') !== undefined) st.body = v('fMemo');
+    }
+
+    /* X 링크 → 작성자·본문·날짜·사진·라이버 자동 채움 */
+    function bindMemo(){
+      const urlIn = $('fUrl');
+      if (!urlIn) return;
+      const sync = () => renderTwPreview();
+      const run = async (manual) => {
+        const raw = (urlIn.value || '').trim();
+        const tid = tweetIdOf(raw);
+        if (!tid) {
+          if (st.tweet && st.tweet.id) { st.tweet = null; twState = ''; renderTwPreview(); }
+          if (manual && raw) fillWebTitle(raw);
+          return;
+        }
+        if (busy) return;
+        busy = true;
+        twState = 'loading'; renderTwPreview();
+        const info = await fetchTweetInfo(raw);
+        busy = false;
+        if (!info) {
+          twState = 'fail'; renderTwPreview();
+          return;
+        }
+        st.tweet = info;
+        if (!touched.title && info.author) { st.title = info.author; const t = $('fTitle'); if (t) t.value = info.author; }
+        if (!touched.body && info.text) { st.body = info.text; const m = $('fMemo'); if (m) m.value = info.text; }
+        if (!touched.date && info.date) { st.date = info.date; refreshChip(); }
+        if (!imgs.length && info.photos && info.photos.length) { imgs = info.photos.slice(0, MAX_IMGS); }
+        if (!imgs.length && !(info.photos && info.photos.length) && info.avatar) fallbackImg = String(info.avatar).replace(/_200x200/, '_400x400');
+        refreshShots();
+        const cid = channelByTweetAuthor(info.author);
+        if (cid) { st.ch = cid; const s = $('fCh'); if (s) s.value = cid; }
+        if (!st.url) st.url = info.url || raw;
+        twState = 'done';
+        renderTwPreview();
+      };
+      let timer = null;
+      urlIn.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => run(false), 450); });
+      urlIn.addEventListener('paste', () => { clearTimeout(timer); timer = setTimeout(() => run(false), 40); });
+      urlIn.addEventListener('change', () => run(true));
+      urlIn.addEventListener('blur', () => { if (tweetIdOf(urlIn.value) && !st.tweet) run(false); });
+      if (st.url && tweetIdOf(st.url) && !st.tweet) run(false);
+      sync();
+    }
+
+    /* X가 아닌 링크는 제목만 조용히 시도 */
+    async function fillWebTitle(raw){
+      if (st.title) return;
+      const info = await fetchClipMeta(raw);
+      if (info && info.title && !touched.title) {
+        st.title = info.title;
+        const t = $('fTitle'); if (t) t.value = info.title;
+      }
+    }
+
+    function renderTwPreview(){
+      const el = $('fTwPrev');
+      if (!el) return;
+      const t = st.tweet;
+      if (!t) {
+        el.hidden = true;
+        el.innerHTML = '';
         return;
       }
-      S.selectedDay = date; sessionStorage.setItem('bg_day', S.selectedDay);
-      S.curMonth = date.slice(0, 7); sessionStorage.setItem('bg_month', S.curMonth);
-      closeSheet();
-      renderAll();
-      toast(kind === 'memo' ? '스크랩을 저장했어요' : '일정을 저장했어요');
-    };
+      el.hidden = false;
+      const msg = twState === 'loading' ? 'X에서 가져오는 중…'
+        : twState === 'fail' ? '링크를 읽지 못했어요 — 직접 적어 주세요.'
+        : '자동으로 채웠어요. 고치고 싶으면 그냥 고치면 돼요.';
+      el.innerHTML =
+        `<div class="twp-head">` +
+          (t.avatar ? `<img class="twp-av" src="${esc(t.avatar)}" alt="" referrerpolicy="no-referrer">` : '') +
+          `<b>${esc(t.author || '')}</b><span class="twp-hd">@${esc(t.handle || '')}</span>` +
+          `<span class="twp-d">${esc((t.date || '').replace(/-/g, '.'))}</span>` +
+        `</div>` +
+        (t.photos && t.photos.length
+          ? `<div class="twp-imgs">` + t.photos.slice(0, 4).map((u, i) =>
+              `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-full="${esc((t.photoFull || [])[i] || u)}">`).join('') + `</div>`
+          : '') +
+        (t.quote ? `<div class="twp-quote">↪ <b>@${esc(t.quote.handle || '')}</b> ${esc(tweetFirstLine(t.quote.text, 90))}</div>` : '') +
+        `<div class="twp-msg${twState === 'fail' ? ' err' : ''}">${esc(msg)}</div>`;
+      el.querySelectorAll('img[data-full]').forEach(im => {
+        im.onclick = () => window.open(im.dataset.full, '_blank', 'noopener');
+      });
+    }
+
+    render();
   }
 
-  /* 직접 추가한 일정·메모 저장 — 용량이 모자라면 사진을 한 번 더 줄여 재시도 */
   async function saveCustomItem(obj){
     const key = 'custom_ev_' + obj.id;
     try {
@@ -4381,22 +4634,82 @@
     return '링크';
   }
 
+  /* ── X(트위터) 링크 → 본문·작성자·날짜·사진 자동 채움 ───────────
+     워커 /x/tweet 이 api.fxtwitter.com 을 대신 불러 정리해 준다. */
+  function tweetIdOf(raw){
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^\d{6,25}$/.test(s)) return s;
+    const m = s.match(/\/status(?:es)?\/(\d{6,25})/);
+    return m ? m[1] : '';
+  }
+  const TWEET_CACHE = new Map();
+  async function fetchTweetInfo(raw){
+    const id = tweetIdOf(raw);
+    if (!id) return null;
+    const hit = TWEET_CACHE.get(id);
+    if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.info;
+    let info = null;
+    try {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 9000) : 0;
+      const res = await fetch(proxyBase() + '/x/tweet?id=' + encodeURIComponent(id), ctrl ? {signal: ctrl.signal} : {});
+      if (timer) clearTimeout(timer);
+      const d = await res.json();
+      if (res.ok && d && d.ok && d.id) info = d;
+    } catch (e) { info = null; }
+    TWEET_CACHE.set(id, {at: Date.now(), info});
+    return info;
+  }
+  /* 작성자 이름으로 내 채널 찾기 — '緋八 マナ 🐝🤣 【にじさんじ】' → '緋八マナ' */
+  function normName(s){
+    return String(s || '').toLowerCase()
+      .replace(/[【】\[\](){}<>「」『』]/g, '')
+      .replace(/[\s\u3000]+/g, '');
+  }
+  function channelByTweetAuthor(author){
+    const a = normName(author);
+    if (!a) return '';
+    let best = null;
+    (S.channels || []).forEach(c => {
+      ['ja', 'name', 'en'].forEach(k => {
+        const n = normName(c[k]);
+        if (n && n.length >= 2 && a.includes(n) && (!best || n.length > best.len)) best = {id: c.id, len: n.length};
+      });
+    });
+    return best ? best.id : '';
+  }
+  function tweetFirstLine(t, n){
+    const s = String(t || '').trim();
+    const line = s.split(/\n/).map(x => x.trim()).filter(Boolean)[0] || s;
+    return line.length > (n || 80) ? line.slice(0, n || 80) + '…' : line;
+  }
+  function isTweetImg(src){ return /^https?:\/\/(pbs\.twimg\.com|video\.twimg\.com)\//.test(String(src || '')); }
+
   function clipCardHtml(c){
     const src = clipSrcLabel(c);
+    const tw = c.tweet || null;
     const thumb = c.thumb
-      ? `<img src="${esc(c.thumb)}" alt="" loading="lazy" data-fallback="${PLACEHOLDER}">`
+      ? `<img src="${esc(c.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="${PLACEHOLDER}">`
       : `<span class="clip-src-ic">${esc(src)}</span>`;
     const oshi = (c.oshi || []).map(id => {
       const ch = S.chMap[id];
       return `<span class="clip-osh"><i class="dot" style="background:${esc((ch && ch.color) || '#8b93a3')}"></i>${esc(ch ? chipName(ch) : id)}</span>`;
     }).join('');
-    const author = c.channel ? `<span>${esc(c.channel)}</span>` : '';
+    const author = tw && tw.handle ? `<span class="clip-hd">@${esc(tw.handle)}</span>`
+      : (c.channel ? `<span>${esc(c.channel)}</span>` : '');
     const note = c.note ? `<div class="clip-note">${esc(c.note)}</div>` : '';
+    const quote = tw && tw.quote
+      ? `<div class="mc-quote">↪ <b>@${esc(tw.quote.handle || '')}</b> ${esc(tweetFirstLine(tw.quote.text, 60))}</div>` : '';
+    const extra = tw && tw.photos && tw.photos.length > 1
+      ? `<div class="clip-shots">` + tw.photos.slice(1, 4).map((u, i) =>
+          `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-full="${esc((tw.photoFull || [])[i + 1] || u)}">`).join('') + `</div>`
+      : '';
     return `<div class="clip-card${c.watched ? ' seen' : ''}" data-clip="${esc(c.id)}">` +
       `<div class="clip-thumb">${thumb}</div>` +
       `<div class="clip-meta">` +
         `<div class="clip-top"><span class="clip-src">${esc(src)}</span>${author}${oshi}</div>` +
-        `<div class="clip-title">${esc(c.title || c.url)}</div>${note}` +
+        `<div class="clip-title">${esc(c.title || c.url)}</div>${note}${quote}${extra}` +
       `</div>` +
       `<div class="clip-acts">` +
         `<button type="button" class="mini-act star${c.starred ? ' on' : ''}" data-clipstar="${esc(c.id)}" aria-label="즐겨찾기 별" aria-pressed="${c.starred ? 'true' : 'false'}" title="즐겨찾기">★</button>` +
@@ -4493,6 +4806,9 @@
     page.querySelectorAll('[data-clipdel]').forEach(b => {
       b.onclick = e => { e.stopPropagation(); askDeleteClip(b.dataset.clipdel, b); };
     });
+    page.querySelectorAll('.clip-card img[data-full]').forEach(im => {
+      im.onclick = ev => { ev.stopPropagation(); window.open(im.dataset.full, '_blank', 'noopener'); };
+    });
     page.querySelectorAll('.clip-card').forEach(card => {
       card.onclick = () => {
         const c = clipById(card.dataset.clip);
@@ -4583,6 +4899,7 @@
     let thumb = c ? (c.thumb || '') : '';
     let titleAuto = !c || !c.title;
     let chAuto = !c || !c.channel;
+    let tweet = (c && c.tweet) || null;
     let busy = false;
 
     const favChs = S.fav.map(id => S.chMap[id]).filter(Boolean);
@@ -4593,26 +4910,32 @@
     sheetBody.innerHTML =
       sheetHeadHtml(c ? '링크 수정' : '링크 저장', '') +
       `<div class="clip-form">` +
-        `<div class="form-group"><label for="cfUrl">주소</label>` +
+        `<div class="form-group">` +
+          `<label for="cfUrl">주소</label>` +
           `<div class="share-row">` +
-            `<input id="cfUrl" class="f-in sm" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://..." value="${esc(c ? c.url : '')}">` +
+            `<input id="cfUrl" class="f-in sm" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="링크를 붙이면 자동으로 채워요" value="${esc(c ? c.url : '')}">` +
             `<button type="button" id="cfFetch">가져오기</button>` +
           `</div>` +
-          `<p class="cf-hint" id="cfHint">유튜브·쇼츠·X·블로그 링크 모두 담을 수 있어요. 유튜브는 썸네일과 제목을 자동으로 채워요.</p>` +
+          `<p class="cf-hint" id="cfHint">유튜브·X·블로그 링크 모두 담을 수 있어요. 제목과 사진을 자동으로 채워요.</p>` +
         `</div>` +
         `<div class="cf-preview" id="cfPreview"></div>` +
         `<div class="form-group"><label for="cfTitle">제목</label>` +
           `<input id="cfTitle" class="f-in sm" type="text" value="${esc(c ? c.title : '')}" placeholder="자동으로 못 채우면 직접 적어 주세요" enterkeyhint="done">` +
         `</div>` +
-        `<div class="form-group"><label for="cfCh">채널·올린 사람</label>` +
-          `<input id="cfCh" class="f-in sm" type="text" value="${esc(c ? (c.channel || '') : '')}" placeholder="선택" enterkeyhint="done">` +
-        `</div>` +
-        `<div class="form-group"><label>라이버</label><div class="cf-chips" id="cfOshi">${oshiHtml}</div>` +
-          `<p class="cf-hint">고른 라이버 색으로 보관함에서 구분돼요.</p>` +
-        `</div>` +
-        `<div class="form-group"><label for="cfNote">메모</label>` +
-          `<textarea id="cfNote" class="f-in sm" rows="2" placeholder="왜 담아 뒀는지 한 줄">${esc(c ? (c.note || '') : '')}</textarea>` +
-        `</div>` +
+        `<details class="memo-more" id="cfMore">` +
+          `<summary>세부 설정 <span class="mm-sub">채널 · 라이버 · 메모</span></summary>` +
+          `<div class="mm-body">` +
+            `<div class="form-group"><label for="cfCh">채널·올린 사람</label>` +
+              `<input id="cfCh" class="f-in sm" type="text" value="${esc(c ? (c.channel || '') : '')}" placeholder="선택" enterkeyhint="done">` +
+            `</div>` +
+            `<div class="form-group"><label>라이버</label><div class="cf-chips" id="cfOshi">${oshiHtml}</div>` +
+              `<p class="cf-hint">고른 라이버 색으로 보관함에서 구분돼요.</p>` +
+            `</div>` +
+            `<div class="form-group"><label for="cfNote">메모</label>` +
+              `<textarea id="cfNote" class="f-in sm" rows="2" placeholder="왜 담아 뒀는지 한 줄">${esc(c ? (c.note || '') : '')}</textarea>` +
+            `</div>` +
+          `</div>` +
+        `</details>` +
         `<div class="cf-actions">` +
           `<button type="button" class="btn-primary" id="cfSave">${c ? '저장' : '보관함에 담기'}</button>` +
           `<button type="button" class="btn-sec" id="cfCancel" style="width:auto;padding:0 16px;display:inline-flex;align-items:center;margin-top:0">취소</button>` +
@@ -4626,9 +4949,8 @@
     sheetBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeSheet; });
 
     const urlIn = $('cfUrl'), titleIn = $('cfTitle'), chIn = $('cfCh'), noteIn = $('cfNote');
-    const hintEl = () => $('cfHint');
     const setHint = (t, err) => {
-      const h = hintEl();
+      const h = $('cfHint');
       if (!h) return;
       h.textContent = t;
       h.classList.toggle('err', !!err);
@@ -4639,9 +4961,9 @@
       if (!pv) return;
       if (!thumb) { pv.innerHTML = ''; return; }
       pv.innerHTML =
-        `<div class="cf-thumb"><img src="${esc(thumb)}" alt="" data-fallback="${PLACEHOLDER}"></div>` +
+        `<div class="cf-thumb"><img src="${esc(thumb)}" alt="" referrerpolicy="no-referrer" data-fallback="${PLACEHOLDER}"></div>` +
         `<div class="cf-pv-t"><b>${esc((titleIn && titleIn.value.trim()) || '제목 없음')}</b>` +
-        `<small>${esc((chIn && chIn.value.trim()) || (meta && meta.kind === 'youtube' ? 'YouTube' : '링크'))}</small></div>`;
+        `<small>${esc((tweet && tweet.handle ? '@' + tweet.handle : (chIn && chIn.value.trim())) || (meta && meta.kind === 'youtube' ? 'YouTube' : '링크'))}</small></div>`;
     };
     renderPreview();
 
@@ -4663,6 +4985,27 @@
       }
       if (busy) return;
       busy = true;
+
+      /* X(트위터) — 본문·작성자·사진까지 워커로 가져온다 */
+      const tid = tweetIdOf(raw);
+      if (tid) {
+        setHint('X에서 가져오는 중…', false);
+        const info = await fetchTweetInfo(raw);
+        busy = false;
+        if (info) {
+          tweet = info;
+          if (titleAuto && titleIn) titleIn.value = tweetFirstLine(info.text, 90) || info.author || '';
+          if (chAuto && chIn) chIn.value = info.author || '';
+          if (info.photos && info.photos.length) thumb = info.photos[0];
+          else if (info.videoThumb) thumb = info.videoThumb;
+          setHint((info.hasMedia ? '본문과 사진을 가져왔어요.' : '본문을 가져왔어요.') + ' 그대로 담으면 돼요.', false);
+          renderPreview();
+        } else {
+          setHint('X 글을 읽지 못했어요 — 제목을 직접 적어 주세요.', false);
+        }
+        return;
+      }
+
       setHint('제목을 가져오는 중…', false);
       const info = await fetchClipMeta(m.url);
       busy = false;
@@ -4684,7 +5027,7 @@
         lookTimer = setTimeout(() => {
           const m = parseClipUrl(urlIn.value.trim());
           if (m && (!meta || meta.url !== m.url)) lookup(true);
-        }, 500);
+        }, 450);
       };
       urlIn.addEventListener('input', lookSoon);
       urlIn.addEventListener('paste', () => setTimeout(lookSoon, 30));
@@ -4721,6 +5064,21 @@
         addedAt: c ? (c.addedAt || now) : now,
         updatedAt: now
       };
+      if (tweet && tweet.id) {
+        rec.tweet = {
+          id: String(tweet.id),
+          author: tweet.author || '',
+          handle: tweet.handle || '',
+          text: tweet.text || '',
+          photos: (tweet.photos || []).slice(0, 4),
+          photoFull: (tweet.photoFull || []).slice(0, 4),
+          videoThumb: tweet.videoThumb || '',
+          quote: tweet.quote || null,
+          date: tweet.date || ''
+        };
+      } else if (c && c.tweet) {
+        rec.tweet = c.tweet;
+      }
       const at = clipItems.findIndex(x => x.id === rec.id);
       if (at >= 0) clipItems[at] = rec; else clipItems.push(rec);
       saveClips();

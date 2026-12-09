@@ -4,7 +4,8 @@
 
 - 주소: https://archive-yt-proxy.hrmnt8687.workers.dev
 - 사용법: `/?q=@handle` · `/?channelId=UC...` · `/?url=https://www.youtube.com/@handle` (+ `&days=3650`, `&maxPages=18`, `&pageToken=...`, `/?health=1`)
-- 생방: `/holodex/live?org=Nijisanji&hours=24&limit=50` — Holodex API(`X-APIKEY`)를 서버에서 대신 호출해 **지금 생방**과 **24시간 안에 시작하는 예정**만 돌려줍니다(90초 캐시). 키는 시크릿 `HOLODEX_API_KEY`.
+- 생방: `/holodex/live?org=Nijisanji&hours=24&limit=50`
+- X(트위터) 한 건: `/x/tweet?url=https://x.com/{user}/status/{id}` 또는 `/x/tweet?id={id}` — `api.fxtwitter.com` 을 서버에서 대신 호출해 `{ok, id, url, author, handle, avatar, date(KST), text, photos[], photoFull[], videoThumb, quote}` 로 정리합니다(키 불필요, 10분 캐시). 앱의 `새 스크랩`·`링크 저장`에 X 링크를 붙이면 본문·사진·날짜가 자동으로 채워집니다. — Holodex API(`X-APIKEY`)를 서버에서 대신 호출해 **지금 생방**과 **24시간 안에 시작하는 예정**만 돌려줍니다(90초 캐시). 키는 시크릿 `HOLODEX_API_KEY`.
 - 응답: 채널 정보 + 영상(`id`, `title`, `date`·`time`(KST), `startTime`, `duration`, `live` …) + `quotaUsed` + `nextPageToken`
 - **전체 기간 기본(`days=3650`)**: 한 번 호출에 18페이지(900개)까지 주고 `nextPageToken`으로 이어받습니다. 앱이 자동으로 끝까지 이어 붙입니다.
   (무료 플랜은 실행 1회당 subrequest 50개 한도라 한 번에 다 받지 않습니다. 18페이지면 1+18+18=37개)

@@ -7,6 +7,12 @@
  *   옵션: &days=3650 (기본 전체 기간, 최대 3650)  &maxPages=18 (기본 900개, 최대 24)  &pageToken=... (이어받기)
  *   GET /?health=1                      키가 살아있는지 확인(할당량 1)
  *
+ * X(트위터) 트윗 한 건
+ *   GET /x/tweet?url=https://x.com/{user}/status/{id}
+ *   GET /x/tweet?id={id}
+ *   → { ok, id, url, author, handle, avatar, date(KST), text, photos[], photoFull[], videoThumb, quote|null }
+ *   api.fxtwitter.com 을 서버에서 대신 호출한다(키 필요 없음, 10분 캐시).
+ *
  * 환경 변수(Secret): YT_API_KEY  — YouTube Data API v3 키 (코드에 하드코딩 금지)
  * 선택 변수: ALLOW_ORIGIN (기본 *), CACHE_TTL (초, 기본 1800)
  */
@@ -301,6 +307,117 @@ async function handleHolodex(params, env) {
   return res;
 }
 
+/* ── X(트위터) 트윗 한 건 ──────────────────────────────── */
+const FXT = 'https://api.fxtwitter.com';
+const X_TTL = 600;              // 초 — 트윗 본문은 잘 안 바뀐다
+
+function xTweetId(params) {
+  const raw = (params.get('id') || params.get('url') || params.get('tweet') || '').trim();
+  if (!raw) throw new UserError(400, 'missing_tweet', 'id=... 또는 url=https://x.com/.../status/... 중 하나가 필요합니다.');
+  if (/^\d{6,25}$/.test(raw)) return raw;
+  let u;
+  try { u = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw); } catch (e) { throw new UserError(400, 'bad_url', '트윗 주소를 읽을 수 없습니다.'); }
+  const host = u.hostname.replace(/^www\./i, '').toLowerCase();
+  if (!/(^|\.)(x\.com|twitter\.com|fxtwitter\.com|vxtwitter\.com)$/.test(host)) {
+    throw new UserError(400, 'not_x', 'X(트위터) 주소가 아닙니다.');
+  }
+  const m = u.pathname.match(/\/status(?:es)?\/(\d{6,25})/);
+  if (!m) throw new UserError(400, 'no_tweet_id', '이 주소에는 트윗 번호가 없습니다.');
+  return m[1];
+}
+
+/* 트위터 이미지 주소 크기만 바꾼다 (?name=small|medium|large|orig) */
+function xImg(url, size) {
+  if (!url) return '';
+  try {
+    const u = new URL(url);
+    u.searchParams.set('name', size);
+    return u.toString();
+  } catch (e) { return url; }
+}
+
+function xPhotosOf(m) {
+  const list = (m && (m.photos || m.all)) || [];
+  return list.filter(x => x && x.type === 'photo' && x.url).map(x => x.url);
+}
+
+function xQuoteOf(q) {
+  if (!q || !q.id) return null;
+  const a = q.author || {};
+  const photos = xPhotosOf(q.media).map(u => xImg(u, 'small'));
+  return {
+    id: String(q.id),
+    url: q.url || '',
+    author: String(a.name || '').trim(),
+    handle: String(a.screen_name || '').trim(),
+    text: String(q.text || '').trim(),
+    photo: photos[0] || '',
+  };
+}
+
+async function handleXTweet(params, env) {
+  const id = xTweetId(params);
+  const url = new URL(`https://archive-yt-proxy/x/tweet?id=${id}`);
+  const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+  const cacheKey = new Request(url.toString(), { method: 'GET' });
+  if (cache) {
+    const hit = await cache.match(cacheKey);
+    if (hit) {
+      const res = new Response(hit.body, hit);
+      res.headers.set('X-Archive-Cache', 'HIT');
+      Object.entries(corsHeaders(env)).forEach(([k, v]) => res.headers.set(k, v));
+      return res;
+    }
+  }
+
+  let r = null;
+  try {
+    r = await fetch(`${FXT}/i/status/${id}`, { headers: { 'Accept': 'application/json', 'User-Agent': 'archive-web/1.0' } });
+  } catch (e) {
+    throw new UserError(502, 'x_fetch_failed', '트윗을 가져오지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+  }
+  let data = null;
+  try { data = await r.json(); } catch (e) { /* 아래에서 처리 */ }
+  if (!r.ok || !data || !data.tweet) {
+    const st = (data && data.code) || r.status;
+    if (st === 404) throw new UserError(404, 'tweet_not_found', '트윗을 찾지 못했습니다. 삭제·비공개 트윗일 수 있어요.');
+    throw new UserError(502, 'x_api_error', `트윗을 가져오지 못했습니다. (${st || r.status})`);
+  }
+
+  const t = data.tweet;
+  const a = t.author || {};
+  const media = t.media || null;
+  const k = kst(new Date((t.created_timestamp || 0) * 1000).toISOString());
+  const photos = xPhotosOf(media);
+  const videos = (media && media.videos) || [];
+  const vid = videos[0] || null;
+
+  const body = {
+    ok: true,
+    id: String(t.id || id),
+    url: t.url || `https://x.com/i/status/${id}`,
+    author: String(a.name || '').trim(),
+    handle: String(a.screen_name || '').trim(),
+    avatar: String(a.avatar_url || ''),
+    date: k ? k.date : '',
+    time: k ? k.time : '',
+    datetime: k ? k.iso : '',
+    text: String(t.text || '').trim(),
+    lang: t.lang || '',
+    photos: photos.map(u => xImg(u, 'large')),
+    photoFull: photos.map(u => xImg(u, 'orig')),
+    videoThumb: vid ? String(vid.thumbnail_url || '') : '',
+    videoUrl: vid ? String(vid.url || '') : '',
+    hasMedia: !!(photos.length || vid),
+    quote: xQuoteOf(t.quote),
+    fetchedAt: new Date().toISOString(),
+  };
+
+  const res = json(body, 200, env, { 'Cache-Control': `public, max-age=${X_TTL}` });
+  if (cache) { try { await cache.put(cacheKey, res.clone()); } catch (e) { /* 캐시 실패는 무시 */ } }
+  return res;
+}
+
 /* ── 본체 ────────────────────────────────────────────────── */
 
 async function handleRequest(request, env) {
@@ -314,6 +431,15 @@ async function handleRequest(request, env) {
   }
 
   const params = url.searchParams;
+
+  // X(트위터) 트윗 한 건 — fxtwitter를 서버에서 대신 부른다
+  if (/\/x\/tweet\/?$/.test(url.pathname) || params.get('tweet') || params.get('tw')) {
+    try {
+      return await handleXTweet(params, env);
+    } catch (e) {
+      return fail(e, env);
+    }
+  }
 
   // Holodex 생방·예정 — 키는 서버 시크릿(HOLODEX_API_KEY)으로만 쓴다
   if (/\/holodex\/live\/?$/.test(url.pathname)) {
@@ -500,4 +626,4 @@ export default {
   },
 };
 
-export { handleRequest, handleHolodex, parseTarget, isoDurationToSec, secToHms, kst, hxBranch };
+export { handleRequest, handleHolodex, handleXTweet, xTweetId, parseTarget, isoDurationToSec, secToHms, kst, hxBranch };
