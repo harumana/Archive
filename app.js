@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v65';
+  const APP_VERSION = 'v66';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -827,6 +827,7 @@
         }
       }
     } catch (e) {}
+    normalizeCustomChannels();   // 드라이브에서 되살아난 잘못된 내 채널 기록은 올리기 전에 걷어낸다
     if (!localStorage.getItem(PRESET_KEY) && (remote.preset === PRESET_JJOO || remote.preset === PRESET_OGU)) { localStorage.setItem(PRESET_KEY, remote.preset); changed = true; }
     if (changed) { loadSummaries(); loadTags(true); }   // keys 로 들어온 summary_* · bg_tags 도 메모리에 반영
     return changed;
@@ -913,7 +914,51 @@
     });
   }
 
+  /* ── 내 채널 기록 정리 ────────────────────────────────
+     라이버(개인 채널)를 '유닛 달력'으로 저장한 기록은 앱이 만들지 않는 상태다.
+     예전 버전·드라이브 백업으로 되살아나면 그 라이버 생방이 '내 최애·유닛'에 끼고,
+     편집 시트에서는 유닛 목록 맨 아래로 숨는다(그래서 지울 수도 없다).
+     카탈로그(라이버) 기준으로 그런 기록만 걷어내고, 지운 id 를 돌려준다. */
+  const CATALOG_LIVER_IDS = new Set(PERSONAL_IDS.concat(OGU_PERSONAL_IDS));
+  let CATALOG_LIVER_BY_YT = new Map();
+  function setCatalogLivers(list){
+    CATALOG_LIVER_BY_YT = new Map();
+    (list || []).forEach(c => {
+      const yid = c && (c.ytChannelId || c.channelId);
+      if (yid) CATALOG_LIVER_BY_YT.set(yid, c.id);
+    });
+  }
+  function normalizeCustomChannels(){
+    let list = null;
+    try { list = JSON.parse(localStorage.getItem('bg_custom_ch') || '[]'); } catch (e) { return []; }
+    if (!Array.isArray(list) || !list.length || !CATALOG_LIVER_BY_YT.size) return [];
+    const bad = new Set();
+    const keep = list.filter(c => {
+      if (!c || !c.channelId) return true;
+      const catId = CATALOG_LIVER_BY_YT.get(c.channelId);
+      if (catId && CATALOG_LIVER_IDS.has(catId) && c.isUnit) { bad.add(c.id); return false; }
+      return true;
+    });
+    if (!bad.size) return [];
+    try {
+      localStorage.setItem('bg_custom_ch', JSON.stringify(keep));
+      const favRaw = JSON.parse(localStorage.getItem('bg_fav_ch') || 'null');
+      if (Array.isArray(favRaw)) {
+        const fav2 = favRaw.filter(id => !bad.has(id));
+        if (fav2.length !== favRaw.length) localStorage.setItem('bg_fav_ch', JSON.stringify(fav2));
+      }
+    } catch (e) { return []; }
+    console.warn('dropped stale custom channel records', Array.from(bad));
+    return Array.from(bad);
+  }
+
   function mergeCustomChannels(){
+    const dropped = normalizeCustomChannels();
+    if (dropped.length) {
+      const gone = new Set(dropped);
+      S.channels = S.channels.filter(c => !gone.has(c.id));
+      dropped.forEach(id => { delete S.chMap[id]; });
+    }
     customChannels().forEach(c => {
       if (!S.chMap[c.id]) { S.channels.push(c); S.chMap[c.id] = c; }
       applyChannelOverride(c.id);
@@ -1917,15 +1962,24 @@
     if (c) c.onclick = closeSheet;
   }
 
-  function liveRow(item, map){
+  /* 카드 한 장 — 썸네일(16:9) 위에 상태·시청자 배지, 아래는 채널명 한 줄 + 제목 두 줄.
+     카드 전체가 유튜브 링크라 '열기' 버튼은 두지 않는다. */
+  function liveCard(item, map){
     const isLive = item.status === 'live';
     const v = liveViews(item.views);
-    return `<a class="lv-row" href="${esc(liveWatchUrl(item.id))}" target="_blank" rel="noopener">` +
-      `<span class="lv-thumb"><img src="${esc(liveThumb(item.id))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy">` +
-        `<b class="lv-badge${isLive ? '' : ' up'}">${isLive ? 'LIVE' : esc(liveHM(item.start))}</b></span>` +
-      `<span class="lv-main"><span class="lv-title">${esc(item.title || '제목 없음')}</span>` +
-        `<span class="lv-sub">${esc(liveChName(item, map))}${v ? ` · <b class="v">${esc(v)}명</b>` : (isLive ? '' : ` · ${esc(liveWhen(item))}`)}</span></span>` +
-      `<span class="lv-go">열기</span></a>`;
+    const when = isLive ? 'LIVE' : (liveWhen(item) || '예정');
+    return `<a class="lv-card" href="${esc(liveWatchUrl(item.id))}" target="_blank" rel="noopener">` +
+      `<span class="lv-thumb"><img src="${esc(liveThumb(item.id))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
+        `<b class="lv-badge${isLive ? '' : ' up'}">${esc(when)}</b>` +
+        (v ? `<span class="lv-views">${esc(v)}명</span>` : '') +
+      `</span>` +
+      `<span class="lv-card-main">` +
+        `<span class="lv-ch">${esc(liveChName(item, map))}</span>` +
+        `<span class="lv-title">${esc(item.title || '제목 없음')}</span>` +
+      `</span></a>`;
+  }
+  function liveGrid(list, map){
+    return `<div class="lv-grid">${list.map(x => liveCard(x, map)).join('')}</div>`;
   }
 
   function renderLiveSheet(){
@@ -1954,8 +2008,7 @@
     if (!mineLive.length && !mineUp.length) {
       html += `<div class="lv-none">지금은 내 최애 생방·예정이 없어요</div>`;
     } else {
-      mineLive.forEach(x => { html += liveRow(x, map); });
-      mineUp.forEach(x => { html += liveRow(x, map); });
+      html += liveGrid(mineLive.concat(mineUp), map);
     }
     html += `</div>`;
 
@@ -1964,7 +2017,7 @@
         ['all', 'JP', 'EN'].map(k => `<button type="button" class="lv-f${f === k ? ' on' : ''}" data-lvf="${k}">${k === 'all' ? '전체' : k}</button>`).join('') +
       `</span></div>`;
     if (!shown.length) html += `<div class="lv-none">지금은 다른 생방이 없어요</div>`;
-    else shown.forEach(x => { html += liveRow(x, map); });
+    else html += liveGrid(shown, map);
     html += `</div></div>`;
 
     sheetBody.innerHTML = html;
@@ -5151,6 +5204,7 @@
         ]);
         const allow = new Set(presetChannelIds());
         S.channels = (chDoc.channels || []).filter(c => allow.has(c.id));
+        setCatalogLivers(chDoc.channels || []);
         S.manifest = man;
         S.channels.forEach(c => { S.chMap[c.id] = c; });
       } else {
@@ -5190,6 +5244,7 @@
             ]);
             const allow = new Set(presetChannelIds());
             const builtinList = (chDoc.channels || []).filter(c => allow.has(c.id));
+            setCatalogLivers(chDoc.channels || []);
             S.channels = builtinList.concat(S.channels.filter(c => !builtinList.some(b => b.id === c.id)));
             S.channels.forEach(c => { S.chMap[c.id] = c; });
             if (man) S.manifest = man;
