@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v95';
+  const APP_VERSION = 'v96';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1267,6 +1267,16 @@
   }
   /* 시리즈 즐겨찾기 — 그룹 키(`${채널}::${시리즈}`)를 bg_fav_series 에 저장 (드라이브 백업 포함) */
   const FAV_SERIES_KEY = 'bg_fav_series';
+
+  /* 시리즈 '고정 핀' — 즐겨찾기 ★(노랑)와 헷갈리지 않게 플랫한 인라인 SVG 핀 */
+  function pinIcon(on){
+    return '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M6.1 1.9h3.8"/>' +
+      '<path d="M7 1.9v4.3L4.7 9.1h6.6L9 6.2V1.9"' + (on ? ' fill="currentColor" fill-opacity=".2"' : '') + '/>' +
+      '<path d="M8 9.1v5"/>' +
+      '</svg>';
+  }
   function favSeries(){
     try {
       const a = JSON.parse(localStorage.getItem(FAV_SERIES_KEY) || '[]');
@@ -1886,6 +1896,42 @@
        ② 방송에 남긴 한줄 후기(memo_)
      를 날짜순으로 모아 보여준다. S.tab === 'scrap' 이 그 상태. */
   function isMemoMode(){ return S.tab === 'scrap'; }
+
+  /* 스크랩 2열 카드 — 사진 있는 카드와 글만 있는 카드가 섞여도 빈 여백 없이 채운다 */
+  function layoutScrapMasonry(){
+    const el = document.querySelector('.dl-list');
+    if (!el) return;
+    if (!layoutScrapMasonry._bound) {
+      layoutScrapMasonry._bound = true;
+      window.addEventListener('resize', () => layoutScrapMasonry());
+      window.addEventListener('orientationchange', () => setTimeout(layoutScrapMasonry, 150));
+    }
+    const cards = Array.from(el.children);
+    if (!cards.length) { el.style.height = ''; return; }
+    const GAP = 8;
+    el.style.position = 'relative';
+    el.style.display = 'block';
+    el.style.height = '';
+    const W = el.clientWidth;
+    if (!W) return;
+    const colW = (W - GAP) / 2;
+    cards.forEach(c => {
+      c.style.position = 'absolute';
+      c.style.width = colW + 'px';
+      c.style.left = '0px';
+      c.style.top = '0px';
+      c.style.margin = '0';
+    });
+    const colH = [0, 0];
+    cards.forEach(c => {
+      const h = c.getBoundingClientRect().height;
+      const col = colH[0] <= colH[1] ? 0 : 1;
+      c.style.left = (col * (colW + GAP)) + 'px';
+      c.style.top = colH[col] + 'px';
+      colH[col] += h + GAP;
+    });
+    el.style.height = (Math.max(colH[0], colH[1]) - GAP) + 'px';
+  }
   function noteTextOf(it){
     if (!it) return '';
     if (it.isCustom) return it.summary || '';
@@ -2360,6 +2406,7 @@
         }).join('') + '</div>';
       }
       el.innerHTML = h;
+      layoutScrapMasonry();
       const addBtn = $('dlMemoAddBtn');
       if (addBtn) addBtn.onclick = () => openAddForm(ds, null, {kind: 'memo'});
       el.querySelectorAll('.dl-memo').forEach(card => {
@@ -2648,7 +2695,7 @@
       const isOpen = !!S.expandedSeries[g.key];
       let html = `<div class="sr-card">`;
       html += `<div class="sr-head" data-skey="${esc(g.key)}">`;
-      html += `<button type="button" class="sr-star${favs.has(g.key) ? ' on' : ''}" data-sfav="${esc(g.key)}" aria-label="시리즈 즐겨찾기" aria-pressed="${favs.has(g.key) ? 'true' : 'false'}">${favs.has(g.key) ? '★' : '☆'}</button>`;
+      html += `<button type="button" class="sr-pin${favs.has(g.key) ? ' on' : ''}" data-sfav="${esc(g.key)}" aria-label="시리즈 고정" aria-pressed="${favs.has(g.key) ? 'true' : 'false'}">${pinIcon(favs.has(g.key))}</button>`;
       html += `<span class="sr-title">${esc(shortName(ch))} · ${esc(g.title)}</span>`;
       html += `<span class="sr-meta">${doneCnt}/${eps.length}화 ${isOpen ? '▴' : '▾'}</span>`;
       html += `</div>`;
