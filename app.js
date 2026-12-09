@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v83';
+  const APP_VERSION = 'v84';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -31,20 +31,20 @@
   };
   const ANNIS = [
     {ch:'mana', md:'06-29', label:'히바치 마나 생일', icon:'🎂'},
-    {ch:'mana', md:'03-30', label:'히바치 마나 데뷔일', icon:'🎉'},
+    {ch:'mana', md:'03-30', year:2023, label:'히바치 마나 데뷔', icon:'🎉', isDebut:true},
     {ch:'haru', md:'10-25', label:'카이다 하루 생일', icon:'🎂'},
-    {ch:'haru', md:'04-02', label:'카이다 하루 데뷔일', icon:'🎉'},
+    {ch:'haru', md:'04-02', year:2020, label:'카이다 하루 데뷔', icon:'🎉', isDebut:true},
     {ch:'taiga', md:'11-22', label:'카미나가 타이가 생일', icon:'🎂'},
-    {ch:'taiga', md:'08-27', label:'카미나가 타이가 데뷔일', icon:'🎉'},
+    {ch:'taiga', md:'08-27', year:2026, label:'카미나가 타이가 데뷔', icon:'🎉', isDebut:true},
     {ch:'sunny', md:'04-06', label:'써니 브리스코 생일', icon:'🎂'},
-    {ch:'sunny', md:'02-22', label:'써니 브리스코 데뷔일', icon:'🎉'},
+    {ch:'sunny', md:'02-22', year:2022, label:'써니 브리스코 데뷔', icon:'🎉', isDebut:true},
     {ch:'kanae', md:'07-07', label:'카나에 생일', icon:'🎂'},
-    {ch:'kanae', md:'05-02', label:'카나에 데뷔일', icon:'🎉'},
+    {ch:'kanae', md:'05-02', year:2018, label:'카나에 데뷔', icon:'🎉', isDebut:true},
     {ch:'kanato', md:'03-25', label:'후우라 카나토 생일', icon:'🎂'},
-    {ch:'kanato', md:'07-13', label:'후우라 카나토 데뷔일', icon:'🎉'},
+    {ch:'kanato', md:'07-13', year:2022, label:'후우라 카나토 데뷔', icon:'🎉', isDebut:true},
     {ch:'seraph', md:'05-12', label:'세라프 다즐가든 생일', icon:'🎂'},
-    {ch:'seraph', md:'07-13', label:'세라프 다즐가든 데뷔일', icon:'🎉'},
-    {ch:'facs', md:'11-27', label:'FAC2RS 데뷔일', icon:'🎉'}
+    {ch:'seraph', md:'07-13', year:2022, label:'세라프 다즐가든 데뷔', icon:'🎉', isDebut:true},
+    {ch:'facs', md:'11-27', year:2026, label:'FAC2RS 데뷔', icon:'🎉', isDebut:true}
   ];
   const SHORT_NAMES = {
     mana:'緋八マナ', haru:'甲斐田晴', taiga:'神永タイガ', sunny:'Sonny Brisko',
@@ -1874,14 +1874,32 @@
       let dt = new Date(`${y}-${a.md}T00:00:00`);
       if (dt < now) dt = new Date(`${y + 1}-${a.md}T00:00:00`);
       const diff = Math.round((dt - now) / 86400000);
-      if (!best || diff < best.diff) best = Object.assign({diff}, a);
+      const nth = a.isDebut && a.year ? (dt.getFullYear() - a.year) : 0;
+      if (diff <= 30 && (!best || diff < best.diff)) best = Object.assign({diff, nth}, a);
     });
-    if (!best || best.diff > 30) { anniStripEl.style.display = 'none'; return; }
-    anniStripEl.style.display = '';
-    const dTxt = best.diff === 0 ? '오늘!' : `D-${best.diff}`;
-    anniStripEl.innerHTML =
-      `<span>${best.icon} 다가오는 기념일 · <b>${esc(best.label)}</b> (${best.md.replace('-', '/')})</span>` +
-      `<b>${dTxt}</b>`;
+    if (best) {
+      anniStripEl.style.display = '';
+      const dTxt = best.diff === 0 ? '오늘!' : `D-${best.diff}`;
+      const title = best.isDebut && best.nth > 0 ? `${best.label} ${best.nth}주년` : best.label;
+      anniStripEl.innerHTML =
+        `<span>${best.icon} 다가오는 기념일 · <b>${esc(title)}</b> (${best.md.replace('-', '/')})</span>` +
+        `<b>${dTxt}</b>`;
+      return;
+    }
+    // 특정 채널 선택 시 해당 채널 데뷔일 D+ 표시
+    const debut = S.curCh !== 'all' && ANNIS.find(a => a.ch === S.curCh && a.isDebut && a.year);
+    if (debut) {
+      const d0 = new Date(`${debut.year}-${debut.md}T00:00:00`);
+      const days = Math.round((now - d0) / 86400000) + 1;
+      if (days > 0) {
+        anniStripEl.style.display = '';
+        anniStripEl.innerHTML =
+          `<span>${debut.icon} <b>${esc(debut.label)}</b> (${debut.year}.${debut.md.replace('-', '.')})</span>` +
+          `<b>D+${days.toLocaleString()}</b>`;
+        return;
+      }
+    }
+    anniStripEl.style.display = 'none';
   }
 
   /* ── 지금 생방 (Holodex · 워커 프록시) ──────────────────── */
