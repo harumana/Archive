@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v77';
+  const APP_VERSION = 'v78';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1653,11 +1653,11 @@
         .replace(/^[#＃]+/, '')
         .replace(/[\s|]+$/g, '')
         .trim();
-      if (/^(?:チル|深夜の|朝)?\s*apex(?:\s*legends)?$/i.test(k)) return 'Apex Legends';
-      if (/^(?:minecraft|マイクラ|マインクラフト)$/i.test(k)) return 'Minecraft';
-      if (/^(?:valorant|ヴァロラント)$/i.test(k)) return 'VALORANT';
-      if (/^(?:スト6|ストリートファイター\s*6|street\s*fighter\s*6|sf6)$/i.test(k)) return 'STREET FIGHTER 6';
-      if (/^(?:スプラトゥーン\s*3|スプラ\s*3|splatoon\s*3)$/i.test(k)) return 'Splatoon 3';
+      if (/(?:^|[\/\s・])(?:チル|深夜の|朝)?\s*apex(?:\s*legends)?(?:$|[\/\s・])/i.test(k)) return 'Apex Legends';
+      if (/(?:^|[\/\s・])(?:minecraft|マイクラ|マインクラフト)(?:$|[\/\s・])/i.test(k)) return 'Minecraft';
+      if (/(?:^|[\/\s・])(?:valorant|ヴァロラント)(?:$|[\/\s・])/i.test(k)) return 'VALORANT';
+      if (/(?:^|[\/\s・])(?:スト6|ストリートファイター\s*6|street\s*fighter\s*6|sf6)(?:$|[\/\s・])/i.test(k)) return 'STREET FIGHTER 6';
+      if (/(?:^|[\/\s・])(?:スプラトゥーン\s*3|スプラ\s*3|splatoon\s*3)(?:$|[\/\s・])/i.test(k)) return 'Splatoon 3';
       if (/^(?:スプラトゥーン\s*2|スプラ\s*2|splatoon\s*2)$/i.test(k)) return 'Splatoon 2';
       if (/^(?:ow\s*2?|オーバーウォッチ\s*2?|overwatch\s*2?)$/i.test(k)) return 'Overwatch 2';
       if (/^(?:lol|league\s*of\s*legends)$/i.test(k)) return 'League of Legends';
@@ -1689,6 +1689,20 @@
     if (/モンスターハンター\s*ワイルズ|モンハン\s*ワイルズ|monster\s*hunter\s*wilds/i.test(clean)) return 'Monster Hunter Wilds';
     if (/에덴|elden ring/i.test(clean)) return 'ELDEN RING';
     if (/원신|原神/.test(clean)) return '원신';
+    if (/madtown/i.test(clean)) return 'MADTOWN';
+    if (/newtown/i.test(clean)) return 'NEWTOWN';
+    if (/ストグラ/.test(clean)) return 'ストグラ';
+    if (/vcr\s*rust/i.test(clean)) return 'VCR RUST';
+    if (/vcr\s*gta/i.test(clean)) return 'VCR GTA';
+    if (/にじgta/i.test(clean)) return 'にじGTA';
+    if (/にじark/i.test(clean)) return 'にじARK';
+    if (/\bark\b/i.test(clean)) return 'ARK';
+    if (/\bpubg\b/i.test(clean)) return 'PUBG';
+    if (/マリカにじさんじ杯/.test(clean)) return 'マリカにじさんじ杯';
+    if (/マリオカート\s*8|マリカ\s*8/i.test(clean)) return 'マリオカート8DX';
+    if (/マリオカート|mario\s*kart/i.test(clean)) return 'マリオカート';
+    if (/雀魂/.test(clean)) return '雀魂';
+    if (/\bltk\b/i.test(clean)) return 'LTK';
     if (/fields of mistria/i.test(clean)) return 'Fields of Mistria';
     if (/vsf renovation/i.test(clean)) return 'VSF RENOVATION';
     if (/surgetown/i.test(clean)) return 'SurgeTown';
