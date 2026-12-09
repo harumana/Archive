@@ -1260,7 +1260,7 @@ header.top nav.chips{padding-bottom:6px;align-items:flex-start}
 }
 
 /* 선택한 날 스크랩 — 2열 카드 */
-.dl-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.dl-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0;align-items:start}
 .dl-memo{
   display:flex;flex-direction:column;background:var(--bg2);border-radius:11px;overflow:hidden;cursor:pointer;min-width:0;
 }
