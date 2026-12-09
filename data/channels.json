@@ -209,6 +209,61 @@
    "ytChannelId": null,
    "core": false,
    "virtual": true
+  },
+  {
+   "id": "isumi",
+   "name": "시로세 이스미",
+   "ja": "城瀬いすみ",
+   "emoji": "💧",
+   "color": "#5EC2E6",
+   "unit": "すぷれあ",
+   "ytChannelId": "UCHVSA2OScyef9W7OwPGgJ9w",
+   "core": false,
+   "avatar": "https://yt3.ggpht.com/TwRjFmv84E_RDnz9qqkez3TkFmjqDd5JXKghTAC34RPHIvHEwMXQDZz5da6ska7zwrpNHP0Rcw=s240-c-k-c0x00ffffff-no-rj"
+  },
+  {
+   "id": "ryuichiro",
+   "name": "야마다 류이치로",
+   "ja": "山田龍一郎",
+   "emoji": "🐉",
+   "color": "#7C93C3",
+   "unit": "FAC2RS",
+   "ytChannelId": "UCzHiiP2r1zyTr8A1-6HtQtw",
+   "core": false,
+   "avatar": "https://yt3.ggpht.com/BSrGUZrfdrs5eSOkd47PcvntlMKDhfUnUMknmY-il0IhkH6gQbMLUdr3Zw7CX_NBkqEAmiNa5Ng=s240-c-k-c0x00ffffff-no-rj"
+  },
+  {
+   "id": "reo",
+   "name": "스메라기 레오",
+   "ja": "皇れお",
+   "emoji": "👑",
+   "color": "#F5B841",
+   "unit": "すぷれあ",
+   "ytChannelId": "UCcYrL_GQe8X8K2ARhw_Syww",
+   "core": false,
+   "avatar": "https://yt3.ggpht.com/X11Qo4_S477NtegKF06a2e7X8hi5jg3MTDWUHgJ5Uz9sEVyAfWlq7YmZjwsC8TGka35bo5Bt=s240-c-k-c0x00ffffff-no-rj"
+  },
+  {
+   "id": "yuno",
+   "name": "시노미야 유노",
+   "ja": "篠宮ゆの",
+   "emoji": "🎀",
+   "color": "#F48FB1",
+   "unit": "すぷれあ",
+   "ytChannelId": "UCo96eJdTpPOrxHFztYajbtg",
+   "core": false,
+   "avatar": "https://yt3.ggpht.com/2QZdy5Aejzr4EZJKhc52i-JapdIOKpn3T1oQqSZ5vI9Doj44Qx5Hdc1cMN5BkciszMN5zYXwzg=s240-c-k-c0x00ffffff-no-rj"
+  },
+  {
+   "id": "kuzuha",
+   "name": "쿠즈하",
+   "ja": "葛葉",
+   "emoji": "🦇",
+   "color": "#C95A6B",
+   "unit": "ChroNoiR",
+   "ytChannelId": "UCSFCh5NL4qXrAy9u-u2lX3g",
+   "core": false,
+   "avatar": "https://yt3.ggpht.com/ytc/AIdro_kOiA-_aFW-Qz7jxl0wCPDRAKIYL7wDIgs9-iKo7NjztcA=s240-c-k-c0x00ffffff-no-rj"
   }
  ]
 }

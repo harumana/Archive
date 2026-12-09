@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v62';
+  const APP_VERSION = 'v63';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -13,14 +13,21 @@
   const PERSONAL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs'];
   // 나만의 채널을 불러오는 Cloudflare Worker 프록시 (무료)
   const PROXY_BASE = 'https://archive-yt-proxy.hrmnt8687.workers.dev';
-  // 기본 카탈로그(니지산지 8명) 프리셋 — 기본 접속은 빈 화면, ?preset=jjoo 또는 설정에서 켜면 복원
+  // 기본 카탈로그 프리셋 — 기본 접속은 빈 화면, ?preset=jjoo / ?preset=ogu 또는 드라이브 백업으로만 복원
   const PRESET_KEY = 'bg_preset';
   const PRESET_JJOO = 'jjoo';
+  const PRESET_OGU = 'ogu';
+  const JJOO_CHANNEL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs', 'voltaction', 'chronoir', 'rofmao', 'oriens', 'rhyzygy', 'vdlz', 'speciale', 'skm', 'splare', 'seitokai', 'collab'];
+  const OGU_CHANNEL_IDS = ['isumi', 'ryuichiro', 'taiga', 'reo', 'yuno', 'facs', 'kuzuha', 'rhyzygy', 'splare', 'chronoir'];
+  const OGU_PERSONAL_IDS = ['isumi', 'ryuichiro', 'taiga', 'reo', 'yuno', 'facs', 'kuzuha'];
+  const OGU_DEFAULT_FAV = ['isumi', 'ryuichiro', 'taiga', 'reo', 'yuno', 'facs', 'kuzuha', 'rhyzygy', 'splare', 'chronoir'];
   const DEFAULT_FAV = ['mana', 'haru', 'taiga', 'sunny', 'kanae'];
   const UNIT_MEMBERS = {
     mana: ['mana', 'oriens'], haru: ['haru', 'rofmao', 'vdlz'], taiga: ['taiga', 'rhyzygy'],
     kanae: ['kanae', 'chronoir', 'seitokai'], kanato: ['kanato', 'voltaction'], seraph: ['seraph', 'voltaction'],
-    sunny: ['sunny'], facs: ['facs']
+    sunny: ['sunny'], facs: ['facs'],
+    isumi: ['isumi', 'splare'], reo: ['reo', 'splare'], yuno: ['yuno', 'splare'],
+    ryuichiro: ['ryuichiro', 'facs'], kuzuha: ['kuzuha', 'chronoir']
   };
   const ANNIS = [
     {ch:'mana', md:'06-29', label:'히바치 마나 생일', icon:'🎂'},
@@ -42,13 +49,15 @@
   const SHORT_NAMES = {
     mana:'히바치 마나', haru:'카이다 하루', taiga:'카미나가 타이가', sunny:'써니 브리스코',
     kanae:'카나에', kanato:'후우라 카나토', seraph:'세라프 다즐가든', facs:'FAC2RS',
+    isumi:'시로세 이스미', ryuichiro:'야마다 류이치로', reo:'스메라기 레오', yuno:'시노미야 유노', kuzuha:'쿠즈하',
     voltaction:'볼텍션', chronoir:'크로노아르', rofmao:'로후마오',
     oriens:'오리엔스', rhyzygy:'리지지', vdlz:'VΔLZ',
     speciale:'스페샬레', skm:'3SKM', splare:'스프레아', collab:'합방'
   };
   const TAB_NAMES = {
     mana:'마나', haru:'하루', taiga:'타이가', sunny:'써니',
-    kanae:'카나에', kanato:'카나토', seraph:'세라프', facs:'FAC2RS'
+    kanae:'카나에', kanato:'카나토', seraph:'세라프', facs:'FAC2RS',
+    isumi:'이스미', ryuichiro:'류이치로', reo:'레오', yuno:'유노', kuzuha:'쿠즈하'
   };
 
   const pad2 = n => String(n).padStart(2, '0');
@@ -165,17 +174,41 @@
   }
 
   /* ── 기본 카탈로그 프리셋 ───────────────────────────────── */
-  function builtinEnabled(){ return localStorage.getItem(PRESET_KEY) === PRESET_JJOO; }
-  function enableBuiltin(silent){
-    localStorage.setItem(PRESET_KEY, PRESET_JJOO);
-    if (!silent) toast('기본 채널(니지산지 8명)을 불러왔어요');
+  function activePreset(){
+    const v = localStorage.getItem(PRESET_KEY);
+    return (v === PRESET_JJOO || v === PRESET_OGU) ? v : '';
+  }
+  function presetChannelIds(){
+    const p = activePreset();
+    if (p === PRESET_OGU) return OGU_CHANNEL_IDS;
+    if (p === PRESET_JJOO) return JJOO_CHANNEL_IDS;
+    return [];
+  }
+  function presetPersonalIds(){
+    const p = activePreset();
+    if (p === PRESET_OGU) return OGU_PERSONAL_IDS;
+    if (p === PRESET_JJOO) return PERSONAL_IDS;
+    return [];
+  }
+  function presetDefaultFav(){
+    const p = activePreset();
+    if (p === PRESET_OGU) return OGU_DEFAULT_FAV;
+    if (p === PRESET_JJOO) return DEFAULT_FAV;
+    return [];
+  }
+  function builtinEnabled(){ return !!activePreset(); }
+  function enableBuiltin(silent, name){
+    const target = (name === PRESET_OGU || name === PRESET_JJOO) ? name : (activePreset() || PRESET_JJOO);
+    localStorage.setItem(PRESET_KEY, target);
+    if (!silent) toast(target === PRESET_OGU ? '전용 채널 프리셋을 불러왔어요' : '기본 채널(니지산지 8명)을 불러왔어요');
   }
   function disableBuiltin(){
     localStorage.setItem(PRESET_KEY, 'none');  // 다음 방문에도 꺼진 채로 (재이전 방지)
-    S.channels = S.channels.filter(c => !PERSONAL_IDS.includes(c.id));
-    PERSONAL_IDS.forEach(id => { delete S.chMap[id]; S.loadedCh.delete(id); });
-    S.fav = S.fav.filter(id => !PERSONAL_IDS.includes(id));
-    if (S.curCh !== 'all' && PERSONAL_IDS.includes(S.curCh)) S.curCh = S.fav[0] || 'all';
+    const pids = new Set(JJOO_CHANNEL_IDS.concat(OGU_CHANNEL_IDS));
+    S.channels = S.channels.filter(c => !pids.has(c.id));
+    pids.forEach(id => { delete S.chMap[id]; S.loadedCh.delete(id); });
+    S.fav = S.fav.filter(id => !pids.has(id));
+    if (S.curCh !== 'all' && pids.has(S.curCh)) S.curCh = S.fav[0] || 'all';
     saveFav();
   }
 
@@ -233,7 +266,7 @@
     return true;
   }
   const customIds = () => customChannels().map(c => c.id);
-  const isPersonal = id => PERSONAL_IDS.includes(id) || customIds().includes(id);
+  const isPersonal = id => presetPersonalIds().includes(id) || customIds().includes(id);
 
   function proxyBase(){ return (localStorage.getItem('bg_proxy') || PROXY_BASE).replace(/\/+$/, ''); }
 
@@ -618,7 +651,7 @@
     const out = {
       version: 1,
       updatedAt: new Date().toISOString(),
-      preset: builtinEnabled() ? PRESET_JJOO : '',
+      preset: activePreset(),
       customChannels: customChannels(),
       summaries: localSummaries(),
       tags: loadTags(),
@@ -794,7 +827,7 @@
         }
       }
     } catch (e) {}
-    if (!localStorage.getItem(PRESET_KEY) && remote.preset) { localStorage.setItem(PRESET_KEY, PRESET_JJOO); changed = true; }
+    if (!localStorage.getItem(PRESET_KEY) && (remote.preset === PRESET_JJOO || remote.preset === PRESET_OGU)) { localStorage.setItem(PRESET_KEY, remote.preset); changed = true; }
     if (changed) { loadSummaries(); loadTags(true); }   // keys 로 들어온 summary_* · bg_tags 도 메모리에 반영
     return changed;
   }
@@ -2755,7 +2788,7 @@
       }
     } catch (e) {}
     if (!builtinEnabled()) return [];
-    return DEFAULT_FAV.slice();
+    return presetDefaultFav().slice();
   }
 
   function shareUrl(){
@@ -4880,7 +4913,8 @@
       }
       if (hasMine) localStorage.setItem(PRESET_KEY, PRESET_JJOO);
     }
-    if (presetParam === PRESET_JJOO || presetParam === 'builtin' || presetParam === '1') enableBuiltin(true);
+    if (presetParam === PRESET_OGU) enableBuiltin(true, PRESET_OGU);
+    else if (presetParam === PRESET_JJOO || presetParam === 'builtin' || presetParam === '1') enableBuiltin(true, PRESET_JJOO);
 
     try {
       if (builtinEnabled()) {
@@ -4888,7 +4922,8 @@
           fetchJSON('data/channels.json'),
           fetchJSON('data/manifest.json').catch(() => null)
         ]);
-        S.channels = chDoc.channels || [];
+        const allow = new Set(presetChannelIds());
+        S.channels = (chDoc.channels || []).filter(c => allow.has(c.id));
         S.manifest = man;
         S.channels.forEach(c => { S.chMap[c.id] = c; });
       } else {
@@ -4919,14 +4954,15 @@
     if (restoreSyncSession()) {
       drivePullThenPush().then(async ch => {
         /* 드라이브 백업이 기본 채널을 켜 두었다면(내 백업) 이 기기에서도 이어서 불러온다 */
-        const lacksBuiltin = builtinEnabled() && !S.channels.some(c => PERSONAL_IDS.includes(c.id));
+        const lacksBuiltin = builtinEnabled() && !S.channels.some(c => presetPersonalIds().includes(c.id));
         if (lacksBuiltin) {
           try {
             const [chDoc, man] = await Promise.all([
               fetchJSON('data/channels.json'),
               fetchJSON('data/manifest.json').catch(() => null)
             ]);
-            const builtinList = chDoc.channels || [];
+            const allow = new Set(presetChannelIds());
+            const builtinList = (chDoc.channels || []).filter(c => allow.has(c.id));
             S.channels = builtinList.concat(S.channels.filter(c => !builtinList.some(b => b.id === c.id)));
             S.channels.forEach(c => { S.chMap[c.id] = c; });
             if (man) S.manifest = man;
