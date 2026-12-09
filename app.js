@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v72';
+  const APP_VERSION = 'v73';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1384,7 +1384,7 @@
   }
   function chLabel(it){
     if (it.ch === 'collab' && Array.isArray(it.guests) && it.guests.length) {
-      return '합방 · ' + it.guests.map(g => TAB_NAMES[g] || SHORT_NAMES[g] || g).slice(0, 2).join(', ');
+      return '합방 · ' + it.guests.map(g => SHORT_NAMES[g] || TAB_NAMES[g] || g).slice(0, 2).join(', ');
     }
     return it.chName || shortName(chObj(it));
   }
@@ -1536,34 +1536,49 @@
     return set;
   }
   let seriesFreqCache = { n: -1, map: {} };
+  function cleanSeriesLabel(raw){
+    return String(raw || '')
+      .replace(/[#＃][^\s#＃]+/g, ' ')
+      .replace(/[（(][^)）]*[)）]/g, ' ')
+      .replace(/[『』「」]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
   function seriesFreqMap(){
     const n = S.items.size + getCustomItems().length;
     if (seriesFreqCache.n === n) return seriesFreqCache.map;
     const map = {};
     allItems().forEach(it => {
       if (it.isCustom) return;
-      const raw = extractSeriesKey(it);
-      if (raw) map[raw] = (map[raw] || 0) + 1;
+      const k = cleanSeriesLabel(extractSeriesKey(it));
+      const nk = normTagKey(k);
+      if (!nk) return;
+      if (!map[nk]) map[nk] = { count: 0, forms: {} };
+      map[nk].count++;
+      map[nk].forms[k] = (map[nk].forms[k] || 0) + 1;
+    });
+    Object.values(map).forEach(entry => {
+      entry.best = Object.entries(entry.forms).sort((a, b) => {
+        if (b[1] !== a[1]) return b[1] - a[1];
+        const aMixed = /[a-z]/.test(a[0]) && /[A-Z]/.test(a[0]) ? 1 : 0;
+        const bMixed = /[a-z]/.test(b[0]) && /[A-Z]/.test(b[0]) ? 1 : 0;
+        return bMixed - aMixed;
+      })[0][0];
     });
     seriesFreqCache = { n, map };
+    if (typeof autoTagCache !== 'undefined') autoTagCache.clear();
     return map;
   }
   function seriesTagOf(it){
     if (it.isCustom) return '';
-    const raw = extractSeriesKey(it);
-    if (!raw) return '';
-    if ((seriesFreqMap()[raw] || 0) < 2) return '';
-    const k = String(raw)
-      .replace(/[#＃][^\s#＃]+/g, ' ')
-      .replace(/[（(][^)）]*[)）]/g, ' ')
-      .replace(/[『』「」]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
+    const k = cleanSeriesLabel(extractSeriesKey(it));
     if (!k || k.length > 20) return '';
     const n = normTagKey(k);
     if (n.length < 2) return '';
     if (BASE_NORM.has(n) || SERIES_JUNK_NORM.has(n) || channelNameNorms().has(n)) return '';
-    return k;
+    const entry = seriesFreqMap()[n];
+    if (!entry || entry.count < 2) return '';
+    return entry.best || k;
   }
   function autoTags(it){
     if (it.isCustom) return [CAT_LABEL[it.kind === 'mengen' ? 'mengen' : 'talk']];
