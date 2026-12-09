@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v94';
+  const APP_VERSION = 'v95';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -649,6 +649,40 @@
     return hasValidToken();
   }
 
+  /* ── 삭제 표시(묘비) ────────────────────────────────
+     스크랩 하나를 지우면 'bg_gone'(동기화되는 키)에 그 키와 시각을 남긴다.
+     다른 기기가 옛 사본을 그대로 올려 지운 스크랩이 되살아나는 것을 막고,
+     아직 그 스크랩을 들고 있는 기기에서는 처음 한 번 지워 준다. */
+  const GONE_KEY = 'bg_gone';
+  const GONE_DONE_KEY = 'gone_done';   // 이 기기에서 이미 지운 키 — 동기화하지 않는다
+  function loadGone(){
+    try {
+      const o = JSON.parse(localStorage.getItem(GONE_KEY) || '{}');
+      return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+    } catch (e) { return {}; }
+  }
+  function saveGone(map){
+    try { localStorage.setItem(GONE_KEY, JSON.stringify(map)); } catch (e) {}
+  }
+  function goneKeys(){ return new Set(Object.keys(loadGone()).filter(k => k !== GONE_KEY && SYNC_KEY_RE.test(k))); }
+  function markGone(key){
+    if (!key || !SYNC_KEY_RE.test(key)) return;
+    const g = loadGone();
+    g[key] = new Date().toISOString();
+    saveGone(g);
+  }
+  function clearGone(key){
+    const g = loadGone();
+    if (g[key] === undefined) return;
+    delete g[key];
+    saveGone(g);
+    try {
+      const done = JSON.parse(localStorage.getItem(GONE_DONE_KEY) || '[]');
+      const next = (Array.isArray(done) ? done : []).filter(k => k !== key);
+      localStorage.setItem(GONE_DONE_KEY, JSON.stringify(next));
+    } catch (e) {}
+  }
+
   function savePayload(){
     const out = {
       version: 1,
@@ -660,10 +694,11 @@
       clips: {version: 1, items: clipItems, gone: clipGone},
       keys: {}
     };
+    const goneSet = goneKeys();
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k || k === TOKEN_KEY) continue;
-      if (SYNC_KEY_RE.test(k)) out.keys[k] = localStorage.getItem(k);
+      if (SYNC_KEY_RE.test(k) && !goneSet.has(k)) out.keys[k] = localStorage.getItem(k);
     }
     return out;
   }
@@ -788,14 +823,46 @@
     });
     const keys = remote.keys || {};
     let tagsFromKeys = false;
+    /* 원격의 삭제 표시를 이 기기의 표시에 합친다 */
+    const remoteGone = (() => {
+      try {
+        const raw = keys[GONE_KEY];
+        const o = raw ? JSON.parse(raw) : {};
+        return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+      } catch (e) { return {}; }
+    })();
+    const goneMap = loadGone();
+    let goneChanged = false;
+    Object.keys(remoteGone).forEach(k => {
+      if (goneMap[k] === undefined || String(remoteGone[k]) > String(goneMap[k])) { goneMap[k] = remoteGone[k]; goneChanged = true; }
+    });
+    if (goneChanged) { saveGone(goneMap); changed = true; }
+    const goneSet = goneKeys();
     Object.keys(keys).forEach(k => {
       if (!SYNC_KEY_RE.test(k) || k === 'bg_custom_ch' || k === 'bg_preset') return;
+      if (k === GONE_KEY) return;                    /* bg_gone 은 위에서 합침 */
+      if (goneSet.has(k)) return;                    /* 지운 스크랩은 되살리지 않는다 */
       if (localStorage.getItem(k) === null) {
         localStorage.setItem(k, keys[k]);
         changed = true;
         if (k === TAG_KEY) tagsFromKeys = true;
       }
     });
+    /* 아직 지운 스크랩을 들고 있는 기기 — 이 기기에서는 처음 한 번만 지운다 */
+    if (goneSet.size) {
+      let done = [];
+      try { done = JSON.parse(localStorage.getItem(GONE_DONE_KEY) || '[]'); } catch (e) {}
+      const doneSet = new Set(Array.isArray(done) ? done : []);
+      let doneChanged = false;
+      goneSet.forEach(k => {
+        if (doneSet.has(k)) return;
+        try {
+          if (localStorage.getItem(k) !== null) { localStorage.removeItem(k); changed = true; }
+          doneSet.add(k); doneChanged = true;
+        } catch (e) {}
+      });
+      if (doneChanged) { try { localStorage.setItem(GONE_DONE_KEY, JSON.stringify(Array.from(doneSet))); } catch (e) {} }
+    }
     if (tagsFromKeys) loadTags(true);
     /* 태그(tags 맵) — 다른 기기에서 고른 태그를 합칩니다. 내 기기에 있는 값은 그대로 둔다. */
     const remoteTags = (remote && remote.tags) || {};
@@ -2273,11 +2340,23 @@
       if (!rows.length) {
         h += '<div class="dl-empty">이 날 스크랩이 아직 없어요 · ＋ 새 스크랩으로 바로 남겨요.</div>';
       } else {
-        h += '<div class="dl-grid">' + rows.map(r => {
+        /* 날짜별 스크랩 — 2열 카드. 사진이 있으면 위에 16/10으로, 아래에 라이버·시간·제목·본문 */
+        h += '<div class="dl-list">' + rows.map(r => {
           const note = r.note != null ? r.note : (r.isCustom ? (r.summary || '') : getMemo(r.id));
           const title = r.title || r.koTitle || '메모';
-          return `<div class="dl-memo" data-mid="${esc(r.id)}"><b>${esc(title)}</b>` +
-            `<span>${esc((note || '').replace(/\s+/g, ' ').slice(0, 80) || '사진만 있는 메모')}</span></div>`;
+          const shots = memoShotsOf(r);
+          const shot = shots[0] || '';
+          const more = shots.length > 1 ? `<span class="dl-memo-more">＋${shots.length - 1}</span>` : '';
+          const noteTxt = (note || '').replace(/[ \t]+$/gm, '').trim();
+          const metaBits = [];
+          if (r.ch && S.chMap[r.ch]) metaBits.push(tabName(S.chMap[r.ch]));
+          else if (r.chName) metaBits.push(r.chName);
+          if (r.time) metaBits.push(fmtTime(r.time) || r.time);
+          const meta = metaBits.length ? `<em class="dl-memo-meta">${esc(metaBits.join(' · '))}</em>` : '';
+          return `<div class="dl-memo${shot ? ' has-shot' : ''}" data-mid="${esc(r.id)}">` +
+            (shot ? `<div class="dl-memo-shot"><img src="${esc(shot)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">${more}</div>` : '') +
+            `<div class="dl-memo-body">${meta}<b>${esc(title)}</b>` +
+            `<span>${esc(noteTxt || '사진만 있는 메모')}</span></div></div>`;
         }).join('') + '</div>';
       }
       el.innerHTML = h;
@@ -2362,8 +2441,10 @@
       if (list.length) cls.push('has');
 
       const cover = coverOf(list);
+      /* 스크랩 달력은 첨부 사진(imgs/customImg)만 쓴다 — 없으면 회색 ♥ */
+      const isScrapCal = isMemoMode();
       const dayPhotos = [];
-      if (isMemoMode() && list.length >= 2) {
+      if (isScrapCal && list.length) {
         const seen = new Set();
         list.forEach(x => {
           const arr = memoShotsOf(x);
@@ -2371,9 +2452,7 @@
           if (s && !seen.has(s) && dayPhotos.length < 4) { seen.add(s); dayPhotos.push(s); }
         });
       }
-      const coverSrc = dayPhotos[0] || (cover
-        ? ((isMemoMode() && Array.isArray(cover.imgs) && cover.imgs.length) ? cover.imgs[0] : thumbSrc(cover))
-        : '');
+      const coverSrc = dayPhotos[0] || (!isScrapCal && cover ? thumbSrc(cover) : '');
       const hasDone = list.some(x => x.status === 'done');
       const hasStar = list.some(x => isStar(x.id));
       const hasMemo = dayHasMemo(list);
@@ -2383,9 +2462,12 @@
       if (list.length > 1) html += `<span class="cnt-badge">${list.length}</span>`;
       else if (dayAnni) html += `<span style="font-size:10px">${dayAnni.icon}</span>`;
       html += `</div>`;
-      if (cover || dayPhotos.length) {
+      if (isScrapCal && list.length && !dayPhotos.length) {
+        /* 사진 없는 스크랩 날 — 달력 칸 가운데 깔끔한 회색 ♥ */
+        html += `<div class="day-nophoto" aria-hidden="true">♥</div>`;
+      } else if (coverSrc || dayPhotos.length) {
         html += `<div class="thumb-stack">`;
-        if (isMemoMode() && dayPhotos.length >= 2) {
+        if (isScrapCal && dayPhotos.length >= 2) {
           const gCls = dayPhotos.length === 2 ? 'g2' : (dayPhotos.length === 3 ? 'g3' : 'g4');
           html += `<div class="cal-photo-grid ${gCls}">` +
             dayPhotos.map(s => `<img src="${esc(s)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`).join('') +
@@ -3172,6 +3254,8 @@
       delBtn.onclick = () => {
         if (!delConfirm) { delConfirm = true; delBtn.textContent = '정말 삭제?'; return; }
         localStorage.removeItem('custom_ev_' + it.id);
+        markGone('custom_ev_' + it.id);   /* 다른 기기·옛 사본에서 되살아나지 않게 */
+        scheduleSync(true);
         closeSheet();
         renderAll();
       };
@@ -3560,6 +3644,7 @@
     const key = 'custom_ev_' + obj.id;
     try {
       localStorage.setItem(key, JSON.stringify(obj));
+      clearGone(key);   /* 다시 남긴 스크랩은 삭제 표시를 지운다 */
       return true;
     } catch (e) {
       try {
@@ -3567,6 +3652,7 @@
         for (const src of (obj.imgs || [])) small.push(await shrinkDataUrl(src, 640, 0.55));
         const retry = Object.assign({}, obj, {imgs: small, customImg: small[0] || ''});
         localStorage.setItem(key, JSON.stringify(retry));
+        clearGone(key);
         return true;
       } catch (e2) { return false; }
     }
