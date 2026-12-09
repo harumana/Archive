@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data'
 
 RSS_URL = 'https://www.youtube.com/feeds/videos.xml?channel_id={}'
+PLAYLIST_RSS_URL = 'https://www.youtube.com/feeds/videos.xml?playlist_id={}'
 OFFICIAL_CHANNEL = 'UCX7YkU9nEeaoZbkVLVajcMg'
 OFFICIAL_CATEGORY = 'collab'
 
@@ -71,6 +72,18 @@ def save_json(path, obj, compact=False):
 def fetch_feed(channel_id, timeout=25):
     req = urllib.request.Request(
         RSS_URL.format(channel_id),
+        headers={
+            'User-Agent': 'Mozilla/5.0 (compatible; archive-rss/1.0)',
+            'Accept': 'application/atom+xml,application/xml,text/xml',
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as res:
+        return res.read()
+
+
+def fetch_playlist_feed(playlist_id, timeout=25):
+    req = urllib.request.Request(
+        PLAYLIST_RSS_URL.format(playlist_id),
         headers={
             'User-Agent': 'Mozilla/5.0 (compatible; archive-rss/1.0)',
             'Accept': 'application/atom+xml,application/xml,text/xml',
@@ -164,6 +177,14 @@ def main():
             if args.verbose:
                 print(f'  ! {cid} 실패: {e}')
             continue
+
+        # 멤버십 전용 재생목록(UUMO...)도 함께 확인 (채널에 따라 기본 피드에서 빠지는 경우 보완)
+        if cid != OFFICIAL_CATEGORY and yt.startswith('UC'):
+            try:
+                mo_bytes = fetch_playlist_feed('UUMO' + yt[2:])
+                entries.extend(parse_entries(mo_bytes))
+            except (urllib.error.URLError, urllib.error.HTTPError, ET.ParseError, TimeoutError):
+                pass
 
         n = 0
         for ent in entries:
