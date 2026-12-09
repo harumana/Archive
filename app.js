@@ -3253,13 +3253,22 @@
       if (fImg) fImg.onchange = async () => {
         const files = Array.from(fImg.files || []);
         fImg.value = '';
+        const added = [];
         for (const file of files) {
-          if (imgs.length >= MAX_IMGS) { toast(`사진은 ${MAX_IMGS}장까지 담을 수 있어요`); break; }
-          try {
-            const data = await compressImageFile(file, 1000, 0.72);
-            /* 스크랩: 고른 사진이 달력 대표 사진이 된다 */
-            if (isMemo) imgs.unshift(data); else imgs.push(data);
-          } catch (e) {}
+          try { added.push(await compressImageFile(file, 1000, 0.72)); } catch (e) {}
+        }
+        if (!added.length) return;
+        if (isMemo) {
+          /* 스크랩: 고른 사진이 달력 대표 사진이 된다(나머지는 뒤로) */
+          const room = MAX_IMGS - imgs.length;
+          if (room <= 0 && imgs.length) { imgs[0] = added[0]; }
+          else imgs = added.slice(0, MAX_IMGS).concat(imgs).slice(0, MAX_IMGS);
+          if (added.length > 1 || imgs.length > MAX_IMGS) toast(`사진은 ${MAX_IMGS}장까지 담을 수 있어요`);
+        } else {
+          for (const data of added) {
+            if (imgs.length >= MAX_IMGS) { toast(`사진은 ${MAX_IMGS}장까지 담을 수 있어요`); break; }
+            imgs.push(data);
+          }
         }
         renderImgs();
       };
