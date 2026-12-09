@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v61';
+  const APP_VERSION = 'v62';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -212,7 +212,7 @@
   }
   function saveCustomChannels(arr){
     localStorage.setItem('bg_custom_ch', JSON.stringify(arr));
-    scheduleSync();
+    scheduleSync(true);
   }
   /* 내가 추가한 채널을 지운다 — 채널 목록·영상 캐시·최애에서 같이 빠진다 */
   function deleteCustomChannel(id){
@@ -754,7 +754,7 @@
     const keys = remote.keys || {};
     let tagsFromKeys = false;
     Object.keys(keys).forEach(k => {
-      if (!SYNC_KEY_RE.test(k) || k === 'bg_custom_ch' || k === 'bg_fav_ch' || k === 'bg_preset') return;
+      if (!SYNC_KEY_RE.test(k) || k === 'bg_custom_ch' || k === 'bg_preset') return;
       if (localStorage.getItem(k) === null) {
         localStorage.setItem(k, keys[k]);
         changed = true;
@@ -780,10 +780,19 @@
     try {
       const local = customChannels();
       const byId = new Map(local.map(c => [c.channelId, c]));
+      let chAdded = false;
       (remote.customChannels || []).forEach(c => {
-        if (c && c.channelId && !byId.has(c.channelId)) { byId.set(c.channelId, c); changed = true; }
+        if (c && c.channelId && !byId.has(c.channelId)) { byId.set(c.channelId, c); changed = true; chAdded = true; }
       });
-      if (changed) localStorage.setItem('bg_custom_ch', JSON.stringify(Array.from(byId.values())));
+      if (chAdded) localStorage.setItem('bg_custom_ch', JSON.stringify(Array.from(byId.values())));
+      if (byId.size) {
+        let favNow = [];
+        try { favNow = JSON.parse(localStorage.getItem('bg_fav_ch') || '[]'); } catch (_) {}
+        if (!Array.isArray(favNow) || !favNow.length) {
+          localStorage.setItem('bg_fav_ch', JSON.stringify(Array.from(byId.values()).map(c => c.id)));
+          changed = true;
+        }
+      }
     } catch (e) {}
     if (!localStorage.getItem(PRESET_KEY) && remote.preset) { localStorage.setItem(PRESET_KEY, PRESET_JJOO); changed = true; }
     if (changed) { loadSummaries(); loadTags(true); }   // keys 로 들어온 summary_* · bg_tags 도 메모리에 반영
@@ -824,9 +833,10 @@
   }
 
   let syncTimer = null;
-  function scheduleSync(){
+  function scheduleSync(immediate){
     if (!driveConnected()) return;
     clearTimeout(syncTimer);
+    if (immediate) { drivePush(); return; }
     syncTimer = setTimeout(() => { drivePush(); }, 4000);
   }
 
@@ -3504,6 +3514,10 @@
         setDriveMsg('드라이브와 합치는 중…');
         await drivePullThenPush();
         mergeCustomChannels();
+        S.fav = loadFav();
+        if (!S.fav.length && customChannels().length) { S.fav = customChannels().map(c => c.id); saveFav(); }
+        if (S.curCh !== 'all' && !S.chMap[S.curCh]) S.curCh = S.fav[0] || 'all';
+        refreshStaleCustom();
         renderChips(); renderAll(); renderSettingsPage();
         toast('구글 드라이브와 연결했어요');
       } catch (e) {
@@ -3518,6 +3532,10 @@
       try {
         await drivePullThenPush(true);
         mergeCustomChannels();
+        S.fav = loadFav();
+        if (!S.fav.length && customChannels().length) { S.fav = customChannels().map(c => c.id); saveFav(); }
+        if (S.curCh !== 'all' && !S.chMap[S.curCh]) S.curCh = S.fav[0] || 'all';
+        refreshStaleCustom();
         renderChips(); renderAll(); renderSettingsPage();
         toast('드라이브와 동기화했어요');
       } catch (e) {
@@ -4921,7 +4939,14 @@
           } catch (e) { console.warn('builtin restore fail', e); }
           return;
         }
-        if (ch) { mergeCustomChannels(); renderChips(); renderAll(); }
+        if (ch) {
+          mergeCustomChannels();
+          S.fav = loadFav();
+          if (!S.fav.length && customChannels().length) { S.fav = customChannels().map(c => c.id); saveFav(); }
+          if (S.curCh !== 'all' && !S.chMap[S.curCh]) S.curCh = S.fav[0] || 'all';
+          refreshStaleCustom();
+          renderChips(); renderAll();
+        }
       }).catch(() => {});
     }
   }
