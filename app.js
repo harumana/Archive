@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v85';
+  const APP_VERSION = 'v86';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -2299,9 +2299,20 @@
       if (list.length) cls.push('has');
 
       const cover = coverOf(list);
-      const coverSrc = cover
+      const dayPhotos = [];
+      if (isMemoMode() && list.length) {
+        const seen = new Set();
+        list.forEach(x => {
+          const arr = memoShotsOf(x);
+          const srcs = arr.length ? arr : (x.customImg ? [x.customImg] : []);
+          srcs.forEach(s => {
+            if (s && !seen.has(s) && dayPhotos.length < 4) { seen.add(s); dayPhotos.push(s); }
+          });
+        });
+      }
+      const coverSrc = dayPhotos[0] || (cover
         ? ((isMemoMode() && Array.isArray(cover.imgs) && cover.imgs.length) ? cover.imgs[0] : thumbSrc(cover))
-        : '';
+        : '');
       const hasDone = list.some(x => x.status === 'done');
       const hasStar = list.some(x => isStar(x.id));
       const hasMemo = dayHasMemo(list);
@@ -2311,9 +2322,16 @@
       if (list.length > 1) html += `<span class="cnt-badge">${list.length}</span>`;
       else if (dayAnni) html += `<span style="font-size:10px">${dayAnni.icon}</span>`;
       html += `</div>`;
-      if (cover) {
+      if (cover || dayPhotos.length) {
         html += `<div class="thumb-stack">`;
-        html += `<img src="${esc(coverSrc)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
+        if (isMemoMode() && dayPhotos.length >= 2) {
+          const gCls = dayPhotos.length === 2 ? 'g2' : (dayPhotos.length === 3 ? 'g3' : 'g4');
+          html += `<div class="cal-photo-grid ${gCls}">` +
+            dayPhotos.map(s => `<img src="${esc(s)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`).join('') +
+            `</div>`;
+        } else {
+          html += `<img src="${esc(coverSrc)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
+        }
         if (hasDone) html += `<span class="done-dot"></span>`;
         if (hasStar) html += `<span class="star-mark">★</span>`;
         if (list.every(x => isWatched(x.id))) html += `<span class="w-mark">✓</span>`;
@@ -5603,6 +5621,7 @@
     const TABS = ['cal', 'series', 'scrap', 'inbox', 'settings'];
     S.tab = TABS.includes(t) ? t : 'cal';
     sessionStorage.setItem('bg_tab', S.tab);
+    try { localStorage.setItem('bg_tab', S.tab); } catch (_) {}
     if (S.tab === 'inbox') { loadClips(); clipDelPending = ''; S.inboxTried = false; }
     if (S.tab === 'settings') renderSettingsPage();
     if ((S.tab !== 'cal' || S.zoom === 'year') && S.loadedCh.size < allChannelIds().length) {
@@ -5629,8 +5648,9 @@
     S.curMonth = sessionStorage.getItem('bg_month') || TODAY.slice(0, 7);
     S.selectedDay = sessionStorage.getItem('bg_day') || '';
     /* 예전 bg_mode(月·年·시리즈·스크랩)도 탭·배율로 옮겨 읽는다 */
+    try { localStorage.removeItem('custom_ev_wp_mechatu_overdrive_20261010'); } catch (_) {}
     const legacy = sessionStorage.getItem('bg_mode') || '';
-    const tab = sessionStorage.getItem('bg_tab') || (legacy === 'series' ? 'series' : legacy === 'scrap' ? 'scrap' : 'cal');
+    const tab = sessionStorage.getItem('bg_tab') || localStorage.getItem('bg_tab') || (legacy === 'series' ? 'series' : legacy === 'scrap' ? 'scrap' : 'cal');
     S.tab = ['cal', 'series', 'scrap', 'inbox', 'settings'].includes(tab) ? tab : 'cal';
     const zoom = sessionStorage.getItem('bg_zoom') || (legacy === 'year' ? 'year' : 'month');
     S.zoom = zoom === 'year' ? 'year' : 'month';

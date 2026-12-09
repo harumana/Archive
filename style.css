@@ -232,6 +232,13 @@
     background:linear-gradient(rgba(0,0,0,.55),transparent);pointer-events:none;
   }
   .thumb-stack img{width:100%;height:100%;object-fit:cover;display:block}
+  .cal-photo-grid{
+    width:100%;height:100%;display:grid;gap:1px;background:#0e1014;
+  }
+  .cal-photo-grid.g2{grid-template-columns:1fr 1fr}
+  .cal-photo-grid.g3,.cal-photo-grid.g4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+  .cal-photo-grid.g3 img:first-child{grid-row:1 / span 2}
+  .cal-photo-grid img{width:100%;height:100%;object-fit:cover;display:block;min-width:0;min-height:0}
   .thumb-stack .done-dot{
     position:absolute;left:4px;bottom:4px;width:6px;height:6px;border-radius:50%;
     background:var(--done);box-shadow:0 0 0 1.5px rgba(0,0,0,.45);
