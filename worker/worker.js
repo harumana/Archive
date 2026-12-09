@@ -15,6 +15,11 @@ const YT = 'https://www.googleapis.com/youtube/v3';
 const DEFAULT_DAYS = 3650;
 const DEFAULT_MAX_PAGES = 18;   // 한 번에 18페이지 = 900개 (무료 플랜 subrequest 한도 50 안)
 
+/* ── Holodex (지금 생방 · 24시간 내 예정) ─────────────────── */
+const HOLODEX = 'https://holodex.net/api/v2';
+const HOLODEX_TTL = 90;         // 초 — 생방 목록은 90초면 충분하다
+const HOLODEX_DEFAULT_LIMIT = 50;
+
 class UserError extends Error {
   constructor(status, code, message) {
     super(message);
@@ -197,6 +202,105 @@ function chunk(arr, n) {
   return out;
 }
 
+/* ── Holodex 정리 ─────────────────────────────────────────── */
+
+function hxBranch(suborg) {
+  const s = suborg || '';
+  if (/EN(\s|$)/.test(s)) return 'EN';
+  if (/KR(\s|$)/.test(s)) return 'KR';
+  return 'JP';
+}
+
+function hxItem(v) {
+  const ch = v.channel || {};
+  return {
+    id: v.id || '',
+    title: String(v.title || '').trim(),
+    chId: ch.id || v.channel_id || '',
+    chName: String(ch.name || '').replace(/【[^】]*】/g, '').trim(),
+    views: Math.max(0, Number(v.live_viewers) || 0),
+    start: v.start_scheduled || '',       // 예정 시각(UTC ISO)
+    actual: v.start_actual || '',         // 실제 시작(UTC ISO)
+    status: v.status || '',
+    type: v.type || '',
+    branch: hxBranch(ch.suborg),
+    photo: ch.photo || '',
+    org: ch.org || '',
+  };
+}
+
+async function hxGet(env, path, params) {
+  const key = env && env.HOLODEX_API_KEY;
+  if (!key) throw new UserError(500, 'no_api_key', '서버에 HOLODEX_API_KEY 가 설정되지 않았습니다.');
+  const usp = new URLSearchParams(params);
+  const res = await fetch(`${HOLODEX}/${path}?${usp.toString()}`, {
+    headers: { 'X-APIKEY': key, 'Accept': 'application/json' },
+  });
+  let data = null;
+  try { data = await res.json(); } catch (e) { /* 아래에서 처리 */ }
+  if (!res.ok) {
+    const msg = (data && (data.message || data.error)) || `Holodex API 오류 (${res.status})`;
+    throw new UserError(res.status === 429 ? 429 : 502, 'holodex_error', String(msg));
+  }
+  return Array.isArray(data) ? data : [];
+}
+
+/* /holodex/live?org=Nijisanji&hours=24&limit=50
+   → 지금 생방 + 지정 시간(기본 24시간) 안에 시작하는 예정만, 90초 캐시. */
+async function handleHolodex(params, env) {
+  const org = (params.get('org') || 'Nijisanji').trim();
+  const hours = Math.min(72, Math.max(1, Number(params.get('hours')) || 24));
+  const limit = Math.min(100, Math.max(1, Number(params.get('limit')) || HOLODEX_DEFAULT_LIMIT));
+
+  const url = new URL(`https://archive-yt-proxy/holodex/live?org=${encodeURIComponent(org)}&hours=${hours}&limit=${limit}`);
+  const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+  const cacheKey = new Request(url.toString(), { method: 'GET' });
+  if (cache) {
+    const hit = await cache.match(cacheKey);
+    if (hit) {
+      const res = new Response(hit.body, hit);
+      res.headers.set('X-Archive-Cache', 'HIT');
+      Object.entries(corsHeaders(env)).forEach(([k, v]) => res.headers.set(k, v));
+      return res;
+    }
+  }
+
+  const [liveRaw, upRaw] = await Promise.all([
+    hxGet(env, 'live', { org, limit: String(limit) }),
+    hxGet(env, 'live', { org, status: 'upcoming', limit: String(Math.max(limit, 50)) }),
+  ]);
+
+  const now = Date.now();
+  const until = now + hours * 3600 * 1000;
+
+  const live = liveRaw
+    .map(hxItem)
+    .filter(v => v.id && v.status === 'live' && v.type !== 'placeholder')
+    .sort((a, b) => b.views - a.views);
+
+  const upcoming = upRaw
+    .map(hxItem)
+    .filter(v => {
+      if (!v.id || v.status !== 'upcoming' || v.type === 'placeholder') return false;
+      const t = Date.parse(v.start);
+      return Number.isFinite(t) && t > now - 10 * 60 * 1000 && t <= until;   // 24시간 뒤 프리챗·예정표는 뺀다
+    })
+    .sort((a, b) => String(a.start).localeCompare(String(b.start)));
+
+  const body = {
+    ok: true,
+    org,
+    hours,
+    fetchedAt: new Date(now).toISOString(),
+    counts: { live: live.length, upcoming: upcoming.length },
+    live,
+    upcoming,
+  };
+  const res = json(body, 200, env, { 'Cache-Control': `public, max-age=${HOLODEX_TTL}` });
+  if (cache) { try { await cache.put(cacheKey, res.clone()); } catch (e) { /* 캐시 실패는 무시 */ } }
+  return res;
+}
+
 /* ── 본체 ────────────────────────────────────────────────── */
 
 async function handleRequest(request, env) {
@@ -210,6 +314,15 @@ async function handleRequest(request, env) {
   }
 
   const params = url.searchParams;
+
+  // Holodex 생방·예정 — 키는 서버 시크릿(HOLODEX_API_KEY)으로만 쓴다
+  if (/\/holodex\/live\/?$/.test(url.pathname)) {
+    try {
+      return await handleHolodex(params, env);
+    } catch (e) {
+      return fail(e, env);
+    }
+  }
 
   // 상태 확인: 키가 살아있는지만 본다(1 unit)
   if (params.get('health') === '1') {
@@ -387,4 +500,4 @@ export default {
   },
 };
 
-export { handleRequest, parseTarget, isoDurationToSec, secToHms, kst };
+export { handleRequest, handleHolodex, parseTarget, isoDurationToSec, secToHms, kst, hxBranch };

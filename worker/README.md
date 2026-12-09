@@ -4,6 +4,7 @@
 
 - 주소: https://archive-yt-proxy.hrmnt8687.workers.dev
 - 사용법: `/?q=@handle` · `/?channelId=UC...` · `/?url=https://www.youtube.com/@handle` (+ `&days=3650`, `&maxPages=18`, `&pageToken=...`, `/?health=1`)
+- 생방: `/holodex/live?org=Nijisanji&hours=24&limit=50` — Holodex API(`X-APIKEY`)를 서버에서 대신 호출해 **지금 생방**과 **24시간 안에 시작하는 예정**만 돌려줍니다(90초 캐시). 키는 시크릿 `HOLODEX_API_KEY`.
 - 응답: 채널 정보 + 영상(`id`, `title`, `date`·`time`(KST), `startTime`, `duration`, `live` …) + `quotaUsed` + `nextPageToken`
 - **전체 기간 기본(`days=3650`)**: 한 번 호출에 18페이지(900개)까지 주고 `nextPageToken`으로 이어받습니다. 앱이 자동으로 끝까지 이어 붙입니다.
   (무료 플랜은 실행 1회당 subrequest 50개 한도라 한 번에 다 받지 않습니다. 18페이지면 1+18+18=37개)
@@ -20,6 +21,6 @@
      -F 'metadata={"main_module":"worker.js","compatibility_date":"2026-12-01"};type=application/json' \
      -F 'worker.js=@worker/worker.js;filename=worker.js;type=application/javascript+module'
    ```
-3. API 키는 코드에 넣지 말고 시크릿으로: Workers → Settings → Variables and Secrets → `YT_API_KEY` (Secret)
+3. API 키는 코드에 넣지 말고 시크릿으로: Workers → Settings → Variables and Secrets → `YT_API_KEY` · `HOLODEX_API_KEY` (Secret)
 
 API 키는 Google Cloud 프로젝트 `archive-yt-api`의 YouTube Data API v3 키이고, 키 제한은 "YouTube Data API v3"만 허용으로 걸려 있습니다.

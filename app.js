@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v64';
+  const APP_VERSION = 'v65';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1762,6 +1762,223 @@
       `<span>${best.icon} 다가오는 기념일 · <b>${esc(best.label)}</b> (${best.md.replace('-', '/')})</span>` +
       `<b>${dTxt}</b>`;
   }
+
+  /* ── 지금 생방 (Holodex · 워커 프록시) ──────────────────── */
+  const LIVE_TTL = 90 * 1000;      // 워커 캐시(90초)와 같은 리듬
+  const LIVE = {data: null, at: 0, loading: false, err: '', filter: 'all'};
+
+  /* 내 채널(현재 프리셋/활성 채널)의 유튜브 채널 ID → 채널 */
+  function liveMyMap(){
+    const m = new Map();
+    (S.channels || []).forEach(c => {
+      const yid = c.ytChannelId || c.channelId;
+      if (yid) m.set(yid, c);
+    });
+    return m;
+  }
+  const LIVE_NAME_FIX = {facs: '팍투르즈'};
+  function liveChName(item, map){
+    const c = map && map.get(item.chId);
+    if (c) return String(c.alias || LIVE_NAME_FIX[c.id] || TAB_NAMES[c.id] || c.name || '').trim();
+    return String(item.chName || '').split('/')[0].trim();
+  }
+  function liveHM(iso){
+    const d = new Date(iso || '');
+    if (isNaN(d.getTime())) return '';
+    const k = new Date(d.getTime() + 9 * 3600 * 1000);   // KST 고정
+    return `${pad2(k.getUTCHours())}:${pad2(k.getUTCMinutes())}`;
+  }
+  function liveWhen(item){
+    if (item.status === 'live') return item.actual ? `${liveHM(item.actual)} 시작` : '생방 중';
+    const t = liveHM(item.start);
+    if (!t) return '예정';
+    const d = new Date(item.start);
+    const k = new Date(d.getTime() + 9 * 3600 * 1000);
+    const day = `${k.getUTCFullYear()}-${pad2(k.getUTCMonth() + 1)}-${pad2(k.getUTCDate())}`;
+    return `${day === TODAY ? '' : '내일 '}${t}`;
+  }
+  function liveViews(n){ return Number(n) > 0 ? Number(n).toLocaleString('ko-KR') : ''; }
+  function liveThumb(id){ return `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`; }
+  function liveWatchUrl(id){ return `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`; }
+
+  async function loadLive(force){
+    if (LIVE.loading) return;
+    if (!force && LIVE.data && Date.now() - LIVE.at < LIVE_TTL) return;
+    LIVE.loading = true;
+    if (!LIVE.data) renderLiveStrip();
+    try {
+      const res = await fetch(`${proxyBase()}/holodex/live?org=Nijisanji&hours=24&limit=50`, {cache: 'no-store'});
+      if (!res.ok) throw new Error('live ' + res.status);
+      const d = await res.json();
+      if (!d || !d.ok) throw new Error('live payload');
+      LIVE.data = {live: d.live || [], upcoming: d.upcoming || []};
+      LIVE.at = Date.now();
+      LIVE.err = '';
+    } catch (e) {
+      LIVE.err = '생방 목록을 불러오지 못했어요';
+      console.warn('live load fail', e);
+    } finally {
+      LIVE.loading = false;
+      renderLiveStrip();
+      if (sheetBack.classList.contains('open') && $('liveSheetRoot')) renderLiveSheet();
+    }
+  }
+
+  /* 방송 탭 달력 위 — 한 줄 알약 칩 */
+  function renderLiveStrip(){
+    const el = $('liveStrip');
+    if (!el) return;
+    const show = S.tab === 'cal' && !!(S.channels && S.channels.length);
+    el.hidden = !show;
+    if (!show) return;
+    if (!LIVE.data && !LIVE.loading) loadLive();
+
+    const d = LIVE.data;
+    if (!d) {
+      const sig0 = LIVE.err ? 'fail' : 'loading';
+      if (el.dataset.sig === sig0 && el.childElementCount) return;
+      el.dataset.sig = sig0;
+      el.innerHTML = `<span class="ls-lead"><i class="ls-dot"></i>생방</span>` +
+        `<button type="button" class="ls-pill ls-all" id="liveAllBtn">${LIVE.err ? '다시 시도' : '불러오는 중…'} ›</button>`;
+      const b = $('liveAllBtn');
+      if (b) b.onclick = () => (LIVE.err ? loadLive(true) : openLiveSheet());
+      return;
+    }
+
+    const map = liveMyMap();
+    const mineLive = d.live.filter(x => map.has(x.chId));
+    const mineUp = d.upcoming.filter(x => map.has(x.chId));
+    const lead = mineLive.length
+      ? `<span class="ls-lead"><i class="ls-dot"></i>생방</span>`
+      : (mineUp.length
+        ? `<span class="ls-lead"><i class="ls-dot up"></i>예정</span>`
+        : `<button type="button" class="ls-lead" id="liveLeadBtn"><i class="ls-dot"></i>전체</button>`);
+
+    const pills = [];
+    mineLive.forEach(x => {
+      pills.push(`<button type="button" class="ls-pill is-live" data-lv="${esc(x.id)}"><i class="ls-dot"></i>${esc(liveChName(x, map))}</button>`);
+    });
+    mineUp.forEach(x => {
+      pills.push(`<button type="button" class="ls-pill is-up" data-lv="${esc(x.id)}"><span class="ls-tm">${esc(liveHM(x.start))}</span>${esc(liveChName(x, map))}</button>`);
+    });
+    const empty = (!mineLive.length && !mineUp.length)
+      ? `<span class="ls-empty">내 채널은 지금 조용해요</span>` : '';
+    const sig = lead + '|' + empty + '|' + pills.join('');
+    if (el.dataset.sig === sig && el.childElementCount) return;   // 같은 내용이면 스크롤 위치를 지킨다
+    el.dataset.sig = sig;
+
+    el.innerHTML = lead + `<div class="ls-scroll">${empty}${pills.join('')}</div>` +
+      `<button type="button" class="ls-pill ls-all" id="liveAllBtn" aria-label="생방 전체 보기">전체 ›</button>`;
+
+    el.querySelectorAll('.ls-pill[data-lv]').forEach(b => {
+      b.onclick = () => {
+        const it = allLiveItems().find(x => x.id === b.dataset.lv);
+        if (it) openLivePreview(it);
+      };
+    });
+    const allBtn = $('liveAllBtn');
+    if (allBtn) allBtn.onclick = () => openLiveSheet();
+    const leadBtn = $('liveLeadBtn');
+    if (leadBtn) leadBtn.onclick = () => openLiveSheet();
+  }
+
+  function allLiveItems(){
+    const d = LIVE.data || {live: [], upcoming: []};
+    return d.live.concat(d.upcoming);
+  }
+
+  /* 칩 하나 — 제목·시청자수는 여기서만, 한 탭이면 유튜브로 */
+  function openLivePreview(item){
+    if (!sheetBody) return;
+    const isLive = item.status === 'live';
+    const nm = liveChName(item, liveMyMap());
+    const v = liveViews(item.views);
+    sheetBody.innerHTML =
+      `<div class="sheet-head"><h3 class="lv-h"><i class="ls-dot${isLive ? '' : ' up'}"></i>${isLive ? '생방 중' : '예정'}</h3><button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
+      `<a class="lp-thumb" href="${esc(liveWatchUrl(item.id))}" target="_blank" rel="noopener">` +
+        `<img src="${esc(liveThumb(item.id))}" data-fallback="${PLACEHOLDER}" alt=""></a>` +
+      `<div class="lp-title">${esc(item.title || '제목 없음')}</div>` +
+      `<div class="lp-sub">${esc(nm)} · ${esc(liveWhen(item))}${v ? ` · <b class="v">${esc(v)}명</b> 시청` : ''}</div>` +
+      `<a class="lp-open" href="${esc(liveWatchUrl(item.id))}" target="_blank" rel="noopener">▶ 유튜브에서 보기</a>` +
+      `<button type="button" class="lp-all" id="lpAll">생방 전체 보기</button>`;
+    sheetBack.classList.add('open');
+    $('closeSheet').onclick = closeSheet;
+    const all = $('lpAll');
+    if (all) all.onclick = () => openLiveSheet();
+  }
+
+  /* 전체보기 — 내 최애·유닛 / 니지산지 지금 생방 */
+  function openLiveSheet(){
+    if (!sheetBody) return;
+    loadLive(!LIVE.data);
+    renderLiveSheet();
+    sheetBack.classList.add('open');
+    const c = $('closeSheet');
+    if (c) c.onclick = closeSheet;
+  }
+
+  function liveRow(item, map){
+    const isLive = item.status === 'live';
+    const v = liveViews(item.views);
+    return `<a class="lv-row" href="${esc(liveWatchUrl(item.id))}" target="_blank" rel="noopener">` +
+      `<span class="lv-thumb"><img src="${esc(liveThumb(item.id))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy">` +
+        `<b class="lv-badge${isLive ? '' : ' up'}">${isLive ? 'LIVE' : esc(liveHM(item.start))}</b></span>` +
+      `<span class="lv-main"><span class="lv-title">${esc(item.title || '제목 없음')}</span>` +
+        `<span class="lv-sub">${esc(liveChName(item, map))}${v ? ` · <b class="v">${esc(v)}명</b>` : (isLive ? '' : ` · ${esc(liveWhen(item))}`)}</span></span>` +
+      `<span class="lv-go">열기</span></a>`;
+  }
+
+  function renderLiveSheet(){
+    if (!sheetBody) return;
+    const d = LIVE.data;
+    if (!d) {
+      sheetBody.innerHTML = `<div id="liveSheetRoot"><div class="sheet-head"><h3 class="lv-h"><i class="ls-dot"></i>지금 뭐 볼까</h3>` +
+        `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
+        `<div class="lv-none">${LIVE.err ? '생방 목록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.' : '생방 목록을 불러오는 중…'}</div></div>`;
+      const c = $('closeSheet');
+      if (c) c.onclick = closeSheet;
+      return;
+    }
+    const map = liveMyMap();
+    const mineLive = d.live.filter(x => map.has(x.chId));
+    const mineUp = d.upcoming.filter(x => map.has(x.chId));
+    const others = d.live.filter(x => !map.has(x.chId));
+    const f = LIVE.filter;
+    const shown = others.filter(x => f === 'all' || x.branch === f);
+
+    let html = `<div id="liveSheetRoot">` +
+      `<div class="sheet-head"><h3 class="lv-h"><i class="ls-dot"></i>지금 뭐 볼까</h3><button type="button" class="sheet-close" id="closeSheet">✕</button></div>`;
+
+    html += `<div class="live-sec"><div class="live-sec-h"><b>⭐ 내 최애 · 유닛</b>` +
+      `<span>생방 ${mineLive.length} · 예정 ${mineUp.length}</span></div>`;
+    if (!mineLive.length && !mineUp.length) {
+      html += `<div class="lv-none">지금은 내 최애 생방·예정이 없어요</div>`;
+    } else {
+      mineLive.forEach(x => { html += liveRow(x, map); });
+      mineUp.forEach(x => { html += liveRow(x, map); });
+    }
+    html += `</div>`;
+
+    html += `<div class="live-sec"><div class="live-sec-h"><b>🌐 니지산지 지금 생방</b>` +
+      `<span class="lv-filters">` +
+        ['all', 'JP', 'EN'].map(k => `<button type="button" class="lv-f${f === k ? ' on' : ''}" data-lvf="${k}">${k === 'all' ? '전체' : k}</button>`).join('') +
+      `</span></div>`;
+    if (!shown.length) html += `<div class="lv-none">지금은 다른 생방이 없어요</div>`;
+    else shown.forEach(x => { html += liveRow(x, map); });
+    html += `</div></div>`;
+
+    sheetBody.innerHTML = html;
+    const c = $('closeSheet');
+    if (c) c.onclick = closeSheet;
+    sheetBody.querySelectorAll('[data-lvf]').forEach(b => {
+      b.onclick = () => { LIVE.filter = b.dataset.lvf; renderLiveSheet(); };
+    });
+  }
+
+  /* 앱으로 돌아오면 생방은 조용히 새로고침 (90초 게이트) */
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && S.tab === 'cal') loadLive();
+  });
 
   /* ── 선택한 날 스트립 ───────────────────────────────── */
   function renderDayLives(sourceItems, forceDate){
@@ -4365,6 +4582,7 @@
 
     renderChips();
     renderAnni();
+    renderLiveStrip();
 
     /* 탭 — 방송(月·年) · 시리즈 · 스크랩(月·年) · 보관함 · 설정 */
     const tab = S.tab, zoom = S.zoom;
