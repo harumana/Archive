@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v56';
+  const APP_VERSION = 'v57';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -58,6 +58,11 @@
   }
   const TODAY = todayStr();
 
+  /* 보관함(볼 예정) 아이콘 — 예전 '保' 글자 대신 쓰는 단색 북마크 */
+  const BM_SVG = '<svg class="bm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.7 3.9h10.6a1.5 1.5 0 0 1 1.5 1.5v15.2L12 16.4 5.2 20.6V5.4a1.5 1.5 0 0 1 1.5-1.5z"/></svg>';
+  const CK_SVG = '<svg class="ck-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.3 12.7 10 17.4 18.7 6.9"/></svg>';
+  const ED_SVG = '<svg class="ed-svg solid" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.9 20.1l1.1-4.3L15.3 5.5a1.9 1.9 0 0 1 2.6 0l.6.6a1.9 1.9 0 0 1 0 2.6L8.2 19z"/></svg>';
+
   const PLACEHOLDER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">' +
     '<rect width="320" height="180" fill="#1a1e27"/>' +
@@ -75,7 +80,10 @@
     showShorts: localStorage.getItem('bg_show_shorts') !== '0',
     doneOnly: localStorage.getItem('bg_done_only') === '1',
     selectedDay: '', grassMode: localStorage.getItem('bg_grass_mode') || 'all',
-    expandedSeries: {}, tab: 'cal', zoom: 'month'
+    expandedSeries: {}, tab: 'cal', zoom: 'month',
+    /* 보관함 — '볼 예정 | 즐겨찾기' 세그먼트, 방송 목록 불러오는 중 표시 */
+    inboxSeg: localStorage.getItem('bg_inbox_seg') || 'later',
+    inboxLoading: false
   };
 
   /* ── DOM ────────────────────────────────────────────── */
@@ -87,16 +95,24 @@
   const pickBack = $('pickBack'), pickBody = $('pickBody'), pickSheetEl = $('pickSheet');
   const grassBox = $('grassBox'), seriesBox = $('seriesBox');
   const anniStripEl = $('anniStrip'), loadBar = $('loadBar');
+  const calColEl = $('calCol'), sideColEl = $('sideCol');
+  const inboxPageEl = $('inboxPage'), settingsPageEl = $('settingsPage');
 
   function setLoading(on){ loadBar.classList.toggle('on', !!on); }
 
   let toastTimer = null;
-  function toast(msg){
+  function toast(msg, act){
     const el = $('toast');
-    el.textContent = msg;
+    if (act && act.label) {
+      el.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-act" id="toastAct">${esc(act.label)}</button>`;
+      const b = $('toastAct');
+      if (b) b.onclick = () => { el.classList.remove('show'); clearTimeout(toastTimer); act.onClick(); };
+    } else {
+      el.textContent = msg;
+    }
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+    toastTimer = setTimeout(() => el.classList.remove('show'), act && act.label ? 3200 : 1600);
   }
 
   /* ── 데이터 로딩 ─────────────────────────────────────── */
@@ -606,6 +622,7 @@
       customChannels: customChannels(),
       summaries: localSummaries(),
       tags: loadTags(),
+      clips: {version: 1, items: clipItems, gone: clipGone},
       keys: {}
     };
     for (let i = 0; i < localStorage.length; i++) {
@@ -758,6 +775,8 @@
       tagsMerged = true;
     });
     if (tagsMerged) saveTagMap(true);
+    /* 보관함 링크(clips) — id 기준으로 합치고, 지운 것은 되살리지 않는다 */
+    if (remote.clips && mergeClipsPayload(remote.clips)) changed = true;
     try {
       const local = customChannels();
       const byId = new Map(local.map(c => [c.channelId, c]));
@@ -2005,7 +2024,70 @@
     });
   }
 
-  /* ── 목록 ───────────────────────────────────────────── */
+  /* ── 목록 ─────────────────────────────────────────────
+     카드 한 장은 달력 목록과 보관함 '볼 예정 방송'이 같이 쓴다. */
+  function epCardHtml(it, opt){
+    const o = opt || {};
+    const title = it.koTitle || it.title;
+    const watched = isWatched(it.id);
+    const todo = isTodo(it.id);
+    const star = isStar(it.id);
+    const memo = getMemo(it.id);
+    const sum = summaryText(it);
+    const upcoming = isUpcoming(it);
+    const tags = getTags(it);
+    const tStr = fmtTime(it.time);
+    const dStr = fmtDur(it.duration);
+    const tagHtml = it.isCustom
+      ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`
+      : (upcoming ? `<span class="tag up">예정</span>` : ((it.status === 'done' || sum) ? `<span class="tag done">요약</span>` : ''));
+    const catHtml = tagBadgesHtml(tags.slice(0, 3));
+    const dateTxt = o.fullDate ? (it.date || '') : (it.date || '').slice(5).replace('-', '/');
+    return `<div class="ep-card" data-vid="${esc(it.id)}">` +
+      `<div class="ep-thumb"><img src="${thumbSrc(it)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
+      (dStr ? `<span class="dur">${esc(dStr)}</span>` : '') +
+      `</div>` +
+      `<div class="ep-meta">` +
+      `<div class="ep-top"><span class="ep-ch">${esc(chLabel(it))}</span>` +
+      `<span>${esc(dateTxt)}${tStr ? ' ' + esc(tStr) : ''}</span>` +
+      tagHtml + catHtml +
+      (todo ? `<span class="tag todo" title="보관함">${BM_SVG}</span>` : '') +
+      `</div>` +
+      `<div class="ep-title">${esc(title)}</div>` +
+      (memo ? `<div class="ep-memo">💬 ${esc(memo)}</div>` : (sum ? `<div class="ep-sum">${esc(sum)}</div>` : '')) +
+      `</div>` +
+      `<div class="ep-btns">` +
+        `<button type="button" class="mini-act star${star ? ' on' : ''}" data-star="${esc(it.id)}" aria-label="즐겨찾기 별" title="즐겨찾기">★</button>` +
+        `<button type="button" class="mini-act bm${todo ? ' on' : ''}" data-todo="${esc(it.id)}" aria-label="보관함 담기" aria-pressed="${todo ? 'true' : 'false'}" title="보관함 담기">${BM_SVG}</button>` +
+        `<button type="button" class="mini-act chk${watched ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="시청 완료" title="시청 완료">完</button>` +
+      `</div>` +
+      `</div>`;
+  }
+
+  function bindEpCards(root){
+    if (!root) return;
+    root.querySelectorAll('[data-star]').forEach(btn => {
+      btn.addEventListener('click', e => { e.stopPropagation(); toggleStar(btn.dataset.star); renderAll(); });
+    });
+    root.querySelectorAll('[data-todo]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        toggleTodo(btn.dataset.todo);
+        toast(isTodo(btn.dataset.todo) ? '보관함에 담았어요' : '보관함에서 뺐어요');
+        renderAll();
+      });
+    });
+    root.querySelectorAll('[data-chk]').forEach(btn => {
+      btn.addEventListener('click', e => { e.stopPropagation(); toggleWatched(btn.dataset.chk); renderAll(); });
+    });
+    root.querySelectorAll('.ep-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const it = findItemById(card.dataset.vid);
+        if (it) openDetail(it);
+      });
+    });
+  }
+
   function renderList(items){
     const sorted = items.slice().sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
     listCountEl.textContent = `${sorted.length}건`;
@@ -2015,57 +2097,8 @@
       epListEl.innerHTML = '<div class="empty-state">조건에 맞는 기록이 없어요.</div>';
       return;
     }
-    epListEl.innerHTML = sorted.map(it => {
-      const title = it.koTitle || it.title;
-      const watched = isWatched(it.id);
-      const todo = isTodo(it.id);
-      const star = isStar(it.id);
-      const memo = getMemo(it.id);
-      const sum = summaryText(it);
-      const upcoming = isUpcoming(it);
-      const tags = getTags(it);
-      const tStr = fmtTime(it.time);
-      const dStr = fmtDur(it.duration);
-      const tagHtml = it.isCustom
-        ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`
-        : (upcoming ? `<span class="tag up">예정</span>` : ((it.status === 'done' || sum) ? `<span class="tag done">요약</span>` : ''));
-      const catHtml = tagBadgesHtml(tags.slice(0, 3));
-      return `<div class="ep-card" data-vid="${esc(it.id)}">` +
-        `<div class="ep-thumb"><img src="${thumbSrc(it)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
-        (dStr ? `<span class="dur">${esc(dStr)}</span>` : '') +
-        `</div>` +
-        `<div class="ep-meta">` +
-        `<div class="ep-top"><span class="ep-ch">${esc(chLabel(it))}</span>` +
-        `<span>${esc((it.date || '').slice(5).replace('-', '/'))}${tStr ? ' ' + esc(tStr) : ''}</span>` +
-        tagHtml + catHtml +
-        (todo ? `<span class="tag todo">保</span>` : '') +
-        `</div>` +
-        `<div class="ep-title">${esc(title)}</div>` +
-        (memo ? `<div class="ep-memo">💬 ${esc(memo)}</div>` : (sum ? `<div class="ep-sum">${esc(sum)}</div>` : '')) +
-        `</div>` +
-        `<div class="ep-btns">` +
-          `<button type="button" class="mini-act star${star ? ' on' : ''}" data-star="${esc(it.id)}" aria-label="즐겨찾기 별" title="즐겨찾기">★</button>` +
-          `<button type="button" class="mini-act todo${todo ? ' on' : ''}" data-todo="${esc(it.id)}" aria-label="꼭 볼 것" title="꼭 볼 것">保</button>` +
-          `<button type="button" class="mini-act chk${watched ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="시청 완료" title="시청 완료">完</button>` +
-        `</div>` +
-        `</div>`;
-    }).join('');
-
-    epListEl.querySelectorAll('[data-star]').forEach(btn => {
-      btn.addEventListener('click', e => { e.stopPropagation(); toggleStar(btn.dataset.star); renderAll(); });
-    });
-    epListEl.querySelectorAll('[data-todo]').forEach(btn => {
-      btn.addEventListener('click', e => { e.stopPropagation(); toggleTodo(btn.dataset.todo); renderAll(); });
-    });
-    epListEl.querySelectorAll('[data-chk]').forEach(btn => {
-      btn.addEventListener('click', e => { e.stopPropagation(); toggleWatched(btn.dataset.chk); renderAll(); });
-    });
-    epListEl.querySelectorAll('.ep-card').forEach(card => {
-      card.addEventListener('click', () => {
-        const it = findItemById(card.dataset.vid);
-        if (it) openDetail(it);
-      });
-    });
+    epListEl.innerHTML = sorted.map(it => epCardHtml(it)).join('');
+    bindEpCards(epListEl);
   }
 
   /* ── 스크랩 모아보기 목록 ──────────────────────────
@@ -2244,7 +2277,7 @@
     if (it.koTitle && it.title && it.koTitle !== it.title) h += `<p class="sheet-rawtitle">${esc(it.title)}</p>`;
     else h += `<div style="height:6px"></div>`;
 
-    /* 액션 두 줄: 윗줄은 [방송 보러가기][복사], 아랫줄은 [未|完][保][★][피클에게 보내기] */
+    /* 액션 두 줄: 윗줄은 [방송 보러가기][복사], 아랫줄은 [未|完][보관함][★][피클에게 보내기] */
     const canCopy = !it.isCustom || !!ytUrl;
     let topParts = '';
     const copySvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
@@ -2265,7 +2298,7 @@
       `<button type="button" class="ws-btn${watched ? '' : ' on'}" data-watch="0" aria-label="미시청" aria-pressed="${watched ? 'false' : 'true'}">未</button>` +
       `<button type="button" class="ws-btn done${watched ? ' on' : ''}" data-watch="1" aria-label="시청 완료" aria-pressed="${watched ? 'true' : 'false'}">完</button>` +
       `</div>`;
-    bottomParts += `<button type="button" class="btn-watch state${todo ? ' todo-on' : ''}" id="todoBtn" title="保 · 꼭 볼 것" aria-label="꼭 볼 것" aria-pressed="${todo ? 'true' : 'false'}">保</button>`;
+    bottomParts += `<button type="button" class="btn-watch state bm${todo ? ' todo-on' : ''}" id="todoBtn" title="보관함 담기 · 볼 예정" aria-label="보관함 담기" aria-pressed="${todo ? 'true' : 'false'}">${BM_SVG}</button>`;
     bottomParts += `<button type="button" class="btn-watch state${star ? ' star-on' : ''}" id="starBtn" title="★ · 즐겨찾기" aria-label="즐겨찾기 별" aria-pressed="${star ? 'true' : 'false'}">★</button>`;
     if (canCopy) bottomParts += `<button type="button" class="btn-copy pickle" id="pickleBtn">${reqSvg}<span>요약 요청 복사</span></button>`;
 
@@ -3366,11 +3399,11 @@
   }
 
   /* ── 설정 시트 ─────────────────────────────────────── */
-  function openSettingsSheet(){
-    const prevOpen = {};
-    sheetBody.querySelectorAll('details.set-sec').forEach(d => { prevOpen[d.dataset.sec] = d.open; });
-    const prevScroll = sheetEl ? sheetEl.scrollTop : 0;
-
+  /* ── 설정 ───────────────────────────────────────────────
+     예전에는 시트로 떴지만 이제 하단 '설정' 탭의 화면이다.
+     openSettingsSheet()는 예전 호출부 호환용으로 탭 전환에 연결한다. */
+  function settingsSectionsHtml(prevOpen){
+    const p = prevOpen || {};
     const keys = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
@@ -3381,13 +3414,13 @@
     const up = (S.manifest && S.manifest.updated) || '';
 
     const presetBody =
-      `<p class="set-desc">니지산지 8명 기본 채널 목록이에요. 숨겨도 켜 둔 채널·시청 기록은 이 기기에 그대로 남아요. 채널을 켜고 끌 때는 달력 위 <b>⋯ 편집</b>을 눌러요.</p>` +
+      `<p class="set-desc">니지산지 8명 기본 채널 목록이에요. 숨겨도 켜 둔 채널·시청 기록은 이 기기에 그대로 남아요. 채널을 켜고 끌 때는 라이버 줄 <b>⋯</b>을 눌러요.</p>` +
       (builtinEnabled()
         ? `<button type="button" class="btn-sec set-hide" id="presetOff">기본 채널 화면에서 숨기기</button>`
         : `<button type="button" class="btn-sec" id="presetOn" style="width:100%">기본 채널 다시 보이기</button>`);
 
     const driveBody =
-      `<p class="set-desc">내 구글 계정에 채널 목록·별칭·색·순서·시청 체크·한줄 후기·설정을 자동 저장해요. 다른 기기에서 같은 계정으로 연결하면 그대로 복원되고, <b>이 기기에 있는 기록은 지우지 않고 합칩니다</b>. (영상 목록은 용량이 커서 저장하지 않고 다시 받아요)</p>` +
+      `<p class="set-desc">내 구글 계정에 채널 목록·별칭·색·순서·시청 체크·한줄 후기·보관함 링크·설정을 자동 저장해요. 다른 기기에서 같은 계정으로 연결하면 그대로 복원되고, <b>이 기기에 있는 기록은 지우지 않고 합칩니다</b>. (영상 목록은 용량이 커서 저장하지 않고 다시 받아요)</p>` +
       (driveConnected()
         ? `<div class="drive-state"><b>● 연결됨</b><small>${syncState.lastSaved ? esc(fmtUpdated(new Date(syncState.lastSaved).toISOString())) + ' 저장' : '곧 첫 저장'}</small></div>` +
           `<div class="cc-ask" style="margin-top:8px"><button type="button" class="cc-btn yes" id="driveNow">지금 동기화</button><button type="button" class="cc-btn no" id="driveOff">연결 해제</button></div>`
@@ -3399,7 +3432,7 @@
       `<div class="share-row"><input id="shareUrl" readonly value="${esc(shareUrl())}"><button type="button" id="shareCopy">링크 복사</button></div>` +
       `<button type="button" class="btn-sec" id="shareNative" style="display:none">공유하기</button>` +
       `<div class="ss-div"></div>` +
-      `<p class="set-desc">체크·찜·★·한줄 후기·별칭·순서·태그·직접 추가한 일정을 파일로 내보내거나 다시 불러와요. 기존 미니앱에서 내보낸 archive-backup 파일도 복원돼요.</p>` +
+      `<p class="set-desc">체크·찜·★·한줄 후기·별칭·순서·태그·보관함 링크·직접 추가한 일정을 파일로 내보내거나 다시 불러와요. 기존 미니앱에서 내보낸 archive-backup 파일도 복원돼요.</p>` +
       `<a class="btn-primary" id="exportBtn" style="display:block;text-align:center" download="archive-backup-${TODAY}.json">JSON 파일로 백업 내보내기</a>` +
       `<label class="btn-sec" for="importFile">백업 파일에서 복원하기</label>` +
       `<input type="file" id="importFile" accept="application/json,.json" style="display:none">` +
@@ -3410,31 +3443,53 @@
         `<div><span>마지막 갱신</span><b>${esc(fmtUpdated(up) || '-')}</b></div>` +
         `<div><span>전체 방송</span><b>${total}건</b></div>` +
         `<div><span>내가 본 방송</span><b>${watchedCnt}건</b></div>` +
+        `<div><span>볼 예정 방송</span><b>${todoIds().length}건</b></div>` +
+        `<div><span>보관함 링크</span><b>${clipItems.length}개</b></div>` +
         `<div><span>내가 고친 태그</span><b>${userTagCount()}건</b></div>` +
         `<div><span>켜 둔 채널</span><b>${S.fav.length}개</b></div>` +
       `</div>` +
       `<button type="button" class="btn-sec" id="dataRefresh" style="width:100%;margin-top:10px">지금 새로고침 <small style="font-weight:600;color:var(--ink3)">· 내 라이버 최근 방송까지</small></button>`;
 
-    sheetBody.innerHTML =
-      sheetHeadHtml('설정', '') +
-      setSec('drive', '구글 드라이브 동기화', driveConnected() ? '연결됨' : '기기 바뀜 대비', driveBody, !!prevOpen.drive) +
-      setSec('backup', '공유 · 백업', '', backupBody, !!prevOpen.backup) +
-      setSec('preset', '기본 채널', builtinEnabled() ? '켜짐' : '숨김', presetBody, !!prevOpen.preset) +
-      setSec('data', '데이터', '', dataBody, !!prevOpen.data) +
-      `<p class="set-ver">아카이브 ${APP_VERSION}</p>`;
+    return setSec('drive', '구글 드라이브 동기화', driveConnected() ? '연결됨' : '기기 바뀜 대비', driveBody, !!p.drive) +
+      setSec('backup', '공유 · 백업', '', backupBody, !!p.backup) +
+      setSec('preset', '기본 채널', builtinEnabled() ? '켜짐' : '숨김', presetBody, !!p.preset) +
+      setSec('data', '데이터', '', dataBody, !!p.data);
+  }
 
-    sheetBack.classList.add('open');
-    sheetEl.style.transform = '';
-    sheetEl.scrollTop = prevScroll;
-    sheetBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeSheet; });
+  function renderSettingsPage(){
+    const el = $('settingsPage');
+    if (!el) return;
+    const prevOpen = {};
+    el.querySelectorAll('details.set-sec').forEach(d => { prevOpen[d.dataset.sec] = d.open; });
+    el.innerHTML =
+      `<div class="page-head"><h2>설정</h2><span class="ph-sub">아카이브 ${esc(APP_VERSION)}</span></div>` +
+      settingsSectionsHtml(prevOpen);
+    bindSettingsPage();
+  }
 
+  /* 예전 호출부 호환 — 설정은 이제 하단 탭 화면이다 */
+  function openSettingsSheet(){ setTab('settings'); }
+
+  function bindSettingsPage(){
+    const root = $('settingsPage');
+    if (!root) return;
+
+    /* ── 내보내기 파일 만들기 ── */
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|bg_)/.test(k)) keys.push(k);
+    }
     const payload = {};
     keys.forEach(k => { payload[k] = localStorage.getItem(k); });
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
-    $('exportBtn').href = URL.createObjectURL(blob);
+    const exportBtn = $('exportBtn');
+    if (exportBtn) {
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+      exportBtn.href = URL.createObjectURL(blob);
+    }
 
     /* ── 기본 채널 프리셋 ── */
-    if ($('presetOff')) $('presetOff').onclick = () => { disableBuiltin(); renderChips(); renderAll(); openSettingsSheet(); toast('기본 채널을 숨겼어요 (기록은 그대로)'); };
+    if ($('presetOff')) $('presetOff').onclick = () => { disableBuiltin(); renderChips(); renderAll(); renderSettingsPage(); toast('기본 채널을 화면에서 숨겼어요 (기록은 그대로)'); };
     if ($('presetOn')) $('presetOn').onclick = () => { enableBuiltin(true); toast('기본 채널을 다시 불러왔어요'); setTimeout(() => location.reload(), 350); };
 
     /* ── 구글 드라이브 동기화 ── */
@@ -3449,7 +3504,7 @@
         setDriveMsg('드라이브와 합치는 중…');
         await drivePullThenPush();
         mergeCustomChannels();
-        renderChips(); renderAll(); openSettingsSheet();
+        renderChips(); renderAll(); renderSettingsPage();
         toast('구글 드라이브와 연결했어요');
       } catch (e) {
         setDriveMsg((e && e.message) || '연결하지 못했어요.', 'var(--sun)');
@@ -3463,7 +3518,7 @@
       try {
         await drivePullThenPush(true);
         mergeCustomChannels();
-        renderChips(); renderAll(); openSettingsSheet();
+        renderChips(); renderAll(); renderSettingsPage();
         toast('드라이브와 동기화했어요');
       } catch (e) {
         setDriveMsg((e && e.message) || '동기화 실패', 'var(--sun)');
@@ -3477,7 +3532,7 @@
       setTimeout(() => location.reload(), 300);
     };
 
-    $('shareCopy').onclick = async () => {
+    if ($('shareCopy')) $('shareCopy').onclick = async () => {
       const ok = await copyText(shareUrl());
       toast(ok ? '링크 복사됨!' : '복사에 실패했어요.');
     };
@@ -3498,12 +3553,12 @@
     if ($('dataRefresh')) $('dataRefresh').onclick = async () => {
       const b = $('dataRefresh');
       if (b) b.disabled = true;
-      closeSheet();
       await softRefresh();
+      renderSettingsPage();
     };
 
     const imp = $('importFile');
-    imp.onchange = () => {
+    if (imp) imp.onchange = () => {
       if (!imp.files || !imp.files[0]) return;
       const r = new FileReader();
       r.onload = () => {
@@ -3535,12 +3590,17 @@
             });
             saveTagMap(true);
           }
+          // 보관함 링크(clips)도 백업 파일에서 합친다
+          if (obj && obj.clips) { if (mergeClipsPayload(obj.clips)) cnt++; }
           const msg = $('backupMsg');
-          msg.style.color = 'var(--done)';
-          msg.textContent = `${cnt}개 기록을 복원했어요!`;
+          if (msg) {
+            msg.style.color = 'var(--done)';
+            msg.textContent = `${cnt}개 기록을 복원했어요!`;
+          }
           loadChannelOverrides();
           loadSummaries();
           loadTags(true);
+          loadClips();
           mergeCustomChannels();
           applyChannelOverrides();
           try {
@@ -3551,18 +3611,23 @@
           renderAll();
         } catch (e) {
           const msg = $('backupMsg');
-          msg.style.color = 'var(--sun)';
-          msg.textContent = '올바른 백업 파일이 아니에요.';
+          if (msg) {
+            msg.style.color = 'var(--sun)';
+            msg.textContent = '올바른 백업 파일이 아니에요.';
+          }
         }
       };
       r.readAsText(imp.files[0]);
     };
+
+    root.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeSheet; });
   }
 
   function closeSheet(){
     tagEditOpenId = '';
     sheetBack.classList.remove('open');
     if (sheetEl) { sheetEl.style.transition = ''; sheetEl.style.transform = ''; }
+    if (S.tab === 'inbox') renderInbox();
   }
 
   /* ── 연·월 휠 피커 ─────────────────────────────────────── */
@@ -3664,7 +3729,7 @@
     const chips = [];
     if (S.curFilter === 'unwatched') chips.push(['未', 'watch']);
     else if (S.curFilter === 'watched') chips.push(['完', 'watch']);
-    if (S.fTodo) chips.push(['保', 'todo']);
+    if (S.fTodo) chips.push(['보관함', 'todo']);
     if (S.fStar) chips.push(['★', 'star']);
     if (S.doneOnly) chips.push(['요약만', 'done']);
     if (!S.showShorts) chips.push(['쇼츠 숨김', 'shorts']);
@@ -3693,6 +3758,519 @@
     });
   }
 
+  /* ── 보관함 ─────────────────────────────────────────────
+     ① 볼 예정(북마크)으로 담아 둔 공식 방송 — 어느 라이버 것이든 한곳에 모인다
+     ② 내가 저장한 외부 링크(키리누키·쇼츠·X·웹)
+     공식 방송은 完 을 누르면 todo 가 풀려 목록에서 빠지고, 링크는 '봤어요'로
+     즐겨찾기에만 남는다. 둘 다 localStorage + 드라이브 백업에 담긴다. */
+  const CLIP_KEY = 'bg_clips';
+  let clipItems = [];
+  let clipGone = [];
+  let clipDelPending = '';
+
+  function loadClips(){
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(CLIP_KEY) || 'null'); } catch (e) { o = null; }
+    if (o && Array.isArray(o.items)) {
+      clipItems = o.items.filter(x => x && x.id);
+      clipGone = Array.isArray(o.gone) ? o.gone.filter(x => typeof x === 'string') : [];
+    } else if (Array.isArray(o)) {
+      clipItems = o.filter(x => x && x.id);
+      clipGone = [];
+    } else {
+      clipItems = [];
+      clipGone = [];
+    }
+    return clipItems;
+  }
+  function saveClips(silent){
+    try { localStorage.setItem(CLIP_KEY, JSON.stringify({version: 1, items: clipItems, gone: clipGone})); } catch (e) {}
+    if (!silent) scheduleSync();
+    updateInboxDot();
+  }
+  function clipById(id){ return clipItems.find(c => c.id === id) || null; }
+
+  /* 원격·백업 파일의 clips 를 이 기기에 합친다 — id 로 맞추고 더 새로 고친 쪽을 남긴다 */
+  function mergeClipsPayload(src){
+    if (!src) return false;
+    const rItems = Array.isArray(src) ? src : (Array.isArray(src.items) ? src.items : []);
+    const rGone = Array.isArray(src.gone) ? src.gone.filter(x => typeof x === 'string') : [];
+    if (!rItems.length && !rGone.length) return false;
+    let touched = false;
+    const goneSet = new Set(clipGone.concat(rGone));
+    if (goneSet.size !== clipGone.length) { clipGone = Array.from(goneSet); touched = true; }
+    const byId = new Map(clipItems.map(c => [c.id, c]));
+    rItems.forEach(c => {
+      if (!c || !c.id || goneSet.has(c.id)) return;
+      const mine = byId.get(c.id);
+      if (!mine) { byId.set(c.id, c); touched = true; return; }
+      if (String(c.updatedAt || '') > String(mine.updatedAt || '')) { byId.set(c.id, c); touched = true; }
+    });
+    Array.from(byId.keys()).forEach(id => { if (goneSet.has(id)) { byId.delete(id); touched = true; } });
+    if (touched) { clipItems = Array.from(byId.values()); saveClips(true); }
+    return touched;
+  }
+
+  function todoIds(){
+    const out = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf('todo_') === 0 && localStorage.getItem(k) === '1') out.push(k.slice(5));
+      }
+    } catch (e) {}
+    return out;
+  }
+  function itemsByIds(ids){
+    const out = [];
+    ids.forEach(id => { const it = findItemById(id); if (it) out.push(it); });
+    out.sort((a, b) => (String(b.date || '') + (b.time || '')).localeCompare(String(a.date || '') + (a.time || '')));
+    return out;
+  }
+  function todoItems(){ return itemsByIds(todoIds()); }
+  function starIds(){
+    const out = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf('star_') === 0 && localStorage.getItem(k) === '1') out.push(k.slice(5));
+      }
+    } catch (e) {}
+    return out;
+  }
+  function starItems(){ return itemsByIds(starIds()); }
+  function updateInboxDot(){
+    const dot = $('inboxDot');
+    if (!dot) return;
+    let n = 0;
+    try { n = todoIds().length + clipItems.filter(c => !c.watched).length; } catch (e) { n = todoIds().length; }
+    dot.hidden = n <= 0;
+  }
+
+  /* ── 링크 주소 해석 ──────────────────────────────────── */
+  function parseClipUrl(raw){
+    const str = String(raw || '').trim();
+    if (!str) return null;
+    let u;
+    try { u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(str) ? str : 'https://' + str); } catch (e) { return null; }
+    if (!/^https?:$/.test(u.protocol) || !u.hostname) return null;
+    const host = u.hostname.replace(/^www\./i, '').toLowerCase();
+    let kind = 'web';
+    let videoId = '';
+    if (/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(host)) {
+      kind = 'youtube';
+      if (host === 'youtu.be') videoId = (u.pathname.split('/')[1] || '');
+      else if (u.pathname === '/watch') videoId = u.searchParams.get('v') || '';
+      else {
+        const m = u.pathname.match(/^\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{6,})/);
+        if (m) videoId = m[1];
+      }
+      videoId = videoId.replace(/[^A-Za-z0-9_-]/g, '');
+    } else if (/(^|\.)(x|twitter)\.com$/.test(host)) {
+      kind = 'x';
+    }
+    return { url: u.toString(), kind, videoId };
+  }
+
+  /* 제목·채널명은 noembed(oEmbed)로 가져온다 — 실패해도 직접 적어 저장할 수 있다 */
+  const CLIP_META_CACHE = new Map();
+  async function fetchClipMeta(url){
+    const hit = CLIP_META_CACHE.get(url);
+    if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.info;
+    let info = null;
+    try {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 7000) : 0;
+      const res = await fetch('https://noembed.com/embed?url=' + encodeURIComponent(url), ctrl ? {signal: ctrl.signal} : {});
+      if (timer) clearTimeout(timer);
+      if (res.ok) {
+        const d = await res.json();
+        if (d && !d.error && (d.title || d.author_name)) {
+          let title = String(d.title || '').trim();
+          /* oEmbed가 제목 자리에 주소를 돌려주는 경우가 있어 제목으로 쓰지 않는다 */
+          if (/^https?:\/\//i.test(title)) title = '';
+          info = {
+            title,
+            author: String(d.author_name || ''),
+            thumb: String(d.thumbnail_url || '')
+          };
+        }
+      }
+    } catch (e) { info = null; }
+    CLIP_META_CACHE.set(url, {at: Date.now(), info});
+    return info;
+  }
+
+  function clipSrcLabel(c){
+    if (!c) return '링크';
+    if (c.kind === 'youtube') return 'YouTube';
+    if (c.kind === 'x') return 'X';
+    return '링크';
+  }
+
+  function clipCardHtml(c){
+    const src = clipSrcLabel(c);
+    const thumb = c.thumb
+      ? `<img src="${esc(c.thumb)}" alt="" loading="lazy" data-fallback="${PLACEHOLDER}">`
+      : `<span class="clip-src-ic">${esc(src)}</span>`;
+    const oshi = (c.oshi || []).map(id => {
+      const ch = S.chMap[id];
+      return `<span class="clip-osh"><i class="dot" style="background:${esc((ch && ch.color) || '#8b93a3')}"></i>${esc(ch ? chipName(ch) : id)}</span>`;
+    }).join('');
+    const author = c.channel ? `<span>${esc(c.channel)}</span>` : '';
+    const note = c.note ? `<div class="clip-note">${esc(c.note)}</div>` : '';
+    return `<div class="clip-card${c.watched ? ' seen' : ''}" data-clip="${esc(c.id)}">` +
+      `<div class="clip-thumb">${thumb}</div>` +
+      `<div class="clip-meta">` +
+        `<div class="clip-top"><span class="clip-src">${esc(src)}</span>${author}${oshi}</div>` +
+        `<div class="clip-title">${esc(c.title || c.url)}</div>${note}` +
+      `</div>` +
+      `<div class="clip-acts">` +
+        `<button type="button" class="mini-act star${c.starred ? ' on' : ''}" data-clipstar="${esc(c.id)}" aria-label="즐겨찾기 별" aria-pressed="${c.starred ? 'true' : 'false'}" title="즐겨찾기">★</button>` +
+        `<button type="button" class="mini-act chk${c.watched ? ' on' : ''}" data-clipseen="${esc(c.id)}" aria-label="다 봤음" aria-pressed="${c.watched ? 'true' : 'false'}" title="${c.watched ? '볼 예정으로 되돌리기' : '다 봤음'}">${CK_SVG}</button>` +
+        `<button type="button" class="mini-act" data-clipedit="${esc(c.id)}" aria-label="수정" title="수정">${ED_SVG}</button>` +
+        `<button type="button" class="mini-act del" data-clipdel="${esc(c.id)}" aria-label="삭제" title="삭제">✕</button>` +
+      `</div>` +
+      `</div>`;
+  }
+
+  function renderInbox(){
+    const page = $('inboxPage');
+    if (!page) return;
+    loadClips();
+
+    const laterItems = todoItems();
+    const starredItems = starItems();
+    const missing = (todoIds().length + starIds().length) - (laterItems.length + starredItems.length);
+    if (missing > 0 && !S.inboxLoading) {
+      S.inboxLoading = true;
+      ensureAll()
+        .then(() => { S.inboxLoading = false; if (S.tab === 'inbox') renderInbox(); })
+        .catch(() => { S.inboxLoading = false; });
+    }
+
+    const byNew = (a, b) => String(b.updatedAt || b.addedAt || '').localeCompare(String(a.updatedAt || a.addedAt || ''));
+    const unseenClips = clipItems.filter(c => !c.watched).sort(byNew);
+    const starredClips = clipItems.filter(c => c.starred)
+      .sort((a, b) => (a.watched ? 1 : 0) - (b.watched ? 1 : 0) || byNew(a, b));
+
+    const seg = ['later', 'star'].includes(S.inboxSeg) ? S.inboxSeg : 'later';
+    const counts = {
+      later: laterItems.length + unseenClips.length,
+      star: starredItems.length + starredClips.length
+    };
+
+    const segHtml = [['later', '볼 예정'], ['star', '★ 즐겨찾기']]
+      .map(([k, label]) => `<button type="button" data-seg="${k}" class="${seg === k ? 'on' : ''}" aria-pressed="${seg === k ? 'true' : 'false'}">${label}<em>${counts[k]}</em></button>`)
+      .join('');
+
+    const sec = (title, n, inner) =>
+      `<div class="inbox-sec"><div class="inbox-sec-head"><h3>${title}</h3><span class="is-count">${n}개</span></div>${inner}</div>`;
+    const links = (arr, empty) => arr.length
+      ? `<div class="clip-list">${arr.map(clipCardHtml).join('')}</div>`
+      : `<div class="page-empty">${empty}</div>`;
+    const casts = (arr, empty) => arr.length
+      ? `<div class="ep-list">${arr.map(it => epCardHtml(it, {fullDate: true})).join('')}</div>`
+      : `<div class="page-empty">${empty}</div>`;
+
+    let body = '';
+    if (seg === 'later') {
+      body = sec('볼 예정 방송', laterItems.length,
+          casts(laterItems, '볼 예정으로 담아 둔 방송이 없어요.<br>방송 카드의 <b>북마크</b>를 누르면 여기 모여요.')) +
+        sec('안 본 링크', unseenClips.length,
+          links(unseenClips, '아직 안 본 링크가 없어요.<br><b>링크 저장</b>으로 키리누키·쇼츠·X 글을 모아 두세요.')) +
+        (missing > 0 ? `<p class="cf-hint">방송 정보를 불러오는 중…</p>` : '');
+    } else {
+      body = sec('즐겨찾기 방송', starredItems.length,
+          casts(starredItems, '별표(★)를 찍어 둔 방송이 없어요.<br>방송 카드나 상세 화면의 <b>★</b>를 누르면 여기 모여요.')) +
+        sec('즐겨찾기 링크', starredClips.length,
+          links(starredClips, '별표(★)를 찍어 둔 링크가 없어요.<br>링크 카드의 <b>★</b>로 담아 두세요.')) +
+        (missing > 0 ? `<p class="cf-hint">방송 정보를 불러오는 중…</p>` : '');
+    }
+
+    page.innerHTML =
+      `<div class="page-head"><h2>보관함</h2><span class="ph-sub">${counts.later ? counts.later + '개 남음' : '남은 것 없음'}</span>` +
+        `<button type="button" class="ph-act" id="clipAddBtn"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.2v13.6M5.2 12h13.6"/></svg>링크 저장</button></div>` +
+      `<div class="inbox-seg" id="inboxSeg" role="group" aria-label="보관함 보기">${segHtml}</div>` +
+      body;
+
+    const add = $('clipAddBtn');
+    if (add) add.onclick = () => openClipSheet(null);
+    const segEl = $('inboxSeg');
+    if (segEl) segEl.querySelectorAll('[data-seg]').forEach(b => {
+      b.onclick = () => {
+        S.inboxSeg = b.dataset.seg;
+        try { localStorage.setItem('bg_inbox_seg', S.inboxSeg); } catch (e) {}
+        renderInbox();
+      };
+    });
+
+    page.querySelectorAll('.ep-list').forEach(list => bindEpCards(list));
+    page.querySelectorAll('[data-clipstar]').forEach(b => {
+      b.onclick = e => { e.stopPropagation(); toggleClipStar(b.dataset.clipstar); };
+    });
+    page.querySelectorAll('[data-clipseen]').forEach(b => {
+      b.onclick = e => { e.stopPropagation(); toggleClipSeen(b.dataset.clipseen); };
+    });
+    page.querySelectorAll('[data-clipedit]').forEach(b => {
+      b.onclick = e => { e.stopPropagation(); openClipSheet(clipById(b.dataset.clipedit)); };
+    });
+    page.querySelectorAll('[data-clipdel]').forEach(b => {
+      b.onclick = e => { e.stopPropagation(); askDeleteClip(b.dataset.clipdel, b); };
+    });
+    page.querySelectorAll('.clip-card').forEach(card => {
+      card.onclick = () => {
+        const c = clipById(card.dataset.clip);
+        if (c && c.url) window.open(c.url, '_blank', 'noopener');
+      };
+    });
+  }
+
+  function toggleClipStar(id){
+    const c = clipById(id);
+    if (!c) return;
+    c.starred = !c.starred;
+    c.updatedAt = new Date().toISOString();
+    saveClips();
+    toast(c.starred ? '즐겨찾기에 담았어요' : '즐겨찾기에서 뺐어요');
+    renderInbox();
+  }
+
+  /* 링크를 '다 봤음'으로 — 즐겨찾기가 아니면 보관함에서 치우고, 되돌리기를 잠깐 띄운다.
+     즐겨찾기(★)한 링크는 볼 예정에서만 빠지고 즐겨찾기 칸에 그대로 남는다. */
+  function toggleClipSeen(id){
+    const c = clipById(id);
+    if (!c) return;
+    if (!c.watched) {
+      if (c.starred) {
+        c.watched = true;
+        c.updatedAt = new Date().toISOString();
+        saveClips();
+        toast('다 본 링크라 즐겨찾기에만 남겨 뒀어요');
+        renderInbox();
+        return;
+      }
+      removeClip(id);
+      toast('다 본 링크라 보관함에서 치웠어요', {label: '되돌리기', onClick: () => restoreClip(c)});
+      return;
+    }
+    c.watched = false;
+    c.updatedAt = new Date().toISOString();
+    saveClips();
+    toast('볼 예정으로 되돌렸어요');
+    renderInbox();
+  }
+
+  function restoreClip(rec){
+    if (!rec || !rec.id) return;
+    clipGone = clipGone.filter(x => x !== rec.id);
+    if (!clipItems.some(x => x.id === rec.id)) clipItems.push(rec);
+    saveClips();
+    if (S.tab === 'inbox') renderInbox();
+    toast('되돌렸어요');
+  }
+
+  /* 목록에서 삭제 — 한 번 더 눌러야 지워진다 */
+  function askDeleteClip(id, btn){
+    if (clipDelPending === id) {
+      clipDelPending = '';
+      removeClip(id);
+      toast('보관함에서 지웠어요');
+      return;
+    }
+    clipDelPending = id;
+    if (btn) {
+      btn.textContent = '삭제?';
+      btn.classList.add('confirm');
+    }
+    setTimeout(() => {
+      if (clipDelPending !== id) return;
+      clipDelPending = '';
+      if (btn && btn.isConnected) { btn.textContent = '✕'; btn.classList.remove('confirm'); }
+    }, 2600);
+  }
+
+  function removeClip(id){
+    const at = clipItems.findIndex(x => x.id === id);
+    const rec = at >= 0 ? clipItems[at] : null;
+    clipItems = clipItems.filter(x => x.id !== id);
+    if (!clipGone.includes(id)) clipGone.push(id);
+    saveClips();
+    if (S.tab === 'inbox') renderInbox();
+    return rec;
+  }
+
+  /* ── 링크 저장·수정 시트 ─────────────────────────────── */
+  function openClipSheet(clip){
+    const c = clip || null;
+    const sel = new Set(c && Array.isArray(c.oshi) ? c.oshi : ((S.curCh && S.curCh !== 'all' && S.chMap[S.curCh]) ? [S.curCh] : []));
+    let meta = c ? {url: c.url, kind: c.kind, videoId: c.videoId || ''} : null;
+    let thumb = c ? (c.thumb || '') : '';
+    let titleAuto = !c || !c.title;
+    let chAuto = !c || !c.channel;
+    let busy = false;
+
+    const favChs = S.fav.map(id => S.chMap[id]).filter(Boolean);
+    const oshiHtml = favChs.length
+      ? favChs.map(ch => `<button type="button" class="cf-chip${sel.has(ch.id) ? ' on' : ''}" data-oshi="${esc(ch.id)}" style="--ch-c:${esc(ch.color)}" aria-pressed="${sel.has(ch.id) ? 'true' : 'false'}"><i class="dot" style="background:${esc(ch.color)}"></i>${esc(chipName(ch))}</button>`).join('')
+      : '<span class="cf-hint">켜 둔 라이버가 없어요. 라이버 줄에서 먼저 골라 주세요.</span>';
+
+    sheetBody.innerHTML =
+      sheetHeadHtml(c ? '링크 수정' : '링크 저장', '') +
+      `<div class="clip-form">` +
+        `<div class="form-group"><label for="cfUrl">주소</label>` +
+          `<div class="share-row">` +
+            `<input id="cfUrl" class="f-in sm" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://..." value="${esc(c ? c.url : '')}">` +
+            `<button type="button" id="cfFetch">가져오기</button>` +
+          `</div>` +
+          `<p class="cf-hint" id="cfHint">유튜브·쇼츠·X·블로그 링크 모두 담을 수 있어요. 유튜브는 썸네일과 제목을 자동으로 채워요.</p>` +
+        `</div>` +
+        `<div class="cf-preview" id="cfPreview"></div>` +
+        `<div class="form-group"><label for="cfTitle">제목</label>` +
+          `<input id="cfTitle" class="f-in sm" type="text" value="${esc(c ? c.title : '')}" placeholder="자동으로 못 채우면 직접 적어 주세요" enterkeyhint="done">` +
+        `</div>` +
+        `<div class="form-group"><label for="cfCh">채널·올린 사람</label>` +
+          `<input id="cfCh" class="f-in sm" type="text" value="${esc(c ? (c.channel || '') : '')}" placeholder="선택" enterkeyhint="done">` +
+        `</div>` +
+        `<div class="form-group"><label>라이버</label><div class="cf-chips" id="cfOshi">${oshiHtml}</div>` +
+          `<p class="cf-hint">고른 라이버 색으로 보관함에서 구분돼요.</p>` +
+        `</div>` +
+        `<div class="form-group"><label for="cfNote">메모</label>` +
+          `<textarea id="cfNote" class="f-in sm" rows="2" placeholder="왜 담아 뒀는지 한 줄">${esc(c ? (c.note || '') : '')}</textarea>` +
+        `</div>` +
+        `<div class="cf-actions">` +
+          `<button type="button" class="btn-primary" id="cfSave">${c ? '저장' : '보관함에 담기'}</button>` +
+          `<button type="button" class="btn-sec" id="cfCancel" style="width:auto;padding:0 16px;display:inline-flex;align-items:center;margin-top:0">취소</button>` +
+        `</div>` +
+        (c ? `<button type="button" class="ed-reset" id="cfDel">보관함에서 삭제</button>` : '') +
+      `</div>`;
+
+    sheetBack.classList.add('open');
+    sheetEl.style.transform = '';
+    sheetEl.scrollTop = 0;
+    sheetBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeSheet; });
+
+    const urlIn = $('cfUrl'), titleIn = $('cfTitle'), chIn = $('cfCh'), noteIn = $('cfNote');
+    const hintEl = () => $('cfHint');
+    const setHint = (t, err) => {
+      const h = hintEl();
+      if (!h) return;
+      h.textContent = t;
+      h.classList.toggle('err', !!err);
+    };
+
+    const renderPreview = () => {
+      const pv = $('cfPreview');
+      if (!pv) return;
+      if (!thumb) { pv.innerHTML = ''; return; }
+      pv.innerHTML =
+        `<div class="cf-thumb"><img src="${esc(thumb)}" alt="" data-fallback="${PLACEHOLDER}"></div>` +
+        `<div class="cf-pv-t"><b>${esc((titleIn && titleIn.value.trim()) || '제목 없음')}</b>` +
+        `<small>${esc((chIn && chIn.value.trim()) || (meta && meta.kind === 'youtube' ? 'YouTube' : '링크'))}</small></div>`;
+    };
+    renderPreview();
+
+    if (titleIn) titleIn.addEventListener('input', () => { titleAuto = false; renderPreview(); });
+    if (chIn) chIn.addEventListener('input', () => { chAuto = false; });
+
+    const lookup = async (quiet) => {
+      const raw = (urlIn && urlIn.value.trim()) || '';
+      if (!raw) return;
+      const m = parseClipUrl(raw);
+      if (!m) {
+        if (!quiet) setHint('http로 시작하는 주소를 넣어 주세요.', true);
+        return;
+      }
+      meta = m;
+      if (m.videoId) {
+        thumb = `https://i.ytimg.com/vi/${encodeURIComponent(m.videoId)}/mqdefault.jpg`;
+        renderPreview();
+      }
+      if (busy) return;
+      busy = true;
+      setHint('제목을 가져오는 중…', false);
+      const info = await fetchClipMeta(m.url);
+      busy = false;
+      if (info) {
+        if (titleAuto && info.title && titleIn) titleIn.value = info.title;
+        if (chAuto && info.author && chIn) chIn.value = info.author;
+        if (info.thumb) thumb = info.thumb;
+        setHint(info.title ? '가져왔어요. 필요하면 고쳐 주세요.' : '제목을 못 가져왔어요 — 직접 적어 주세요.', false);
+        renderPreview();
+      } else {
+        setHint('제목을 못 가져왔어요 — 직접 적어 주세요.', false);
+      }
+    };
+    if ($('cfFetch')) $('cfFetch').onclick = () => lookup(false);
+    if (urlIn) {
+      let lookTimer = null;
+      const lookSoon = () => {
+        clearTimeout(lookTimer);
+        lookTimer = setTimeout(() => {
+          const m = parseClipUrl(urlIn.value.trim());
+          if (m && (!meta || meta.url !== m.url)) lookup(true);
+        }, 500);
+      };
+      urlIn.addEventListener('input', lookSoon);
+      urlIn.addEventListener('paste', () => setTimeout(lookSoon, 30));
+      urlIn.addEventListener('change', () => { if (!meta || meta.url !== urlIn.value.trim()) lookup(false); });
+    }
+    if ($('cfOshi')) $('cfOshi').querySelectorAll('[data-oshi]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.oshi;
+        if (sel.has(id)) sel.delete(id); else sel.add(id);
+        b.classList.toggle('on', sel.has(id));
+        b.setAttribute('aria-pressed', sel.has(id) ? 'true' : 'false');
+      };
+    });
+    if ($('cfCancel')) $('cfCancel').onclick = closeSheet;
+
+    if ($('cfSave')) $('cfSave').onclick = async () => {
+      const raw = (urlIn && urlIn.value.trim()) || '';
+      if (!raw) { if (urlIn) urlIn.focus(); setHint('주소를 넣어 주세요.', true); return; }
+      const m = parseClipUrl(raw);
+      if (!m) { setHint('http로 시작하는 주소를 넣어 주세요.', true); return; }
+      const title = ((titleIn && titleIn.value.trim()) || (meta && meta.title) || '').trim();
+      const now = new Date().toISOString();
+      const rec = {
+        id: c ? c.id : 'cl_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        url: m.url,
+        kind: m.kind,
+        videoId: m.videoId || '',
+        thumb: thumb || (m.videoId ? `https://i.ytimg.com/vi/${encodeURIComponent(m.videoId)}/mqdefault.jpg` : ''),
+        title: title || raw.replace(/^https?:\/\//, '').slice(0, 90),
+        channel: (chIn && chIn.value.trim()) || '',
+        oshi: Array.from(sel),
+        note: (noteIn && noteIn.value.trim()) || '',
+        watched: c ? !!c.watched : false,
+        addedAt: c ? (c.addedAt || now) : now,
+        updatedAt: now
+      };
+      const at = clipItems.findIndex(x => x.id === rec.id);
+      if (at >= 0) clipItems[at] = rec; else clipItems.push(rec);
+      saveClips();
+      closeSheet();
+      toast(c ? '링크를 고쳤어요' : '보관함에 담았어요');
+    };
+
+    if ($('cfDel')) {
+      const del = $('cfDel');
+      let armed = false;
+      del.onclick = () => {
+        if (!armed) {
+          armed = true;
+          del.textContent = '한 번 더 누르면 지워져요';
+          del.style.color = 'var(--sun)';
+          setTimeout(() => { if (del.isConnected) { armed = false; del.textContent = '보관함에서 삭제'; del.style.color = ''; } }, 3200);
+          return;
+        }
+        removeClip(c.id);
+        closeSheet();
+        toast('보관함에서 지웠어요');
+      };
+    }
+  }
+
   /* ── 전체 렌더 ──────────────────────────────────────── */
   function renderAll(){
     document.querySelectorAll('.cpill[data-cat]').forEach(x => x.classList.toggle('on', x.dataset.cat === S.curCat));
@@ -3711,15 +4289,19 @@
     const anyFilter = S.curFilter !== 'all' || S.fTodo || S.fStar || S.curCat !== 'all' || !S.showShorts || S.doneOnly || !!S.curHash || !!S.query.trim();
     $('toggleFilterBtn').classList.toggle('has-active', anyFilter);
     renderActiveFilters();
-    $('tabCal').classList.toggle('on', S.tab === 'cal');
-    $('tabSeries').classList.toggle('on', S.tab === 'series');
-    $('tabScrap').classList.toggle('on', S.tab === 'scrap');
+    /* 하단 탭 바 — 지금 화면만 켠다 */
+    document.querySelectorAll('.tb-btn').forEach(b => {
+      const on = b.dataset.tab === S.tab;
+      b.classList.toggle('on', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    updateInboxDot();
     $('zoomMonth').classList.toggle('on', S.zoom === 'month');
     $('zoomYear').classList.toggle('on', S.zoom === 'year');
     $('zoomMonth').setAttribute('aria-pressed', S.zoom === 'month' ? 'true' : 'false');
     $('zoomYear').setAttribute('aria-pressed', S.zoom === 'year' ? 'true' : 'false');
     const zoomPill = $('zoomPill');
-    if (zoomPill) zoomPill.hidden = (S.tab === 'series');   // 시리즈에서는 月|年 숨김
+    if (zoomPill) zoomPill.hidden = (S.tab === 'series' || S.tab === 'inbox' || S.tab === 'settings');   // 시리즈·탭 화면에서는 月|年 숨김
     syncTimeEl.textContent = S.manifest ? fmtUpdated(S.manifest.updated) : '';
     const chN = $('monthChName');
     if (chN) {
@@ -3730,16 +4312,30 @@
     renderChips();
     renderAnni();
 
-    /* 탭 — 달력(月·年) · 시리즈 · 스크랩(月·年), 각 탭이 보이는 것만 남긴다 */
+    /* 탭 — 방송(月·年) · 시리즈 · 스크랩(月·年) · 보관함 · 설정 */
     const tab = S.tab, zoom = S.zoom;
+    const isPage = (tab === 'inbox' || tab === 'settings');
     const hasCh = !!S.channels.length;
-    const calLike = (tab !== 'series');
+    const calLike = (tab !== 'series' && !isPage);
+    if (calColEl) calColEl.style.display = isPage ? 'none' : '';
+    if (inboxPageEl) inboxPageEl.hidden = (tab !== 'inbox');
+    if (settingsPageEl) settingsPageEl.hidden = (tab !== 'settings');
+    if (isPage) {
+      /* 탭 화면은 달력·목록 없이 그 화면만 */
+      $('calBox').style.display = 'none';
+      grassBox.style.display = 'none';
+      seriesBox.style.display = 'none';
+      $('dayLives').style.display = 'none';
+      if (sideColEl) sideColEl.style.display = 'none';
+      if (tab === 'inbox') renderInbox();
+      /* 설정 화면은 renderSettingsPage()가 그린다 */
+      return;
+    }
     $('calBox').style.display = (calLike && zoom === 'month' && hasCh) ? '' : 'none';
     grassBox.style.display = (calLike && zoom === 'year' && hasCh) ? '' : 'none';
     seriesBox.style.display = (tab === 'series' && hasCh) ? '' : 'none';
     $('dayLives').style.display = (calLike && hasCh) ? '' : 'none';
-    const sideCol = $('sideCol');
-    if (sideCol) sideCol.style.display = (tab === 'series') ? 'none' : '';
+    if (sideColEl) sideColEl.style.display = (tab === 'series') ? 'none' : '';
     /* 월 이동 줄(‹ 2026.12 › · 月|年)은 시리즈 탭에서만 숨긴다 */
     const mrow = document.querySelector('.month-row');
     if (mrow) mrow.classList.toggle('nav-off', tab === 'series');
@@ -4040,7 +4636,6 @@
 
   /* ── 이벤트 연결 ────────────────────────────────────── */
   function bindEvents(){
-    $('openSetBtn').onclick = () => openSettingsSheet();
     sheetBack.addEventListener('click', e => { if (e.target === sheetBack) closeSheet(); });
     if (ymBack) ymBack.addEventListener('click', e => { if (e.target === ymBack) closeYearMonthPicker(); });
     document.addEventListener('keydown', e => {
@@ -4131,9 +4726,7 @@
 
     /* 요약만 보기 · 쇼츠 숨기기는 필터 드로어의 다중 선택 칩으로 옮겼다 */
 
-    $('tabCal').onclick = () => setTab('cal');
-    $('tabSeries').onclick = () => setTab('series');
-    $('tabScrap').onclick = () => setTab('scrap');
+    document.querySelectorAll('.tb-btn').forEach(b => { b.onclick = () => setTab(b.dataset.tab); });
     $('zoomMonth').onclick = () => setZoom('month');
     $('zoomYear').onclick = () => setZoom('year');
 
@@ -4147,14 +4740,18 @@
   }
 
   async function setTab(t){
-    S.tab = ['cal', 'series', 'scrap'].includes(t) ? t : 'cal';
+    const TABS = ['cal', 'series', 'scrap', 'inbox', 'settings'];
+    S.tab = TABS.includes(t) ? t : 'cal';
     sessionStorage.setItem('bg_tab', S.tab);
+    if (S.tab === 'inbox') { loadClips(); clipDelPending = ''; }
+    if (S.tab === 'settings') renderSettingsPage();
     if ((S.tab !== 'cal' || S.zoom === 'year') && S.loadedCh.size < allChannelIds().length) {
       setLoading(true);
       try { await ensureScope(S.curCh); } catch (e) {}
       setLoading(false);
     }
     renderAll();
+    if (S.tab === 'inbox' || S.tab === 'settings') window.scrollTo({top: 0});
   }
   function setZoom(z){
     S.zoom = z === 'year' ? 'year' : 'month';
@@ -4174,7 +4771,7 @@
     /* 예전 bg_mode(月·年·시리즈·스크랩)도 탭·배율로 옮겨 읽는다 */
     const legacy = sessionStorage.getItem('bg_mode') || '';
     const tab = sessionStorage.getItem('bg_tab') || (legacy === 'series' ? 'series' : legacy === 'scrap' ? 'scrap' : 'cal');
-    S.tab = ['cal', 'series', 'scrap'].includes(tab) ? tab : 'cal';
+    S.tab = ['cal', 'series', 'scrap', 'inbox', 'settings'].includes(tab) ? tab : 'cal';
     const zoom = sessionStorage.getItem('bg_zoom') || (legacy === 'year' ? 'year' : 'month');
     S.zoom = zoom === 'year' ? 'year' : 'month';
 
@@ -4235,6 +4832,7 @@
     setLoading(true);
     loadChannelOverrides();
     loadSummaries();
+    loadClips();
 
     /* 기본 접속은 빈 화면 — 내 최애가 친구에게 보이지 않는다.
        기본 카탈로그는 ?preset=jjoo 로 직접 열거나, 이미 기록이 있는 내 기기, 내 드라이브 백업으로만 켜진다. */
@@ -4279,6 +4877,8 @@
     try { await ensureScope(S.curCh); } catch (e) { console.warn(e); }
     setLoading(false);
     renderAll();
+    if (S.tab === 'settings') renderSettingsPage();
+    updateInboxDot();
     prefetchRest();
     refreshStaleCustom();
     registerSW();

@@ -31,23 +31,13 @@
 <div class="ptr" id="ptr" aria-hidden="true"><span class="ptr-ic">↓</span><b>당겨서 새로고침</b></div>
 
 <header class="top">
-  <div class="head-row">
-    <div class="head-actions">
-      <div class="seg tabs">
-        <button type="button" class="mode-btn on" id="tabCal">방송</button>
-        <button type="button" class="mode-btn" id="tabSeries">시리즈</button>
-        <button type="button" class="mode-btn" id="tabScrap">스크랩</button>
-      </div>
-      <button type="button" class="icon-btn" id="openSetBtn" aria-label="설정 · 내 최애 · 백업">⚙</button>
-    </div>
-  </div>
   <div class="chips-wrap">
     <nav class="chips" id="chips"></nav>
   </div>
 </header>
 
 <main class="wrap">
-  <section class="cal-col">
+  <section class="cal-col" id="calCol">
     <div class="month-row">
       <button type="button" class="ym-btn" id="prevM" aria-label="이전 달">‹</button>
       <button type="button" class="mlabel" id="monthLabel" aria-label="연·월 선택">2026.12</button>
@@ -82,7 +72,6 @@
           <button type="button" class="cpill on" data-watch-f="all">전체</button>
           <button type="button" class="cpill" data-watch-f="unwatched" aria-label="미시청" title="미시청">未</button>
           <button type="button" class="cpill" data-watch-f="watched" aria-label="시청완료" title="시청완료">完</button>
-          <button type="button" class="cpill" data-flag="todo" aria-label="보류" title="보류">保</button>
           <button type="button" class="cpill heart" data-flag="star" aria-label="즐겨찾기 별" title="즐겨찾기">★</button>
         </div>
       </div>
@@ -134,7 +123,38 @@
     </div>
     <div class="ep-list" id="epList"></div>
   </section>
+
+  <!-- 보관함 — 볼 예정 공식 방송 + 저장한 외부 링크 -->
+  <section class="page-col" id="inboxPage" hidden></section>
+
+  <!-- 설정 — 예전 설정 시트를 탭 화면으로 -->
+  <section class="page-col" id="settingsPage" hidden></section>
 </main>
+
+<!-- 하단 고정 탭 바 -->
+<nav class="tabbar" id="tabbar" aria-label="주요 화면">
+  <button type="button" class="tb-btn on" data-tab="cal" aria-label="방송">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.2" y="4.8" width="17.6" height="15.6" rx="3.2"/><path d="M8 2.6v3.6M16 2.6v3.6M3.2 9.6h17.6"/><path d="M7.6 13.2h1.6M11.2 13.2h1.6M14.8 13.2h1.6M7.6 16.6h1.6M11.2 16.6h1.6"/></svg>
+    <span>방송</span>
+  </button>
+  <button type="button" class="tb-btn" data-tab="series" aria-label="시리즈">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.2 21 8l-9 4.8L3 8z"/><path d="M3.4 12.2 12 16.8l8.6-4.6"/><path d="M3.4 16.2 12 20.8l8.6-4.6"/></svg>
+    <span>시리즈</span>
+  </button>
+  <button type="button" class="tb-btn" data-tab="scrap" aria-label="스크랩">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3.4h8.6L19 7.8v12.8H6z"/><path d="M14.2 3.6v4.4h4.4"/><path d="M9 12.4h7M9 16h4.6"/></svg>
+    <span>스크랩</span>
+  </button>
+  <button type="button" class="tb-btn" data-tab="inbox" aria-label="보관함">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.4 13.2h4.9l1.7 2.6h4l1.7-2.6h4.9"/><path d="M5.4 4.6h13.2l2 8.6v6.2H3.4v-6.2z"/></svg>
+    <span>보관함</span>
+    <i class="tb-dot" id="inboxDot" hidden></i>
+  </button>
+  <button type="button" class="tb-btn" data-tab="settings" aria-label="설정">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.6 8h8.8M17.6 8h2.8M3.6 16h2.8M11.6 16h8.8"/><circle cx="15" cy="8" r="2.2"/><circle cx="9" cy="16" r="2.2"/></svg>
+    <span>설정</span>
+  </button>
+</nav>
 
 <div class="sheet-back" id="sheetBack">
   <div class="sheet" id="sheet" role="dialog" aria-modal="true">
