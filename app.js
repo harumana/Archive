@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v74';
+  const APP_VERSION = 'v75';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1538,7 +1538,7 @@
   let seriesFreqCache = { n: -1, map: {} };
   function cleanSeriesLabel(raw){
     return String(raw || '')
-      .replace(/[#＃][^\s#＃]+/g, ' ')
+      .replace(/[#＃]/g, '')
       .replace(/[（(][^)）]*[)）]/g, ' ')
       .replace(/[『』「」]/g, '')
       .replace(/\s+/g, ' ')
@@ -1644,8 +1644,14 @@
     if (raw.includes('朝活')) return '아사카츠 (아침방송)';
     const m = /^【([^】]+)】/.exec(raw);
     if (m) {
-      const k = m[1].replace(/[#＃]\s*[0-9０-９]+.*/g, '').replace(/[（(][^)）]*[)）]/g, '').trim();
+      const k = m[1].replace(/[#＃]\s*[0-9０-９]+.*/g, '').replace(/[（(][^)）]*[)）]/g, '').replace(/^[#＃]+/, '').trim();
       if (/^(?:チル|深夜の|朝)?\s*apex(?:\s*legends)?$/i.test(k)) return 'Apex Legends';
+      if (/^(?:minecraft|マイクラ)$/i.test(k)) return 'Minecraft';
+      if (/^(?:valorant|ヴァロラント)$/i.test(k)) return 'VALORANT';
+      if (/^(?:スト[6６]|ストリートファイター\s*[6６]|sf6)$/i.test(k)) return 'スト6';
+      if (/^(?:スプラトゥーン\s*3|スプラ\s*3|splatoon\s*3)$/i.test(k)) return 'Splatoon 3';
+      if (/^(?:ow\s*2?|オーバーウォッチ\s*2?|overwatch\s*2?)$/i.test(k)) return 'Overwatch 2';
+      if (/^(?:vcr\s*rust)$/i.test(k)) return 'VCR RUST';
       if (k.length >= 2) return k;
     }
     const clean = raw.replace(/[#＃]\s*[0-9０-９]+/g, '').trim();
