@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v79';
+  const APP_VERSION = 'v80';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1644,7 +1644,7 @@
     // 멤버 한정·멘겐은 제목이 달라도 한 시리즈로 묶는다
     if (/メン限|メンバー限定|メンバーシップ限定|メンバーシップ|멘겐|멤버십\s*한정|멤버\s*한정|멤버한정/.test(raw)) return '멘겐 (멤버십 한정)';
     if (raw.includes('朝活')) return '아사카츠 (아침방송)';
-    const m = /^【([^】]+)】/.exec(raw);
+    const m = /^(?:[#＃]?\d+|最終回|第?\d+[話回]|part\.?\s*\d+)?\s*【([^】]+)】/i.exec(raw);
     if (m) {
       const k = m[1]
         .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
@@ -1661,6 +1661,7 @@
       if (/^(?:スプラトゥーン\s*2|スプラ\s*2|splatoon\s*2)$/i.test(k)) return 'Splatoon 2';
       if (/^(?:ow\s*2?|オーバーウォッチ\s*2?|overwatch\s*2?)$/i.test(k)) return 'Overwatch 2';
       if (/^(?:lol|league\s*of\s*legends)$/i.test(k)) return 'League of Legends';
+      if (/^(?:pok[eé]mon\s*champions|ポケモンチャンピオンズ)$/i.test(k)) return 'Pokémon Champions';
       if (/^(?:pok[eé]mon\s*legends\s*z-?a|ポケモンレジェンズ\s*z-?a)$/i.test(k)) return 'Pokémon LEGENDS Z-A';
       if (/^(?:モンスターハンター\s*ワイルズ|モンハン\s*ワイルズ|monster\s*hunter\s*wilds)$/i.test(k)) return 'Monster Hunter Wilds';
       if (/^(?:エルデンリング\s*ナイトレイン|elden\s*ring\s*nightreign)$/i.test(k)) return 'ELDEN RING NIGHTREIGN';
