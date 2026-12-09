@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v75';
+  const APP_VERSION = 'v76';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1538,9 +1538,11 @@
   let seriesFreqCache = { n: -1, map: {} };
   function cleanSeriesLabel(raw){
     return String(raw || '')
+      .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
       .replace(/[#＃]/g, '')
       .replace(/[（(][^)）]*[)）]/g, ' ')
       .replace(/[『』「」]/g, '')
+      .replace(/[\s|]+$/g, '')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -1644,13 +1646,32 @@
     if (raw.includes('朝活')) return '아사카츠 (아침방송)';
     const m = /^【([^】]+)】/.exec(raw);
     if (m) {
-      const k = m[1].replace(/[#＃]\s*[0-9０-９]+.*/g, '').replace(/[（(][^)）]*[)）]/g, '').replace(/^[#＃]+/, '').trim();
+      const k = m[1]
+        .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+        .replace(/[#＃]\s*[0-9]+.*/g, '')
+        .replace(/[（(][^)）]*[)）]/g, '')
+        .replace(/^[#＃]+/, '')
+        .replace(/[\s|]+$/g, '')
+        .trim();
       if (/^(?:チル|深夜の|朝)?\s*apex(?:\s*legends)?$/i.test(k)) return 'Apex Legends';
-      if (/^(?:minecraft|マイクラ)$/i.test(k)) return 'Minecraft';
+      if (/^(?:minecraft|マイクラ|マインクラフト)$/i.test(k)) return 'Minecraft';
       if (/^(?:valorant|ヴァロラント)$/i.test(k)) return 'VALORANT';
-      if (/^(?:スト[6６]|ストリートファイター\s*[6６]|sf6)$/i.test(k)) return 'スト6';
+      if (/^(?:スト6|ストリートファイター\s*6|street\s*fighter\s*6|sf6)$/i.test(k)) return 'STREET FIGHTER 6';
       if (/^(?:スプラトゥーン\s*3|スプラ\s*3|splatoon\s*3)$/i.test(k)) return 'Splatoon 3';
+      if (/^(?:スプラトゥーン\s*2|スプラ\s*2|splatoon\s*2)$/i.test(k)) return 'Splatoon 2';
       if (/^(?:ow\s*2?|オーバーウォッチ\s*2?|overwatch\s*2?)$/i.test(k)) return 'Overwatch 2';
+      if (/^(?:lol|league\s*of\s*legends)$/i.test(k)) return 'League of Legends';
+      if (/^(?:pok[eé]mon\s*legends\s*z-?a|ポケモンレジェンズ\s*z-?a)$/i.test(k)) return 'Pokémon LEGENDS Z-A';
+      if (/^(?:モンスターハンター\s*ワイルズ|モンハン\s*ワイルズ|monster\s*hunter\s*wilds)$/i.test(k)) return 'Monster Hunter Wilds';
+      if (/^(?:エルデンリング\s*ナイトレイン|elden\s*ring\s*nightreign)$/i.test(k)) return 'ELDEN RING NIGHTREIGN';
+      if (/^(?:マリオカート\s*8\s*dx|マリカ\s*8\s*dx)$/i.test(k)) return 'マリオカート8DX';
+      if (/^(?:zelda\s*botw|ゼルダの伝説\s*ブレス\s*オブ\s*ザ\s*ワイルド)$/i.test(k)) return 'ZELDA BOTW';
+      if (/^(?:バイオハザード\s*re:?2|biohazard\s*re:?2)$/i.test(k)) return 'バイオハザード RE:2';
+      if (/^(?:バイオ\s*7|biohazard\s*7.*)$/i.test(k)) return 'バイオ7';
+      if (/^silent\s*hill\s*2$/i.test(k)) return 'SILENT HILL 2';
+      if (/^dark\s*souls\s*(?:iii|ⅲ|3)$/i.test(k)) return 'DARK SOULS III';
+      if (/^(?:タルコフ|escape\s*from\s*tarkov)$/i.test(k)) return 'Escape from Tarkov';
+      if (/^(?:ピクミン\s*2|pikmin\s*2)$/i.test(k)) return 'ピクミン2';
       if (/^(?:vcr\s*rust)$/i.test(k)) return 'VCR RUST';
       if (k.length >= 2) return k;
     }
