@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v76';
+  const APP_VERSION = 'v77';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -1672,16 +1672,26 @@
       if (/^dark\s*souls\s*(?:iii|ⅲ|3)$/i.test(k)) return 'DARK SOULS III';
       if (/^(?:タルコフ|escape\s*from\s*tarkov)$/i.test(k)) return 'Escape from Tarkov';
       if (/^(?:ピクミン\s*2|pikmin\s*2)$/i.test(k)) return 'ピクミン2';
+      if (/^(?:ゼンゼロ|ゼンレスゾーンゼロ)$/i.test(k)) return 'ゼンレスゾーンゼロ';
+      if (/^(?:マリオカート\s*8\s*dx|マリカ\s*8(?:\s*dx)?)$/i.test(k)) return 'マリオカート8DX';
       if (/^(?:vcr\s*rust)$/i.test(k)) return 'VCR RUST';
       if (k.length >= 2) return k;
     }
-    const clean = raw.replace(/[#＃]\s*[0-9０-９]+/g, '').trim();
+    const clean = raw.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[#＃]\s*[0-9]+/g, '').trim();
+    if (/にじクアドラ/.test(clean)) return '에이펙스/롤 #にじクアドラ';
+    if (/\bapex\b|エーペックス/i.test(clean)) return 'Apex Legends';
+    if (/minecraft|マイクラ|マインクラフト/i.test(clean)) return 'Minecraft';
+    if (/\bvalorant\b|ヴァロラント/i.test(clean)) return 'VALORANT';
+    if (/スト6|ストリートファイター\s*6|street\s*fighter\s*6/i.test(clean)) return 'STREET FIGHTER 6';
+    if (/スプラトゥーン\s*3|splatoon\s*3/i.test(clean)) return 'Splatoon 3';
+    if (/オーバーウォッチ\s*2|overwatch\s*2|\bow2\b/i.test(clean)) return 'Overwatch 2';
+    if (/league\s*of\s*legends|にじlol|\bLoL\b/i.test(clean)) return 'League of Legends';
+    if (/モンスターハンター\s*ワイルズ|モンハン\s*ワイルズ|monster\s*hunter\s*wilds/i.test(clean)) return 'Monster Hunter Wilds';
     if (/에덴|elden ring/i.test(clean)) return 'ELDEN RING';
     if (/원신|原神/.test(clean)) return '원신';
     if (/fields of mistria/i.test(clean)) return 'Fields of Mistria';
     if (/vsf renovation/i.test(clean)) return 'VSF RENOVATION';
     if (/surgetown/i.test(clean)) return 'SurgeTown';
-    if (/にじクアドラ/.test(clean)) return '에이펙스/롤 #にじクアドラ';
     return '';
   }
 
