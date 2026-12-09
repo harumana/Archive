@@ -83,7 +83,7 @@
     expandedSeries: {}, tab: 'cal', zoom: 'month',
     /* 보관함 — '볼 예정 | 즐겨찾기' 세그먼트, 방송 목록 불러오는 중 표시 */
     inboxSeg: localStorage.getItem('bg_inbox_seg') || 'later',
-    inboxLoading: false
+    inboxLoading: false, inboxTried: false
   };
 
   /* ── DOM ────────────────────────────────────────────── */
@@ -3942,8 +3942,10 @@
     const laterItems = todoItems();
     const starredItems = starItems();
     const missing = (todoIds().length + starIds().length) - (laterItems.length + starredItems.length);
-    if (missing > 0 && !S.inboxLoading) {
+    /* 아직 안 받은 채널의 방송이 섞여 있으면 한 번만 전체를 받아 본다(같은 시도 반복 금지) */
+    if (missing > 0 && !S.inboxLoading && !S.inboxTried && allChannelIds().length) {
       S.inboxLoading = true;
+      S.inboxTried = true;
       ensureAll()
         .then(() => { S.inboxLoading = false; if (S.tab === 'inbox') renderInbox(); })
         .catch(() => { S.inboxLoading = false; });
@@ -3979,13 +3981,13 @@
           casts(laterItems, '볼 예정으로 담아 둔 방송이 없어요.<br>방송 카드의 <b>북마크</b>를 누르면 여기 모여요.')) +
         sec('안 본 링크', unseenClips.length,
           links(unseenClips, '아직 안 본 링크가 없어요.<br><b>링크 저장</b>으로 키리누키·쇼츠·X 글을 모아 두세요.')) +
-        (missing > 0 ? `<p class="cf-hint">방송 정보를 불러오는 중…</p>` : '');
+        (S.inboxLoading ? `<p class="cf-hint">방송 정보를 불러오는 중…</p>` : '');
     } else {
       body = sec('즐겨찾기 방송', starredItems.length,
           casts(starredItems, '별표(★)를 찍어 둔 방송이 없어요.<br>방송 카드나 상세 화면의 <b>★</b>를 누르면 여기 모여요.')) +
         sec('즐겨찾기 링크', starredClips.length,
           links(starredClips, '별표(★)를 찍어 둔 링크가 없어요.<br>링크 카드의 <b>★</b>로 담아 두세요.')) +
-        (missing > 0 ? `<p class="cf-hint">방송 정보를 불러오는 중…</p>` : '');
+        (S.inboxLoading ? `<p class="cf-hint">방송 정보를 불러오는 중…</p>` : '');
     }
 
     page.innerHTML =
@@ -4743,7 +4745,7 @@
     const TABS = ['cal', 'series', 'scrap', 'inbox', 'settings'];
     S.tab = TABS.includes(t) ? t : 'cal';
     sessionStorage.setItem('bg_tab', S.tab);
-    if (S.tab === 'inbox') { loadClips(); clipDelPending = ''; }
+    if (S.tab === 'inbox') { loadClips(); clipDelPending = ''; S.inboxTried = false; }
     if (S.tab === 'settings') renderSettingsPage();
     if ((S.tab !== 'cal' || S.zoom === 'year') && S.loadedCh.size < allChannelIds().length) {
       setLoading(true);
