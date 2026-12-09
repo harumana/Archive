@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v66';
+  const APP_VERSION = 'v67';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -50,7 +50,7 @@
     mana:'히바치 마나', haru:'카이다 하루', taiga:'카미나가 타이가', sunny:'써니 브리스코',
     kanae:'카나에', kanato:'후우라 카나토', seraph:'세라프 다즐가든', facs:'FAC2RS',
     isumi:'시로세 이스미', ryuichiro:'야마다 류이치로', reo:'스메라기 레오', yuno:'시노미야 유노', kuzuha:'쿠즈하',
-    voltaction:'볼텍션', chronoir:'크로노아르', rofmao:'로후마오',
+    voltaction:'볼텍션', chronoir:'크로노와르', rofmao:'로후마오',
     oriens:'오리엔스', rhyzygy:'리지지', vdlz:'VΔLZ',
     speciale:'스페샬레', skm:'3SKM', splare:'스프레아', collab:'합방'
   };
