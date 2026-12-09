@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v68';
+  const APP_VERSION = 'v69';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -17,14 +17,14 @@
   const PRESET_KEY = 'bg_preset';
   const PRESET_JJOO = 'jjoo';
   const PRESET_OGU = 'ogu';
-  const JJOO_CHANNEL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs', 'voltaction', 'rofmao', 'oriens', 'rhyzygy', 'vdlz', 'speciale', 'skm', 'splare', 'seitokai', 'collab'];
+  const JJOO_CHANNEL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs', 'voltaction', 'chronoir', 'rofmao', 'oriens', 'rhyzygy', 'vdlz', 'speciale', 'skm', 'splare', 'seitokai', 'collab'];
   const OGU_CHANNEL_IDS = ['isumi', 'ryuichiro', 'taiga', 'reo', 'yuno', 'facs', 'kuzuha', 'rhyzygy', 'splare', 'chronoir'];
   const OGU_PERSONAL_IDS = ['isumi', 'ryuichiro', 'taiga', 'reo', 'yuno', 'facs', 'kuzuha'];
   const OGU_DEFAULT_FAV = ['isumi', 'ryuichiro', 'taiga', 'reo', 'yuno', 'facs', 'kuzuha', 'rhyzygy', 'splare', 'chronoir'];
   const DEFAULT_FAV = ['mana', 'haru', 'taiga', 'sunny', 'kanae'];
   const UNIT_MEMBERS = {
     mana: ['mana', 'oriens'], haru: ['haru', 'rofmao', 'vdlz'], taiga: ['taiga', 'rhyzygy'],
-    kanae: ['kanae', 'seitokai'], kanato: ['kanato', 'voltaction'], seraph: ['seraph', 'voltaction'],
+    kanae: ['kanae', 'chronoir', 'seitokai'], kanato: ['kanato', 'voltaction'], seraph: ['seraph', 'voltaction'],
     sunny: ['sunny'], facs: ['facs'],
     isumi: ['isumi', 'splare'], reo: ['reo', 'splare'], yuno: ['yuno', 'splare'],
     ryuichiro: ['ryuichiro', 'facs'], kuzuha: ['kuzuha', 'chronoir']
@@ -5199,14 +5199,14 @@
     try {
       if (builtinEnabled()) {
         const [chDoc, man] = await Promise.all([
-          fetchJSON('data/channels.json'),
-          fetchJSON('data/manifest.json').catch(() => null)
+          fetchJSON('data/channels.json?v=' + APP_VERSION),
+          fetchJSON('data/manifest.json?v=' + APP_VERSION).catch(() => null)
         ]);
         const allow = new Set(presetChannelIds());
         S.channels = (chDoc.channels || []).filter(c => allow.has(c.id));
         setCatalogLivers(chDoc.channels || []);
         S.manifest = man;
-        S.channels.forEach(c => { S.chMap[c.id] = c; });
+        S.channels.forEach(c => { if (SHORT_NAMES[c.id]) c.name = SHORT_NAMES[c.id]; S.chMap[c.id] = c; });
       } else {
         S.channels = [];
         S.manifest = null;
