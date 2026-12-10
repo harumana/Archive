@@ -183,8 +183,12 @@
     const list = Array.from(map.values()).map(b => Object.assign({}, b, {
       value: mode === 'net' ? b.expense - b.sale : b.expense
     }));
-    /* 지출 큰 순서 — 같으면 건수 많은 쪽, 그다음 이름 */
-    list.sort((a, b) => (b.value - a.value) || (b.count - a.count) || String(a.key).localeCompare(String(b.key)));
+    /* 지출 큰 순서 — 같으면 건수 많은 쪽, 그다음 이름. '기타'(key '')는 금액과 상관없이 항상 맨 아래 */
+    list.sort((a, b) => {
+      const ea = a.key === '' ? 1 : 0, eb = b.key === '' ? 1 : 0;
+      if (ea !== eb) return ea - eb;
+      return (b.value - a.value) || (b.count - a.count) || String(a.key).localeCompare(String(b.key));
+    });
     return withPct(list);
   }
 
@@ -229,6 +233,16 @@
       map[d].entries.push(e);
     });
     return map;
+  }
+
+  /* 'YYYY-MM' 에 개월 수를 더한다 — 연 단위 이동은 12. 넘치면 다음 해로 넘어간다 */
+  function addMonth(ym, delta) {
+    const m = /^(\d{4})-(\d{2})$/.exec(String(ym || ''));
+    const now = new Date();
+    const y = m ? Number(m[1]) : now.getFullYear();
+    const mo = m ? Number(m[2]) - 1 : now.getMonth();
+    const d = new Date(y, mo + (Number(delta) || 0), 1);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
   }
 
   /* 그 달 달력 칸 — 일요일 시작, 앞뒤 빈칸은 null */
@@ -379,7 +393,7 @@
     normEntry, normEntries, sortEntries,
     inPeriod, filterEntries, sums,
     explode, regroup, groupItems, groupByLiver, groupByUnit, withPct,
-    donut, dayMap, monthGrid,
+    donut, dayMap, monthGrid, addMonth,
     parseShipMonth, shipKey, pendingShipments,
     newId, goneIds, mergeEntries, mergeMeta, normMeta, backupFields, readBackup
   };

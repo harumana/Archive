@@ -88,10 +88,26 @@ function valueOfKRW(e) { return L.krwOf(e); }
   rows = L.groupByLiver([E({ amount: 1000, livers: ['mana'] }), E({ amount: 400, livers: ['mana'], kind: 'sale' })], valueOfKRW, 'net');
   near(rows[0].value, 600 * 9, '라이버별: 순지출은 판매 차감');
 
+  /* '기타'(key '')는 금액이 제일 커도 맨 아래 */
+  rows = L.groupByLiver([
+    E({ amount: 9000, livers: [] }),
+    E({ amount: 1000, livers: ['mana'] }),
+    E({ amount: 500, livers: ['haru'] })
+  ], valueOfKRW, 'expense');
+  eq(rows.map(function (r) { return r.key; }), ['mana', 'haru', ''], '라이버별: 기타는 금액과 상관없이 맨 아래');
+
   var unitOf = function (k) { return k === 'mana' ? 'u:oriens' : (k === 'taiga' ? 'u:rhyzygy' : ''); };
   var ur = L.groupByUnit([E({ amount: 1000, livers: ['mana'] }), E({ amount: 3000, livers: ['taiga'] })], valueOfKRW, 'expense', unitOf);
   eq(ur.map(function (r) { return r.key; }), ['u:rhyzygy', 'u:oriens'], '유닛별: 다시 묶고 정렬');
   near(ur[0].value, 27000, '유닛별: 유닛 합계');
+
+  /* 유닛이 없는 라이버(toUnit → '')도 기타로 맨 아래 */
+  var ur2 = L.groupByUnit([
+    E({ amount: 8000, livers: ['solo'] }),
+    E({ amount: 1000, livers: ['mana'] }),
+    E({ amount: 2000, livers: ['taiga'] })
+  ], valueOfKRW, 'expense', unitOf);
+  eq(ur2.map(function (r) { return r.key; }), ['u:rhyzygy', 'u:oriens', ''], '유닛별: 유닛 없는 기타는 맨 아래');
 })();
 
 /* ── 도넛 ─────────────────────────────────────── */
@@ -108,6 +124,12 @@ function valueOfKRW(e) { return L.krwOf(e); }
 
   var neg = L.groupByLiver([E({ amount: 1000, livers: ['a'] }), E({ amount: 500, livers: ['b'], kind: 'sale' })], valueOfKRW, 'net');
   eq(L.donut(neg).map(function (a) { return a.key; }), ['a'], '도넛: 0·음수 조각 제외');
+
+  /* 도넛도 기타를 마지막 조각으로 */
+  var mix = L.groupByLiver([E({ amount: 9000, livers: [] }), E({ amount: 1000, livers: ['a'] })], valueOfKRW, 'expense');
+  var mixArcs = L.donut(mix);
+  eq(mixArcs.map(function (a) { return a.key; }), ['a', ''], '도넛: 기타는 마지막 조각');
+  near(mixArcs[mixArcs.length - 1].end, 1, '도넛: 기타 조각이 12시에서 닫힘');
 })();
 
 /* ── 달력 ─────────────────────────────────────── */
@@ -127,6 +149,12 @@ function valueOfKRW(e) { return L.krwOf(e); }
   eq(cells[2], '2026-12-01', '달력: 12/1 은 화요일 칸');
   eq(cells[32], '2026-12-31', '달력: 12/31 자리');
   eq(cells.filter(function (x) { return !!x; }).length, 31, '달력: 12월 31일');
+
+  eq(L.addMonth('2026-12', 1), '2027-01', '달력: 12월+1 → 다음 해 1월');
+  eq(L.addMonth('2026-01', -1), '2025-12', '달력: 1월-1 → 지난 해 12월');
+  eq(L.addMonth('2026-12', 12), '2027-12', '달력: 연 단위 이동');
+  eq(L.addMonth('2026-12', -24), '2024-12', '달력: 여러 해 거슬러');
+  ok(/^\d{4}-\d{2}$/.test(L.addMonth('bad', 0)), '달력: 잘못된 값은 이번 달 문자열');
 })();
 
 /* ── 배송 대기 ─────────────────────────────────── */

@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v110';
+  const APP_VERSION = 'v111';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -101,7 +101,7 @@
     ledger: {
       view: 'chart', period: 'all', cur: 'JPY', net: false, byUnit: false,
       filterOpen: false, cats: [], places: [], openBucket: '',
-      calMonth: TODAY.slice(0, 7), day: ''
+      calMonth: TODAY.slice(0, 7), day: '', lgZoom: 'month'
     }
   };
 
@@ -677,6 +677,53 @@
   }
   const OFFICIAL_COLOR_LIST = Object.keys(OFFICIAL_COLORS).map(k => [normName(k), OFFICIAL_COLORS[k]]);
   const OFFICIAL_COLORS_BY_NORM = OFFICIAL_COLOR_LIST.reduce((m, x) => { if (x[0]) m[x[0]] = x[1]; return m; }, {});
+
+  /* 아카이브 채널에 없는 니지산지 라이버의 공식 유튜브 프사.
+     유튜브 공식 채널 페이지의 "avatar" 썸네일에서 직접 확인한 주소만 넣는다(주소 추측 금지).
+     키는 공식 일본어 이름 — 가계부 키(off:渡会雲雀 · c:히바리)와 입력한 이름을 이 표로 맞춘다. */
+  const OFFICIAL_AVATARS = {
+    '渡会雲雀': {
+      ja: '渡会雲雀', ko: ['히바리', '하바리', '히바리쨩', '와타라이 히바리'], en: ['watarai hibari', 'hibari'],
+      channel: 'https://www.youtube.com/@WataraiHibari',
+      avatar: 'https://yt3.googleusercontent.com/aWEFJyI7Z6HdwGNwm1GRfWv-srsmeAsROYq-hDeXa_yQlGPJ-3bhCQRWb-DtXziW65li0E4-=s900-c-k-c0x00ffffff-no-rj'
+    },
+    '四季凪アキラ': {
+      ja: '四季凪アキラ', ko: ['아키라', '시키나기 아키라', '시키나기'], en: ['shikinagi akira', 'akira'],
+      channel: 'https://www.youtube.com/@ShikinagiAkira',
+      avatar: 'https://yt3.googleusercontent.com/S-CyyP5oLJSTRo-a2N-EGMuwXMQfGwl9Mf0mCFDfcOBLE3VVhslsEtfL5UKQUxwK9WvI2CY0=s900-c-k-c0x00ffffff-no-rj'
+    },
+    '風楽奏斗': {
+      ja: '風楽奏斗', ko: ['카나토', '후우라 카나토', '후라 카나토'], en: ['fura kanato', 'kanato'],
+      channel: 'https://www.youtube.com/@KANATO_FURA',
+      avatar: 'https://yt3.googleusercontent.com/oZ33Q5iMwNyfcqODF2zw65lDve4sZOK6L0Co0rPUb96qZbyVqPF5a8scUNC7-FIvChDSO1EdUNY=s176-c-k-c0x00ffffff-no-rj'
+    },
+    'セラフ・ダズルガーデン': {
+      ja: 'セラフ・ダズルガーデン', ko: ['세라프', '세라프 다즈가든', '세라프 다즐가든'], en: ['seraph dazzlegarden', 'seraph'],
+      channel: 'https://www.youtube.com/@SeraphDazzlegarden',
+      avatar: 'https://yt3.googleusercontent.com/WQWhoRjo3ctqsgi8JjJlnuXO_4WlnxQsoKiCdao4-119zULaqNAbV8U-Y9B2lJMH9YeNTHly=s176-c-k-c0x00ffffff-no-rj'
+    }
+  };
+  const OFFICIAL_AVATAR_KEYS = Object.keys(OFFICIAL_AVATARS).map(k => {
+    const v = OFFICIAL_AVATARS[k];
+    const names = [k, v.ja].concat(v.ko || [], v.en || []).filter(Boolean).map(normName).filter(Boolean);
+    return {key: k, value: v, names};
+  });
+  /* 이름·일본어 이름·가계부 키 어느 것으로 불러도 같은 표를 찾는다 */
+  function officialAvatarOf(...names){
+    const list = names.filter(Boolean).map(normName).filter(Boolean);
+    if (!list.length) return null;
+    for (const row of OFFICIAL_AVATAR_KEYS) {
+      for (const n of list) if (row.names.includes(n)) return row.value;
+    }
+    /* '히바리(渡会雲雀)' 처럼 덧붙여 쓴 이름 — 긴 별칭이 서로 들어 있으면 인정 */
+    for (const row of OFFICIAL_AVATAR_KEYS) {
+      for (const n of list) {
+        if (n.length < 3) continue;
+        if (row.names.some(c => c.length >= 3 && (n.includes(c) || c.includes(n)))) return row.value;
+      }
+    }
+    return null;
+  }
   function rgbToHsl(r, g, b){
     r /= 255; g /= 255; b /= 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
@@ -5364,19 +5411,24 @@
   const ymBack = $('ymBack'), ymBody = $('ymBody'), ymSheetEl = $('ymSheet');
   let ymPick = null;   // {year, month}
 
-  function availableYears(){
-    const cy = new Date().getFullYear();
+  function availableYears(ym){
+    const base = String(ym || S.curMonth || TODAY.slice(0, 7));
+    const cy = Number(base.slice(0, 4)) || new Date().getFullYear();
     let min = 0;
     S.items.forEach(it => {
       const y = Number(String(it.date || '').slice(0, 4));
       if (y && (!min || y < min)) min = y;
     });
+    /* 가계부 기록이 있는 해도 휠에서 바로 고를 수 있게 (방송 데이터보다 과거일 수 있다) */
+    if (typeof ledgerEntries !== 'undefined' && ledgerEntries) ledgerEntries.forEach(e => {
+      const y = Number(String(e.date || '').slice(0, 4));
+      if (y && (!min || y < min)) min = y;
+    });
     // 데이터가 있는 해부터, 그것보다 과거까지 훑을 수 있게 8년 치는 항상 열어 둔다
     min = Math.min(min || cy, cy - 8);
-    const curY = Number(S.curMonth.slice(0, 4)) || cy;
-    const max = Math.max(cy, curY);
+    const max = Math.max(new Date().getFullYear(), cy);
     const out = [];
-    for (let y = Math.min(min, curY); y <= max; y++) out.push(y);
+    for (let y = Math.min(min, cy); y <= max; y++) out.push(y);
     return out;
   }
 
@@ -5387,14 +5439,16 @@
       `<div class="ym-pad"></div></div>`;
   }
 
-  function openYearMonthPicker(){
+  function openYmWheel(opt){
     if (!ymBack || !ymBody) return;
-    const years = availableYears();
-    const curY = Number(S.curMonth.slice(0, 4)) || new Date().getFullYear();
-    const curM = Number(S.curMonth.slice(5, 7)) || (new Date().getMonth() + 1);
+    const o = opt || {};
+    const base = String(o.ym || S.curMonth || TODAY.slice(0, 7));
+    const years = availableYears(base);
+    const curY = Number(base.slice(0, 4)) || new Date().getFullYear();
+    const curM = Number(base.slice(5, 7)) || (new Date().getMonth() + 1);
     ymPick = {year: years.includes(curY) ? curY : years[years.length - 1], month: curM};
     const months = Array.from({length: 12}, (_, i) => ({v: i + 1, label: `${i + 1}월`}));
-    ymBody.innerHTML = sheetHeadHtml('연 · 월 선택', '') +
+    ymBody.innerHTML = sheetHeadHtml(o.title || '연 · 월 선택', '') +
       `<div class="ym-wrap"><div class="ym-bar"></div>` +
         ymDrumHtml('ymYears', years.map(y => ({v: y, label: `${y}`})), ymPick.year) +
         ymDrumHtml('ymMonths', months, ymPick.month) +
@@ -5430,12 +5484,38 @@
     ymBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeYearMonthPicker; });
     if ($('ymCancel')) $('ymCancel').onclick = closeYearMonthPicker;
     if ($('ymGo')) $('ymGo').onclick = () => {
-      S.curMonth = `${ymPick.year}-${pad2(ymPick.month)}`;
-      sessionStorage.setItem('bg_month', S.curMonth);
+      const picked = `${ymPick.year}-${pad2(ymPick.month)}`;
       closeYearMonthPicker();
+      if (o.onGo) { o.onGo(picked); return; }
+      S.curMonth = picked;
+      sessionStorage.setItem('bg_month', S.curMonth);
       renderAll();
       window.scrollTo({top: 0, behavior: 'smooth'});
     };
+  }
+
+  /* 방송 달력 — 지금 보고 있는 연·월로 */
+  function openYearMonthPicker(){
+    openYmWheel({ym: S.curMonth, title: '연 · 월 선택'});
+  }
+
+  /* 가계부 달력 — 고른 연·월의 월 보기로 바로 점프 (연 보기에서 열면 월 보기로 돌아온다) */
+  function openLgYmPicker(){
+    if (!LC) return;
+    openYmWheel({
+      ym: S.ledger.calMonth,
+      title: S.ledger.lgZoom === 'year' ? `${String(S.ledger.calMonth).slice(0, 4)}년` : '연 · 월 선택',
+      onGo: picked => {
+        S.ledger.calMonth = picked;
+        S.ledger.day = '';
+        S.ledger.lgZoom = 'month';
+        saveLedgerView();
+        clearLgSlide();
+        if (S.ledger.view === 'calendar' && $('lgCalInner')) renderLedgerCal();
+        else renderLedgerPage();
+        window.scrollTo({top: 0, behavior: 'smooth'});
+      }
+    });
   }
 
   function closeYearMonthPicker(){
@@ -6187,6 +6267,7 @@
     if (o && typeof o === 'object') {
       ['view', 'period', 'cur'].forEach(k => { if (typeof o[k] === 'string') S.ledger[k] = o[k]; });
       ['net', 'byUnit', 'filterOpen'].forEach(k => { if (typeof o[k] === 'boolean') S.ledger[k] = o[k]; });
+      if (o.lgZoom === 'month' || o.lgZoom === 'year') S.ledger.lgZoom = o.lgZoom;
       if (Array.isArray(o.cats)) S.ledger.cats = o.cats.filter(x => typeof x === 'string');
       if (Array.isArray(o.places)) S.ledger.places = o.places.filter(x => typeof x === 'string');
       if (typeof o.calMonth === 'string' && /^\d{4}-\d{2}$/.test(o.calMonth)) S.ledger.calMonth = o.calMonth;
@@ -6201,7 +6282,8 @@
     try {
       localStorage.setItem(LEDGER_VIEW_KEY, JSON.stringify({
         view: L.view, period: L.period, cur: L.cur, net: L.net, byUnit: L.byUnit,
-        filterOpen: L.filterOpen, cats: L.cats, places: L.places, calMonth: L.calMonth, day: L.day
+        filterOpen: L.filterOpen, cats: L.cats, places: L.places, calMonth: L.calMonth, day: L.day,
+        lgZoom: L.lgZoom
       }));
     } catch (e) {}
   }
@@ -6238,22 +6320,38 @@
     if (!key) return {key: '', name: '기타', ja: '', color: 'var(--ink3)', avatar: ''};
     const c = S.chMap[key];
     if (c) {
+      const off = c.avatar ? null : officialAvatarOf(c.name, c.ja, tabName(c));
       return {
         key,
         name: isSubChannel(c) ? unitLabel(c) : (tabName(c) || shortName(c)),
         ja: c.ja || '',
         color: normHex(c.color) || paletteColor(key),
-        avatar: c.avatar || ''
+        avatar: c.avatar || (off ? off.avatar : '')
       };
     }
     const m = ledgerMeta.livers[key];
-    if (m) return {key, name: m.name || key, ja: m.ja || '', color: normHex(m.color) || paletteColor(key), avatar: m.avatar || ''};
+    const bare = String(key).replace(/^(off|c|unit):/, '');
+    if (m) {
+      const off = m.avatar ? null : officialAvatarOf(m.name, m.ja, bare);
+      return {
+        key,
+        name: m.name || key,
+        ja: m.ja || (off ? off.ja : ''),
+        color: normHex(m.color) || (off ? (OFFICIAL_COLORS[off.ja] || '') : '') || paletteColor(key),
+        avatar: m.avatar || (off ? off.avatar : '')
+      };
+    }
     if (key.indexOf('unit:') === 0) {
       const u = S.chMap[key.slice(5)];
       if (u) return {key, name: unitLabel(u), ja: '', color: normHex(u.color) || paletteColor(key), avatar: ''};
     }
-    const nm = key.replace(/^(off|c|unit):/, '');
-    return {key, name: nm, ja: '', color: paletteColor(key), avatar: ''};
+    const off = officialAvatarOf(bare);
+    return {
+      key, name: bare,
+      ja: off ? off.ja : '',
+      color: (OFFICIAL_COLORS[bare] || (off ? OFFICIAL_COLORS[off.ja] : '') || '') || paletteColor(key),
+      avatar: off ? off.avatar : ''
+    };
   }
   /* 라이버 → 유닛 묶음 키 */
   function lgUnitKey(liverKey){
@@ -6340,8 +6438,9 @@
         </div>
         <button type="button" class="lg-add" id="lgAddTop" aria-label="지출 추가">＋</button>
       </div>
-      <div id="lgBody">${v === 'calendar' ? lgCalHtml() : lgChartHtml()}</div>`;
+      <div id="lgBody">${v === 'calendar' ? lgCalShellHtml() : lgChartHtml()}</div>`;
     bindLedgerPage(el);
+    if (v === 'calendar') renderLedgerCal();
   }
 
   /* ① 통계 차트 */
@@ -6445,14 +6544,43 @@
     const approx = total > 0 ? otherTotal * (Math.max(0, r.value) / total) : 0;
     const av = `<i style="background:${esc(info.color)}">${esc((info.name || '?').slice(0, 1))}</i>` +
       (info.avatar ? `<img src="${esc(info.avatar)}" alt="" loading="lazy" onerror="this.remove()">` : '');
-    const detail = open ? `<div class="lg-detail">${r.entries.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt || b.id || '').localeCompare(String(a.createdAt || a.id || ''))).map(e => `
-        <button type="button" class="lg-dline" data-lgedit="${esc(e.id)}">
-          <span class="d">${esc(e.date.slice(5).replace('-', '.'))}</span>
-          <span class="t">${esc(e.title || '이름 없는 기록')}${e.kind === 'sale' ? ' <b class="sale">판매</b>' : ''}</span>
-          <span class="a">${esc((e.kind === 'sale' ? '-' : '') + LC.money(lgCur() === 'JPY' ? LC.yenOf(e) : LC.krwOf(e), lgCur()))}</span>
+    /* 상세 내역은 이 행(라이버·유닛)의 몫만 보여 준다 — 예전에는 기록 총액이 그대로 찍혔다.
+       라이버별이면 총액/라이버 수, 유닛별이면 총액 × (이 유닛에 든 라이버 수 / 라이버 수).
+       칸을 누르면 여는 수정 시트는 원래 입력한 총액을 그대로 연다(data-lgedit). */
+    let detail = '';
+    if (open) {
+      const lines = r.entries.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt || b.id || '').localeCompare(String(a.createdAt || a.id || ''))).map(e => {
+        const n = e.livers.length;
+        const inUnit = S.ledger.byUnit
+          ? (n ? e.livers.filter(k => lgUnitKey(k) === r.key).length : 0)
+          : (n ? 1 : 0);
+        const frac = n && inUnit ? (S.ledger.byUnit ? inUnit / n : 1 / n) : 1;
+        const full = lgCur() === 'JPY' ? LC.yenOf(e) : LC.krwOf(e);
+        return {e, n, inUnit, frac, full, value: full * frac};
+      });
+      const shown = lines.map(l => Math.round(l.value));
+      /* 반올림 오차는 금액이 가장 큰 지출 줄에 모아 — 지출 합(또는 순지출)이 행 금액과 정확히 맞는다 */
+      const saleSum = lines.reduce((a, l, i) => a + (l.e.kind === 'sale' ? shown[i] : 0), 0);
+      const base = lines.reduce((a, l, i) => a + (l.e.kind === 'sale' ? 0 : shown[i]), 0) - (lgMode() === 'net' ? saleSum : 0);
+      const gap = Math.round(r.value) - base;
+      if (gap && lines.length) {
+        let pick = -1;
+        lines.forEach((l, i) => {
+          if (l.e.kind === 'sale') return;
+          if (pick < 0 || Math.abs(shown[i]) > Math.abs(shown[pick])) pick = i;
+        });
+        if (pick < 0) pick = 0;
+        shown[pick] += gap;
+      }
+      detail = `<div class="lg-detail">${lines.map((l, i) => `
+        <button type="button" class="lg-dline" data-lgedit="${esc(l.e.id)}">
+          <span class="d">${esc(l.e.date.slice(5).replace('-', '.'))}</span>
+          <span class="t">${esc(l.e.title || '이름 없는 기록')}${l.e.kind === 'sale' ? ' <b class="sale">판매</b>' : ''}${l.frac < 1 ? ` <i class="lg-share" title="${l.n}명이 나눈 몫">${l.inUnit || 1}/${l.n}</i>` : ''}</span>
+          <span class="a">${esc((l.e.kind === 'sale' ? '-' : '') + LC.money(Math.abs(shown[i]), lgCur()))}</span>
         </button>`).join('')}
         <div class="lg-dmore">${r.count}건${r.value > 0 && r.sale > 0 ? ` · 판매 ${esc(LC.money(r.sale, lgCur()))} 차감` : ''}</div>
-      </div>` : '';
+      </div>`;
+    }
     return `<div class="lg-rblock${open ? ' open' : ''}">
       <button type="button" class="lg-row" data-lgbucket="${esc(r.key)}" aria-expanded="${open}">
         <span class="lg-av">${av}</span>
@@ -6470,19 +6598,76 @@
     </div>`;
   }
 
-  /* ② 달력 보기 */
-  function lgCalHtml(){
+  /* ② 달력 보기 — 뼈대(#lgCalInner)는 그대로 두고 내용만 갈아끼운다.
+     스와이프가 transform 을 걸어 둔 요소가 사라지지 않아서 반쯤 밀린 채 멈추지 않는다. */
+  function lgCalShellHtml(){
+    return `<div class="lg-cal-head">
+        <div class="lg-mnav">
+          <button type="button" class="ym-btn" id="lgPrevM" aria-label="이전">‹</button>
+          <button type="button" class="lg-ym" id="lgYmBtn" aria-label="연·월 선택"><b id="lgYmLabel"></b></button>
+          <button type="button" class="ym-btn" id="lgNextM" aria-label="다음">›</button>
+          <div class="seg zoom-pill lg-zoom" id="lgZoomSeg" role="group" aria-label="월 보기 · 연 보기">
+            <button type="button" class="mode-btn" data-lgzoom="month" aria-pressed="true">月</button>
+            <button type="button" class="mode-btn" data-lgzoom="year" aria-pressed="false">年</button>
+          </div>
+        </div>
+        <span class="lg-cal-total" id="lgCalTotal"></span>
+      </div>
+      <button type="button" class="lg-ship" id="lgShipBtn"></button>
+      <div class="lg-calbox" id="lgCalBox"><div id="lgCalInner" class="lg-cal"></div></div>
+      <div id="lgDayBox"></div>`;
+  }
+
+  /* 헤더·배송 줄·달력 본체·그날 내역을 한 번에 맞춘다 (DOM 은 유지) */
+  function renderLedgerCal(){
+    const inner = $('lgCalInner');
+    if (!inner) return;
+    const L = S.ledger;
+    const yearView = L.lgZoom === 'year';
+    const ym = L.calMonth;
+    const year = String(ym).slice(0, 4);
+
+    inner.className = yearView ? 'lg-year' : 'lg-cal';
+    inner.innerHTML = yearView ? lgYearHtml(year) : lgMonthHtml();
+
+    const label = $('lgYmLabel');
+    if (label) label.textContent = yearView ? `${year}년` : String(ym).replace('-', '.');
+    const ymBtn = $('lgYmBtn');
+    if (ymBtn) ymBtn.setAttribute('aria-label', yearView ? `${year}년 — 연·월 선택` : `${String(ym).replace('-', '.')} — 연·월 선택`);
+
+    const seg = $('lgZoomSeg');
+    if (seg) seg.querySelectorAll('[data-lgzoom]').forEach(b => {
+      const on = b.dataset.lgzoom === (yearView ? 'year' : 'month');
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+
+    const totalEl = $('lgCalTotal');
+    if (totalEl) {
+      const scope = ledgerEntries.filter(e => e.date && (yearView ? String(e.date).slice(0, 4) === year : String(e.date).slice(0, 7) === ym));
+      const sum = LC.sums(scope, lgValue, 'net').total;
+      totalEl.innerHTML = `${yearView ? esc(year + '년') : Number(ym.slice(5, 7)) + '월'} 합계 <b>${esc(lgMoney(sum))}</b>`;
+    }
+
+    const shipBtn = $('lgShipBtn');
+    if (shipBtn) {
+      const pending = LC.pendingShipments(ledgerEntries);
+      shipBtn.className = 'lg-ship' + (pending.length ? ' on' : '');
+      shipBtn.innerHTML = `배송 대기 ${pending.length}<span>발송 예정 굿즈</span>`;
+    }
+
+    const dayBox = $('lgDayBox');
+    if (dayBox) dayBox.innerHTML = yearView ? '' : lgDayHtml();
+  }
+
+  /* 월 보기 — 날짜 칸(금액·라이버 색 점) */
+  function lgMonthHtml(){
     const L = S.ledger;
     const ym = L.calMonth;
     const grid = LC.monthGrid(ym);
     const dm = LC.dayMap(ledgerEntries, lgValue);
-    const monthEntries = ledgerEntries.filter(e => e.date.slice(0, 7) === ym);
-    const monthTotal = LC.sums(monthEntries, lgValue, 'net').total;
-    const pending = LC.pendingShipments(ledgerEntries);
     const day = L.day && L.day.slice(0, 7) === ym ? L.day : '';
-    const dayEntries = day ? dm[day] ? dm[day].entries.slice().sort((a, b) => String(b.createdAt || b.id).localeCompare(String(a.createdAt || a.id))) : [] : [];
     const dow = ['일', '월', '화', '수', '목', '금', '토'];
-    const dayLabel = day ? `${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일 (${dow[new Date(day + 'T00:00:00').getDay()]})` : '';
 
     const cells = grid.map(ds => {
       if (!ds) return '<span class="lg-cell out"></span>';
@@ -6500,27 +6685,82 @@
       </button>`;
     }).join('');
 
-    const cards = dayEntries.length ? dayEntries.map(e => lgEntryCardHtml(e)).join('') : '<div class="lg-empty-row">이 날은 기록이 없어요</div>';
+    return `<div class="lg-dow">${dow.map((d, i) => `<span class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${d}</span>`).join('')}</div>
+      <div class="lg-grid">${cells}</div>`;
+  }
 
-    return `<div class="lg-cal-head">
-        <div class="lg-mnav">
-          <button type="button" class="ym-btn" id="lgPrevM" aria-label="이전 달">‹</button>
-          <b class="lg-ym">${esc(ym.replace('-', '.'))}</b>
-          <button type="button" class="ym-btn" id="lgNextM" aria-label="다음 달">›</button>
-        </div>
-        <span class="lg-cal-total">${Number(ym.slice(5, 7))}월 합계 <b>${esc(lgMoney(monthTotal))}</b></span>
-      </div>
-      <button type="button" class="lg-ship${pending.length ? ' on' : ''}" id="lgShipBtn">배송 대기 ${pending.length}<span>발송 예정 굿즈</span></button>
-      <div class="lg-cal">
-        <div class="lg-dow">${dow.map((d, i) => `<span class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${d}</span>`).join('')}</div>
-        <div class="lg-grid">${cells}</div>
-      </div>
-      ${day ? `<div class="lg-day">
-        <div class="lg-day-head"><b>${esc(dayLabel)} 내역</b><span>${dayEntries.length}건 · ${esc(lgMoney(dayEntries.reduce((s, e) => s + (e.kind === 'sale' ? -1 : 1) * (lgCur() === 'JPY' ? LC.yenOf(e) : LC.krwOf(e)), 0)))}</span></div>
+  /* 연 보기 — 12개월 잔디 히트맵(지출액에 따라 농도). 월 이름 → 그 달, 칸 → 그날 */
+  function lgYearHtml(year){
+    const L = S.ledger;
+    const dm = LC.dayMap(ledgerEntries, lgValue);
+    let peak = 0;
+    Object.keys(dm).forEach(ds => {
+      if (ds.slice(0, 4) !== year) return;
+      peak = Math.max(peak, Math.max(0, dm[ds].value));
+    });
+    const shade = val => {
+      if (!(val > 0)) return '';
+      const ratio = peak > 0 ? val / peak : 0;
+      const pct = ratio >= 0.62 ? 100 : ratio >= 0.32 ? 72 : ratio >= 0.12 ? 44 : 26;
+      return `background:color-mix(in srgb,var(--accent) ${pct}%,transparent)`;
+    };
+    let h = '<div class="grass-months">';
+    for (let m = 1; m <= 12; m++) {
+      const mk = `${year}-${LC.pad2(m)}`;
+      const lead = new Date(Number(year), m - 1, 1).getDay();
+      const last = new Date(Number(year), m, 0).getDate();
+      let cells = '', total = 0;
+      for (let i = 0; i < lead; i++) cells += '<div class="g-cell empty"></div>';
+      for (let d = 1; d <= last; d++) {
+        const ds = `${mk}-${LC.pad2(d)}`;
+        const info = dm[ds];
+        const val = info ? Math.max(0, info.value) : 0;
+        total += val;
+        const cls = ['g-cell'];
+        if (ds === TODAY) cls.push('today');
+        const tip = `${Number(m)}월 ${d}일 · ${info ? info.count + '건 ' + LC.money(info.value, lgCur()) : '기록 없음'}`;
+        cells += `<div class="${cls.join(' ')}" data-lgyday="${ds}" style="${shade(val)}" title="${esc(tip)}" aria-label="${esc(tip)}"></div>`;
+      }
+      h += `<div class="gm-card"><div class="gm-title" data-lgym="${mk}" role="button" tabindex="0" aria-label="${year}년 ${m}월 달력 열기">${m}월<i class="gm-go" aria-hidden="true">›</i><span>${total ? esc(LC.shortAmount(total, lgCur())) : ''}</span></div><div class="gm-grid">${cells}</div></div>`;
+    }
+    h += '</div>';
+    h += `<div class="grass-legend"><span>칸을 누르면 그날 지출 · 월 이름을 누르면 그 달 달력</span>` +
+      `<div class="grass-scale">적음 <i style="background:var(--line)"></i>` +
+      `<i style="background:color-mix(in srgb,var(--accent) 44%,transparent)"></i>` +
+      `<i style="background:color-mix(in srgb,var(--accent) 72%,transparent)"></i>` +
+      `<i style="background:var(--accent)"></i> 많음</div></div>`;
+    return h;
+  }
+
+  /* 그날 내역 — 월 보기 아래 */
+  function lgDayHtml(){
+    const L = S.ledger;
+    const ym = L.calMonth;
+    const day = L.day && L.day.slice(0, 7) === ym ? L.day : '';
+    if (!day) return '<div class="lg-day-hint">날짜를 누르면 그날 내역이 열려요</div>';
+    const dm = LC.dayMap(ledgerEntries, lgValue);
+    const dayEntries = dm[day] ? dm[day].entries.slice().sort((a, b) => String(b.createdAt || b.id).localeCompare(String(a.createdAt || a.id))) : [];
+    const dow = ['일', '월', '화', '수', '목', '금', '토'];
+    const dayLabel = `${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일 (${dow[new Date(day + 'T00:00:00').getDay()]})`;
+    const cards = dayEntries.length ? dayEntries.map(e => lgEntryCardHtml(e)).join('') : '<div class="lg-empty-row">이 날은 기록이 없어요</div>';
+    const sum = dayEntries.reduce((s, e) => s + (e.kind === 'sale' ? -1 : 1) * (lgCur() === 'JPY' ? LC.yenOf(e) : LC.krwOf(e)), 0);
+    return `<div class="lg-day">
+        <div class="lg-day-head"><b>${esc(dayLabel)} 내역</b><span>${dayEntries.length}건 · ${esc(lgMoney(sum))}</span></div>
         ${cards}
         <button type="button" class="lg-add-date" data-lgadd="${esc(day)}">＋ 이 날짜에 지출 추가</button>
-      </div>` : `<div class="lg-day-hint">날짜를 누르면 그날 내역이 열려요</div>`}`;
+      </div>`;
   }
+
+  /* 스와이프/화살표로 넘긴 뒤 남은 인라인 스타일을 지운다 */
+  function clearLgSlide(){
+    const el = $('lgCalInner');
+    if (!el) return;
+    el.style.transition = '';
+    el.style.transform = '';
+    el.style.opacity = '';
+    el.style.willChange = '';
+  }
+
 
   function lgDayDots(entries){
     const seen = [];
@@ -6561,7 +6801,7 @@
   /* ── 이벤트 연결 ─────────────────────────────────────── */
   function bindLedgerPage(el){
     el.onclick = e => {
-      const t = e.target.closest('button, [data-lgview]');
+      const t = e.target.closest('button, [data-lgview], [data-lgym], [data-lgyday]');
       if (!t || !el.contains(t)) return;
       if (t.dataset.lgview) { S.ledger.view = t.dataset.lgview; rerenderLedger(); return; }
       if (t.dataset.lgperiod) { S.ledger.period = t.dataset.lgperiod; rerenderLedger(); return; }
@@ -6587,19 +6827,49 @@
       if (t.id === 'lgAddTop') { openLedgerSheet(null, S.ledger.view === 'calendar' ? (S.ledger.day || TODAY) : TODAY); return; }
       if (t.dataset.lgdate) {
         S.ledger.day = S.ledger.day === t.dataset.lgdate ? '' : t.dataset.lgdate;
-        rerenderLedger(); return;
+        saveLedgerView(); renderLedgerCal(); return;
       }
+      /* 연 보기의 날짜 칸 → 그날이 열린 월 보기로 */
+      if (t.dataset.lgyday) {
+        const ds = t.dataset.lgyday;
+        S.ledger.calMonth = ds.slice(0, 7);
+        S.ledger.day = ds;
+        S.ledger.lgZoom = 'month';
+        saveLedgerView(); clearLgSlide(); renderLedgerCal(); return;
+      }
+      /* 연 보기의 '3월 ›' → 그 달 월 보기로 */
+      if (t.dataset.lgym) {
+        S.ledger.calMonth = t.dataset.lgym;
+        S.ledger.day = '';
+        S.ledger.lgZoom = 'month';
+        saveLedgerView(); clearLgSlide(); renderLedgerCal(); return;
+      }
+      if (t.dataset.lgzoom) {
+        const z = t.dataset.lgzoom === 'year' ? 'year' : 'month';
+        if (z === S.ledger.lgZoom) return;
+        S.ledger.lgZoom = z;
+        S.ledger.day = '';
+        saveLedgerView(); clearLgSlide(); renderLedgerCal(); return;
+      }
+      if (t.id === 'lgYmBtn') { openLgYmPicker(); return; }
       if (t.id === 'lgPrevM' || t.id === 'lgNextM') {
-        const [y, m] = S.ledger.calMonth.split('-').map(Number);
-        const d = new Date(y, m - 1 + (t.id === 'lgNextM' ? 1 : -1), 1);
-        S.ledger.calMonth = `${d.getFullYear()}-${LC.pad2(d.getMonth() + 1)}`;
-        if (S.ledger.day && S.ledger.day.slice(0, 7) !== S.ledger.calMonth) S.ledger.day = '';
-        rerenderLedger(); return;
+        const step = (S.ledger.lgZoom === 'year' ? 12 : 1) * (t.id === 'lgNextM' ? 1 : -1);
+        S.ledger.calMonth = LC.addMonth(S.ledger.calMonth, step);
+        S.ledger.day = '';
+        saveLedgerView(); clearLgSlide(); renderLedgerCal(); return;
       }
       if (t.id === 'lgShipBtn') { openShipSheet(); return; }
       if (t.dataset.lgadd) { openLedgerSheet(null, t.dataset.lgadd); return; }
       if (t.dataset.lgedit) { const rec = ledgerEntries.find(x => x.id === t.dataset.lgedit); if (rec) openLedgerSheet(rec); return; }
       if (t.dataset.lgdel) { removeLedgerEntry(t.dataset.lgdel, t); return; }
+    };
+    /* 연 보기 월 카드는 div 라서 Enter/Space 로도 열리게 */
+    el.onkeydown = e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const t = e.target.closest && e.target.closest('[data-lgym]');
+      if (!t || !el.contains(t)) return;
+      e.preventDefault();
+      t.click();
     };
   }
 
@@ -6806,7 +7076,8 @@
           const nn = normName(name);
           if (chNames.has(nn)) return;
           const key = 'off:' + name;
-          push({key, name, ja: '', color: OFFICIAL_COLORS[name], avatar: '', blurb: '니지산지'});
+          const off = officialAvatarOf(name);
+          push({key, name, ja: '', color: OFFICIAL_COLORS[name], avatar: off ? off.avatar : '', blurb: '니지산지'});
         });
       }
       return out.slice(0, 40);
@@ -6864,8 +7135,10 @@
       if (!nm) { toast('이름을 적어 주세요'); return; }
       const color = normHex($('lgLvNewColor').value) || paletteColor(nm);
       const key = 'c:' + normName(nm);
+      const off = officialAvatarOf(nm);
       ledgerMeta.livers = Object.assign({}, ledgerMeta.livers || {}, {
-        [key]: {name: nm, color, updatedAt: new Date().toISOString()}
+        [key]: Object.assign({name: nm, color, updatedAt: new Date().toISOString()},
+          off ? {ja: off.ja, avatar: off.avatar} : {})
       });
       saveLedgerMeta(true);
       if (!d.livers.includes(key)) d.livers.push(key);
@@ -7305,10 +7578,16 @@
   function initGestures(){
     const ptr = $('ptr');
     let startY = 0, dist = 0, pulling = false, active = false;
-    let sx = 0, sy = 0, swipeOn = false, axis = null;
-    let slideEl = null, animating = false, animStart = 0, suppressClick = false, cleanTimer = 0, snapTimer = 0;
-    const AXIS_LOCK = 10;   // 이만큼 움직였을 때 가로/세로를 한 번만 판정
-    const SWIPE_MIN = 48;
+    let sx = 0, sy = 0, t0 = 0, swipeOn = false, swipeKind = '', axis = null;
+    let slideEl = null, animating = false, animStart = 0, suppressClick = false, cleanTimer = 0, snapTimer = 0, swipeSeq = 0;
+    const AXIS_LOCK = 8;        // 이만큼 움직였을 때 가로/세로를 한 번만 판정 (가볍게)
+    const AXIS_RATIO = 1.04;    // 가로가 세로보다 이만큼만 크면 가로로 잡는다 (예전 1.15 — 비스듬한 스와이프가 안 넘어갔다)
+    const SWIPE_MIN = 38;       // 이만큼 밀면 넘어감
+    const SWIPE_FLICK = 20;     // 짧게 튕겨도 (FLICK_MS 안에) 이만큼이면 넘어감
+    const FLICK_MS = 280;
+    const FOLLOW = 1;           // 드래그 중 손가락을 1:1로 따라온다
+    const OUT_MS = 100;
+    const IN_MS = 140;
     const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     function resetPtr(){
@@ -7321,54 +7600,66 @@
       el.style.opacity = '';
       el.style.willChange = '';
     }
+    function swipeTarget(kind, el){
+      return kind === 'ledger' ? ($('lgCalInner') || el) : el;
+    }
 
-    /* 임계값을 넘겨 놓았을 때 — 밀려 나간 뒤 새 달이 반대쪽에서 미끄러져 들어온다 */
-    function commitSwipe(el, dx){
+    /* 임계값을 넘겨 놓았을 때 — 밀려 나간 뒤 새 달이 반대쪽에서 미끄러져 들어온다.
+       가계부는 #lgCalInner 자체가 스와이프 대상이라 DOM 을 갈아끼워도 요소가 사라지지 않는다. */
+    function commitSwipe(el, dx, kind){
       const dir = dx < 0 ? -1 : 1;                       // 손가락이 간 방향
-      const isLg = S.tab === 'ledger' && S.ledger.view === 'calendar';
       const shift = () => {
-        if (isLg) {
-          S.ledger.calMonth = LC.addMonth(S.ledger.calMonth, dx < 0 ? 1 : -1);
+        if (kind === 'ledger') {
+          const step = (S.ledger.lgZoom === 'year' ? 12 : 1) * (dir < 0 ? 1 : -1);
+          S.ledger.calMonth = LC.addMonth(S.ledger.calMonth, step);
           S.ledger.day = '';
-          renderLedgerPage();
+          saveLedgerView();
+          renderLedgerCal();                             // 내용만 교체 — #lgCalInner 는 그대로
         } else {
-          shiftMonth(S.zoom === 'year' ? (dx < 0 ? 12 : -12) : (dx < 0 ? 1 : -1));
+          shiftMonth(S.zoom === 'year' ? (dir < 0 ? 12 : -12) : (dir < 0 ? 1 : -1));
         }
       };
 
-      if (reduceMotion) { clearSlide(el); shift(); return; }
+      if (reduceMotion) { clearSlide(el); shift(); animating = false; return; }
 
-      const outPx = Math.max(70, Math.min(150, Math.abs(dx) * 0.8));
+      const outPx = Math.max(76, Math.min(150, Math.abs(dx) * 0.9));
+      const token = ++swipeSeq;
       animating = true; animStart = Date.now();
       el.style.willChange = 'transform, opacity';
-      el.style.transition = 'transform 140ms cubic-bezier(.4,0,.7,.35), opacity 140ms ease-out';
+      el.style.transition = `transform ${OUT_MS}ms cubic-bezier(.4,0,.7,.35), opacity ${OUT_MS}ms linear`;
       el.style.transform = `translateX(${dir * outPx}px)`;
-      el.style.opacity = '0.3';
+      el.style.opacity = '0.4';
 
       setTimeout(() => {
-        if (!isLg) {
+        if (token !== swipeSeq) return;
+        if (kind !== 'ledger') {
           el.style.transition = 'none';
           el.style.transform = `translateX(${-dir * outPx}px)`;   // 새 달은 반대편에서 출발
-          el.style.opacity = '0.3';
+          el.style.opacity = '0.4';
           void el.offsetWidth;
         }
-        shift();                                                // 여기서 새 달이 렌더된다
-        const target = isLg ? (ledgerPageEl && ledgerPageEl.querySelector('.lg-cal')) : el;
-        if (!target) { animating = false; return; }
-        if (isLg) {
+        shift();                                                // 여기서 새 내용이 렌더된다
+        const target = swipeTarget(kind, el);
+        if (!target || !target.isConnected) { animating = false; clearSlide(el); return; }
+        if (kind === 'ledger') {
           target.style.transition = 'none';
           target.style.transform = `translateX(${-dir * outPx}px)`;
-          target.style.opacity = '0.3';
+          target.style.opacity = '0.4';
           void target.offsetWidth;
         }
         requestAnimationFrame(() => {
-          target.style.transition = 'transform 180ms cubic-bezier(.2,.8,.3,1), opacity 180ms ease-out';
+          if (token !== swipeSeq) return;
+          target.style.transition = `transform ${IN_MS}ms cubic-bezier(.2,.8,.3,1), opacity ${IN_MS}ms ease-out`;
           target.style.transform = 'translateX(0)';
           target.style.opacity = '1';
           clearTimeout(cleanTimer);
-          cleanTimer = setTimeout(() => { clearSlide(target); animating = false; }, 220);
+          cleanTimer = setTimeout(() => {
+            if (token !== swipeSeq) return;
+            clearSlide(target);
+            animating = false;
+          }, IN_MS + 40);
         });
-      }, 140);
+      }, OUT_MS);
     }
 
     window.addEventListener('touchstart', e => {
@@ -7376,13 +7667,19 @@
       const t = e.touches[0];
       cancelSnap();
       suppressClick = false;
-      startY = t.clientY; dist = 0; active = false; axis = null; slideEl = null;
-      if (animating && Date.now() - animStart > 900) animating = false;   // 타이머가 끊겨도 풀리게
+      startY = t.clientY; dist = 0; active = false; axis = null; slideEl = null; swipeKind = '';
+      if (animating && Date.now() - animStart > 900) {         // 타이머가 끊겨도 풀리게
+        animating = false;
+        clearSlide($('lgCalInner')); clearSlide($('calBox')); clearSlide(grassBox);
+      }
       if (animating) { pulling = false; swipeOn = false; axis = 'lock'; return; }  // 애니메이션 중엔 새 제스처 무시
       pulling = !anySheetOpen() && atTop();
-      sx = t.clientX; sy = t.clientY;
-      const box = e.target.closest && e.target.closest('#calBox, #grassBox, .lg-cal');
-      swipeOn = !!box && !anySheetOpen() && S.tab !== 'series';
+      sx = t.clientX; sy = t.clientY; t0 = Date.now();
+      const lgInner = e.target.closest && e.target.closest('#lgCalInner');
+      const box = lgInner || (e.target.closest && e.target.closest('#calBox, #grassBox'));
+      swipeKind = lgInner ? 'ledger' : (box ? 'cal' : '');
+      swipeOn = !!box && !anySheetOpen() && S.tab !== 'series'
+        && !(swipeKind === 'ledger' && S.ledger.view !== 'calendar');
       slideEl = swipeOn ? box : null;
     }, {passive: true});
 
@@ -7394,10 +7691,10 @@
       const dx = t.clientX - sx;
       const dy = t.clientY - sy;
 
-      /* 축 잠금: 처음 10px 안에서 한 번만 가로/세로를 정하고, 그 뒤 반대축 동작은 무시 */
+      /* 축 잠금: 처음 8px 안에서 한 번만 가로/세로를 정하고, 그 뒤 반대축 동작은 무시 */
       if (axis === null) {
         if (Math.abs(dx) < AXIS_LOCK && Math.abs(dy) < AXIS_LOCK) return;
-        if (swipeOn && Math.abs(dx) > Math.abs(dy) * 1.15) {
+        if (swipeOn && Math.abs(dx) > Math.abs(dy) * AXIS_RATIO) {
           axis = 'x';
           suppressClick = true;
           pulling = false; active = false; dist = 0;
@@ -7414,12 +7711,12 @@
         /* 가로 스와이프 중에는 브라우저 세로 스크롤·당겨서 새로고침을 막는다 */
         if (e.cancelable) e.preventDefault();
         if (slideEl) {
-          // 손가락을 부드럽게 따라오되 화면 밖으로는 나가지 않게
-          const max = Math.min(window.innerWidth * 0.35, 150);
-          const follow = Math.max(-max, Math.min(max, dx * 0.55));
+          // 손가락을 1:1로 따라오되 화면 밖으로는 나가지 않게
+          const max = Math.min(window.innerWidth * 0.45, 190);
+          const follow = Math.max(-max, Math.min(max, dx * FOLLOW));
           slideEl.style.transition = 'none';
           slideEl.style.transform = `translateX(${follow}px)`;
-          slideEl.style.opacity = String(Math.max(0.78, 1 - Math.abs(follow) / 400));
+          slideEl.style.opacity = String(Math.max(0.82, 1 - Math.abs(follow) / 900));
         }
         return;
       }
@@ -7445,21 +7742,23 @@
       const go = pulling && active && dist >= 64;
       const dx = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX - sx : 0;
       const wasX = axis === 'x';
-      const el = slideEl;
-      pulling = false; active = false; dist = 0; axis = null; slideEl = null;
+      const el = slideEl, kind = swipeKind;
+      const dt = t0 ? Date.now() - t0 : 9999;
+      pulling = false; active = false; dist = 0; axis = null; slideEl = null; swipeKind = '';
       resetPtr();
 
       if (wasX && el) {
-        if (swipeOn && Math.abs(dx) >= SWIPE_MIN) {
+        const flick = dt <= FLICK_MS && Math.abs(dx) >= SWIPE_FLICK;
+        if (swipeOn && (Math.abs(dx) >= SWIPE_MIN || flick)) {
           swipeOn = false;
-          commitSwipe(el, dx);            // 밀려 나간 뒤 다음 달이 들어온다
+          commitSwipe(el, dx, kind);            // 밀려 나간 뒤 다음 달이 들어온다
         } else {
           swipeOn = false;
           /* 임계값 미만 — 제자리로 튕겨 돌아온다 */
-          el.style.transition = reduceMotion ? '' : 'transform 0.2s ease, opacity 0.2s ease';
+          el.style.transition = reduceMotion ? '' : 'transform .16s ease, opacity .16s ease';
           el.style.transform = 'translateX(0)';
           el.style.opacity = '1';
-          snapTimer = setTimeout(() => { clearSlide(el); }, 220);
+          snapTimer = setTimeout(() => { clearSlide(el); }, 190);
         }
       }
       if (suppressClick) setTimeout(() => { suppressClick = false; }, 350);
@@ -7467,10 +7766,19 @@
     }, {passive: true});
 
     window.addEventListener('touchcancel', () => {
-      const el = slideEl;
-      pulling = false; active = false; dist = 0; axis = null; swipeOn = false; slideEl = null;
+      const el = slideEl, kind = swipeKind;
+      pulling = false; active = false; dist = 0; axis = null; swipeOn = false; slideEl = null; swipeKind = '';
       resetPtr();
-      if (el) { el.style.transition = 'transform 0.2s ease, opacity 0.2s ease'; el.style.transform = 'translateX(0)'; el.style.opacity = '1'; cancelSnap(); snapTimer = setTimeout(() => clearSlide(el), 220); }
+      if (el) {
+        const target = swipeTarget(kind, el);
+        if (target) {
+          target.style.transition = 'transform .16s ease, opacity .16s ease';
+          target.style.transform = 'translateX(0)';
+          target.style.opacity = '1';
+          cancelSnap();
+          snapTimer = setTimeout(() => clearSlide(target), 190);
+        }
+      }
     }, {passive: true});
 
     /* 스와이프로 밀린 뒤 따라오는 탭(날짜 선택)을 막는다 */
