@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v109';
+  const APP_VERSION = 'v110';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -6382,7 +6382,7 @@
       ? lgDonutSvg(rows, total, other)
       : `<div class="lg-donut-empty">${ledgerEntries.length ? '이 기간에 쓴 기록이 없어요' : '아직 기록이 없어요.<br>＋ 로 첫 지출을 넣어 보세요'}</div>`;
 
-    const head = L.byUnit ? '유닛별 지출' : '최애별 지출';
+    const head = L.byUnit ? '유닛별 지출' : '라이버별 지출';
     const list = rows.length
       ? rows.map(r => lgRowHtml(r, total, other)).join('')
       : `<div class="lg-empty-row">${ledgerEntries.length ? '기간이나 필터를 바꿔 보세요' : '기록을 넣으면 최애별로 나눠 보여 드려요'}</div>`;
@@ -6408,7 +6408,7 @@
         ${donut}
       </div>
       <div class="lg-list-sec">
-        <div class="lg-list-head"><h3>${esc(head)}</h3><span>${L.byUnit ? '라이버를 유닛으로 묶었어요' : '지출 큰 순서'}</span></div>
+        <div class="lg-list-head"><h3>${esc(head)}</h3><span>${L.byUnit ? '라이버를 유닛으로 묶었어요' : '지출순'}</span></div>
         <div class="lg-rows">${list}</div>
       </div>`;
   }
@@ -7325,7 +7325,16 @@
     /* 임계값을 넘겨 놓았을 때 — 밀려 나간 뒤 새 달이 반대쪽에서 미끄러져 들어온다 */
     function commitSwipe(el, dx){
       const dir = dx < 0 ? -1 : 1;                       // 손가락이 간 방향
-      const shift = () => { shiftMonth(S.zoom === 'year' ? (dx < 0 ? 12 : -12) : (dx < 0 ? 1 : -1)); };
+      const isLg = S.tab === 'ledger' && S.ledger.view === 'calendar';
+      const shift = () => {
+        if (isLg) {
+          S.ledger.calMonth = LC.addMonth(S.ledger.calMonth, dx < 0 ? 1 : -1);
+          S.ledger.day = '';
+          renderLedgerPage();
+        } else {
+          shiftMonth(S.zoom === 'year' ? (dx < 0 ? 12 : -12) : (dx < 0 ? 1 : -1));
+        }
+      };
 
       if (reduceMotion) { clearSlide(el); shift(); return; }
 
@@ -7337,17 +7346,27 @@
       el.style.opacity = '0.3';
 
       setTimeout(() => {
-        el.style.transition = 'none';
-        el.style.transform = `translateX(${-dir * outPx}px)`;   // 새 달은 반대편에서 출발
-        el.style.opacity = '0.3';
-        void el.offsetWidth;
+        if (!isLg) {
+          el.style.transition = 'none';
+          el.style.transform = `translateX(${-dir * outPx}px)`;   // 새 달은 반대편에서 출발
+          el.style.opacity = '0.3';
+          void el.offsetWidth;
+        }
         shift();                                                // 여기서 새 달이 렌더된다
+        const target = isLg ? (ledgerPageEl && ledgerPageEl.querySelector('.lg-cal')) : el;
+        if (!target) { animating = false; return; }
+        if (isLg) {
+          target.style.transition = 'none';
+          target.style.transform = `translateX(${-dir * outPx}px)`;
+          target.style.opacity = '0.3';
+          void target.offsetWidth;
+        }
         requestAnimationFrame(() => {
-          el.style.transition = 'transform 180ms cubic-bezier(.2,.8,.3,1), opacity 180ms ease-out';
-          el.style.transform = 'translateX(0)';
-          el.style.opacity = '1';
+          target.style.transition = 'transform 180ms cubic-bezier(.2,.8,.3,1), opacity 180ms ease-out';
+          target.style.transform = 'translateX(0)';
+          target.style.opacity = '1';
           clearTimeout(cleanTimer);
-          cleanTimer = setTimeout(() => { clearSlide(el); animating = false; }, 220);
+          cleanTimer = setTimeout(() => { clearSlide(target); animating = false; }, 220);
         });
       }, 140);
     }
@@ -7362,7 +7381,7 @@
       if (animating) { pulling = false; swipeOn = false; axis = 'lock'; return; }  // 애니메이션 중엔 새 제스처 무시
       pulling = !anySheetOpen() && atTop();
       sx = t.clientX; sy = t.clientY;
-      const box = e.target.closest && e.target.closest('#calBox, #grassBox');
+      const box = e.target.closest && e.target.closest('#calBox, #grassBox, .lg-cal');
       swipeOn = !!box && !anySheetOpen() && S.tab !== 'series';
       slideEl = swipeOn ? box : null;
     }, {passive: true});
