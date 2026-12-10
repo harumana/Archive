@@ -20,6 +20,7 @@ APP = ROOT / "app.js"
 CORE = ROOT / "ledger-core.js"
 CASES = ROOT / "scripts" / "test_ledger.js"
 INDEX = ROOT / "index.html"
+STYLE = ROOT / "style.css"
 
 
 def fail(msg):
@@ -50,6 +51,7 @@ def extract_fn(lines, name):
 def main():
     core_src = CORE.read_text()
     app_src = APP.read_text()
+    css_src = STYLE.read_text()
     syntax_js(core_src, "ledger-core.js")
     syntax_js(app_src, "app.js")
 
@@ -231,6 +233,22 @@ ok2(__ids() === '', '메타만 있어도 기록은 안 생김');
     if 'COMMON_KEY' not in core_src:
         fail("ledger-core.js: COMMON_KEY 없음")
     print("[app] 공통 굿즈 분류하기(차트 바·달력 알약·분류 시트·입력 시트) OK")
+
+    # ── 6. v115 가계부 달력 '오늘' 버튼 배선 ──
+    #   다른 달·해를 보고 있을 때만 나타나고(이번 달엔 숨김), 누르면 오늘 연·월 + 오늘 날짜 선택.
+    for piece, label in (
+        ('id="lgTodayBtn"', "오늘 버튼 markup"),
+        ("t.id === 'lgTodayBtn'", "오늘 버튼 클릭 처리"),
+        ("todayBtn.hidden = atNow", "이번 달이면 숨김"),
+        ("todayBtn.classList.toggle('on', !atNow)", "다른 달이면 강조"),
+        ("S.ledger.calMonth = TODAY.slice(0, 7)", "오늘 연·월로 이동"),
+        ("S.ledger.day = TODAY", "오늘 날짜 선택"),
+    ):
+        if piece not in app_src:
+            fail(f"app.js: 가계부 달력 오늘 버튼({label}) 배선 없음")
+    if ".lg-today[hidden]" not in css_src:
+        fail("style.css: .lg-today[hidden] — display 를 덮는 숨김 규칙이 없다")
+    print("[app] 가계부 달력 오늘 버튼(다른 달만 노출·오늘 연월 이동·오늘 선택) OK")
 
     print("\nALL TESTS PASSED")
 

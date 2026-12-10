@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v114';
+  const APP_VERSION = 'v115';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -7311,6 +7311,7 @@
             <button type="button" class="mode-btn" data-lgzoom="month" aria-pressed="true">月</button>
             <button type="button" class="mode-btn" data-lgzoom="year" aria-pressed="false">年</button>
           </div>
+          <button type="button" class="lg-today" id="lgTodayBtn" aria-label="오늘로 돌아오기" hidden>오늘</button>
         </div>
         <span class="lg-cal-total" id="lgCalTotal"></span>
         <button type="button" class="lg-cpill" id="lgCommonPill" aria-label="미분류 공통 굿즈" hidden></button>
@@ -7347,6 +7348,17 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+
+    /* '오늘' — 지금 보는 달(연 보기면 해)이 오늘이 속한 곳이면 숨긴다.
+       오늘 칸의 하늘색 표시와 겹쳐 보이지 않게, 다른 달·해로 넘어갔을 때만 나타난다. */
+    const todayBtn = $('lgTodayBtn');
+    if (todayBtn) {
+      const atNow = yearView ? year === TODAY.slice(0, 4) : ym === TODAY.slice(0, 7);
+      todayBtn.hidden = atNow;
+      todayBtn.classList.toggle('on', !atNow);
+      todayBtn.setAttribute('aria-label', '오늘로 돌아오기');
+      todayBtn.title = '오늘로 돌아오기';
+    }
 
     const totalEl = $('lgCalTotal');
     if (totalEl) {
@@ -7602,6 +7614,12 @@
         const step = (S.ledger.lgZoom === 'year' ? 12 : 1) * (t.id === 'lgNextM' ? 1 : -1);
         S.ledger.calMonth = LC.addMonth(S.ledger.calMonth, step);
         S.ledger.day = '';
+        saveLedgerView(); clearLgSlide(); renderLedgerCal(); return;
+      }
+      /* '오늘' — 보고 있던 배율(月·年)은 그대로 두고 오늘이 속한 달·해로 돌아가 오늘을 고른다 */
+      if (t.id === 'lgTodayBtn') {
+        S.ledger.calMonth = TODAY.slice(0, 7);
+        S.ledger.day = TODAY;
         saveLedgerView(); clearLgSlide(); renderLedgerCal(); return;
       }
       if (t.id === 'lgShipBtn') { openShipSheet(); return; }
