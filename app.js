@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v100';
+  const APP_VERSION = 'v101';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -1842,8 +1842,8 @@
   function extractSeriesKey(it){
     const raw = (it.title || '').trim();
     // 멤버 한정·멘겐은 제목이 달라도 한 시리즈로 묶는다
-    if (it.mengen === true || it.src === 'mo') return '멘겐 (멤버십 한정)';
-    if (/メン限|メンバー限定|メンバーシップ限定|メンバーシップ|멘겐|멤버십\s*한정|멤버\s*한정|멤버한정/.test(raw)) return '멘겐 (멤버십 한정)';
+    if (it.mengen === true || it.src === 'mo') return '멘겐';
+    if (/メン限|メンバー限定|メンバーシップ限定|メンバーシップ|멘겐|멤버십\s*한정|멤버\s*한정|멤버한정/.test(raw)) return '멘겐';
     if (raw.includes('朝活')) return '아사카츠 (아침방송)';
     const m = /^(?:[#＃]?\d+|最終回|第?\d+[話回]|part\.?\s*\d+)?\s*【([^】]+)】/i.exec(raw);
     if (m) {
