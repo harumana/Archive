@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v96';
+  const APP_VERSION = 'v97';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -2955,6 +2955,100 @@
     return lines.join('\n');
   }
 
+  /* ── 요약 속 어록 — '│ ' 로 시작하는 줄을 인용 박스로 ──────── */
+  const KANA_RE = /[\u3040-\u30ff\u31f0-\u31ff]/;
+  function hexToRgb(hex){
+    const m = String(hex || '').trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (!m) return null;
+    let v = m[1];
+    if (v.length === 3) v = v[0] + v[0] + v[1] + v[1] + v[2] + v[2];
+    return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)];
+  }
+  function relLum(rgb){
+    const c = rgb.map(x => { const s = x / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  /* 채널색 세로선 — 너무 연한 색은 테마 잉크 쪽으로 섞어 라이트에서도 또렷하게,
+     너무 어두운 색은 밝은 쪽으로 섞어 다크에서도 보이게 (var(--ink)가 테마에 따라 뒤집히는 걸 이용) */
+  function quoteEdgeColor(color){
+    const rgb = hexToRgb(color);
+    if (!rgb) return 'var(--accent)';
+    const hex = '#' + rgb.map(x => x.toString(16).padStart(2, '0')).join('');
+    const L = relLum(rgb);
+    if (L <= 0.30 && L >= 0.10) return hex;
+    const bright = L > 0.30;
+    const partner = bright ? [17, 19, 24] : [243, 245, 248];
+    const target = bright ? 0.27 : 0.16;
+    let mix = 0;
+    for (let m = 0.04; m <= 0.7; m += 0.04) {
+      const c = rgb.map((x, i) => Math.round(x * (1 - m) + partner[i] * m));
+      mix = m;
+      const lum = relLum(c);
+      if (bright ? lum <= target : lum >= target) break;
+    }
+    return `color-mix(in srgb, ${hex} ${Math.round((1 - mix) * 100)}%, var(--ink))`;
+  }
+  /* 한 줄에 '원문 — 번역' 이 같이 있으면 쌍으로 나눈다 */
+  function splitQuotePair(s){
+    const m = s.match(/^(.+?)\s+[—–]\s+(.+)$/) || s.match(/^(.+?)\s+\/\s+(.+)$/);
+    if (!m) return null;
+    const a = m[1].trim(), b = m[2].trim();
+    if (!a || !b) return null;
+    if (KANA_RE.test(a) && !KANA_RE.test(b)) return [a, b];
+    if (!KANA_RE.test(a) && KANA_RE.test(b)) return [b, a];
+    return null;
+  }
+  /* 어록 한 칸 — 원문(일본어·영어)은 .q-ja, 번역은 .q-ko, 한 줄짜리는 .q-line */
+  function quoteItemHtml(q, edge){
+    const orig = q.ja || q.en || '';
+    let inner = '';
+    if (orig) inner += `<div class="${q.ja ? 'q-ja' : 'q-line'}">${esc(orig)}</div>`;
+    if (q.ko) inner += `<div class="${orig ? 'q-ko' : 'q-line'}">${esc(q.ko)}</div>`;
+    return `<div class="q-item" style="border-left-color:${esc(edge)}">${inner}</div>`;
+  }
+  /* 요약 본문 — 보통 줄은 .sum-text 문단, '│ ' 연속 줄은 .q-item 어록 박스로 */
+  function summaryBodyHtml(text, color){
+    const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    const blocks = [];
+    let buf = [], quotes = [];
+    const flushText = () => {
+      while (buf.length && !buf[buf.length - 1].trim()) buf.pop();
+      while (buf.length && !buf[0].trim()) buf.shift();
+      if (buf.length) blocks.push({t: 'text', lines: buf});
+      buf = [];
+    };
+    const flushQuotes = () => {
+      if (quotes.length) blocks.push({t: 'quotes', lines: quotes});
+      quotes = [];
+    };
+    lines.forEach(raw => {
+      const m = raw.match(/^\s*│\s?(.*)$/);
+      if (m) {
+        flushText();
+        const body = m[1].trim();
+        if (body) quotes.push(body);
+        return;
+      }
+      flushQuotes();
+      buf.push(raw);
+    });
+    flushText();
+    flushQuotes();
+    const edge = quoteEdgeColor(color);
+    return blocks.map(b => {
+      if (b.t === 'text') return `<p class="sum-text">${esc(b.lines.join('\n'))}</p>`;
+      const items = [];
+      for (let i = 0; i < b.lines.length; i++) {
+        const cur = b.lines[i], nxt = b.lines[i + 1];
+        const pair = splitQuotePair(cur);
+        if (pair) { items.push({ja: pair[0], ko: pair[1]}); continue; }
+        if (KANA_RE.test(cur) && nxt && !KANA_RE.test(nxt)) { items.push({ja: cur, ko: nxt}); i++; continue; }
+        items.push({ko: cur});
+      }
+      return items.map(q => quoteItemHtml(q, edge)).join('');
+    }).join('');
+  }
+
   /* 상세 화면의 방송 요약 — 붙여넣기·직접 입력 칸까지 */
   function summarySectionHtml(it){
     if (it.isCustom) {
@@ -2965,10 +3059,13 @@
     const rich = !rec && it.status === 'done';
     let h = `<div class="note-box sum-box" id="sumBox">` +
       `<h4><span>방송 요약</span><button type="button" class="sum-edit-btn" id="sumEditBtn">${sum ? '편집' : '＋ 요약 입력'}</button></h4>`;
-    if (sum) h += `<p class="sum-text">${esc(sum)}</p>`;
+    if (sum) h += summaryBodyHtml(sum, chObj(it).color);
     else h += `<p class="sum-empty">아직 요약이 없어요. 피클에게 받은 요약을 아래 칸에 붙여넣으면 이 방송에 저장돼요.</p>`;
     if (rich && it.bullets && it.bullets.length) h += `<ul class="note-list">` + it.bullets.map(b => `<li>${esc(b)}</li>`).join('') + `</ul>`;
-    if (rich && it.quotes && it.quotes.length) h += it.quotes.map(q => `<div class="q-item"><div class="q-ja">${esc(q.ja)}</div><div class="q-ko">${esc(q.ko)}</div></div>`).join('');
+    if (rich && it.quotes && it.quotes.length) {
+      const edge = quoteEdgeColor(chObj(it).color);
+      h += it.quotes.map(q => quoteItemHtml(q, edge)).join('');
+    }
     h += `</div>`;
 
     h += `<div class="note-box sum-box sum-edit" id="sumEditBox" style="display:none">` +
