@@ -2242,3 +2242,6 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
 /* v112 — 한 주문 안의 부대비용 표시 */
 .lg-tag.cost{color:color-mix(in srgb,var(--accent) 62%,var(--ink));border-color:color-mix(in srgb,var(--accent) 24%,var(--line));background:color-mix(in srgb,var(--accent) 7%,transparent)}
 .lg-e-cost{margin-top:3px;font-size:10.5px;color:var(--ink3);line-height:1.4}
+
+/* 가계부 하단 알약 위로 토스트 */
+.toast.lift{bottom:calc(118px + env(safe-area-inset-bottom))}

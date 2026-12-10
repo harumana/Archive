@@ -122,6 +122,8 @@
   let toastTimer = null;
   function toast(msg, act){
     const el = $('toast');
+    /* 가계부는 하단에 보기 토글이 떠 있어 토스트를 그 위로 올린다 */
+    el.classList.toggle('lift', S.tab === 'ledger');
     if (act && act.label) {
       el.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-act" id="toastAct">${esc(act.label)}</button>`;
       const b = $('toastAct');
@@ -6656,10 +6658,10 @@
       const off = m.avatar ? null : officialAvatarOf(m.name, m.ja, bare);
       return {
         key,
-        name: d ? dictLabel(d) : (m.name || key),
+        name: d ? getLiverLabel(key, m.name) : (m.name || key),
         ja: m.ja || (d ? d.ja : '') || (off ? off.ja : ''),
-        color: normHex(m.color) || (d && normHex(d.color)) || (off ? (OFFICIAL_COLORS[off.ja] || '') : '') || paletteColor(key),
-        avatar: m.avatar || (d && d.avatar) || (off ? off.avatar : ''),
+        color: normHex(m.color) || getLiverColor(key, m.name) || (off ? (OFFICIAL_COLORS[off.ja] || '') : '') || paletteColor(key),
+        avatar: m.avatar || getLiverAvatar(key, m.name) || (off ? off.avatar : ''),
         unit: d && d.units && d.units.length ? d.units[0] : ''
       };
     }
@@ -6672,10 +6674,10 @@
     };
     const off = officialAvatarOf(bare);
     return {
-      key, name: bare,
+      key, name: getLiverLabel(key, bare),
       ja: off ? off.ja : '',
-      color: (OFFICIAL_COLORS[bare] || (off ? OFFICIAL_COLORS[off.ja] : '') || '') || paletteColor(key),
-      avatar: off ? off.avatar : '', unit: ''
+      color: getLiverColor(key, bare) || (OFFICIAL_COLORS[bare] || (off ? OFFICIAL_COLORS[off.ja] : '') || '') || paletteColor(key),
+      avatar: getLiverAvatar(key, bare) || (off ? off.avatar : ''), unit: ''
     };
   }
   /* 라이버 → 유닛 묶음 키. 아카이브 채널·내가 정한 유닛 다음에 사전의 units 를 본다. */
