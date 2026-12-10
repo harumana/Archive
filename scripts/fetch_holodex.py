@@ -196,11 +196,45 @@ def personal_channel_ids(channels):
     return out
 
 
+def rebuild_indexes(channels, collab_items):
+    """guests/{pid}.json 인덱스와 manifest 를 다시 만든다 (fetch_rss.py 와 같은 규칙)."""
+    store = {}
+    for c in channels:
+        cid = c['id']
+        if cid == OFFICIAL_CATEGORY:
+            continue
+        doc = load_json(DATA / 'channels' / (cid + '.json')) or {}
+        store[cid] = list(doc.get('items') or [])
+    store[OFFICIAL_CATEGORY] = collab_items
+    all_items = [it for lst in store.values() for it in lst]
+    guest_counts = {}
+    for pid in PERSONAL_IDS:
+        picked = sort_items([it for it in all_items
+                             if it.get('ch') != pid
+                             and isinstance(it.get('guests'), list) and pid in it['guests']])
+        save_json(DATA / 'guests' / (pid + '.json'), {'id': pid, 'items': picked}, compact=True)
+        guest_counts[pid] = len(picked)
+
+    stamp = now_kst().isoformat()
+    manifest = {
+        'updated': stamp,
+        'generated': stamp,
+        'total': len(all_items),
+        'channels': {c['id']: {'name': c['name'], 'count': len(store.get(c['id'], []))} for c in channels},
+        'guests': guest_counts,
+    }
+    save_json(DATA / 'manifest.json', manifest)
+    print(f"manifest 갱신: total {manifest['total']} / guests " +
+          ', '.join(f'{k} {v}' for k, v in guest_counts.items()))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--verbose', action='store_true')
     ap.add_argument('--no-cache', action='store_true', help='영상 상세 캐시를 쓰지 않고 전부 새로 조회')
+    ap.add_argument('--rebuild', action='store_true', help='추가 없이 guests 인덱스·manifest 만 다시 만든다')
+    ap.add_argument('--prune', action='store_true', help='이미 있는 Holodex 항목 중 본인 방송과 겹치는 시점을 제거')
     args = ap.parse_args()
 
     if not os.environ.get('HOLODEX_API_KEY'):
@@ -527,6 +561,40 @@ def main():
     print(f'새로 추가 {len(added)}건 / guests 병합 {len(merged)}건')
     print('제외 집계 :: ' + ', '.join(f'{k} {n}' for k, n in skip.most_common()))
 
+    # 4-4) --prune: 이미 들어 있던 Holodex 항목 중 본인 방송과 겹치는 시점은 정리한다
+    removed = []
+    trimmed = 0
+    if args.prune:
+        kept_existing = []
+        for it in existing_items:
+            if it.get('src') != 'holodex' or not isinstance(it.get('guests'), list):
+                kept_existing.append(it)
+                continue
+            mm = minutes_of(it.get('time'))
+            if not it.get('date') or mm is None:
+                kept_existing.append(it)
+                continue
+            try:
+                st = datetime.strptime(it['date'], '%Y-%m-%d').replace(
+                    hour=mm // 60, minute=mm % 60, tzinfo=KST)
+            except ValueError:
+                kept_existing.append(it)
+                continue
+            keep = [p for p in it['guests'] if not self_on_air(p, st)]
+            if not keep:
+                removed.append(it)
+                continue
+            if keep != it['guests']:
+                it['guests'] = keep
+                trimmed += 1
+            kept_existing.append(it)
+        if removed:
+            print(f'\n--prune: 본인 방송과 겹쳐 제거 {len(removed)}건')
+            for it in removed:
+                print(f"  − {it['date']} {it.get('time') or '     '} [{','.join(it['guests'])}] {it.get('chName', '')} | {it['title'][:70]}")
+        existing_items = kept_existing
+        existing_by_id = {it['id']: it for it in existing_items if it.get('id')}
+
     if args.verbose or added:
         print('\n── 새로 추가되는 항목 전체 ──')
         for it in sorted(added, key=lambda x: (x['date'], x['time']), reverse=True):
@@ -536,8 +604,10 @@ def main():
         print('\n--dry-run: 파일을 쓰지 않았습니다.')
         return 0
 
-    if not added and not merged:
+    if not added and not merged and not removed and not trimmed:
         print('변경 없음.')
+        if args.rebuild:
+            rebuild_indexes(channels, existing_items)
         # 그래도 캐시는 최신 후보로 정리해 둔다
         new_cache = {vid: details[vid] for vid in candidates if details.get(vid)}
         save_json(CACHE, new_cache, compact=True)
@@ -548,39 +618,10 @@ def main():
     items = sort_items(items)
     save_json(collab_path, {'id': OFFICIAL_CATEGORY, 'items': items}, compact=True)
 
-    # ── 6) guests 인덱스 재계산 (fetch_rss.py 와 같은 규칙) ────────────
-    store = {}
-    for c in channels:
-        cid = c['id']
-        if cid == OFFICIAL_CATEGORY:
-            continue
-        doc = load_json(DATA / 'channels' / (cid + '.json')) or {}
-        store[cid] = list(doc.get('items') or [])
-    store[OFFICIAL_CATEGORY] = items
-    all_items = [it for lst in store.values() for it in lst]
-    guest_counts = {}
-    for pid in PERSONAL_IDS:
-        picked = sort_items([it for it in all_items
-                             if it.get('ch') != pid
-                             and isinstance(it.get('guests'), list) and pid in it['guests']])
-        save_json(DATA / 'guests' / (pid + '.json'), {'id': pid, 'items': picked}, compact=True)
-        guest_counts[pid] = len(picked)
-
-    # ── 7) manifest 갱신 ──────────────────────────────────────────────
-    stamp = now_kst().isoformat()
-    channel_counts = {c['id']: len(store.get(c['id'], [])) for c in channels}
-    manifest = {
-        'updated': stamp,
-        'generated': stamp,
-        'total': len(all_items),
-        'channels': {c['id']: {'name': c['name'], 'count': channel_counts[c['id']]} for c in channels},
-        'guests': guest_counts,
-    }
-    save_json(DATA / 'manifest.json', manifest)
+    # ── 6) guests 인덱스 · manifest 재계산 ─────────────────────────────
+    rebuild_indexes(channels, items)
     save_json(CACHE, {vid: details[vid] for vid in candidates if details.get(vid)}, compact=True)
 
-    print(f"manifest 갱신: total {manifest['total']} / guests " +
-          ', '.join(f'{k} {v}' for k, v in guest_counts.items()))
     if fetch_errors:
         print(f'! collabs 조회 실패: {fetch_errors}', file=sys.stderr)
     return 0
