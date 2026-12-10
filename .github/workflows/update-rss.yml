@@ -3,7 +3,7 @@ name: RSS 자동 갱신
 # 2시간마다 (KST 짝수 시 정각) — 크레딧 0원, GitHub Actions 무료
 on:
   schedule:
-    - cron: '0 */30 * * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
 
 permissions:
