@@ -1048,6 +1048,8 @@
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error || new Error('indexedDB 열기 실패'));
       req.onblocked = () => reject(new Error('indexedDB 차단됨'));
+      /* 어떤 이유로든 응답이 없으면 첫 렌더가 멈추지 않게 4초 뒤 포기하고 예전 방식으로 */
+      setTimeout(() => reject(new Error('indexedDB 응답 없음')), 4000);
     }).catch(err => {
       try { console.warn('[archive] 사진 저장소를 열지 못했어요 — 예전처럼 localStorage 에 담아요', err); } catch (e) {}
       return null;   /* null = 사진 저장소를 못 씀 → 호출부가 localStorage 에 그대로 담는다 */
@@ -1202,7 +1204,9 @@
       if (k && k.indexOf('custom_ev_') === 0) keys.push(k);
     }
     let moved = 0;
+    const t0 = Date.now();
     for (const k of keys) {
+      if (Date.now() - t0 > 6000) break;   /* 첫 화면이 늦어지지 않게 — 나머지는 다음에 켜질 때 옮긴다 */
       let obj;
       try { obj = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { continue; }
       if (!obj || !obj.id) continue;
