@@ -7583,7 +7583,7 @@
   /* ② 달력 보기 — 뼈대(#lgCalInner)는 그대로 두고 내용만 갈아끼운다.
      스와이프가 transform 을 걸어 둔 요소가 사라지지 않아서 반쯤 밀린 채 멈추지 않는다. */
   function lgCalShellHtml(){
-    return `<div class="lg-cal-head">
+    return `<div class="lg-cal-sticky-scope"><div class="lg-cal-head">
         <div class="lg-mnav">
           <button type="button" class="ym-btn" id="lgPrevM" aria-label="이전">‹</button>
           <button type="button" class="lg-ym" id="lgYmBtn" aria-label="연·월 선택"><b id="lgYmLabel"></b></button>
@@ -7600,7 +7600,7 @@
           <button type="button" class="lg-ship" id="lgShipBtn" aria-label="배송 대기" hidden></button>
         </div>
       </div>
-      <div class="lg-calbox" id="lgCalBox"><div id="lgCalInner" class="lg-cal"></div></div>
+      <div class="lg-calbox" id="lgCalBox"><div id="lgCalInner" class="lg-cal"></div></div></div>
       <div id="lgDayBox"></div>`;
   }
 
