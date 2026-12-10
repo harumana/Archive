@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v101';
+  const APP_VERSION = 'v102';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -269,6 +269,146 @@
   }
   const customIds = () => customChannels().map(c => c.id);
   const isPersonal = id => presetPersonalIds().includes(id) || customIds().includes(id);
+
+  /* ── 직접 추가한 영상 (유튜브 링크 하나) ──────────────────
+     채널을 통째로 추가하지 않고도, 링크 하나를 고른 라이버·유닛 달력에 얹는다.
+     localStorage 'bg_custom_vid' + 드라이브 백업 최상위 'customVideos'.
+     한 줄 모양:
+       { id, title, date:'YYYY-MM-DD', time:'HH:MM', channelId, targetChannels:[…],
+         thumb, url, duration?, short?, addedAt, updatedAt, deletedAt? }
+     id 는 유튜브 영상 ID — 시청 체크·태그·메모·요약이 방송 데이터와 같은 키를 쓴다.
+     지운 기록은 deletedAt 만 찍어 두고 화면에서 감춘다(다른 기기에서 되살아나지 않게). */
+  const CUSTOM_VID_KEY = 'bg_custom_vid';
+  const VID_ID_RE = /^[A-Za-z0-9_-]{6,32}$/;
+  const VID_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const VID_TIME_RE = /^\d{2}:\d{2}$/;
+  let customVideos = [];
+
+  function normCustomVideo(v){
+    if (!v || typeof v !== 'object') return null;
+    const id = String(v.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
+    if (!VID_ID_RE.test(id)) return null;
+    let targets = Array.isArray(v.targetChannels) ? v.targetChannels
+      : (typeof v.targetChannels === 'string' ? v.targetChannels.split(',') : []);
+    targets = targets.map(x => String(x == null ? '' : x).trim()).filter((x, i, a) => !!x && a.indexOf(x) === i);
+    if (!targets.length && v.channelId) targets = [String(v.channelId)];
+    /* 모르는 필드(새 버전이 붙인 값)는 버리지 않고 그대로 들고 다닌다 */
+    return Object.assign({}, v, {
+      id,
+      title: String(v.title == null ? '' : v.title).trim().slice(0, 240),
+      date: VID_DATE_RE.test(String(v.date || '')) ? String(v.date) : '',
+      time: VID_TIME_RE.test(String(v.time || '')) ? String(v.time) : '',
+      channelId: targets[0] || '',
+      targetChannels: targets,
+      thumb: String(v.thumb == null ? '' : v.thumb),
+      url: String(v.url == null ? '' : v.url),
+      duration: String(v.duration == null ? '' : v.duration),
+      short: v.short === true,
+      addedAt: String(v.addedAt || v.updatedAt || ''),
+      updatedAt: String(v.updatedAt || v.addedAt || ''),
+      deletedAt: String(v.deletedAt || '')
+    });
+  }
+  function loadCustomVideos(){
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(CUSTOM_VID_KEY) || 'null'); } catch (e) { o = null; }
+    const arr = Array.isArray(o) ? o : (o && Array.isArray(o.items) ? o.items : []);
+    const byId = new Map();
+    arr.forEach(raw => { const v = normCustomVideo(raw); if (v) byId.set(v.id, v); });
+    customVideos = Array.from(byId.values());
+    return customVideos;
+  }
+  function saveCustomVideos(silent){
+    try { localStorage.setItem(CUSTOM_VID_KEY, JSON.stringify(customVideos)); }
+    catch (e) { console.warn('custom video save fail', e); }
+    if (!silent) scheduleSync(true);
+  }
+  const liveCustomVideos = () => customVideos.filter(v => !v.deletedAt && !!v.date && (v.targetChannels.length > 0 || !!v.channelId));
+  function customVideoById(id){ return customVideos.find(v => v.id === id && !v.deletedAt) || null; }
+  function manualTargetsOf(v){
+    return (v.targetChannels && v.targetChannels.length ? v.targetChannels : (v.channelId ? [v.channelId] : [])).slice();
+  }
+  /* 링크 하나를 달력에 얹는다 — 같은 영상이면 기록을 새로 만들지 않고 고친다.
+     replaceTargets 가 참이면 고른 달력 목록을 그대로 쓰고(수정), 아니면 합친다(추가). */
+  function upsertCustomVideo(patch, replaceTargets){
+    const rec = normCustomVideo(patch);
+    if (!rec) return null;
+    const now = new Date().toISOString();
+    const i = customVideos.findIndex(v => v.id === rec.id);
+    if (i < 0) {
+      rec.addedAt = rec.addedAt || now;
+      rec.updatedAt = now;
+      rec.deletedAt = '';
+      customVideos.push(rec);
+    } else {
+      const prev = customVideos[i];
+      const targets = replaceTargets
+        ? rec.targetChannels.slice()
+        : prev.targetChannels.concat(rec.targetChannels).filter((x, j, a) => a.indexOf(x) === j);
+      customVideos[i] = Object.assign({}, prev, rec, {
+        targetChannels: targets,
+        channelId: targets[0] || rec.channelId,
+        addedAt: prev.addedAt || rec.addedAt || now,
+        deletedAt: '',                       /* 다시 넣으면 지운 표시를 푼다 */
+        updatedAt: now
+      });
+    }
+    saveCustomVideos();
+    return customVideos.find(v => v.id === rec.id) || rec;
+  }
+  function deleteCustomVideo(id){
+    const i = customVideos.findIndex(v => v.id === id && !v.deletedAt);
+    if (i < 0) return false;
+    const now = new Date().toISOString();
+    customVideos[i] = Object.assign({}, customVideos[i], {deletedAt: now, updatedAt: now});
+    saveCustomVideos();
+    return true;
+  }
+  /* 원격·백업 파일의 customVideos 를 이 기기에 합친다 — id 로 맞추고 더 새로 고친 쪽을 남긴다 */
+  function mergeCustomVideos(src){
+    const arr = Array.isArray(src) ? src : (src && Array.isArray(src.items) ? src.items : []);
+    if (!arr.length) return false;
+    const byId = new Map(customVideos.map(v => [v.id, v]));
+    let changed = false;
+    arr.forEach(raw => {
+      const v = normCustomVideo(raw);
+      if (!v) return;
+      const mine = byId.get(v.id);
+      if (!mine) { byId.set(v.id, v); changed = true; return; }
+      if (String(v.updatedAt || v.addedAt || '') > String(mine.updatedAt || mine.addedAt || '')) {
+        byId.set(v.id, v);
+        changed = true;
+      }
+    });
+    if (changed) { customVideos = Array.from(byId.values()); saveCustomVideos(true); }
+    return changed;
+  }
+  /* 수동 영상 → 달력 항목. 유튜브 데이터에 같은 영상이 이미 있으면 그 항목에 달력만 얹는다 */
+  function manualAugmentItem(it, v){
+    return Object.assign({}, it, {
+      manual: true,
+      targets: manualTargetsOf(v),
+      manualUrl: v.url || '',
+      manualThumb: v.thumb || '',
+      manualShort: !!v.short
+    });
+  }
+  function manualItem(v){
+    const targets = manualTargetsOf(v);
+    return {
+      id: v.id,
+      ch: v.channelId || targets[0] || 'mana',
+      date: v.date,
+      time: v.time || '',
+      title: v.title || '',
+      duration: v.duration || '',
+      manual: true,
+      targets,
+      manualUrl: v.url || '',
+      manualThumb: v.thumb || '',
+      manualShort: !!v.short
+    };
+  }
 
   function proxyBase(){ return (localStorage.getItem('bg_proxy') || PROXY_BASE).replace(/\/+$/, ''); }
 
@@ -700,6 +840,7 @@
       updatedAt: new Date().toISOString(),
       preset: activePreset(),
       customChannels: customChannels(),
+      customVideos: customVideos,          /* 직접 추가한 영상 — 앱을 모르는 옛 기기는 이 백업을 덮지 않는다(appVer) */
       summaries: localSummaries(),
       tags: loadTags(),
       clips: {version: 1, items: clipItems, gone: clipGone},
@@ -859,7 +1000,7 @@
     if (goneChanged) { saveGone(goneMap); changed = true; }
     const goneSet = goneKeys();
     Object.keys(keys).forEach(k => {
-      if (!SYNC_KEY_RE.test(k) || k === 'bg_custom_ch' || k === 'bg_preset') return;
+      if (!SYNC_KEY_RE.test(k) || k === 'bg_custom_ch' || k === 'bg_preset' || k === CUSTOM_VID_KEY) return;
       if (k === GONE_KEY) return;                    /* bg_gone 은 위에서 합침 */
       if (goneSet.has(k)) return;                    /* 지운 스크랩은 되살리지 않는다 */
       if (localStorage.getItem(k) === null) {
@@ -899,6 +1040,12 @@
     if (tagsMerged) saveTagMap(true);
     /* 보관함 링크(clips) — id 기준으로 합치고, 지운 것은 되살리지 않는다 */
     if (remote.clips && mergeClipsPayload(remote.clips)) changed = true;
+    /* 직접 추가한 영상(customVideos) — id 기준으로 합치고 더 새로 고친 쪽을 쓴다.
+       최상위 배열과 keys 안의 bg_custom_vid(백업 파일·옛 경로) 둘 다 받는다. */
+    if (remote.customVideos && mergeCustomVideos(remote.customVideos)) changed = true;
+    if (keys[CUSTOM_VID_KEY] !== undefined) {
+      try { if (mergeCustomVideos(JSON.parse(keys[CUSTOM_VID_KEY]))) changed = true; } catch (e) {}
+    }
     try {
       const local = customChannels();
       const byId = new Map(local.map(c => [c.channelId, c]));
@@ -1173,10 +1320,12 @@
   function thumbSrc(it){
     if (it && it.customImg) return it.customImg;
     if (it && it.isCustom) return customFallbackThumb(it);
+    if (it && it.manual && it.manualThumb) return it.manualThumb;
     return `https://i.ytimg.com/vi/${encodeURIComponent(it.id)}/mqdefault.jpg`;
   }
   function ytUrlOf(it){
     if (it.isCustom) return it.url || '';
+    if (it.manual && it.manualUrl) return it.manualUrl;
     return `https://www.youtube.com/watch?v=${encodeURIComponent(it.id)}`;
   }
 
@@ -1194,12 +1343,31 @@
     return arr;
   }
   function allItems(){
-    const base = Array.from(S.items.values());
-    return getCustomItems().length ? base.concat(getCustomItems()) : base;
+    const memo = getCustomItems();
+    const live = liveCustomVideos();
+    let base;
+    if (!live.length) {
+      base = Array.from(S.items.values());
+    } else {
+      /* 직접 추가한 영상 — 유튜브 데이터에 같은 영상이 있으면 그 항목에 달력만 얹고,
+         없으면 링크에서 만든 항목을 하나 더한다. */
+      const rest = new Map(live.map(v => [v.id, v]));
+      base = [];
+      S.items.forEach((it, id) => {
+        const v = rest.get(id);
+        if (!v) { base.push(it); return; }
+        rest.delete(id);
+        base.push(manualAugmentItem(it, v));
+      });
+      rest.forEach(v => base.push(manualItem(v)));
+    }
+    return memo.length ? base.concat(memo) : base;
   }
   function findItemById(id){
+    const v = customVideoById(id);
     const local = S.items.get(id);
-    if (local) return local;
+    if (local) return v ? manualAugmentItem(local, v) : local;
+    if (v) return manualItem(v);
     return getCustomItems().find(x => x.id === id);
   }
 
@@ -1538,9 +1706,11 @@
   }
 
   function matchItem(it){
+    const targets = Array.isArray(it.targets) ? it.targets : null;
     if (S.curCh === 'all') {
       // 전체: 켜둔 채널(내 최애)의 영상 + 그 채널들이 엮인 유닛·합방만
       if (isChannelOn(it.ch)) return true;
+      if (targets && targets.some(isChannelOn)) return true;
       const meta = S.chMap[it.ch];
       if (meta && meta.isUnit && Array.isArray(meta.members) && meta.members.some(isChannelOn)) return true;
       if (meta && meta.group) {
@@ -1552,6 +1722,7 @@
       if (Array.isArray(it.guests) && it.guests.some(isChannelOn)) return true;
       return false;
     }
+    if (targets && targets.includes(S.curCh)) return true;   // 직접 추가한 영상을 이 달력에도
     const list = [S.curCh].concat(watchUnitIds(S.curCh));
     if (list.includes(it.ch)) return true;
     if (it.ch === S.curCh) return true;
@@ -1588,12 +1759,14 @@
   }
 
   function isShort(it){
+    if (it.manual && it.manualShort) return true;
     const t = (it.title || '').toLowerCase();
     if (t.includes('#short')) return true;
     const p = (it.duration || '').split(':').map(Number);
     return p.length === 2 && !isNaN(p[0]) && !isNaN(p[1]) && (p[0] * 60 + p[1]) <= 65;
   }
   function isUpcoming(it){
+    if (it.manual) return !it.isCustom && !it.duration && it.date && it.date > TODAY;   // 직접 추가한 영상은 지난 날짜를 '예정'으로 두지 않는다
     return !it.isCustom && !it.duration && it.date && it.date >= TODAY;
   }
 
@@ -2489,12 +2662,19 @@
     const md = ds.slice(5);
     const dayAnnis = ANNIS.filter(a => a.md === md && (S.curCh === 'all' || a.ch === S.curCh || watchUnitIds(S.curCh).includes(a.ch)));
     const anniStr = dayAnnis.map(a => ` ${a.icon} ${a.label}`).join('');
-    let html = `<div class="dl-head"><b>${mm}/${dd} · ${list.length}개${esc(anniStr)}</b><button type="button" class="dl-add-btn" id="dlAddBtn">+ 이 날 추가</button></div>`;
+    let html = `<div class="dl-head"><b>${mm}/${dd} · ${list.length}개${esc(anniStr)}</b>` +
+      `<span class="dl-tools"><button type="button" class="dl-add-btn" id="dlVideoBtn">＋ 영상</button>` +
+      `<button type="button" class="dl-add-btn" id="dlAddBtn">+ 이 날 추가</button></span></div>`;
+    const bindDayTools = () => {
+      const ab = $('dlAddBtn');
+      if (ab) ab.onclick = () => openAddForm(ds);
+      const vb = $('dlVideoBtn');
+      if (vb) vb.onclick = () => openVideoAddForm({date: ds, target: S.curCh !== 'all' ? S.curCh : ''});
+    };
     if (!list.length) {
       html += '<div class="dl-empty">잡힌 일정이 없어요.</div>';
       el.innerHTML = html;
-      const ab = $('dlAddBtn');
-      if (ab) ab.onclick = () => openAddForm(ds);
+      bindDayTools();
       return;
     }
     html += '<div class="dl-grid">';
@@ -2512,8 +2692,7 @@
     });
     html += '</div>';
     el.innerHTML = html;
-    const ab = $('dlAddBtn');
-    if (ab) ab.onclick = () => openAddForm(ds);
+    bindDayTools();
     el.querySelectorAll('.dl-chk').forEach(btn => {
       btn.addEventListener('click', e => { e.stopPropagation(); toggleWatched(btn.dataset.chk); renderAll(); });
     });
@@ -3246,6 +3425,9 @@
     if (it.isCustom) {
       topParts += `<button type="button" class="btn-watch" id="editCustomBtn">수정</button>`;
       topParts += `<button type="button" class="btn-danger" id="delCustomBtn">삭제</button>`;
+    } else if (it.manual) {
+      topParts += `<button type="button" class="btn-watch" id="editVideoBtn">수정</button>`;
+      topParts += `<button type="button" class="btn-danger" id="delVideoBtn">삭제</button>`;
     }
 
     let bottomParts = '';
@@ -3508,6 +3690,21 @@
         scheduleSync(true);
         closeSheet();
         renderAll();
+      };
+    }
+
+    /* 직접 추가한 영상(링크) — 날짜·달력·제목을 고치거나 달력에서 뺀다 */
+    if (!it.isCustom && it.manual) {
+      const editVid = $('editVideoBtn');
+      if (editVid) editVid.onclick = () => openVideoAddForm({editId: it.id});
+      const delVid = $('delVideoBtn');
+      let vidConfirm = false;
+      if (delVid) delVid.onclick = () => {
+        if (!vidConfirm) { vidConfirm = true; delVid.textContent = '정말 삭제?'; return; }
+        deleteCustomVideo(it.id);
+        closeSheet();
+        renderAll();
+        toast('달력에서 뺐어요');
       };
     }
   }
@@ -3908,6 +4105,238 @@
     }
   }
 
+  /* ── 영상 링크 추가 시트 ────────────────────────────────
+     유튜브 주소 하나를 붙이면 제목·채널·썸네일을 채우고(noembed oEmbed),
+     이미 아카이브 데이터에 있는 영상이면 그 날짜·시각·길이를 그대로 쓴다.
+     넣을 달력(라이버·유닛)은 여러 개 고를 수 있다. */
+  function videoWatchUrl(vid){ return 'https://www.youtube.com/watch?v=' + encodeURIComponent(vid); }
+
+  function openVideoAddForm(opts){
+    const o = opts || {};
+    const edit = o.editId ? customVideoById(o.editId) : null;
+    const st = {
+      vid: edit ? edit.id : '',
+      url: edit ? (edit.url || videoWatchUrl(edit.id)) : '',
+      title: edit ? edit.title : '',
+      date: edit ? edit.date : (o.date || S.selectedDay || TODAY),
+      time: edit ? edit.time : '',
+      targets: new Set(edit ? manualTargetsOf(edit) : (o.target ? [o.target] : (S.curCh !== 'all' ? [S.curCh] : []))),
+      thumb: edit ? edit.thumb : '',
+      duration: edit ? edit.duration : '',
+      short: edit ? !!edit.short : false,
+      state: edit ? 'ready' : '',              /* '', 'loading', 'ready', 'fail' */
+      note: ''
+    };
+    let touched = {title: !!st.title, date: !!edit, time: !!st.time};
+    let busy = false;
+
+    /* 넣을 달력 — 켜 둔 채널 먼저, 그다음 나머지 라이버·유닛 */
+    function targetList(){
+      const out = [], seen = new Set();
+      const push = c => {
+        if (!c || !c.id || c.id === 'collab' || seen.has(c.id)) return;
+        seen.add(c.id);
+        out.push(c);
+      };
+      (S.fav || []).forEach(id => push(S.chMap[id]));
+      S.channels.filter(c => isPersonal(c.id)).forEach(push);
+      S.channels.filter(c => isSubChannel(c)).forEach(push);
+      return out;
+    }
+    function targetsHtml(){
+      const list = targetList();
+      if (!list.length) return '<span class="cc-sub">먼저 채널을 추가해 주세요.</span>';
+      return list.map(c => {
+        const on = st.targets.has(c.id);
+        return `<button type="button" class="cchip${on ? ' on' : ''}" data-cv-tg="${esc(c.id)}" aria-pressed="${on ? 'true' : 'false'}">${esc(chipName(c))}</button>`;
+      }).join('');
+    }
+    function setMsg(t){
+      st.note = t || '';
+      const el = $('cvMsg');
+      if (el) el.textContent = st.note;
+    }
+    function renderPrev(){
+      const el = $('cvPrev');
+      if (!el) return;
+      if (!st.vid) { el.hidden = true; el.innerHTML = ''; return; }
+      const known = S.items.get(st.vid);
+      const title = st.title || (known && (known.koTitle || known.title)) || '';
+      const thumb = st.thumb || ('https://i.ytimg.com/vi/' + encodeURIComponent(st.vid) + '/mqdefault.jpg');
+      const bits = [];
+      if (known) bits.push(chLabel(known));
+      if (st.duration) bits.push(fmtDur(st.duration) || st.duration);
+      if (st.short) bits.push('쇼츠');
+      el.hidden = false;
+      el.innerHTML = `<img src="${esc(thumb)}" alt="" loading="lazy" data-fallback="${PLACEHOLDER}">` +
+        `<div class="cv-prev-t"><b>${esc(title || '제목 없음')}</b>` +
+        (bits.length ? `<small>${esc(bits.join(' · '))}</small>` : '') +
+        (st.state === 'loading' ? `<small class="cv-wait">불러오는 중…</small>` : '') +
+        `</div>`;
+    }
+    function bindTargets(){
+      const tg = $('cvTargets');
+      if (!tg) return;
+      tg.querySelectorAll('[data-cv-tg]').forEach(b => {
+        b.onclick = () => {
+          const id = b.dataset.cvTg;
+          if (st.targets.has(id)) st.targets.delete(id); else st.targets.add(id);
+          const on = st.targets.has(id);
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          setMsg('');
+        };
+      });
+    }
+    function render(){
+      sheetBody.innerHTML =
+        `<div class="sheet-head"><b style="font-size:15.5px">${edit ? '영상 수정' : '영상 링크 추가'}</b>` +
+          `<span class="ss-headsub">${edit ? '날짜 · 달력' : '유튜브 주소 하나'}</span>` +
+          `<button type="button" class="sheet-close" id="closeSheet" aria-label="닫기">✕</button></div>` +
+        `<div class="form-group"><label for="cvUrl">유튜브 링크</label>` +
+          `<input type="url" id="cvUrl" class="f-in" inputmode="url" autocomplete="off" spellcheck="false" placeholder="youtu.be/… · /watch · /live · /shorts" value="${esc(st.url)}"${edit ? ' readonly' : ''}>` +
+        `</div>` +
+        `<div class="cv-prev" id="cvPrev" hidden></div>` +
+        `<div class="form-row">` +
+          `<div class="form-group"><label>날짜</label><input type="date" id="cvDate" class="f-in" value="${esc(st.date)}"></div>` +
+          `<div class="form-group"><label>시간</label><input type="time" id="cvTime" class="f-in" value="${esc(st.time)}"></div>` +
+        `</div>` +
+        `<div class="form-group"><label for="cvTitle">제목</label><input type="text" id="cvTitle" class="f-in" value="${esc(st.title)}" placeholder="링크를 넣으면 자동으로 채워요"></div>` +
+        `<div class="form-group"><label>달력에 넣기 <span class="fg-opt">여러 개 고를 수 있어요</span></label>` +
+          `<div class="ed-grp-chips" id="cvTargets">${targetsHtml()}</div>` +
+          `<div class="cc-msg" id="cvMsg">${esc(st.note)}</div>` +
+        `</div>` +
+        `<button type="button" class="btn-primary" id="cvSave">${edit ? '저장' : '달력에 추가'}</button>`;
+      sheetBack.classList.add('open');
+      $('closeSheet').onclick = closeSheet;
+
+      const urlIn = $('cvUrl');
+      let timer = null;
+      const kick = () => { clearTimeout(timer); timer = setTimeout(() => lookup(false), 400); };
+      if (urlIn && !edit) {
+        urlIn.addEventListener('input', kick);
+        urlIn.addEventListener('paste', () => { clearTimeout(timer); timer = setTimeout(() => lookup(false), 30); });
+        urlIn.addEventListener('change', () => lookup(true));
+      }
+      const dateIn = $('cvDate'), timeIn = $('cvTime'), titleIn = $('cvTitle');
+      if (dateIn) dateIn.addEventListener('change', () => { st.date = dateIn.value; touched.date = true; });
+      if (timeIn) timeIn.addEventListener('change', () => { st.time = timeIn.value; touched.time = true; });
+      if (titleIn) titleIn.addEventListener('input', () => { st.title = titleIn.value; touched.title = true; renderPrev(); });
+      bindTargets();
+      $('cvSave').onclick = save;
+      renderPrev();
+      if (!edit && st.url) lookup(false);
+    }
+
+    /* 링크 → 제목·채널·날짜 자동 채움 (내가 고친 칸은 덮어쓰지 않는다) */
+    async function lookup(manual){
+      const urlIn = $('cvUrl');
+      const raw = ((urlIn && urlIn.value) || '').trim();
+      const p = parseClipUrl(raw);
+      if (!raw) { st.vid = ''; st.state = ''; setMsg(''); renderPrev(); return; }
+      if (!p || p.kind !== 'youtube' || !p.videoId) {
+        st.vid = '';
+        st.state = 'fail';
+        setMsg('유튜브 주소만 넣을 수 있어요 (youtu.be · /watch · /live · /shorts)');
+        renderPrev();
+        return;
+      }
+      st.vid = p.videoId;
+      st.url = videoWatchUrl(p.videoId);
+      st.short = /\/shorts\//.test(p.url);
+      const known = S.items.get(st.vid);
+      if (known) {
+        if (!touched.title && (known.koTitle || known.title)) { st.title = known.koTitle || known.title; if ($('cvTitle')) $('cvTitle').value = st.title; }
+        if (!touched.date && known.date) { st.date = known.date; if ($('cvDate')) $('cvDate').value = known.date; }
+        if (!touched.time && known.time) { st.time = known.time; if ($('cvTime')) $('cvTime').value = known.time; }
+        if (known.duration) st.duration = known.duration;
+        /* 이미 아카이브에 있는 영상이면 그 라이버 달력을 먼저 켜 둔다 */
+        if (known.ch && !st.targets.size && S.chMap[known.ch]) {
+          st.targets.add(known.ch);
+          const tg = $('cvTargets'); if (tg) tg.innerHTML = targetsHtml();
+          bindTargets();
+        }
+        st.state = 'ready';
+        setMsg('아카이브에 있는 방송이에요 · 제목·시각을 그대로 채웠어요');
+        renderPrev();
+        return;
+      }
+      if (busy) return;
+      busy = true;
+      st.state = 'loading';
+      setMsg('유튜브에서 정보를 가져오는 중…');
+      renderPrev();
+      const meta = await fetchClipMeta(videoWatchUrl(st.vid)).catch(() => null);
+      busy = false;
+      if (meta) {
+        if (!touched.title && meta.title) { st.title = meta.title; if ($('cvTitle')) $('cvTitle').value = meta.title; }
+        if (meta.thumb) st.thumb = meta.thumb;
+        const cid = meta.author ? channelByTweetAuthor(meta.author) : '';
+        if (cid && !st.targets.size) {
+          st.targets.add(cid);
+          const tg = $('cvTargets'); if (tg) tg.innerHTML = targetsHtml();
+          bindTargets();
+        }
+        st.state = 'ready';
+        setMsg('제목·채널을 채웠어요 · 날짜는 방송한 날로 맞춰 주세요');
+      } else {
+        st.state = 'fail';
+        setMsg('링크 정보를 읽지 못했어요 — 제목과 날짜를 직접 적어 주세요');
+      }
+      renderPrev();
+    }
+
+    function readDom(){
+      const v = id => { const el = $(id); return el ? el.value : undefined; };
+      if (v('cvDate') !== undefined) st.date = v('cvDate');
+      if (v('cvTime') !== undefined) st.time = v('cvTime');
+      if (v('cvTitle') !== undefined) st.title = v('cvTitle');
+    }
+
+    function save(){
+      readDom();
+      if (!st.vid) {
+        const p = parseClipUrl(($('cvUrl') && $('cvUrl').value) || '');
+        if (!p || p.kind !== 'youtube' || !p.videoId) {
+          setMsg('유튜브 주소를 넣어 주세요');
+          if ($('cvUrl')) $('cvUrl').focus();
+          return;
+        }
+        st.vid = p.videoId;
+      }
+      if (!st.date) { setMsg('날짜를 정해 주세요'); if ($('cvDate')) $('cvDate').focus(); return; }
+      const picked = targetList().map(c => c.id).filter(id => st.targets.has(id));
+      if (!picked.length) { setMsg('넣을 달력을 하나 이상 골라 주세요'); return; }
+      const rec = upsertCustomVideo({
+        id: st.vid,
+        title: (st.title || '').trim(),
+        date: st.date,
+        time: st.time || '',
+        channelId: picked[0],
+        targetChannels: picked,
+        thumb: st.thumb || '',
+        url: videoWatchUrl(st.vid),
+        duration: st.duration || '',
+        short: !!st.short
+      }, true);
+      if (!rec) { setMsg('저장하지 못했어요'); return; }
+      closeSheet();
+      S.curMonth = st.date.slice(0, 7); sessionStorage.setItem('bg_month', S.curMonth);
+      S.selectedDay = st.date; sessionStorage.setItem('bg_day', S.selectedDay);
+      if (S.tab !== 'cal') setTab('cal');
+      const shown = S.curCh === 'all' || picked.includes(S.curCh) || watchUnitIds(S.curCh).includes(picked[0]);
+      const names = picked.map(id => {
+        const c = S.chMap[id];
+        return c ? chipName(c) : id;
+      });
+      toast((edit ? '영상을 수정했어요' : '달력에 넣었어요') + ' · ' + names.slice(0, 2).join(', ') + (names.length > 2 ? ` 외 ${names.length - 2}` : ''));
+      if (!shown && picked[0]) switchChannel(picked[0]);
+      else renderAll();
+    }
+
+    render();
+  }
+
   /* ── 설정 · 내 최애 · 백업 ──────────────────────────── */
   function saveFav(){
     localStorage.setItem('bg_fav_ch', JSON.stringify(S.fav));
@@ -4247,10 +4676,18 @@
         `<button type="button" class="cchip" data-add-kind="unit">＋ 유닛 추가</button>` +
       `</div>` +
       `<div class="share-row"><input id="ccInput" placeholder="라이버 @handle 또는 채널 주소" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="ccAdd">추가</button></div>` +
-      `<div class="cc-msg" id="ccMsg"></div>`;
+      `<div class="cc-msg" id="ccMsg"></div>` +
+      `<div class="ss-div"></div>` +
+      `<div class="ch-sub">영상 추가 <em>링크 하나만 달력에</em></div>` +
+      `<div class="ed-grp-chips"><button type="button" class="cchip" id="cvOpen">＋ 영상 링크 추가</button></div>`;
     pickBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeChannelPicker; });
     bindChRows(pickBody, renderChannelPicker);
     bindChannelAdd(pickBody, renderChannelPicker);
+    const cvOpen = pickBody.querySelector('#cvOpen');
+    if (cvOpen) cvOpen.onclick = () => {
+      closeChannelPicker();
+      openVideoAddForm({target: S.curCh !== 'all' ? S.curCh : ''});
+    };
     if (pickSheetEl) pickSheetEl.scrollTop = prevScroll;
   }
   /* ── 채널 추가 한 줄 — 편집 시트 맨 아래 (핸들·주소 → 전체 기간) ──
@@ -4762,10 +5199,16 @@
           let cnt = 0;
           Object.keys(obj).forEach(k => {
             if (/^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|bg_)/.test(k)) {
+              /* 직접 추가한 영상은 통짜로 덮지 않고 id 로 합친다(이 기기에만 있는 기록 보존) */
+              if (k === CUSTOM_VID_KEY) {
+                try { if (mergeCustomVideos(JSON.parse(obj[k]))) cnt++; } catch (e) {}
+                return;
+              }
               localStorage.setItem(k, obj[k]);
               cnt++;
             }
           });
+          if (obj && obj.customVideos) { if (mergeCustomVideos(obj.customVideos)) cnt++; }
           // 드라이브 백업 파일(archive-backup.json)의 summaries 도 받아 준다
           if (obj && obj.summaries && typeof obj.summaries === 'object') {
             Object.keys(obj.summaries).forEach(id => {
@@ -6180,6 +6623,7 @@
     loadChannelOverrides();
     loadSummaries();
     loadClips();
+    loadCustomVideos();
 
     /* 기본 접속은 빈 화면 — 내 최애가 친구에게 보이지 않는다.
        기본 카탈로그는 ?preset=jjoo 로 직접 열거나, 이미 기록이 있는 내 기기, 내 드라이브 백업으로만 켜진다. */
