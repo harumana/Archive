@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-10T17:53:55+09:00",
- "generated": "2026-12-10T17:53:55+09:00",
- "total": 21370,
+ "updated": "2026-12-10T18:07:37+09:00",
+ "generated": "2026-12-10T18:07:37+09:00",
+ "total": 21390,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -53,7 +53,7 @@
   },
   "rhyzygy": {
    "name": "리지지",
-   "count": 33
+   "count": 34
   },
   "vdlz": {
    "name": "VΔLZ",
@@ -77,7 +77,7 @@
   },
   "collab": {
    "name": "공식·타 채널 합방",
-   "count": 2095
+   "count": 2114
   },
   "isumi": {
    "name": "시로세 이스미",
@@ -101,18 +101,18 @@
   }
  },
  "guests": {
-  "mana": 122,
-  "haru": 140,
-  "taiga": 31,
-  "sunny": 266,
-  "kanae": 407,
-  "kanato": 165,
-  "seraph": 210,
+  "mana": 130,
+  "haru": 148,
+  "taiga": 33,
+  "sunny": 267,
+  "kanae": 420,
+  "kanato": 185,
+  "seraph": 229,
   "facs": 1,
-  "isumi": 23,
-  "ryuichiro": 2,
-  "reo": 14,
-  "yuno": 21,
-  "kuzuha": 977
+  "isumi": 37,
+  "ryuichiro": 4,
+  "reo": 27,
+  "yuno": 36,
+  "kuzuha": 1338
  }
 }
