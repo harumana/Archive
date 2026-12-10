@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v105';
+  const APP_VERSION = 'v106';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -23,6 +23,8 @@
   const OGU_CHANNEL_IDS = ['isumi', 'ryuichiro', 'taiga', 'reo', 'yuno', 'facs', 'kuzuha', 'rhyzygy', 'splare', 'chronoir'];
   const OGU_PERSONAL_IDS = ['isumi', 'ryuichiro', 'taiga', 'reo', 'yuno', 'facs', 'kuzuha'];
   const OGU_DEFAULT_FAV = ['isumi', 'ryuichiro', 'taiga', 'reo', 'yuno', 'facs', 'kuzuha', 'rhyzygy', 'splare', 'chronoir'];
+  // 기본 화면·프리셋 노출은 PERSONAL_IDS(지은 님 라이버)만 — 게스트 데이터 로드·매칭 대상은 카탈로그 전체
+  const CATALOG_LIVER_IDS = new Set(PERSONAL_IDS.concat(OGU_PERSONAL_IDS));
   const DEFAULT_FAV = ['mana', 'haru', 'taiga', 'sunny', 'kanae'];
   const UNIT_MEMBERS = {
     mana: ['mana', 'oriens'], haru: ['haru', 'rofmao', 'vdlz'], taiga: ['taiga', 'rhyzygy'],
@@ -164,7 +166,7 @@
   }
 
   function loadGuest(pid){
-    if (!PERSONAL_IDS.includes(pid) || S.loadedGuest.has(pid)) return Promise.resolve();
+    if (!CATALOG_LIVER_IDS.has(pid) || S.loadedGuest.has(pid)) return Promise.resolve();
     if (!builtinEnabled()) { S.loadedGuest.add(pid); return Promise.resolve(); }
     if (S.inflight['g:' + pid]) return S.inflight['g:' + pid];
     const p = fetchJSON(`data/guests/${encodeURIComponent(pid)}.json`)
@@ -1170,7 +1172,6 @@
      예전 버전·드라이브 백업으로 되살아나면 그 라이버 생방이 '내 최애·유닛'에 끼고,
      편집 시트에서는 유닛 목록 맨 아래로 숨는다(그래서 지울 수도 없다).
      카탈로그(라이버) 기준으로 그런 기록만 걷어내고, 지운 id 를 돌려준다. */
-  const CATALOG_LIVER_IDS = new Set(PERSONAL_IDS.concat(OGU_PERSONAL_IDS));
   let CATALOG_LIVER_BY_YT = new Map();
   function setCatalogLivers(list){
     CATALOG_LIVER_BY_YT = new Map();
@@ -1253,7 +1254,7 @@
 
   async function ensureScope(ch){
     await Promise.all(scopeChannels(ch).map(loadChannel));
-    if (ch !== 'all' && PERSONAL_IDS.includes(ch)) await loadGuest(ch);
+    if (ch !== 'all' && CATALOG_LIVER_IDS.has(ch)) await loadGuest(ch);
   }
   async function ensureAll(){ await Promise.all(allChannelIds().map(loadChannel)); }
 
@@ -1262,7 +1263,7 @@
     if (!S.channels.length) return;
     const idle = window.requestIdleCallback || (cb => setTimeout(cb, 400));
     const rest = allChannelIds().filter(id => !S.loadedCh.has(id));
-    const guests = PERSONAL_IDS.filter(id => !S.loadedGuest.has(id));
+    const guests = Array.from(CATALOG_LIVER_IDS).filter(id => S.chMap[id] && !S.loadedGuest.has(id));
     let i = 0;
     const step = () => {
       if (i >= rest.length) {
@@ -1717,7 +1718,7 @@
         const sub = channelByToken(meta.group);
         if (sub && isChannelOn(sub.id)) return true;
       }
-      const related = PERSONAL_IDS.filter(pid => unitOf(pid).includes(it.ch));
+      const related = Array.from(CATALOG_LIVER_IDS).filter(pid => unitOf(pid).includes(it.ch));
       if (related.some(isChannelOn)) return true;
       if (Array.isArray(it.guests) && it.guests.some(isChannelOn)) return true;
       return false;
@@ -6280,8 +6281,13 @@
         const man = await fetchJSON('data/manifest.json').catch(() => null);
         if (man) S.manifest = man;
         // 켜 둔 기본 채널의 정적 JSON만 다시 읽는다
-        const ids = Array.from(S.loadedCh).filter(id => PERSONAL_IDS.includes(id) && isChannelOn(id));
+        const ids = Array.from(S.loadedCh).filter(id => CATALOG_LIVER_IDS.has(id) && isChannelOn(id));
         await Promise.all(ids.map(id => fetchJSON(`data/channels/${encodeURIComponent(id)}.json`)
+          .then(doc => registerItems(doc.items))
+          .catch(() => {})));
+        // 게스트 JSON도 같이 다시 읽는다 — 채널 JSON만 새로 읽으면 게스트 출연분은 새로고침해도 그대로다
+        const gids = Array.from(CATALOG_LIVER_IDS).filter(id => S.loadedGuest.has(id) && isChannelOn(id));
+        await Promise.all(gids.map(id => fetchJSON(`data/guests/${encodeURIComponent(id)}.json`)
           .then(doc => registerItems(doc.items))
           .catch(() => {})));
       } catch (e) {}
