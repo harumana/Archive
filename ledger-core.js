@@ -21,6 +21,9 @@
     return !!entry && SHIP_CATS.indexOf(String(entry.category || '')) >= 0;
   }
   const PLACES = ['니지스토어', '번장', '메루메루', '기타'];
+  /* 유닛 공통 굿즈(아직 누구 몫인지 정하지 않은 건)를 모으는 묶음 키.
+     라이버 키·기타('')와 섞이지 않는 sentinel 이고, 차트에서는 '기타' 바로 위 한 줄로 선다. */
+  const COMMON_KEY = '__common';
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
   const pad2 = n => String(n).padStart(2, '0');
@@ -226,6 +229,11 @@
       createdAt: String(raw.createdAt || ''),
       updatedAt: String(raw.updatedAt || '')
     };
+    /* 유닛 공통 굿즈 — 아직 특정 라이버로 배정하지 않은 유닛 굿즈. true 일 때만 남긴다.
+       commonUnit 은 'ROF-MAO' 같은 유닛 표기(선택) — 분류 뒤에도 어느 유닛 건이었는지 남긴다. */
+    if (raw.unassignedCommon) out.unassignedCommon = true;
+    const commonUnit = String(raw.commonUnit || '').slice(0, 40);
+    if (commonUnit) out.commonUnit = commonUnit;
     const splits = normSplits(raw.splits, livers);
     if (splits) out.splits = splits;
     const costs = normCosts(raw);
@@ -311,11 +319,20 @@
     return hit ? hit.value : 0;
   }
 
-  /* 라이버별 — 한 건에 여러 명이면 직접 입력한 금액이 있으면 그 비율대로, 없으면 똑같이 나눈다 */
+  /* 라이버별 — 한 건에 여러 명이면 직접 입력한 금액이 있으면 그 비율대로, 없으면 똑같이 나눈다.
+     미분류 유닛 공통 굿즈(unassignedCommon)는 라이버 대신 COMMON_KEY 한 묶음으로 보낸다
+     (본품·부대비용 모두) — 총 지출·월 합계·달력 합계에는 그대로 들어가 있다. */
   function explode(entries, valueOf, opt) {
     const o = opt || {};
     const out = [];
     normEntries(entries).forEach(e => {
+      if (e.unassignedCommon) {
+        const v = Math.abs(Number(valueOf ? valueOf(e) : e.amount) || 0);
+        if (isFinite(v)) out.push({key: COMMON_KEY, value: v, kind: e.kind, entry: e});
+        const extra = o.extrasOf ? Math.abs(Number(o.extrasOf(e)) || 0) : extraValueIn(e, o.cur || 'JPY', o).total;
+        if (extra > 0) out.push({key: COMMON_KEY, value: extra, kind: e.kind, entry: e, extra: true});
+        return;
+      }
       const shares = liverShares(e, valueOf);
       const bySplits = !!(e.splits && typeof e.splits === 'object');
       shares.forEach(s => {
@@ -350,9 +367,11 @@
     const list = Array.from(map.values()).map(b => Object.assign({}, b, {
       value: mode === 'net' ? b.expense - b.sale : b.expense
     }));
-    /* 지출 큰 순서 — 같으면 건수 많은 쪽, 그다음 이름. '기타'(key '')는 금액과 상관없이 항상 맨 아래 */
+    /* 지출 큰 순서 — 같으면 건수 많은 쪽, 그다음 이름.
+       맨 아래 두 줄은 금액과 상관없이 '공통 굿즈 (미분류)'(COMMON_KEY) → '기타'(key '') 순서 */
+    const rank = k => k === '' ? 2 : (k === COMMON_KEY ? 1 : 0);
     list.sort((a, b) => {
-      const ea = a.key === '' ? 1 : 0, eb = b.key === '' ? 1 : 0;
+      const ea = rank(a.key), eb = rank(b.key);
       if (ea !== eb) return ea - eb;
       return (b.value - a.value) || (b.count - a.count) || String(a.key).localeCompare(String(b.key));
     });
@@ -694,7 +713,7 @@
   }
 
   return {
-    DEFAULT_JPY_KRW, DEFAULT_USD_KRW, CUR, SYMBOL, CATS, SHIP_CATS, isShipEntry, PLACES, SHIP_PARTS,
+    DEFAULT_JPY_KRW, DEFAULT_USD_KRW, CUR, SYMBOL, CATS, SHIP_CATS, isShipEntry, COMMON_KEY, PLACES, SHIP_PARTS,
     pad2, fmtNum, shortAmount, money,
     rateOf, usdRateOf, curOf, krwOf, yenOf, usdOf, valueIn,
     normCostPart, normCosts, extraValueIn, entryTotals, entryTotalIn,

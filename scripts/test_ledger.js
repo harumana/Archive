@@ -393,6 +393,67 @@ function valueOfKRW(e) { return L.krwOf(e); }
   near(L.filterEntries([e, legacy], {period: 'all', today: TODAY, excludeShipping: true}).length, 1, '부대비용: 단독 배송비 건도 제외');
 })();
 
+
+/* ── v114: 공통 굿즈 분류(unassignedCommon · commonUnit) ── */
+(function () {
+  /* 저장·복원에서 필드가 살아남는다 */
+  var e = E({unassignedCommon: true, commonUnit: 'ROF-MAO', livers: []});
+  ok(e.unassignedCommon === true, '공통: normEntry 가 unassignedCommon 보존');
+  eq(e.commonUnit, 'ROF-MAO', '공통: normEntry 가 commonUnit 보존');
+  ok(E({unassignedCommon: false}).unassignedCommon === undefined, '공통: false 는 필드를 남기지 않음');
+
+  /* 백업 병합에서도 잃지 않는다 */
+  var m = L.mergeEntries(
+    [E({id: 'c1', unassignedCommon: true, commonUnit: 'ROF-MAO', livers: [], updatedAt: '2026-12-10T00:00:00.000Z'})],
+    [E({id: 'c1', unassignedCommon: true, commonUnit: 'ROF-MAO', livers: [], updatedAt: '2026-12-10T01:00:00.000Z'})], {}
+  );
+  ok(m[0].unassignedCommon === true && m[0].commonUnit === 'ROF-MAO', '공통: 병합에서 필드 보존');
+  var bk = L.readBackup({ledger: [{id: 'c2', date: '2026-11-16', title: 'x', amount: 12300, cur: 'JPY',
+    livers: [], unassignedCommon: true, commonUnit: 'ROF-MAO'}]});
+  ok(bk.entries[0].unassignedCommon === true, '공통: 백업에서 읽어도 보존');
+
+  /* 총 지출·월 합계·달력에는 그대로 들어간다 */
+  var c = E({id: 'cc', amount: 12300, livers: [], unassignedCommon: true, commonUnit: 'ROF-MAO'});
+  near(L.sums([c], valueOfKRW, 'expense').total, 12300 * 9, '공통: 총 지출에 포함');
+  var dm = L.dayMap([c], valueOfKRW);
+  near(dm['2026-12-10'].value, 12300 * 9, '공통: 달력 일별 합계에 포함');
+
+  /* 라이버별 차트에서는 COMMON_KEY 한 줄 */
+  var rows = L.groupByLiver([c], valueOfKRW, 'expense', {});
+  eq(rows.map(function (r) { return r.key; }), ['__common'], '공통: 차트에 COMMON_KEY 한 줄');
+  near(rows[0].value, 12300 * 9, '공통: 차트 금액');
+  eq(rows[0].count, 1, '공통: 건수 1');
+
+  /* 부대비용도 같은 줄로 모인다 */
+  var c2 = E({id: 'cc2', amount: 10000, livers: [], unassignedCommon: true,
+    localShipping: {amount: 500, currency: 'JPY'}, fee: {amount: 300, currency: 'JPY'}});
+  var rows2 = L.groupByLiver([c2], valueOfKRW, 'expense', {cur: 'KRW'});
+  eq(rows2.map(function (r) { return r.key; }), ['__common'], '공통: 부대비용도 COMMON_KEY 로');
+  near(rows2[0].value, (10000 + 500 + 300) * 9, '공통: 부대비용 포함 금액');
+
+  /* 정렬: 보통 라이버 → 공통 굿즈 → 기타 */
+  var mixed = [
+    E({id: 'a1', livers: ['mana'], amount: 1000}),
+    E({id: 'a2', livers: [], amount: 5000}),
+    E({id: 'a3', livers: [], amount: 100, unassignedCommon: true, commonUnit: 'ROF-MAO'})
+  ];
+  eq(L.groupByLiver(mixed, valueOfKRW, 'expense', {}).map(function (r) { return r.key; }),
+    ['mana', '__common', ''], '공통: 공통 굿즈는 기타 바로 위');
+
+  /* 분류를 마치면(unassignedCommon 없이 livers) 라이버 행으로 간다 */
+  var done = E({id: 'd1', amount: 12300, livers: ['a', 'b'], splits: {a: 4100, b: 8200}, commonUnit: 'ROF-MAO'});
+  var rows3 = L.groupByLiver([done], valueOfKRW, 'expense', {});
+  eq(rows3.map(function (r) { return r.key; }).sort(), ['a', 'b'], '공통: 분류 뒤에는 라이버별로 이동');
+  ok(rows3.every(function (r) { return r.key !== '__common'; }), '공통: 분류 뒤 COMMON_KEY 사라짐');
+
+  /* 미분류가 없으면 차트에 빈 줄도 없다 */
+  var rows4 = L.groupByLiver([E({id: 'x1', livers: ['mana']})], valueOfKRW, 'expense', {});
+  ok(rows4.every(function (r) { return r.key !== '__common'; }), '공통: 미분류 없으면 줄 없음');
+
+  /* commonUnit 은 40자까지만 */
+  eq(L.normEntry({id: 'long', date: '2026-12-10', commonUnit: 'x'.repeat(60)}).commonUnit.length, 40, '공통: commonUnit 40자 제한');
+})();
+
 globalThis.__TEST_LOG = __log;
 globalThis.__TEST_PASS = __pass;
 globalThis.__TEST_FAIL = __fail;

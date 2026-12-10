@@ -223,6 +223,15 @@ ok2(__ids() === '', '메타만 있어도 기록은 안 생김');
         fail("app.js: 행 펼침 표시가 null 가드를 거치지 않는다")
     print("[app] 기타 행 닫힘(openBucket=null) OK")
 
+    # ── 5. v114 공통 굿즈 분류하기 배선 ──
+    for needle in ('id="lgCommonBtn"', 'id="lgCommonPill"', 'unassignedCommon',
+                   'COMMON_KEY', 'data-ccapply', 'commonunit:'):
+        if needle not in app_src:
+            fail(f"app.js: 공통 굿즈 분류({needle}) 배선 없음")
+    if 'COMMON_KEY' not in core_src:
+        fail("ledger-core.js: COMMON_KEY 없음")
+    print("[app] 공통 굿즈 분류하기(차트 바·달력 알약·분류 시트·입력 시트) OK")
+
     print("\nALL TESTS PASSED")
 
 

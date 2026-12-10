@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v113';
+  const APP_VERSION = 'v114';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -6650,6 +6650,7 @@
     return (d && (d.ko || d.en || d.ja)) || c.name || tabName(c) || shortName(c);
   }
   function lgLiverInfo(key){
+    if (LC && key === LC.COMMON_KEY) return {key: LC.COMMON_KEY, name: '공통 굿즈 (미분류)', ja: '', color: 'var(--ink3)', avatar: '', unit: ''};
     if (!key) return {key: '', name: '기타', ja: '', color: 'var(--ink3)', avatar: '', unit: ''};
     const c = S.chMap[key];
     if (c) {
@@ -6738,9 +6739,9 @@
   function lgGroups(entries){
     const mode = lgMode();
     const opt = {cur: lgCur(), excludeShipping: S.ledger.noShip};
-    const items = S.ledger.byUnit
-      ? LC.regroup(LC.explode(entries, e => LC.valueIn(e, lgCur()), opt), lgUnitKey)
-      : LC.regroup(LC.explode(entries, e => LC.valueIn(e, lgCur()), opt), lgCanonKey);
+    /* 미분류 공통 굿즈(COMMON_KEY)는 유닛·라이버 어느 쪽으로도 묶지 않고 그대로 한 줄 */
+    const keyFn = k => k === LC.COMMON_KEY ? k : (S.ledger.byUnit ? lgUnitKey(k) : lgCanonKey(k));
+    const items = LC.regroup(LC.explode(entries, e => LC.valueIn(e, lgCur()), opt), keyFn);
     return LC.groupItems(items, mode);
   }
   function lgCats(){
@@ -6750,6 +6751,290 @@
   }
   function lgPlaces(){
     return LC.PLACES.concat(ledgerMeta.places || []).filter((x, i, a) => a.indexOf(x) === i);
+  }
+
+  /* ── 공통 굿즈 분류하기 (v114) ──────────────────────────
+     unassignedCommon:true 인 건은 총 지출·월 합계·달력 합계에 그대로 들어가고,
+     라이버별 차트에서만 '공통 굿즈 (미분류)' 한 줄(LC.COMMON_KEY)에 모인다.
+     분류 시트에서 멤버를 고르면 livers/splits 가 채워지며 그 자리에서 바로 라이버별 금액으로 옮긴다. */
+  /* 로후마오 기본 추천 칩에서 켄모치 토야는 뺀다(사용자 지시) — 필요하면 '＋ 다른 라이버'로만 추가 */
+  const LG_COMMON_SKIP = {rof_mao: ['kenmochi_toya']};
+  /* 시트 안에서만 쓰는 선택 상태 — 적용을 눌러야 기록에 반영된다 */
+  let lgCommonDraft = new Map();
+  let lgCommonFocus = '';
+
+  function lgCommonUnassigned(){
+    return LC ? LC.sortEntries(ledgerEntries.filter(e => !!e.unassignedCommon)) : [];
+  }
+  function lgCommonClassified(){
+    return LC ? LC.sortEntries(ledgerEntries.filter(e => !e.unassignedCommon && !!e.commonUnit)) : [];
+  }
+  function lgCommonUnitInfo(entry){
+    const raw = String((entry && entry.commonUnit) || '').trim();
+    const u = raw ? dictUnitFor(raw) : null;
+    return {label: raw || (u ? dictLabel(u, true) : ''), unit: u};
+  }
+  /* 사전 라이버 → 가계부 키. 내 채널이 있으면 그 채널 id, 아니면 'off:일본어이름' */
+  function lgKeyForDictLiver(liver){
+    if (!liver) return '';
+    const names = [liver.ja, liver.ko, liver.en].filter(Boolean).map(normName);
+    const ch = (S.channels || []).find(c => {
+      if (!c || c.id === 'collab' || isSubChannel(c)) return false;
+      if (liver.yt && (c.ytChannelId === liver.yt || c.channelId === liver.yt)) return true;
+      return [c.name, c.ja, c.alias].filter(Boolean).map(normName).some(n => names.includes(n));
+    });
+    return ch ? ch.id : 'off:' + liver.ja;
+  }
+  /* 공통 유닛의 기본 추천 멤버 — 사전 유닛이 없으면 빈 목록 */
+  function lgCommonMembers(entry){
+    const u = lgCommonUnitInfo(entry).unit;
+    if (!u || !LIVER_DICT.loaded) return [];
+    const skip = LG_COMMON_SKIP[u.key] || [];
+    return (u.members || []).filter(k => !skip.includes(k)).map(k => LIVER_DICT.liverByKey.get(k)).filter(Boolean);
+  }
+  /* 고른 라이버들이 모두 같은 유닛이면 그 유닛 이름을 commonUnit 으로 — 분류 뒤에도 이력이 남는다 */
+  function lgCommonGuessUnit(keys){
+    const ls = (keys || []).map(k => dictLiverFor(k)).filter(Boolean);
+    if (!ls.length || ls.length !== keys.length) return '';
+    const uk = ls[0].units && ls[0].units.length ? ls[0].units[0] : '';
+    if (!uk) return '';
+    if (!ls.every(l => l.units && l.units.includes(uk))) return '';
+    const u = LIVER_DICT.unitByKey.get(uk);
+    return u ? dictLabel(u, true) : '';
+  }
+  /* 고른 라이버들에게 똑같이 나눈 금액(센트 단위, 나머지는 마지막) */
+  function lgEvenAmounts(keys, total){
+    const out = {};
+    const ks = (keys || []).filter(Boolean);
+    if (!ks.length) return out;
+    const cents = Math.max(0, Math.round((Number(total) || 0) * 100));
+    const each = Math.floor(cents / ks.length);
+    ks.forEach((k, i) => { out[k] = (i === ks.length - 1 ? cents - each * (ks.length - 1) : each) / 100; });
+    return out;
+  }
+  function lgCommonDraftFor(e){
+    let d = lgCommonDraft.get(e.id);
+    if (d) return d;
+    const sp = (e.splits && typeof e.splits === 'object') ? e.splits : null;
+    const keys = e.livers.length ? e.livers.slice() : lgCommonMembers(e).map(l => lgKeyForDictLiver(l)).filter(Boolean);
+    const amounts = sp ? {} : lgEvenAmounts(keys, e.amount);
+    if (sp) Object.keys(sp).forEach(k => { amounts[k] = Number(sp[k]) || 0; });
+    d = {keys, mode: sp ? 'manual' : 'even', amounts, search: false};
+    lgCommonDraft.set(e.id, d);
+    return d;
+  }
+
+  /* 차트 위 한 줄 바 — 미분류가 있으면 빨간 숫자 배지, 없으면 조용히 '분류 완료 N건' */
+  function lgCommonBarHtml(){
+    const todo = lgCommonUnassigned();
+    const done = lgCommonClassified();
+    const hot = todo.length > 0;
+    const sub = hot
+      ? `미분류 ${todo.length}건 · ${todo.slice(0, 2).map(e => e.title || '이름 없는 기록').join(' · ')}`
+      : (done.length ? `분류 완료 ${done.length}건` : '미분류 없음');
+    return `<button type="button" class="lg-commonbar${hot ? ' hot' : ''}" id="lgCommonBtn" aria-label="공통 굿즈 분류하기">` +
+      `<span class="lg-cb-box" aria-hidden="true">${LG_ICON_BOX}</span>` +
+      `<span class="lg-cb-t"><b>공통 굿즈 분류하기</b>${hot ? `<i class="lg-cb-n">${todo.length}</i>` : ''}<small>${esc(sub)}</small></span>` +
+      `<span class="lg-cb-go">${hot ? '열기' : '보기'} ›</span></button>`;
+  }
+
+  /* 분류 카드 — 여백을 줄인 컴팩트 카드. [유닛 배지·날짜·금액] → 제목 → 라이버 칩 → 1/N·직접 입력 → 적용 */
+  function lgCommonCardHtml(e, done){
+    const d = lgCommonDraftFor(e);
+    const cu = lgCommonUnitInfo(e);
+    const amount = Math.abs(LC.valueIn(e, lgCur()));
+    const focus = e.id === lgCommonFocus;
+    const chips = d.keys.map(k => {
+      const info = lgLiverInfo(k);
+      return `<button type="button" class="lg-cc-chip on" data-ccchip="${esc(k)}" aria-pressed="true"><i class="dot" style="background:${esc(info.color)}"></i>${esc(info.name)}</button>`;
+    }).join('');
+    const search = d.search ? `<div class="lg-cc-search">
+        <input type="text" class="lg-cc-in" data-ccsearch="${esc(e.id)}" placeholder="라이버 이름 검색" autocomplete="off" enterkeyhint="search">
+        <div class="lg-cc-res" data-ccres="${esc(e.id)}"></div>
+      </div>` : '';
+    let pv = '';
+    if (d.mode === 'manual' && d.keys.length) {
+      const vals = LC.fitSplits(d.amounts, d.keys, amount) || {};
+      const sum = d.keys.reduce((s, k) => s + (Number(vals[k]) || 0), 0);
+      const diff = Math.round((amount - sum) * 100) / 100;
+      pv = diff === 0 ? `합계 ${LC.money(sum, lgCur())}` : `합계 ${LC.money(sum, lgCur())} · ${diff > 0 ? '남음' : '넘음'} ${LC.money(Math.abs(diff), lgCur())}`;
+    } else if (d.keys.length) {
+      const each = amount / d.keys.length;
+      pv = d.keys.map(k => `${lgLiverInfo(k).name.split(' ').slice(-1)[0]} ${LC.money(each, lgCur())}`).join(' · ');
+    }
+    const man = (d.mode === 'manual' && d.keys.length >= 2) ? `<div class="lg-cc-mans">${d.keys.map(k => {
+      const info = lgLiverInfo(k);
+      return `<label><span><i class="dot" style="background:${esc(info.color)}"></i>${esc(info.name)}</span>
+        <input type="number" inputmode="decimal" min="0" step="1" class="lg-cc-in" data-ccamt="${esc(k)}" value="${d.amounts[k] === undefined ? '' : esc(String(d.amounts[k]))}" aria-label="${esc(info.name)} 금액"></label>`;
+    }).join('')}</div>` : '';
+    return `<div class="lg-cc${focus ? ' focus' : ''}${done ? ' done' : ''}" data-cccard="${esc(e.id)}">
+      <div class="lg-cc-h">
+        ${cu.label ? `<span class="lg-cc-unit">${esc(cu.label)}</span>` : `<span class="lg-cc-unit">${done ? '공통' : '유닛'}</span>`}
+        <span class="lg-cc-date">${esc(String(e.date).slice(5).replace('-', '.'))}</span>
+        <span class="lg-cc-amt">${esc((e.kind === 'sale' ? '-' : '') + LC.money(amount, lgCur()))}</span>
+      </div>
+      <div class="lg-cc-title">${esc(e.title || '이름 없는 기록')}</div>
+      <div class="lg-cc-chips">${chips}<button type="button" class="lg-cc-chip more" data-ccmore="${esc(e.id)}">＋ 다른 라이버</button></div>
+      ${search}${man}
+      <div class="lg-cc-foot">
+        <div class="lg-cc-seg" role="group" aria-label="나누는 방법">
+          <button type="button" data-ccmode="even" class="${d.mode !== 'manual' ? 'on' : ''}">1/N</button>
+          <button type="button" data-ccmode="manual" class="${d.mode === 'manual' ? 'on' : ''}">직접 입력</button>
+        </div>
+        <button type="button" class="lg-cc-go" data-ccapply="${esc(e.id)}">적용</button>
+      </div>
+      ${pv ? `<div class="lg-cc-pv" data-ccpv="${esc(e.id)}">${esc(pv)}</div>` : ''}
+    </div>`;
+  }
+
+  function openCommonClassSheet(focusId){
+    if (!sheetBody || !LC) return;
+    lgCommonDraft = new Map();
+    lgCommonFocus = focusId || '';
+    const paint = () => {
+      const todo = lgCommonUnassigned();
+      const done = lgCommonClassified();
+      sheetBody.innerHTML = sheetHeadHtml('공통 굿즈 분류하기', todo.length ? `${todo.length}건 미분류` : '모두 분류했어요') +
+        `<div class="lg-cc-wrap">` +
+        (todo.length
+          ? todo.map(e => lgCommonCardHtml(e, false)).join('')
+          : `<div class="lg-cc-empty">미분류 유닛 굿즈가 없어요.<br>유닛 굿즈를 <b>공통 굿즈 (나중에 분류)</b>로 넣어 두면 여기서 한 번에 나눌 수 있어요.</div>`) +
+        `</div>` +
+        (done.length ? `<details class="lg-cc-donebox"><summary>분류 완료된 공통 굿즈 ${done.length}건 보기</summary><div class="lg-cc-wrap">${done.map(e => lgCommonCardHtml(e, true)).join('')}</div></details>` : '');
+      bind();
+    };
+    const entryOf = id => ledgerEntries.find(x => x.id === id);
+    const redrawCard = id => {
+      const e = entryOf(id);
+      const old = sheetBody.querySelector(`[data-cccard="${id}"]`);
+      if (!e || !old) return;
+      const box = document.createElement('div');
+      box.innerHTML = lgCommonCardHtml(e, !e.unassignedCommon);
+      old.replaceWith(box.firstElementChild);
+    };
+    /* 검색 결과를 카드 안 목록에만 그린다 — 입력 중에 시트를 다시 그리면 포커스가 날아간다 */
+    const paintResults = (id) => {
+      const e = entryOf(id);
+      const res = sheetBody.querySelector(`[data-ccres="${id}"]`);
+      const inp = sheetBody.querySelector(`[data-ccsearch="${id}"]`);
+      if (!e || !res || !inp) return;
+      const d = lgCommonDraftFor(e);
+      const q = inp.value.trim();
+      const list = (q ? dictSearch(q, 'liver') : []).slice(0, 8).filter(l => !d.keys.includes(lgKeyForDictLiver(l)));
+      res.innerHTML = list.length
+        ? list.map(l => {
+            const key = lgKeyForDictLiver(l);
+            const info = lgLiverInfo(key);
+            return `<button type="button" class="lg-cc-chip" data-ccadd="${esc(key)}"><i class="dot" style="background:${esc(info.color)}"></i>${esc(info.name)}</button>`;
+          }).join('')
+        : `<span class="lg-cc-none">${q ? '찾는 라이버가 없어요' : '이름을 입력해 주세요'}</span>`;
+    };
+    const apply = id => {
+      const e = entryOf(id);
+      if (!e) return;
+      const d = lgCommonDraftFor(e);
+      const keys = d.keys.filter(Boolean);
+      if (!keys.length) { toast('누구한테 넣을지 먼저 골라 주세요'); return; }
+      const total = Math.abs(Number(e.amount) || 0);
+      let splits = null;
+      if (keys.length >= 2) {
+        const base = d.mode === 'manual' && Object.keys(d.amounts || {}).length ? d.amounts : lgEvenAmounts(keys, total);
+        splits = LC.fitSplits(base, keys, total);
+      }
+      const rec = LC.normEntry(Object.assign({}, e, {
+        unassignedCommon: false,
+        livers: keys,
+        splits,
+        commonUnit: e.commonUnit || lgCommonGuessUnit(keys),
+        updatedAt: new Date().toISOString()
+      }));
+      if (!rec) return;
+      const at = ledgerEntries.findIndex(x => x.id === rec.id);
+      if (at >= 0) ledgerEntries[at] = rec; else ledgerEntries.push(rec);
+      ledgerEntries = LC.sortEntries(ledgerEntries);
+      lgCommonDraft.delete(id);
+      saveLedger();
+      const names = keys.map(k => lgLiverInfo(k).name.split(' ').slice(-1)[0]).join('·');
+      toast(`${names}에게 배정했어요`);
+      paint();
+      renderLedgerPage();
+    };
+    const bind = () => {
+      sheetBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeSheet; });
+      const open = sheetBody.querySelector('[data-ccsearch]');
+      if (open) open.focus();
+    };
+    sheetBody.onclick = ev => {
+      const t = ev.target.closest('[data-ccchip],[data-ccmore],[data-ccmode],[data-ccapply],[data-ccadd]');
+      if (!t || !sheetBody.contains(t)) return;
+      if (t.dataset.ccchip && !t.classList.contains('more')) {
+        const card = t.closest('[data-cccard]');
+        const e = entryOf(card && card.dataset.cccard);
+        if (!e) return;
+        const d = lgCommonDraftFor(e);
+        const k = t.dataset.ccchip;
+        d.keys = d.keys.includes(k) ? d.keys.filter(x => x !== k) : d.keys.concat(k);
+        if (d.amounts) delete d.amounts[k];
+        redrawCard(e.id);
+        return;
+      }
+      if (t.dataset.ccmore) {
+        const e = entryOf(t.dataset.ccmore);
+        if (!e) return;
+        const d = lgCommonDraftFor(e);
+        d.search = !d.search;
+        redrawCard(e.id);
+        return;
+      }
+      if (t.dataset.ccadd) {
+        const card = t.closest('[data-cccard]');
+        const e = entryOf(card && card.dataset.cccard);
+        if (!e) return;
+        const d = lgCommonDraftFor(e);
+        if (!d.keys.includes(t.dataset.ccadd)) d.keys = d.keys.concat(t.dataset.ccadd);
+        d.search = false;
+        redrawCard(e.id);
+        return;
+      }
+      if (t.dataset.ccmode) {
+        const card = t.closest('[data-cccard]');
+        const e = entryOf(card && card.dataset.cccard);
+        if (!e) return;
+        const d = lgCommonDraftFor(e);
+        const mode = t.dataset.ccmode === 'manual' ? 'manual' : 'even';
+        if (mode === d.mode) return;
+        d.mode = mode;
+        if (mode === 'manual') {
+          const total = Math.abs(Number(e.amount) || 0);
+          d.amounts = Object.keys(d.amounts || {}).length ? LC.fitSplits(d.amounts, d.keys, total) : lgEvenAmounts(d.keys, total);
+        }
+        redrawCard(e.id);
+        return;
+      }
+      if (t.dataset.ccapply) { apply(t.dataset.ccapply); return; }
+    };
+    sheetBody.oninput = ev => {
+      const srch = ev.target.closest('[data-ccsearch]');
+      if (srch) { paintResults(srch.dataset.ccsearch); return; }
+      const inp = ev.target.closest('[data-ccamt]');
+      if (!inp) return;
+      const card = inp.closest('[data-cccard]');
+      const e = entryOf(card && card.dataset.cccard);
+      if (!e) return;
+      const d = lgCommonDraftFor(e);
+      d.amounts[inp.dataset.ccamt] = Math.max(0, Number(inp.value) || 0);
+      const pv = sheetBody.querySelector(`[data-ccpv="${e.id}"]`);
+      if (!pv) return;
+      const total = Math.abs(Number(e.amount) || 0);
+      const vals = LC.fitSplits(d.amounts, d.keys, total) || {};
+      const sum = d.keys.reduce((s, k) => s + (Number(vals[k]) || 0), 0);
+      const diff = Math.round((total - sum) * 100) / 100;
+      pv.textContent = diff === 0 ? `합계 ${LC.money(sum, lgCur())}` : `합계 ${LC.money(sum, lgCur())} · ${diff > 0 ? '남음' : '넘음'} ${LC.money(Math.abs(diff), lgCur())}`;
+    };
+    paint();
+    sheetBack.classList.add('open');
+    sheetEl.style.transform = '';
+    sheetEl.scrollTop = 0;
   }
 
   /* ── 환율 ───────────────────────────────────────────── */
@@ -6823,6 +7108,9 @@
     '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="12.4" width="3.6" height="8" rx="1.1"/><rect x="10.2" y="7.4" width="3.6" height="13" rx="1.1"/><rect x="16.4" y="3.8" width="3.6" height="16.6" rx="1.1"/></svg>';
   const LG_ICON_CAL =
     '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.4" y="5" width="17.2" height="15.4" rx="3.2"/><path d="M8 2.8v3.8M16 2.8v3.8M3.4 9.6h17.2"/><path d="M7.8 13.4h2M11 13.4h2M14.2 13.4h2M7.8 16.6h2M11 16.6h2"/></svg>';
+  /* 공통 굿즈 분류하기 — 작은 상자 두 개 아이콘 */
+  const LG_ICON_BOX =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.2 20 7.4v9.2l-8 4.2-8-4.2V7.4l8-4.2Z"/><path d="m4.2 7.6 7.8 4.1 7.8-4.1M12 11.7v9"/></svg>';
   /* 가계부 달력 헤더의 배송 대기 — 작은 플랫 트럭 아이콘 */
   const TRUCK_ICON =
     '<svg class="truck" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.6 6.4h9.2c.4 0 .7.3.7.7v6.6H2.6a.7.7 0 0 1-.7-.7V7.1c0-.4.3-.7.7-.7Z" fill="currentColor"/><path d="M12.9 9.3h3.5c.2 0 .5.1.6.3l2.9 2.9c.2.2.3.4.3.6v.6c0 .3-.3.6-.6.6h-6.7V9.3Z" fill="currentColor" opacity=".68"/><circle cx="6.4" cy="16.3" r="1.75" fill="currentColor"/><circle cx="17" cy="16.3" r="1.75" fill="currentColor"/></svg>';
@@ -6905,6 +7193,7 @@
         <div class="lg-total-sub">약 ${esc(LC.money(lgOther(both), lgOtherCur()))} · ${entries.length}건</div>
         ${donut}
       </div>
+      ${lgCommonBarHtml()}
       <div class="lg-list-sec">
         <div class="lg-list-head"><h3>${esc(head)}</h3><span>${L.byUnit ? '라이버를 유닛으로 묶었어요' : '지출순'}</span></div>
         <div class="lg-rows">${list}</div>
@@ -6955,7 +7244,10 @@
         const extras = LC.extraValueIn(e, lgCur(), {excludeShipping: S.ledger.noShip});
         let value = 0;
         let inUnit = 0;
-        if (r.key === '') {
+        if (r.key === LC.COMMON_KEY) {
+          /* 공통 굿즈 (미분류) — 본품 + 부대비용 합계를 그대로 한 줄에 */
+          value = valueOf(e) + extras.total;
+        } else if (r.key === '') {
           /* 기타 — 라이버 없는 본품 + 모든 부대비용(배송비·수수료)이 여기로 온다 */
           value = (n ? 0 : valueOf(e)) + extras.total;
         } else {
@@ -6984,7 +7276,7 @@
       detail = `<div class="lg-detail">${lines.map((l, i) => `
         <button type="button" class="lg-dline" data-lgedit="${esc(l.e.id)}">
           <span class="d">${esc(l.e.date.slice(5).replace('-', '.'))}</span>
-          <span class="t">${esc(l.e.title || '이름 없는 기록')}${l.e.kind === 'sale' ? ' <b class="sale">판매</b>' : ''}${!l.split && l.frac < 1 ? ` <i class="lg-share" title="${l.n}명이 나눈 몫">${l.inUnit || 1}/${l.n}</i>` : (l.split ? ' <i class="lg-share" title="직접 입력한 금액">직접</i>' : '')}${l.extras.ship ? ' <i class="lg-share" title="현지·해외 배송비">+배송비</i>' : ''}${l.extras.fee ? ' <i class="lg-share" title="수수료">+수수료</i>' : ''}</span>
+          <span class="t">${esc(l.e.title || '이름 없는 기록')}${l.e.kind === 'sale' ? ' <b class="sale">판매</b>' : ''}${!l.split && l.frac < 1 ? ` <i class="lg-share" title="${l.n}명이 나눠 낸 금액">${l.inUnit || 1}/${l.n}</i>` : (l.split ? ' <i class="lg-share" title="직접 입력한 금액">직접</i>' : '')}${l.extras.ship ? ' <i class="lg-share" title="현지·해외 배송비">+배송비</i>' : ''}${l.extras.fee ? ' <i class="lg-share" title="수수료">+수수료</i>' : ''}</span>
           <span class="a">${esc((l.e.kind === 'sale' ? '-' : '') + LC.money(Math.abs(shown[i]), lgCur()))}</span>
         </button>`).join('')}
         <div class="lg-dmore">${r.count}건${r.value > 0 && r.sale > 0 ? ` · 판매 ${esc(LC.money(r.sale, lgCur()))} 차감` : ''}</div>
@@ -7021,6 +7313,7 @@
           </div>
         </div>
         <span class="lg-cal-total" id="lgCalTotal"></span>
+        <button type="button" class="lg-cpill" id="lgCommonPill" aria-label="미분류 공통 굿즈" hidden></button>
         <button type="button" class="lg-ship" id="lgShipBtn" aria-label="배송 대기" hidden></button>
       </div>
       <div class="lg-calbox" id="lgCalBox"><div id="lgCalInner" class="lg-cal"></div></div>
@@ -7060,6 +7353,16 @@
       const scope = lgCalEntries().filter(e => e.date && (yearView ? String(e.date).slice(0, 4) === year : String(e.date).slice(0, 7) === ym));
       const sum = LC.sums(scope, lgValue, 'net').total;
       totalEl.innerHTML = `${yearView ? esc(year + '년') : Number(ym.slice(5, 7)) + '월'} 합계 <b>${esc(lgMoney(sum))}</b>`;
+    }
+
+    /* 월 합계 오른쪽의 작은 '미분류 N' 알약 — 미분류 건이 있을 때만 */
+    const cPill = $('lgCommonPill');
+    if (cPill) {
+      const todo = lgCommonUnassigned();
+      cPill.hidden = !todo.length;
+      cPill.innerHTML = todo.length ? `미분류 <b>${todo.length}</b>` : '';
+      cPill.setAttribute('aria-label', `미분류 공통 굿즈 ${todo.length}건 — 분류하기`);
+      cPill.title = '공통 굿즈 분류하기';
     }
 
     const shipBtn = $('lgShipBtn');
@@ -7181,6 +7484,8 @@
 
   function lgDayDots(entries){
     const seen = [];
+    /* 미분류 유닛 공통 굿즈는 회색 점 하나 — 어느 라이버 색도 아직 없다 */
+    if (entries.some(e => e.unassignedCommon)) seen.push('');
     entries.forEach(e => {
       (e.livers.length ? e.livers : ['']).forEach(k => {
         if (seen.length >= 4 || seen.includes(k)) return;
@@ -7191,12 +7496,16 @@
   }
 
   function lgEntryCardHtml(e){
-    const info = e.livers.map(k => lgLiverInfo(k).name).filter(Boolean).join(' · ');
+    const isCommon = !!e.unassignedCommon;
+    const cUnit = isCommon ? lgCommonUnitInfo(e).label : '';
+    const info = isCommon ? '' : e.livers.map(k => lgLiverInfo(k).name).filter(Boolean).join(' · ');
     const ship = e.shipMonth ? ` · ${e.shipMonth} 발송${e.arrived ? ' (도착)' : ''}` : '';
     /* 부대비용은 필터에 따라 — '배송비 제외'면 배송비 몫을 빼고 수수료만 보여 준다 */
     const exAll = LC.extraValueIn(e, lgCur(), {excludeShipping: false});
     const ex = LC.extraValueIn(e, lgCur(), {excludeShipping: S.ledger.noShip});
-    const sub = [info, ship].filter(Boolean).join('');
+    const sub = isCommon
+      ? [cUnit, ship].filter(Boolean).join('')
+      : [info, ship].filter(Boolean).join('');
     const costBits = [];
     if (exAll.ship) costBits.push(`배송비 ${esc(LC.money(exAll.ship, lgCur()))}`);
     if (exAll.fee) costBits.push(`수수료 ${esc(LC.money(exAll.fee, lgCur()))}`);
@@ -7208,6 +7517,7 @@
       <div class="lg-e-top">
         ${e.place ? `<span class="lg-tag">${esc(e.place)}</span>` : ''}
         ${e.category ? `<span class="lg-tag cat">${esc(e.category)}</span>` : ''}
+        ${isCommon ? '<span class="lg-tag common">유닛 공통 (미분류)</span>' : ''}
         ${e.kind === 'sale' ? '<span class="lg-tag sale">판매</span>' : ''}
         ${e.localShipping || e.intlShipping ? '<span class="lg-tag cost">+배송비</span>' : ''}
         ${e.fee ? '<span class="lg-tag cost">+수수료</span>' : ''}
@@ -7217,10 +7527,11 @@
       ${sub ? `<div class="lg-e-sub">${esc(sub)}</div>` : ''}
       ${costLine ? `<div class="lg-e-cost">${costLine}</div>` : ''}
       <div class="lg-e-foot">
-        <span>${e.groupTotal ? `공구 총 ${esc(LC.money(lgConvert(e.groupTotal, e.cur), lgCur()))} 중 내 몫` : (e.note ? esc(e.note) : '')}</span>
+        <span>${e.groupTotal ? `공구 총 ${esc(LC.money(lgConvert(e.groupTotal, e.cur), lgCur()))} 중 내가 낸 금액` : (e.note ? esc(e.note) : '')}</span>
         <b>${esc(amt)}</b>
       </div>
       <div class="lg-e-act">
+        ${isCommon ? `<button type="button" class="classify" data-lgclass="${esc(e.id)}">분류하기</button>` : ''}
         <button type="button" data-lgedit="${esc(e.id)}">수정</button>
         <button type="button" data-lgdel="${esc(e.id)}" class="del">삭제</button>
       </div>
@@ -7258,6 +7569,8 @@
         rerenderLedger(); return;
       }
       if (t.id === 'lgAddTop') { openLedgerSheet(null, S.ledger.view === 'calendar' ? (S.ledger.day || TODAY) : TODAY); return; }
+      if (t.id === 'lgCommonBtn' || t.id === 'lgCommonPill') { openCommonClassSheet(); return; }
+      if (t.dataset.lgclass) { openCommonClassSheet(t.dataset.lgclass); return; }
       if (t.dataset.lgdate) {
         S.ledger.day = S.ledger.day === t.dataset.lgdate ? '' : t.dataset.lgdate;
         saveLedgerView(); renderLedgerCal(); return;
@@ -7321,7 +7634,9 @@
     ledgerMeta.deletedLedgerIds = Object.keys(gone);
     saveLedger();
     if (S.ledger.openBucket !== null && S.ledger.openBucket !== undefined) {
-      const still = ledgerEntries.some(e => (e.livers.includes(S.ledger.openBucket) || (!e.livers.length && S.ledger.openBucket === '')));
+      const still = ledgerEntries.some(e => (e.livers.includes(S.ledger.openBucket)
+        || (!e.livers.length && !e.unassignedCommon && S.ledger.openBucket === '')
+        || (e.unassignedCommon && S.ledger.openBucket === LC.COMMON_KEY)));
       if (!still) S.ledger.openBucket = null;
     }
     renderLedgerPage();
@@ -7338,6 +7653,7 @@
       usdRate: lgUsdRateFor(presetDate || TODAY) || LC.DEFAULT_USD_KRW,
       kind: 'expense', livers: [], category: '굿즈', place: '',
       shipMonth: '', arrived: false, note: '', orderNo: '', groupTotal: 0,
+      unassignedCommon: false, commonUnit: '',
       createdAt: '', updatedAt: ''
     };
     d.livers = Array.isArray(d.livers) ? d.livers.slice() : [];
@@ -7377,15 +7693,6 @@
               <input id="lgAmount" class="f-in sm" type="number" inputmode="decimal" min="0" step="1" placeholder="0" value="${d.amount === '' ? '' : esc(String(d.amount))}">
             </div>
           </div>
-        </div>
-        <div class="lg-rate" id="lgRateRow">
-          <span id="lgRateMsg">1엔 =</span>
-          <input id="lgRate" class="f-in sm" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(String(d.rate || LC.DEFAULT_JPY_KRW))}">
-          <span>원 ·</span>
-          <span>1$ =</span>
-          <input id="lgUsdRate" class="f-in sm" type="number" inputmode="decimal" min="0" step="1" value="${esc(String(d.usdRate || LC.DEFAULT_USD_KRW))}">
-          <span>원</span>
-          <button type="button" id="lgRateRe">환율 다시</button>
         </div>
         <div class="form-group"><label for="lgTitle">품목</label>
           <input id="lgTitle" class="f-in sm" type="text" value="${esc(d.title || '')}" placeholder="예: 니지타운 마스코트 3종" enterkeyhint="done"></div>
@@ -7459,7 +7766,7 @@
               <datalist id="lgPlaceList">${placeChips.map(c => `<option value="${esc(c)}"></option>`).join('')}</datalist>
               <div class="lg-chip-add" id="lgPlaceAdd" hidden><input class="f-in sm" id="lgPlaceAddIn" placeholder="구매처 이름"><button type="button" class="cc-btn yes" data-chip-save="place">추가</button></div>
             </div>
-            <div class="form-group"><label for="lgGroupTotal">공구 총액 <span class="fg-opt">내 몫만 위 금액에 넣어요</span></label>
+            <div class="form-group"><label for="lgGroupTotal">공구 총액 <span class="fg-opt">내가 낸 금액만 위에 넣어요</span></label>
               <div class="lg-group">
                 <input id="lgGroupTotal" class="f-in sm" type="number" inputmode="decimal" min="0" placeholder="총액" value="${d.groupTotal ? esc(String(d.groupTotal)) : ''}">
                 <div class="lg-split" id="lgSplit">
@@ -7480,6 +7787,16 @@
             </div>
             <div class="form-group"><label for="lgOrder">주문번호</label>
               <input id="lgOrder" class="f-in sm" type="text" value="${esc(d.orderNo || '')}" placeholder="예: SN000014090965" autocomplete="off"></div>
+            <div class="form-group"><label>환율 <span class="fg-opt">자동으로 채워요 · 필요할 때만</span></label>
+              <div class="lg-rate" id="lgRateRow">
+                <span>1엔 =</span>
+                <input id="lgRate" class="f-in sm" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(String(d.rate || LC.DEFAULT_JPY_KRW))}">
+                <span>원 ·</span>
+                <span>1$ =</span>
+                <input id="lgUsdRate" class="f-in sm" type="number" inputmode="decimal" min="0" step="1" value="${esc(String(d.usdRate || LC.DEFAULT_USD_KRW))}">
+                <span>원</span>
+              </div>
+            </div>
             <div class="form-group"><label for="lgNote">메모</label>
               <textarea id="lgNote" class="f-in sm" rows="2" placeholder="한 줄 메모">${esc(d.note || '')}</textarea></div>
           </div>
@@ -7681,6 +7998,12 @@
       };
     }
     function renderLvSel(){
+      if (d.unassignedCommon) {
+        /* 유닛 공통 굿즈(나중에 분류)로 고른 상태 — 라이버 칩 대신 이 한 줄 */
+        selBox.innerHTML = `<button type="button" class="cf-chip on" data-lv-common-off="1" style="--ch-c:var(--ink3)"><i class="dot" style="background:var(--ink3)"></i>${esc((d.commonUnit || '유닛') + ' 공통 굿즈')}<span class="x">✕</span></button><span class="cf-hint">차트의 공통 굿즈 분류하기에서 나중에 나눠요</span>`;
+        renderSplitUI();
+        return;
+      }
       selBox.innerHTML = d.livers.length
         ? d.livers.map(k => {
             const info = lgLiverInfo(k);
@@ -7721,7 +8044,15 @@
       };
       const unitOf = l => (l && l.units && l.units.length ? LIVER_DICT.unitByKey.get(l.units[0]) : null);
       if (nq) {
-        /* 유닛 이름(메챠·멧차츠에·로후마오)으로 찾으면 그 유닛 멤버를 맨 위에 — 내 채널 멤버도 함께 */
+        /* 유닛 이름(로후마오·볼택션)으로 찾으면 맨 위에 '[유닛] 공통 굿즈 (나중에 분류)' — 미분류로 저장 */
+        dictSearch(q, 'unit').slice(0, 2).forEach(u => {
+          const key = 'commonunit:' + u.key;
+          if (seen.has(key)) return;
+          seen.add(key);
+          out.push({key, name: `${dictLabel(u, true)} 공통 굿즈`, ja: '', color: normHex(u.color) || paletteColor(key),
+            avatar: u.avatar || '', blurb: '나중에 분류', sub: '유닛 공통', matched: true, commonUnit: dictLabel(u, true)});
+        });
+        /* 유닛 이름으로 찾으면 그 유닛 멤버를 맨 위에 — 내 채널 멤버도 함께 */
         dictSearch(q, 'unit').slice(0, 2).forEach(u => {
           const sub = dictLabel(u, true);
           (u.members || []).forEach(k => {
@@ -7784,7 +8115,7 @@
       const rows = list.length
         ? list.map(c => {
             const on = d.livers.includes(c.key);
-            return `<button type="button" class="lg-lv${on ? ' on' : ''}" data-lv="${esc(c.key)}">
+            return `<button type="button" class="lg-lv${on ? ' on' : ''}${c.commonUnit ? ' lg-lv-common' : ''}" data-lv="${esc(c.key)}"${c.commonUnit ? ` data-cu="${esc(c.commonUnit)}"` : ''}>
               <span class="lg-lv-av"><i style="background:${esc(c.color)}"></i>${c.avatar ? `<img src="${esc(c.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
               <span class="lg-lv-nm">${esc(c.name)}${c.ja || c.sub ? `<small>${esc([c.ja, c.sub].filter(Boolean).join(' · '))}</small>` : ''}</span>
               <span class="lg-lv-ck">${on ? '✓' : ''}</span>
@@ -7813,6 +8144,12 @@
     document.addEventListener('pointerdown', lgLvOutside, true);
 
     selBox.onclick = e => {
+      if (e.target.closest('[data-lv-common-off]')) {
+        d.unassignedCommon = false;
+        d.commonUnit = '';
+        renderLvSel(); renderLvList();
+        return;
+      }
       const b = e.target.closest('[data-lv-off]');
       if (!b) return;
       d.livers = d.livers.filter(k => k !== b.dataset.lvOff);
@@ -7822,7 +8159,19 @@
       const b = e.target.closest('[data-lv]');
       if (!b) return;
       const k = b.dataset.lv;
+      /* '[유닛] 공통 굿즈 (나중에 분류)' — 라이버 대신 미분류로 둔다 */
+      if (k.indexOf('commonunit:') === 0) {
+        d.unassignedCommon = true;
+        d.commonUnit = b.dataset.cu || '';
+        d.livers = [];
+        d.splits = null;
+        searchIn.value = '';
+        listBox.hidden = true;
+        renderLvSel(); renderLvList();
+        return;
+      }
       const adding = !d.livers.includes(k);
+      if (adding) d.unassignedCommon = false;   /* 라이버를 직접 골랐으면 미분류를 풀린다 */
       d.livers = adding ? d.livers.concat(k) : d.livers.filter(x => x !== k);
       renderLvSel();
       /* 고른 뒤에는 검색어를 비우고 드롭다운을 닫는다 — 아래 칸이 밀리지 않고 칩만 는다 */
@@ -8034,7 +8383,6 @@
     dateIn.addEventListener('change', () => { refreshRate(); });
     rateIn.addEventListener('input', () => { rateTouched = true; });
     usdRateIn.addEventListener('input', () => { rateTouched = true; });
-    $('lgRateRe').onclick = () => { rateTouched = false; refreshRate(); };
     setRateMsg('1엔 =');
     if (!entry) refreshRate();
 
@@ -8068,7 +8416,10 @@
       const rec = LC.normEntry({
         id: d.id || LC.newId(),
         date, title, amount, cur: d.cur, rate, usdRate,
-        kind: d.kind, livers: d.livers, splits,
+        kind: d.kind, livers: d.unassignedCommon ? [] : d.livers, splits: d.unassignedCommon ? null : splits,
+        /* 유닛 공통 굿즈 — 누구한테 넣을지는 나중에 차트의 '공통 굿즈 분류하기'에서 */
+        unassignedCommon: !!d.unassignedCommon,
+        commonUnit: d.commonUnit || '',
         localShipping: costs.local, intlShipping: costs.intl, fee: costs.fee,
         category: d.category, place,
         shipMonth: shipSel.value ? `${shipSel.value} ${(function(){
