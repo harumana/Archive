@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v104';
+  const APP_VERSION = 'v105';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -1830,6 +1830,9 @@
   }
   function userTagCount(){ return Object.keys(loadTags()).length; }
 
+  /* 아사카츠(아침방송) 표기 — 일본어 朝活 계열과 한국어 니치아사·아침방송을 한 묶음으로 본다.
+     분류·시리즈 묶기·검색이 같은 기준을 쓰도록 한 곳에 둔다. */
+  const ASAKATSU_RE = /朝活|朝カツ|朝雑談|朝配信|朝枠|ニチアサ|아사카츠|니치아사|아침\s*방송|아침\s*잡담|아침\s*활동/i;
   /* 제목 키워드 — 일본어·한국어·영어 방송 제목에 맞춰 넓게 */
   const CAT_KW = {
     mengen: ['メン限', 'メンバー限定', 'メンバーシップ限定', 'メンバーシップ', 'メンシプ', '会員限定', '멘겐', '멤버십', '멤버 한정', 'members only', 'members-only'],
@@ -1838,7 +1841,7 @@
       'official mv', '踊ってみた', '踊っ', '歌詞', 'アカペラ', 'acapella', '合唱', '歌唱', '楽曲', 'オリジナル曲', '試聴', 'xfd', 'ダンス', 'ボカロ', '歌', 'アルバム', 'シングル', 'remix', 'リミックス', 'feat'
     ],
     talk: [
-      '雑談', 'ざつだん', '朝活', '夜活', 'まったり', 'ゆるり', 'ゆったり', 'のんびり', '癒し', 'チル', 'おはよう', 'はなし', 'おしゃべり', 'おやつ', 'お茶', 'カフェ', '카페', '점심', '아침',
+      '雑談', 'ざつだん', '朝活', '朝カツ', '朝雑談', '朝配信', '朝枠', 'ニチアサ', '아침방송', '아침잡담', '아침 활동', '夜活', 'まったり', 'ゆるり', 'ゆったり', 'のんびり', '癒し', 'チル', 'はなし', 'おしゃべり', 'おやつ', 'お茶', 'カフェ', '카페', '점심', '아침',
       '昼夜逆転', '初配信', '記念配信', '記念', '기념', '告知', 'お知らせ', 'おしらせ', '報告', '振り返り', '反省会', '質問', '相談', 'マシュマロ', 'ましゅまろ', '凸待ち', 'お披露目', '新衣装', '新ビジュアル', '新ボイス',
       '3d', 'アフタートーク', 'after talk', '同時視聴', '동시시청', 'リアクション', 'reaction', '리액션', '作業配信', '作業用', '手料理', '料理', '食べ', 'ご飯', 'ごはん', '試食', '買い物', '散歩',
       'フリートーク', 'free talk', 'トーク', 'ラジオ', 'radio', 'vlog', '브이로그', '잡담', '소통', '일상', '먹방', '쿡방', '요리', '회고', '근황', '생일', '誕生日', 'anniversary', '記念日',
@@ -1880,11 +1883,18 @@
     const chMeta = S.chMap[it.ch];
     const isUnitCh = UNIT_CH_IDS.includes(it.ch) || !!(chMeta && chMeta.isUnit);
     if (it.ch === 'collab' || (Array.isArray(it.guests) && it.guests.length > 0) || (isUnitCh && !has.mengen)) has.collab = true;
+    /* 아침 인사(おはよう)만으로는 잡담으로 묶지 않는다 — 새벽·밤 게임 방송 오탐 방지.
+       아침 시간대(04:00~11:59)이거나 雑談·朝 표기가 함께 있을 때만 보조로 쓴다. */
+    if (!has.talk && /おはよう|오하요/.test(t)) {
+      const hh = Number(String(it.time || '').slice(0, 2));
+      const morningTime = String(it.time || '').length >= 2 && hh >= 4 && hh <= 11;
+      if (morningTime || /雑談|ざつだん|朝/.test(t)) has.talk = true;
+    }
     /* 단독 아사카츠(朝活 · 니치아사) — 제목에 콜라보 얘기가 잠깐 나온 것만으로는 합방으로 묶지 않는다.
        게스트가 있거나 · 유닛 채널이거나 · 실제 합방 표기(オフコラボ · w/ · × · 합방 · コラボ配信)일 때만 콜라보. */
     if (has.collab && it.ch !== 'collab' && !(Array.isArray(it.guests) && it.guests.length) && !isUnitCh) {
       const raw = (it.title || '') + ' ' + (it.koTitle || '');
-      const asakatsu = /朝活|아사카츠|니치아사/i.test(raw);
+      const asakatsu = ASAKATSU_RE.test(raw);
       const realCollab = /オフコラボ|コラボ配信|합방|\bw\s*\//i.test(raw) || /×/.test(raw);
       if (asakatsu && !realCollab) has.collab = false;
     }
@@ -2017,7 +2027,7 @@
     // 멤버 한정·멘겐은 제목이 달라도 한 시리즈로 묶는다
     if (it.mengen === true || it.src === 'mo') return '멘겐';
     if (/メン限|メンバー限定|メンバーシップ限定|メンバーシップ|멘겐|멤버십\s*한정|멤버\s*한정|멤버한정/.test(raw)) return '멘겐';
-    if (raw.includes('朝活')) return '아사카츠 (아침방송)';
+    if (ASAKATSU_RE.test(raw)) return '아사카츠 (아침방송)';
     const m = /^(?:[#＃]?\d+|最終回|第?\d+[話回]|part\.?\s*\d+)?\s*【([^】]+)】/i.exec(raw);
     if (m) {
       const k = m[1]
@@ -2098,6 +2108,47 @@
     return '';
   }
 
+  /* ── 한·일 검색 동의어 묶음 (v105) ───────────────────
+     같은 묶음 안의 단어는 어느 쪽으로 검색해도 다 걸린다.
+       · '아사카츠' 로 검색 → 朝活 · ニチアサ · 아침방송 방송까지
+       · '잡담' 으로 검색 → 자츠단 · 雑談 · ざつだん 까지
+     공백은 빼고 비교한다('아침 활동' = '아침활동'). */
+  const SEARCH_SYN_GROUPS = [
+    ['아사카츠', '니치아사', '아침방송', '아침잡담', '아침 활동', '朝活', '朝カツ', '朝雑談', '朝配信', '朝枠', 'ニチアサ'],
+    ['잡담', '자츠단', '雑談', 'ざつだん', 'おしゃべり', 'お喋り'],
+    ['노래방', '우타와쿠', '歌枠', 'うた枠', '歌配信', '탄키가타리', '弾き語り', '커버', 'カバー', '우타테미타', '歌ってみた'],
+    ['멘겐', '멤버십', '멤버한정', '멤버 한정', 'メン限', 'メンバー限定', 'メンバーシップ'],
+    ['동시시청', '同時視聴'],
+    ['토츠마치', '역토츠', '凸待ち', '逆凸']
+  ];
+  const squeezeQ = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+  const SEARCH_SYN_NORM = SEARCH_SYN_GROUPS.map(g => g.map(squeezeQ));
+  /* 검색어 → 그 검색어가 속한 묶음의 모든 표현(공백 제거). 묶음에 없으면 검색어 하나만 */
+  function searchTermsOf(q){
+    const nq = squeezeQ(q);
+    if (!nq) return [];
+    const out = [nq];
+    SEARCH_SYN_NORM.forEach(g => {
+      if (g.indexOf(nq) < 0) return;
+      g.forEach(t => { if (t && out.indexOf(t) < 0) out.push(t); });
+    });
+    return out;
+  }
+  let searchTermsCache = { q: null, terms: [] };
+  function searchTermsCached(q){
+    if (searchTermsCache.q === q) return searchTermsCache.terms;
+    searchTermsCache = { q: q, terms: searchTermsOf(q) };
+    return searchTermsCache.terms;
+  }
+  /* hay(제목·태그·요약·메모 …)에 검색어나 그 동의어가 걸리는지 */
+  function hitSearch(hay, terms){
+    if (!terms || !terms.length) return true;
+    const low = String(hay || '').toLowerCase();
+    if (terms.some(t => low.indexOf(t) >= 0)) return true;
+    const sq = squeezeQ(low);
+    return terms.some(t => sq.indexOf(t) >= 0);
+  }
+
   /* ── 필터 ─────────────────────────────────────────────
      prefix 를 주면 그 해/그 달 안에서만 (연 보기) */
   function getFiltered(prefix){
@@ -2124,8 +2175,8 @@
     if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
     if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
     if (q) {
-      const hay = [it.title, it.koTitle, itemTitle(it), it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' ')].join(' ').toLowerCase();
-      if (!hay.includes(q)) return false;
+      const hay = [it.title, it.koTitle, itemTitle(it), it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' ')].join(' ');
+      if (!hitSearch(hay, searchTermsCached(q))) return false;
     }
     return true;
   }
@@ -2204,7 +2255,7 @@
     /* prefix — '2026-12' (그 달) 또는 '2026' (그 해) 안에서만 */
     if (o.prefix) list = list.filter(e => (e.date || '').startsWith(o.prefix));
     const q = S.query.trim().toLowerCase();
-    if (q) list = list.filter(e => [e.title, e.note, e.url].join(' ').toLowerCase().includes(q));
+    if (q) { const terms = searchTermsCached(q); list = list.filter(e => hitSearch([e.title, e.note, e.url].join(' '), terms)); }
     if (S.curHash) list = list.filter(e => extractHashtags(e.note).includes(S.curHash));
     /* 시청 상태·보관 필터도 메모 모아보기에 그대로 */
     if (S.curFilter === 'watched') list = list.filter(e => isWatched(e.id));
@@ -2908,9 +2959,10 @@
     const favs = new Set(favSeries());
     const list = Object.values(groups).filter(g => g.items.length >= 2).filter(g => {
       if (!q) return true;
-      // 시리즈 이름이나 그 안의 방송 제목에 검색어가 걸리면 남긴다
-      if (String(g.title || '').toLowerCase().includes(q)) return true;
-      return g.items.some(it => String(it.title || '').toLowerCase().includes(q) || String(it.koTitle || '').toLowerCase().includes(q) || String(itemTitle(it)).toLowerCase().includes(q));
+      // 시리즈 이름이나 그 안의 방송 제목에 검색어(또는 그 동의어)가 걸리면 남긴다
+      const terms = searchTermsCached(q);
+      if (hitSearch(g.title, terms)) return true;
+      return g.items.some(it => hitSearch([it.title, it.koTitle, itemTitle(it)].join(' '), terms));
     }).sort((a, b) => {
       const fa = favs.has(a.key) ? 1 : 0, fb = favs.has(b.key) ? 1 : 0;
       if (fa !== fb) return fb - fa;   // ★ 즐겨찾기 시리즈는 항상 맨 위
