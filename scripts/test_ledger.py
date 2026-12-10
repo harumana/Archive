@@ -102,17 +102,24 @@ function customChannels(){ return []; }
 function localSummaries(){ return {}; }
 function loadTags(){ return {}; }
 function goneKeys(){ return new Set(); }
+const photoMap = new Map();
 var LedgerCore = { backupFields: function(entries, meta){
   return { ledger: entries.slice(), ledgerMeta: {
     version: 1, categories: meta.categories, places: meta.places, livers: meta.livers, gone: meta.gone } };
 } };
 var LC = LedgerCore;
 __CODE__
+/* v125 — 사진은 IndexedDB 에 있고 백업에는 다시 합쳐 싣는다 :
+   가벼운 localStorage 값(imgRef·imgN) + photoMap 의 사진 → keys 에 imgs 로 */
+__store['custom_ev_x1'] = JSON.stringify({id:'x1', isCustom:true, kind:'memo', date:'2026-12-10',
+  title:'t', imgs:[], customImg:'', imgRef:1, imgN:2});
+photoMap.set('x1', {imgs:['data:img-1','data:img-2']});
 var pay = savePayload();
 globalThis.__PAY = JSON.stringify(pay);
 """
     harness = harness.replace("__APP_VERSION__", json.dumps(app_version))
-    parts = [extract_fn(lines, "appVerNumOf"), extract_fn(lines, "ledgerBackupFields"), extract_fn(lines, "savePayload")]
+    parts = [extract_fn(lines, "appVerNumOf"), extract_fn(lines, "ledgerBackupFields"),
+             extract_fn(lines, "backupValueOf"), extract_fn(lines, "savePayload")]
     harness = harness.replace("__CODE__", "\n".join(parts))
     ctx2 = Context()
     ctx2.eval(harness)
@@ -122,7 +129,11 @@ globalThis.__PAY = JSON.stringify(pay);
     assert pay["ledger"][0]["id"] == "a", "savePayload: ledger 내용"
     assert pay["ledgerMeta"]["categories"] == ["굿즈"], "savePayload: ledgerMeta"
     assert LEDGER_KEYS_OK(pay), "savePayload: bg_ledger 를 keys 에 중복으로 넣지 않음"
-    print("[app] savePayload → ledger / ledgerMeta OK")
+    cv = json.loads((pay.get("keys") or {})["custom_ev_x1"])
+    assert cv["imgs"] == ["data:img-1", "data:img-2"], "savePayload: IndexedDB 사진을 백업에 다시 합침"
+    assert cv["customImg"] == "", "savePayload: customImg 중복 사본을 싣지 않음"
+    assert "imgRef" not in cv and "imgN" not in cv, "savePayload: 기기 전용 표시(imgRef·imgN)를 백업에 싣지 않음"
+    print("[app] savePayload → ledger / ledgerMeta · 스크랩 사진 합치기 OK")
 
     # ── 2b. mergeLedgerRemote — 드라이브 병합이 기록을 지우지 않는지 ──
     ctx3 = Context()
@@ -234,11 +245,11 @@ ok2(__ids() === '', '메타만 있어도 기록은 안 생김');
         fail("ledger-core.js: COMMON_KEY 없음")
     print("[app] 공통 굿즈 분류하기(차트 바·달력 알약·분류 시트·입력 시트) OK")
 
-    # ── 6. v115 가계부 달력 '오늘' 버튼 배선 ──
-    #   이번 달·해엔 자리에 `● 오늘` 표시, 다른 달·해엔 같은 자리가 `↺ 오늘` 버튼.
+    # ── 6. v115/v125 가계부 달력 '오늘' 버튼 배선 ──
+    #   이번 달·해엔 달력 아래 범례에 `● 오늘` 표시, 다른 달·해엔 같은 자리가 `↺ 오늘` 버튼.
     #   누르면 오늘 연·월 + 오늘 날짜 선택. 연·월 라벨은 폭을 고정해 옆 月|年 토글이 움직이지 않는다.
     for piece, label in (
-        ('id="lgTodaySlot"', "오늘 자리 slot"),
+        ('id="lgTodayLegend"', "오늘 자리 범례"),
         ('id="lgTodayBtn"', "오늘 버튼 markup"),
         ("t.id === 'lgTodayBtn'", "오늘 버튼 클릭 처리"),
         ('lg-today-now', "이번 달 `● 오늘` 표시"),
@@ -249,7 +260,7 @@ ok2(__ids() === '', '메타만 있어도 기록은 안 생김');
         if piece not in app_src:
             fail(f"app.js: 가계부 달력 오늘({label}) 배선 없음")
     for piece, label in (
-        ('.lg-today-slot', "오늘 자리 폭 고정"),
+        ('.lg-cal-foot', "가계부 달력 범례 줄"),
         ('font-variant-numeric:tabular-nums', "연·월 숫자 폭 고정"),
         ('width:70px', "연·월 라벨 폭 고정"),
     ):
@@ -261,7 +272,7 @@ ok2(__ids() === '', '메타만 있어도 기록은 안 생김');
     for piece, label in (
         ("$('pageFab')", '방송·스크랩 플로팅 ＋'),
         ('function syncPageFab', '＋ 탭별 표시·숨김'),
-        ("$('monthTodaySlot')", '방송 달력 오늘 자리'),
+        ("$('calTodayLegend')", '방송 달력 오늘 범례'),
         ("$('monthTodayBtn')", '방송 달력 ↺ 오늘 버튼'),
         ('function syncMonthToday', '오늘 자리 갱신'),
         ('function gotoTodayInCalendar', '오늘로 돌아오기'),
@@ -271,14 +282,16 @@ ok2(__ids() === '', '메타만 있어도 기록은 안 생김');
     ):
         if piece not in app_src:
             fail(f"app.js: v118({label}) 배선 없음")
-    if 'id="pageFab"' not in html or 'id="monthTodaySlot"' not in html:
-        fail("index.html: v118 플로팅 ＋ 또는 오늘 자리 없음")
+    if 'id="pageFab"' not in html or 'id="calTodayLegend"' not in html:
+        fail("index.html: v118 플로팅 ＋ 또는 오늘 범례 없음")
+    if 'monthTodaySlot' in html or 'id="monthTodaySlot"' in app_src:
+        fail("v125: 연월 바의 '오늘' 슬롯(monthTodaySlot)이 남아 있다 — 범례로 옮겨야 한다")
     for gone in ('dlVideoBtn', 'dlAddBtn', 'dlMemoAddBtn', 'memoAddBtn', 'memo-add'):
         if gone in app_src or gone in html:
             fail(f"v118: 본문 안 ＋ 버튼({gone}) 이 남아 있다")
     for piece, label in (
         ('.fab-add', '플로팅 ＋'),
-        ('.lg-today-slot[hidden]', '오늘 자리 숨김'),
+        ('.cal-foot #calTodayLegend[hidden]', '오늘 범례 숨김'),
         ('overflow-x:clip', 'sticky 살리는 clip'),
         ('position:sticky;top:var(--hdr-h', '연월 바 sticky'),
         ('.cc-dict-sort', '가나다 정순·역순 토글'),
@@ -306,12 +319,13 @@ ok2(__ids() === '', '메타만 있어도 기록은 안 생김');
         ('const FLICK_V = 0.65;', '빠르게 튕겨 닫기'),
         ('function closeFor', '스와이프 닫기 마무리(시트별 close 함수)'),
         ('function watchHeaderSize', '헤더 높이 바뀜 감지'),
-        ('const blank = !yearView && atNow;', '이번 달 ● 오늘 숨김'),
+        ("legend.innerHTML = atNow", '이번 달 ● ↔ 다른 달 ↺ 전환'),
     ):
         if piece not in app_src:
             fail(f"app.js: v120({label}) 배선 없음")
     for piece, label in (
-        ('.month-row .lg-today-slot{min-width:48px;min-height:24px}', '오늘 자리 빈 슬롯 폭 유지'),
+        ('.grass-head .grass-today{margin-left:auto}', '年 다른 해 ↺ 오늘 자리'),
+        ('.lg-cal-foot .lg-today,', '범례 안 ↺ 오늘 버튼 크기'),
         ('.sheet.dragging{transition:none}', '드래그 중 전환 끔'),
     ):
         if piece not in css_src:

@@ -59,7 +59,6 @@
         <button type="button" class="mode-btn on" id="zoomMonth" aria-pressed="true">月</button>
         <button type="button" class="mode-btn" id="zoomYear" aria-pressed="false">年</button>
       </div>
-      <span class="lg-today-slot month-today" id="monthTodaySlot" hidden></span>
       <span class="month-ch" id="monthChName"></span>
       <div class="row-tools">
         <button type="button" class="tool-btn star-tool" id="toggleStarBtn" aria-label="즐겨찾기만 보기" title="즐겨찾기">★</button>
@@ -117,7 +116,7 @@
       <div class="cal-foot">
         <span class="dots">
           <span><i style="background:var(--done)"></i>요약</span>
-          <span><i style="background:var(--accent)"></i>오늘</span>
+          <span id="calTodayLegend"><span class="lg-today-now" aria-hidden="true"><i></i>오늘</span></span>
         </span>
         <span id="syncTime"></span>
       </div>

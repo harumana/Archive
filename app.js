@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v120';
+  const APP_VERSION = 'v125';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -1022,6 +1022,202 @@
     return hasValidToken();
   }
 
+  /* ── 사진 저장소 (IndexedDB · v125) ───────────────────────
+     localStorage 는 iOS Safari 에서 약 5MB 가 한도라 스크랩 사진(base64) 몇 장이면 꽉 찬다.
+     그래서 사진은 사진만 담는 저장소 'archive-photos'(IndexedDB)로 옮기고,
+     localStorage 에는 글자·메타와 '사진 있음' 표시(imgRef·imgN)만 남긴다.
+     IndexedDB 는 비동기라 앱이 켜질 때 한 번 읽어 메모리(photoMap)에 색인을 만들어 두고
+     렌더는 예전처럼 동기로 읽는다. 쓰기는 메모리에 먼저 반영하고 IndexedDB 로 차례로 흘려보낸다.
+     드라이브 백업·JSON 내보내기는 photoMap 에서 사진을 다시 합쳐 예전 포맷 그대로 만든다. */
+  const PHOTO_DB = 'archive-photos';
+  const PHOTO_STORE = 'photos';
+  const photoMap = new Map();      /* id → {imgs:[base64…], updatedAt} */
+  let photoDbPromise = null;
+  let photoWriteChain = Promise.resolve();
+
+  function openPhotoDb(){
+    if (photoDbPromise) return photoDbPromise;
+    photoDbPromise = new Promise((resolve, reject) => {
+      if (!window.indexedDB) { reject(new Error('indexedDB 없음')); return; }
+      let req;
+      try { req = indexedDB.open(PHOTO_DB, 1); } catch (e) { reject(e); return; }
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(PHOTO_STORE)) db.createObjectStore(PHOTO_STORE, {keyPath: 'id'});
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('indexedDB 열기 실패'));
+      req.onblocked = () => reject(new Error('indexedDB 차단됨'));
+    }).catch(err => {
+      try { console.warn('[archive] 사진 저장소를 열지 못했어요 — 예전처럼 localStorage 에 담아요', err); } catch (e) {}
+      return null;   /* null = 사진 저장소를 못 씀 → 호출부가 localStorage 에 그대로 담는다 */
+    });
+    return photoDbPromise;
+  }
+
+  async function idbPhotoPut(rec){
+    const db = await openPhotoDb();
+    if (!db) return false;
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction(PHOTO_STORE, 'readwrite');
+        tx.objectStore(PHOTO_STORE).put(rec);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  }
+  async function idbPhotoGet(id){
+    const db = await openPhotoDb();
+    if (!db) return null;
+    return new Promise(resolve => {
+      try {
+        const req = db.transaction(PHOTO_STORE, 'readonly').objectStore(PHOTO_STORE).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  }
+  async function idbPhotoAll(){
+    const db = await openPhotoDb();
+    if (!db) return [];
+    return new Promise(resolve => {
+      try {
+        const req = db.transaction(PHOTO_STORE, 'readonly').objectStore(PHOTO_STORE).getAll();
+        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+        req.onerror = () => resolve([]);
+      } catch (e) { resolve([]); }
+    });
+  }
+  async function idbPhotoDel(id){
+    const db = await openPhotoDb();
+    if (!db) return false;
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction(PHOTO_STORE, 'readwrite');
+        tx.objectStore(PHOTO_STORE).delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  }
+
+  /* 앱이 켜질 때 IndexedDB 색인을 메모리(photoMap)로 — 옛 저장본의 사진은 migratePhotosToIdb 가 채운다 */
+  async function loadPhotoIndex(){
+    const rows = await idbPhotoAll();
+    rows.forEach(r => {
+      if (!r || !r.id || !Array.isArray(r.imgs) || !r.imgs.length) return;
+      if (photoMap.has(r.id)) return;
+      photoMap.set(r.id, {imgs: r.imgs, updatedAt: r.updatedAt || ''});
+    });
+    return photoMap.size;
+  }
+
+  /* 메모리 → IndexedDB 순서대로 저장(같은 id 가 연달아 와도 마지막 값이 이긴다) */
+  function queuePhotoWrite(id){
+    const ph = photoMap.get(id);
+    if (!ph) return;
+    const rec = {id, imgs: ph.imgs.slice(), updatedAt: ph.updatedAt || new Date().toISOString()};
+    photoWriteChain = photoWriteChain.then(() => idbPhotoPut(rec)).catch(() => false);
+  }
+
+  function forgetPhotos(id){
+    if (!id) return;
+    photoMap.delete(id);
+    photoWriteChain = photoWriteChain.then(() => idbPhotoDel(id)).catch(() => false);
+  }
+
+  /* 스크랩 객체에서 사진만 떼어 낸다 — imgs 가 있으면 customImg 는 같은 사진의 사본이라 버린다 */
+  function splitPhotosOf(obj){
+    const imgs = Array.isArray(obj && obj.imgs) ? obj.imgs.filter(Boolean) : [];
+    if (!imgs.length && obj && obj.customImg) imgs.push(obj.customImg);   /* 옛 스키마: customImg 하나만 있던 사진 */
+    return imgs;
+  }
+  /* 사진을 photoMap·IndexedDB 로 옮긴다(있을 때만). 이미 더 많은 사진을 들고 있으면 그대로 둔다. */
+  function absorbCustomPhotos(obj){
+    if (!obj || !obj.id) return false;
+    const imgs = splitPhotosOf(obj);
+    if (!imgs.length) return false;
+    const cur = photoMap.get(obj.id);
+    if (cur && cur.imgs && cur.imgs.length >= imgs.length) return true;
+    photoMap.set(obj.id, {imgs: imgs.slice(), updatedAt: new Date().toISOString()});
+    queuePhotoWrite(obj.id);
+    return true;
+  }
+  /* localStorage 에 넣을 가벼운 값 — 글자·메타 + '사진 있음' 표시만 */
+  function stripCustomForLocal(obj){
+    const ph = photoMap.get(obj.id);
+    const imgs = (ph && ph.imgs) ? ph.imgs : [];
+    const out = Object.assign({}, obj, {imgs: [], customImg: ''});
+    delete out.imgRef; delete out.imgN;
+    if (imgs.length) { out.imgRef = 1; out.imgN = imgs.length; }
+    else if (obj && obj.customImg) out.customImg = obj.customImg;   /* 사진 없이 대표 아바타 URL 만 있던 값 */
+    return out;
+  }
+  /* 드라이브 백업·JSON 내보내기용 — 사진을 다시 합쳐 예전 포맷과 호환되게(단 customImg 중복은 싣지 않는다).
+     사진이 있다고 표시(imgRef)된 스크랩인데 이 기기 저장소에 사진이 없으면 null 을 돌려 그 키를 백업에서 뺀다 —
+     빈 사본을 올려 드라이브의 사진을 지우는 일을 막는다(다음 동기화가 원격에서 사진을 먼저 되살린다). */
+  function backupValueOf(k, raw){
+    if (!k || k.indexOf('custom_ev_') !== 0) return raw;
+    let obj;
+    try { obj = JSON.parse(raw || 'null'); } catch (e) { return raw; }
+    if (!obj || !obj.id) return raw;
+    const inline = Array.isArray(obj.imgs) ? obj.imgs.filter(Boolean) : [];
+    const ph = photoMap.get(obj.id);
+    const imgs = inline.length ? inline : ((ph && ph.imgs) ? ph.imgs : []);
+    if (!imgs.length && obj.imgRef) return null;   /* 사진이 사라진 기기 — 원격 사본을 지우지 않는다 */
+    const out = Object.assign({}, obj);
+    delete out.imgRef; delete out.imgN;
+    if (imgs.length) { out.imgs = imgs.slice(); out.customImg = ''; }
+    else { out.imgs = []; }
+    return JSON.stringify(out);
+  }
+  /* 원격·가져온 값 한 키 저장 — custom_ev_ 면 사진을 저장소로 옮기고 가벼운 값만 남긴다 */
+  function storeCustomKey(k, raw){
+    let obj;
+    try { obj = JSON.parse(raw || 'null'); } catch (e) { return false; }
+    if (!obj || !obj.id) return false;
+    absorbCustomPhotos(obj);
+    try { localStorage.setItem(k, JSON.stringify(stripCustomForLocal(obj))); return true; }
+    catch (e) { return false; }
+  }
+  /* localStorage 의 그 키를 지금 photoMap 기준으로 다시 가볍게 쓴다(사진을 되살렸을 때) */
+  function refreshCustomKey(k){
+    let raw = null; try { raw = localStorage.getItem(k); } catch (e) { return false; }
+    if (raw === null) return false;
+    let obj; try { obj = JSON.parse(raw); } catch (e) { return false; }
+    if (!obj || !obj.id) return false;
+    const next = JSON.stringify(stripCustomForLocal(obj));
+    if (next === raw) return false;
+    try { localStorage.setItem(k, next); return true; } catch (e) { return false; }
+  }
+
+  /* 옛 저장본(사진이 localStorage 안에 있던 스크랩)을 한 번 옮긴다.
+     IndexedDB 에 넣고 '다시 읽어 확인'한 뒤에야 localStorage 에서 사진을 지운다 — 실패하면 원래대로 둔다. */
+  async function migratePhotosToIdb(){
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf('custom_ev_') === 0) keys.push(k);
+    }
+    let moved = 0;
+    for (const k of keys) {
+      let obj;
+      try { obj = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { continue; }
+      if (!obj || !obj.id) continue;
+      const imgs = splitPhotosOf(obj);
+      if (!imgs.length) continue;
+      const rec = {id: obj.id, imgs, updatedAt: new Date().toISOString()};
+      if (!(await idbPhotoPut(rec))) continue;
+      const back = await idbPhotoGet(obj.id);
+      if (!back || !Array.isArray(back.imgs) || back.imgs.length !== imgs.length) continue;
+      photoMap.set(obj.id, {imgs: back.imgs, updatedAt: rec.updatedAt});
+      try { localStorage.setItem(k, JSON.stringify(stripCustomForLocal(obj))); moved++; } catch (e) {}
+    }
+    return moved;
+  }
+
   /* ── 삭제 표시(묘비) ────────────────────────────────
      스크랩 하나를 지우면 'bg_gone'(동기화되는 키)에 그 키와 시각을 남긴다.
      다른 기기가 옛 사본을 그대로 올려 지운 스크랩이 되살아나는 것을 막고,
@@ -1085,7 +1281,11 @@
       const k = localStorage.key(i);
       if (!k || k === TOKEN_KEY) continue;
       if (k === LEDGER_KEY || k === LEDGER_META_KEY) continue;   /* ledger 는 위 두 필드로만 싣는다 */
-      if (SYNC_KEY_RE.test(k) && !goneSet.has(k)) out.keys[k] = localStorage.getItem(k);
+      /* custom_ev_ 사진은 IndexedDB 에 있으므로 백업용 값에 다시 합쳐서 싣는다(v125) */
+      if (SYNC_KEY_RE.test(k) && !goneSet.has(k)) {
+        const v = backupValueOf(k, localStorage.getItem(k));
+        if (v !== null) out.keys[k] = v;
+      }
     }
     return out;
   }
@@ -1239,6 +1439,20 @@
       if (k === LEDGER_KEY || k === LEDGER_META_KEY) return;   /* 가계부는 위 mergeLedgerRemote 가 id 로 합친다 */
       if (k === GONE_KEY) return;                    /* bg_gone 은 위에서 합침 */
       if (goneSet.has(k)) return;                    /* 지운 스크랩은 되살리지 않는다 */
+      /* 스크랩(custom_ev_) — 사진은 이 기기 저장소로 옮기고 글자만 남긴다.
+         이 기기에 사진이 비어 있는데(백업 복원·저장소 비움) 원격에 사진이 있으면 사진만 되살린다. */
+      if (k.indexOf('custom_ev_') === 0) {
+        let robj = null; try { robj = JSON.parse(keys[k] || 'null'); } catch (e) { robj = null; }
+        if (!robj || !robj.id) return;
+        const hadPhotos = !!(photoMap.get(robj.id) && photoMap.get(robj.id).imgs.length);
+        absorbCustomPhotos(robj);
+        if (localStorage.getItem(k) === null) {
+          try { localStorage.setItem(k, JSON.stringify(stripCustomForLocal(robj))); changed = true; } catch (e) {}
+        } else if (!hadPhotos && photoMap.has(robj.id)) {
+          if (refreshCustomKey(k)) changed = true;
+        }
+        return;
+      }
       if (localStorage.getItem(k) === null) {
         localStorage.setItem(k, keys[k]);
         changed = true;
@@ -1255,6 +1469,7 @@
         if (doneSet.has(k)) return;
         try {
           if (localStorage.getItem(k) !== null) { localStorage.removeItem(k); changed = true; }
+          if (k.indexOf('custom_ev_') === 0) forgetPhotos(k.slice(10));   /* 사진 저장소의 고아 사진도 정리 */
           doneSet.add(k); doneChanged = true;
         } catch (e) {}
       });
@@ -1555,6 +1770,11 @@
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
   function thumbSrc(it){
+    /* 카드 썸네일은 `imgs[0]` 우선 — customImg 는 같은 사진의 중복 사본이거나(옛 저장분) 대표 아바타(v125) */
+    if (it && it.isCustom) {
+      const shots = memoShotsOf(it);
+      if (shots.length) return shots[0];
+    }
     if (it && it.customImg) return it.customImg;
     if (it && it.isCustom) return customFallbackThumb(it);
     if (it && it.manual && it.manualThumb) return it.manualThumb;
@@ -1568,6 +1788,13 @@
     return `https://www.youtube.com/watch?v=${encodeURIComponent(it.id)}`;
   }
 
+  /* 카드로 쓰는 객체에 사진(imgs·customImg)을 붙여 돌려준다 — 가벼운 localStorage 값 위에 저장소 사진을 얹는다 */
+  function hydrateCustom(obj){
+    if (!obj || !obj.id) return obj;
+    const ph = photoMap.get(obj.id);
+    if (!ph || !ph.imgs || !ph.imgs.length) return obj;
+    return Object.assign({}, obj, {imgs: ph.imgs, customImg: ''});
+  }
   function getCustomItems(){
     const arr = [];
     for (let i = 0; i < localStorage.length; i++) {
@@ -1575,7 +1802,7 @@
       if (k && k.startsWith('custom_ev_')) {
         try {
           const obj = JSON.parse(localStorage.getItem(k) || 'null');
-          if (obj && obj.id) arr.push(obj);
+          if (obj && obj.id) arr.push(hydrateCustom(obj));
         } catch (e) {}
       }
     }
@@ -2515,6 +2742,8 @@
   }
   function memoShotsOf(it){
     if (!it || !it.isCustom) return [];
+    const ph = photoMap.get(it.id);            /* v125 — 사진은 IndexedDB 색인에서 */
+    if (ph && ph.imgs && ph.imgs.length) return ph.imgs;
     if (Array.isArray(it.imgs) && it.imgs.length) return it.imgs;
     return it.customImg ? [it.customImg] : [];
   }
@@ -3222,14 +3451,18 @@
     const byDay = {};
     yearItems.forEach(it => { if (it && it.date) (byDay[it.date] = byDay[it.date] || []).push(it); });
 
+    /* 年 보기 — 다른 해를 보고 있을 때만 잔디 위에 `↺ 오늘` 돌아가기 (이번 해면 표시 없음) */
+    const backToToday = year !== TODAY.slice(0, 4);
     let h = '';
-    if (!scrap) {
+    if (!scrap || backToToday) {
       /* 연 제목은 위 헤더(`${year}년`)가 이미 보여 준다 — 여기엔 보기 전환만.
          v118: 큰 토글 대신 月|年 알약과 같은 슬림 알약, 오른쪽에 붙여 한 줄을 덜 잡는다. */
-      h += `<div class="grass-head"><div class="seg zoom-pill gm-seg" role="group" aria-label="잔디 보기 — 전체 · 시청완료">` +
+      h += `<div class="grass-head">` + (scrap ? '' : `<div class="seg zoom-pill gm-seg" role="group" aria-label="잔디 보기 — 전체 · 시청완료">` +
         `<button type="button" class="mode-btn${S.grassMode === 'all' ? ' on' : ''}" id="gmAll" aria-pressed="${S.grassMode !== 'watched'}">전체</button>` +
         `<button type="button" class="mode-btn${S.grassMode === 'watched' ? ' on' : ''}" id="gmWatch" aria-pressed="${S.grassMode === 'watched'}">시청완료</button>` +
-        `</div></div>`;
+        `</div>`) +
+        (backToToday ? `<button type="button" class="lg-today on grass-today" id="grassTodayBtn" aria-label="오늘로 돌아오기" title="오늘로 돌아오기"><span class="lg-today-ico" aria-hidden="true">↺</span>오늘</button>` : '') +
+        `</div>`;
     }
     h += `<div class="grass-months">`;
     for (let m = 1; m <= 12; m++) {
@@ -3264,6 +3497,8 @@
 
     if ($('gmAll')) $('gmAll').onclick = () => { S.grassMode = 'all'; localStorage.setItem('bg_grass_mode', 'all'); renderAll(); };
     if ($('gmWatch')) $('gmWatch').onclick = () => { S.grassMode = 'watched'; localStorage.setItem('bg_grass_mode', 'watched'); renderAll(); };
+    if ($('monthTodayBtn')) $('monthTodayBtn').onclick = gotoTodayInCalendar;
+    if ($('grassTodayBtn')) $('grassTodayBtn').onclick = gotoTodayInCalendar;
     /* 월 제목 → 그 달 달력으로 (방송 탭이면 방송 월, 스크랩 탭이면 스크랩 월) */
     const openMonth = (m) => {
       S.curMonth = `${year}-${pad2(m)}`;
@@ -3800,7 +4035,8 @@
       `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>`;
     if (tagOpen) h += tagEditBoxHtml(it, getTags(it), Array.isArray(getUserTags(it.id)));
 
-    const imgFit = it.customImg ? 'object-fit:contain;background:#0e1014' : '';
+    /* 사진이 있는 스크랩은 사진을 자르지 않고 다 보여 준다(contain) */
+    const imgFit = it.isCustom ? 'object-fit:contain;background:#0e1014' : '';
     const twFull = (it.tweet && it.tweet.photoFull) || [];
     const heroSrc = thumbSrc(it);
     h += `<div class="hero-thumb"><img src="${esc(heroSrc)}" data-fallback="${PLACEHOLDER}" alt="" style="${imgFit}"${isTweetImg(heroSrc) ? ' referrerpolicy="no-referrer" data-full="' + esc(twFull[0] || heroSrc) + '"' : ''}></div>`;
@@ -4093,6 +4329,7 @@
       delBtn.onclick = () => {
         if (!delConfirm) { delConfirm = true; delBtn.textContent = '정말 삭제?'; return; }
         localStorage.removeItem('custom_ev_' + it.id);
+        forgetPhotos(it.id);            /* 사진 저장소에서도 같이 지운다 */
         markGone('custom_ev_' + it.id);   /* 다른 기기·옛 사본에서 되살아나지 않게 */
         scheduleSync(true);
         closeSheet();
@@ -4117,8 +4354,8 @@
   }
 
   /* ── 이미지 압축 ──────────────────────────────────────
-     긴 변 maxSide 이하 JPEG 로 줄인다 (기본 1000px / 0.72) —
-     localStorage·archive-backup.json 이 감당할 수 있는 크기로. */
+     긴 변 maxSide 이하 JPEG 로 줄인다 (기본 900px / 0.78) —
+     백업 파일과 기기 저장소가 감당할 수 있는 크기로. */
   function drawToJpeg(img, maxSide, quality){
     let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
     const long = Math.max(w, h);
@@ -4135,8 +4372,18 @@
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
     return cv.toDataURL('image/jpeg', quality);
   }
-  function compressImageFile(file, maxSide, quality){
-    const side = maxSide || 1000, q = quality || 0.72;
+  /* 사진 파일을 긴 변 900px · q0.78 JPEG 로. 아이폰 사진의 EXIF 회전은 createImageBitmap 의
+     imageOrientation:'from-image' 로 먼저 바로잡고, 없으면 Image 로 읽는다(사파리는 Image 가 회전을 반영해 그린다). */
+  async function compressImageFile(file, maxSide, quality){
+    const side = maxSide || 900, q = quality || 0.78;
+    if (window.createImageBitmap) {
+      let bmp = null;
+      try { bmp = await createImageBitmap(file, {imageOrientation: 'from-image'}); } catch (e) { bmp = null; }
+      if (bmp) {
+        try { return drawToJpeg(bmp, side, q); }
+        finally { try { if (bmp.close) bmp.close(); } catch (e) {} }
+      }
+    }
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
@@ -4259,7 +4506,7 @@
       sheetBack.classList.add('open');
       $('closeSheet').onclick = closeSheet;
 
-      /* 사진 여러 장 — 클라이언트 캔버스로 긴 변 1000px JPEG 로 줄여 담는다 */
+      /* 사진 여러 장 — 클라이언트 캔버스로 긴 변 900px · q0.78 JPEG 로 줄여 담는다 */
       function renderImgs(){
         const listEl = $('fImgList');
         const hintEl = $('fImgHint');
@@ -4308,7 +4555,7 @@
         fImg.value = '';
         const added = [];
         for (const file of files) {
-          try { added.push(await compressImageFile(file, 1000, 0.72)); } catch (e) {}
+          try { added.push(await compressImageFile(file, 900, 0.78)); } catch (e) {}
         }
         if (!added.length) return;
         if (isMemo) {
@@ -4366,7 +4613,8 @@
           time: st.time || '', title,
           url: (st.url || '').trim(),
           summary,
-          customImg: imgs[0] || fallbackImg || '', imgs: imgs.slice(), status: 'done'
+          /* customImg 는 사진이 없을 때만(대표 아바타 URL) — imgs 와 같은 사진을 두 번 담지 않는다 */
+          customImg: imgs.length ? '' : (fallbackImg || ''), imgs: imgs.slice(), status: 'done'
         };
         if (kind === 'memo' && st.tweet && st.tweet.id) {
           obj.tweet = {
@@ -4494,18 +4742,39 @@
     render();
   }
 
+  /* 스크랩 저장 — 사진은 IndexedDB(사진 저장소)로, localStorage 에는 글자·메타만 (v125).
+     저장소를 못 쓰는 브라우저면 옛 방식대로 사진까지 localStorage 에 담고, 그것도 꽉 차면 더 줄여 한 번 더. */
   async function saveCustomItem(obj){
     const key = 'custom_ev_' + obj.id;
+    const imgs = Array.isArray(obj.imgs) ? obj.imgs.filter(Boolean) : [];
+    if (!imgs.length) {
+      /* 사진 없는 스크랩(대표 아바타만 있는 경우 포함) — 글자만 */
+      forgetPhotos(obj.id);
+      const plain = Object.assign({}, obj, {imgs: [], customImg: obj.customImg || ''});
+      try { localStorage.setItem(key, JSON.stringify(plain)); clearGone(key); return true; }
+      catch (e) { return false; }
+    }
+    const rec = {id: obj.id, imgs: imgs.slice(), updatedAt: new Date().toISOString()};
+    const stored = await idbPhotoPut(rec);
+    if (stored) {
+      photoMap.set(obj.id, {imgs: rec.imgs, updatedAt: rec.updatedAt});
+      try {
+        localStorage.setItem(key, JSON.stringify(stripCustomForLocal(obj)));
+        clearGone(key);   /* 다시 남긴 스크랩은 삭제 표시를 지운다 */
+        return true;
+      } catch (e) {}
+    }
+    /* 사진 저장소를 못 썼거나 글이 안 들어간 경우 — 옛 방식대로 사진까지 담는다 */
+    photoMap.delete(obj.id);
     try {
-      localStorage.setItem(key, JSON.stringify(obj));
-      clearGone(key);   /* 다시 남긴 스크랩은 삭제 표시를 지운다 */
+      localStorage.setItem(key, JSON.stringify(Object.assign({}, obj, {imgs: imgs.slice(), customImg: obj.customImg || ''})));
+      clearGone(key);
       return true;
     } catch (e) {
       try {
         const small = [];
-        for (const src of (obj.imgs || [])) small.push(await shrinkDataUrl(src, 640, 0.55));
-        const retry = Object.assign({}, obj, {imgs: small, customImg: small[0] || ''});
-        localStorage.setItem(key, JSON.stringify(retry));
+        for (const src of imgs) small.push(await shrinkDataUrl(src, 640, 0.55));
+        localStorage.setItem(key, JSON.stringify(Object.assign({}, obj, {imgs: small, customImg: small[0] || ''})));
         clearGone(key);
         return true;
       } catch (e2) { return false; }
@@ -5745,7 +6014,7 @@
       if (k && /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|bg_)/.test(k)) keys.push(k);
     }
     const payload = {};
-    keys.forEach(k => { payload[k] = localStorage.getItem(k); });
+    keys.forEach(k => { const v = backupValueOf(k, localStorage.getItem(k)); if (v !== null) payload[k] = v; });
     const exportBtn = $('exportBtn');
     if (exportBtn) {
       const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
@@ -5846,6 +6115,8 @@
                 try { if (mergeCustomVideos(JSON.parse(obj[k]))) cnt++; } catch (e) {}
                 return;
               }
+              /* 스크랩 사진은 저장소(IndexedDB)로 옴기고 글자만 남긴다 — 백업이 커도 꽉 차지 않게 */
+              if (k.indexOf('custom_ev_') === 0) { if (storeCustomKey(k, obj[k])) cnt++; return; }
               localStorage.setItem(k, obj[k]);
               cnt++;
             }
@@ -6091,30 +6362,22 @@
     document.body.classList.toggle('fab-on', on || tab === 'ledger');
   }
 
-  /* ── 방송 달력 '오늘' 자리 (v118) ──────────────────────
-     가계부(v115)와 같은 모양: 이번 달은 조용한 `● 오늘`,
-     다른 달로 넘어가면 같은 자리가 `↺ 오늘` 돌아가기 버튼이 된다. */
+  /* ── 달력 아래 범례의 '오늘' 자리 (v125) ──────────────────
+     이번 달(month)은 범례의 조용한 `● 오늘`, 다른 달로 넘어가면 같은 자리가 `↺ 오늘` 돌아가기 버튼.
+     연월 바 안의 별도 슬롯은 없앴다 — 범례의 `● 오늘`과 두 번 겹쳐 보이던 문제 때문. */
   function syncMonthToday(tab){
-    const slot = $('monthTodaySlot');
-    if (!slot) return;
-    const on = tab === 'cal' || tab === 'scrap';   /* v119: 스크랩도 방송 달력과 같은 자리 */
-    slot.hidden = !on;
-    if (!on) { slot.innerHTML = ''; return; }
+    const legend = $('calTodayLegend');
+    if (!legend) return;
+    const on = tab === 'cal' || tab === 'scrap';
+    legend.hidden = !on;
+    if (!on) { legend.innerHTML = ''; return; }
     const yearView = S.zoom === 'year';
     const atNow = yearView
       ? S.curMonth.slice(0, 4) === TODAY.slice(0, 4)
       : S.curMonth === TODAY.slice(0, 7);
-    /* v120 — 月 보기에서 이번 달을 보고 있으면 달력 아래 범례(`● 오늘`)와 겹치므로
-       이 자리는 비워 둔다. 슬롯 폭(48px)은 그대로라 `月 | 年` 알약이 밀리지 않는다.
-       다른 달로 넘어갔을 때만 같은 자리에 `↺ 오늘` 돌아가기 버튼이 뜬다.
-       (年 보기는 아래 잔디 범례에 '오늘' 표시가 없어 그대로 둔다) */
-    const blank = !yearView && atNow;
-    slot.innerHTML = blank
-      ? ''
-      : (atNow
-        ? `<span class="lg-today-now" aria-hidden="true"><i></i>오늘</span>`
-        : `<button type="button" class="lg-today on" id="monthTodayBtn" aria-label="오늘로 돌아오기" title="오늘로 돌아오기"><span class="lg-today-ico" aria-hidden="true">↺</span>오늘</button>`);
-    slot.classList.toggle('blank', blank);
+    legend.innerHTML = atNow
+      ? `<span class="lg-today-now" aria-hidden="true"><i></i>오늘</span>`
+      : `<button type="button" class="lg-today on" id="monthTodayBtn" aria-label="오늘로 돌아오기" title="오늘로 돌아오기"><span class="lg-today-ico" aria-hidden="true">↺</span>오늘</button>`;
     const b = $('monthTodayBtn');
     if (b) b.onclick = gotoTodayInCalendar;
   }
@@ -7592,7 +7855,6 @@
             <button type="button" class="mode-btn" data-lgzoom="month" aria-pressed="true">月</button>
             <button type="button" class="mode-btn" data-lgzoom="year" aria-pressed="false">年</button>
           </div>
-          <span class="lg-today-slot" id="lgTodaySlot"></span>
         </div>
         <div class="lg-cal-sub">
           <span class="lg-cal-total" id="lgCalTotal"></span>
@@ -7600,7 +7862,8 @@
           <button type="button" class="lg-ship" id="lgShipBtn" aria-label="배송 대기" hidden></button>
         </div>
       </div>
-      <div class="lg-calbox" id="lgCalBox"><div id="lgCalInner" class="lg-cal"></div></div></div>
+      <div class="lg-calbox" id="lgCalBox"><div id="lgCalInner" class="lg-cal"></div></div>
+      <div class="lg-cal-foot"><span id="lgTodayLegend"></span></div></div>
       <div id="lgDayBox"></div>`;
   }
 
@@ -7632,12 +7895,12 @@
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
 
-    /* '오늘' 자리 — 이번 달(연 보기면 올해)을 보고 있으면 조용한 `● 오늘` 표시,
-       다른 달·해로 넘어가면 같은 자리가 `↺ 오늘` 돌아가기 버튼으로 바뀐다. */
-    const todaySlot = $('lgTodaySlot');
-    if (todaySlot) {
+    /* 달력 아래 범례의 '오늘' 자리 — 이번 달(연 보기면 올해)을 보고 있으면 조용한 `● 오늘`,
+       다른 달·해로 넘어가면 같은 자리가 `↺ 오늘` 돌아가기 버튼으로 바뀐다(v125 — 연월 바 슬롯 제거). */
+    const todayLegend = $('lgTodayLegend');
+    if (todayLegend) {
       const atNow = yearView ? year === TODAY.slice(0, 4) : ym === TODAY.slice(0, 7);
-      todaySlot.innerHTML = atNow
+      todayLegend.innerHTML = atNow
         ? `<span class="lg-today-now" aria-hidden="true"><i></i>오늘</span>`
         : `<button type="button" class="lg-today on" id="lgTodayBtn" aria-label="오늘로 돌아오기" title="오늘로 돌아오기"><span class="lg-today-ico" aria-hidden="true">↺</span>오늘</button>`;
     }
@@ -9569,6 +9832,9 @@
     loadLedgerMeta();
     loadLedgerView();
     await loadLiverDict();   /* 라이버·유닛 사전 — 없어도(오프라인) 앱은 그대로 뜨다 */
+    /* v125 — 스크랩 사진 색인(IndexedDB)을 먼저 읽고, 옛 저장본의 사진을 옮긴 뒤에 첫 렌더 */
+    await loadPhotoIndex();
+    try { await migratePhotosToIdb(); } catch (e) { try { console.warn('[archive] 사진 이동 실패', e); } catch (_) {} }
 
     /* 기본 접속은 빈 화면 — 내 최애가 친구에게 보이지 않는다.
        기본 카탈로그는 ?preset=jjoo 로 직접 열거나, 이미 기록이 있는 내 기기, 내 드라이브 백업으로만 켜진다. */

@@ -2321,11 +2321,8 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
 .lg-cpill b{font-size:11px;font-weight:800;letter-spacing:-.02em}
 .lg-cpill:active{opacity:.7}
 
-/* 가계부 달력 '오늘' 자리 — 이번 달엔 조용한 `● 오늘`, 다른 달·해엔 `↺ 오늘` 버튼 */
-.lg-today-slot{
-  flex:none;display:inline-flex;align-items:center;justify-content:center;
-  width:48px;min-height:22px;margin-left:2px;
-}
+/* 달력 '오늘' 자리 — 이번 달엔 조용한 `● 오늘`, 다른 달·해엔 `↺ 오늘` 버튼.
+   v125 — 연월 바 안의 슬롯을 없애고 달력 아래 범례(.cal-foot · .lg-cal-foot)로 옮겼다. */
 .lg-today-now{
   display:inline-flex;align-items:center;gap:4px;
   font-size:10.5px;font-weight:700;color:var(--ink3);letter-spacing:-.01em;
@@ -2438,11 +2435,10 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
    가계부 달력 헤더: 1줄 네비 전용 / 2줄 합계·칩. 알약은 어떤 금액 길이에도
    줄어들지 않고 밀리지 않게(flex:none + nowrap). 방송 달력 연·월 라벨도 폭 고정.
    ───────────────────────────────────────────────────────── */
-.lg-mnav .ym-btn,.lg-mnav .lg-ym,.lg-mnav .lg-today-slot,
+.lg-mnav .ym-btn,.lg-mnav .lg-ym,
 .lg-zoom,.lg-zoom .mode-btn,.zoom-pill .mode-btn{
   flex:none;white-space:nowrap;
 }
-.lg-mnav .lg-today-slot{margin-left:auto}      /* '오늘'은 1줄 오른쪽 끝 고정 */
 .lg-cal-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;min-width:0}
 .lg-cal-sub .lg-cal-total{flex:none}
 .lg-cal-sub .lg-cpill{margin:0}
@@ -2487,11 +2483,23 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
 body.fab-on main.wrap{padding-bottom:calc(132px + env(safe-area-inset-bottom))}
 body.fab-on .toast.lift{bottom:calc(140px + env(safe-area-inset-bottom))}
 
-/* ── 방송 달력 '오늘' 자리 — 가계부(v115)와 같은 모양·같은 고정 슬롯 ──
-   이번 달은 조용한 `● 오늘`, 다른 달로 넘어가면 `↺ 오늘` 버튼.
-   폭 48px 고정이라 옆 `月 | 年` 알약이 밀리지 않는다. */
-.month-row .lg-today-slot{margin-left:2px}
-.lg-today-slot[hidden]{display:none}
+/* ── v125 · 달력 아래 범례의 '오늘' 자리 ────────────────
+   이번 달은 `● 오늘` 점 범례, 다른 달로 넘어가면 같은 자리가 `↺ 오늘` 버튼.
+   방송·스크랩 달력(.cal-foot)과 가계부 달력(.lg-cal-foot)이 같은 모양을 쓴다. */
+.cal-foot #calTodayLegend{display:inline-flex;align-items:center}
+.cal-foot #calTodayLegend[hidden]{display:none}
+.lg-cal-foot{
+  display:flex;align-items:center;gap:8px;
+  color:var(--ink3);font-size:10.5px;padding:7px 2px 0;
+  min-height:22px;
+}
+.lg-cal-foot #lgTodayLegend{display:inline-flex;align-items:center}
+.lg-cal-foot .lg-today,
+.cal-foot .lg-today{
+  width:auto;padding:2px 9px;gap:3px;font-size:10.5px;
+}
+.grass-head .grass-today{margin-left:auto}
+.grass-head .grass-today + *{margin-left:0}
 
 /* ── v118 · 상단 라이버 줄: 꾹 눌러 순서 바꾸기 ─────────
    iOS 길게 누르기 이미지 저장·텍스트 선택 팝업을 막고, 끄는 동안만 떠오르게 */
@@ -2547,9 +2555,7 @@ nav.chips.reordering .avchip:not(.dragging){opacity:.5}
 .grass-head .seg.zoom-pill{margin:0 0 0 auto;padding:2px}
 .grass-head .mode-btn{padding:2px 8px;font-size:10.5px;line-height:1.35;letter-spacing:.01em}
 
-/* 月 보기 이번 달 — 달력 아래 범례와 겹치지 않게 연월 바의 '오늘' 자리는 비워 두되,
-   슬롯 폭(48px)은 그대로 두어 옆 `月 | 年` 알약이 밀리지 않는다. */
-.month-row .lg-today-slot{min-width:48px;min-height:24px}
+/* 年 보기 잔디 헤더 — 다른 해일 때는 오른쪽에 `↺ 오늘` 돌아가기 버튼이 붙는다(v125). */
 
 /* ── v118 · 연월 바를 달력 영역 안에서만 sticky ──
    달력(.cal-col) 안을 내려가는 동안에는 상단 라이버 바 바로 아래에 붙어 따라오고,
