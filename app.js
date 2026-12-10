@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v118';
+  const APP_VERSION = 'v119';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -6057,15 +6057,17 @@
     }
   }
 
-  /* ── 우측 하단 플로팅 ＋ (v118) ────────────────────────
-     방송(月)·스크랩(月)·가계부에서만 같은 크기·위치·그림자로 띄운다.
-     시리즈·보관함·설정·年 보기에서는 숨긴다. */
+  /* ── 우측 하단 플로팅 ＋ (v118 → v119) ────────────────
+     방송(月)·스크랩(月)·보관함에서만 같은 크기·위치·그림자로 띄운다.
+     보관함은 채널 유무·月|年와 상관없이 늘 뜬다(링크 저장).
+     시리즈·설정·年 보기에서는 숨긴다. */
   function syncPageFab(tab, hasCh){
     const fab = $('pageFab');
-    const on = !!hasCh && (tab === 'cal' || tab === 'scrap') && S.zoom === 'month';
+    const on = tab === 'inbox'
+      || (!!hasCh && (tab === 'cal' || tab === 'scrap') && S.zoom === 'month');
     if (fab) {
       fab.hidden = !on;
-      const label = tab === 'scrap' ? '새 스크랩' : '영상 추가';
+      const label = tab === 'scrap' ? '새 스크랩' : (tab === 'inbox' ? '링크 저장' : '영상 추가');
       fab.setAttribute('aria-label', label);
       fab.title = label;
     }
@@ -6079,7 +6081,7 @@
   function syncMonthToday(tab){
     const slot = $('monthTodaySlot');
     if (!slot) return;
-    const on = tab === 'cal';
+    const on = tab === 'cal' || tab === 'scrap';   /* v119: 스크랩도 방송 달력과 같은 자리 */
     slot.hidden = !on;
     if (!on) { slot.innerHTML = ''; return; }
     const yearView = S.zoom === 'year';
@@ -6412,7 +6414,7 @@
       body = sec('볼 예정 방송', laterItems.length,
           casts(laterItems, '볼 예정으로 담아 둔 방송이 없어요.<br>방송 카드의 <b>북마크</b>를 누르면 여기 모여요.')) +
         sec('안 본 링크', unseenClips.length,
-          links(unseenClips, '아직 안 본 링크가 없어요.<br><b>링크 저장</b>으로 키리누키·쇼츠·X 글을 모아 두세요.')) +
+          links(unseenClips, '아직 안 본 링크가 없어요.<br>오른쪽 아래 <b>＋</b>로 키리누키·쇼츠·X 글을 모아 두세요.')) +
         (S.inboxLoading ? `<p class="cf-hint">방송 정보를 불러오는 중…</p>` : '');
     } else {
       body = sec('즐겨찾기 방송', starredItems.length,
@@ -6423,13 +6425,10 @@
     }
 
     page.innerHTML =
-      `<div class="page-head"><h2>보관함</h2><span class="ph-sub">${counts.later ? counts.later + '개 남음' : '남은 것 없음'}</span>` +
-        `<button type="button" class="ph-act" id="clipAddBtn"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.2v13.6M5.2 12h13.6"/></svg>링크 저장</button></div>` +
+      `<div class="page-head"><h2>보관함</h2><span class="ph-sub">${counts.later ? counts.later + '개 남음' : '남은 것 없음'}</span></div>` +
       `<div class="inbox-seg" id="inboxSeg" role="group" aria-label="보관함 보기">${segHtml}</div>` +
       body;
 
-    const add = $('clipAddBtn');
-    if (add) add.onclick = () => openClipSheet(null);
     const segEl = $('inboxSeg');
     if (segEl) segEl.querySelectorAll('[data-seg]').forEach(b => {
       b.onclick = () => {
@@ -9286,7 +9285,8 @@
     const pageFab = $('pageFab');
     if (pageFab) pageFab.onclick = () => {
       const day = S.selectedDay || TODAY;
-      if (S.tab === 'scrap') openAddForm(day, null, {kind: 'memo'});
+      if (S.tab === 'inbox') openClipSheet(null);
+      else if (S.tab === 'scrap') openAddForm(day, null, {kind: 'memo'});
       else openVideoAddForm({date: day, target: S.curCh !== 'all' ? S.curCh : ''});
     };
     document.querySelectorAll('.cpill[data-cat]').forEach(p => {

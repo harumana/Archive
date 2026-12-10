@@ -287,6 +287,17 @@ ok2(__ids() === '', '메타만 있어도 기록은 안 생김');
             fail(f"style.css: v118 {label}({piece}) 없음")
     print("[app] v118 플로팅 ＋·방송 달력 오늘·칩 순서·가나다 토글·sticky OK")
 
+    # ── 8. v119 보관함 탭 플로팅 ＋ · 스크랩 탭 ●/↺ 오늘 ──
+    if "const on = tab === 'inbox'" not in app_src:
+        fail("app.js: v119 보관함 탭에서 플로팅 ＋ 켜기 없음")
+    if "if (S.tab === 'inbox') openClipSheet(null);" not in app_src:
+        fail("app.js: v119 보관함 ＋ → 링크 저장 시트 배선 없음")
+    if "clipAddBtn" in app_src:
+        fail("app.js: v119 보관함 본문 '링크 저장' 버튼(clipAddBtn) 이 남아 있다")
+    if "const on = tab === 'cal' || tab === 'scrap';" not in app_src:
+        fail("app.js: v119 스크랩 탭 ●/↺ 오늘 자리 없음")
+    print("[app] v119 보관함 플로팅 ＋·링크 저장 버튼 제거·스크랩 오늘 자리 OK")
+
     print("\nALL TESTS PASSED")
 
 
