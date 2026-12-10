@@ -1960,10 +1960,9 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
 }
 .lg-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .lg-card-top > span{font-size:11.5px;font-weight:700;color:var(--ink3)}
-.lg-cur{display:inline-flex;align-items:center;gap:1px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
-.lg-cur b{font-size:11px;font-weight:800;color:var(--ink3)}
-.lg-cur b.on{color:var(--accent)}
-.lg-cur i{font-style:normal;font-size:10px;color:var(--ink3);opacity:.45}
+.lg-cur{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+.lg-cur button{font-size:11px;font-weight:800;color:var(--ink3);padding:2px 6px;border-radius:999px;line-height:1.2}
+.lg-cur button.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .lg-total{font-size:32px;font-weight:800;letter-spacing:-.035em;line-height:1.15;margin-top:4px}
 .lg-total-sub{font-size:11.5px;color:var(--ink3);font-weight:600;margin-top:1px}
 .lg-donut{position:relative;width:170px;height:170px;margin:12px auto 2px}
@@ -2125,3 +2124,121 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
 .lg-ship-main small{font-size:10.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lg-ship-item .cc-btn{background:var(--bg);border-color:var(--line);color:var(--ink2)}
 .lg-ship-item .cc-btn.on{background:color-mix(in srgb,var(--done) 16%,transparent);border-color:color-mix(in srgb,var(--done) 45%,transparent);color:var(--done)}
+
+/* ═══════════════════════════════════════════════════════════════
+   archive-v112 · 가계부 하단 플로팅 보기 토글(아이콘)·작은 배송 트럭·
+   1/N·직접 입력 나눔, 배송비(현지/해외) 한 줄, 사전 채널 검색
+   ═══════════════════════════════════════════════════════════════ */
+/* 하단 탭바 위에 떠 있는 알약 — 아이콘만, 선택된 쪽만 진하게 */
+#ledgerPage{padding-bottom:110px}
+.lg-dock{
+  position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:35;
+  display:flex;justify-content:center;pointer-events:none;
+  padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));
+}
+.lg-dock-in{
+  pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:100%;max-width:520px;
+  margin:0 auto;
+}
+.lg-dock-seg{
+  display:inline-flex;align-items:center;gap:2px;flex:none;
+  background:color-mix(in srgb,var(--bg) 92%,transparent);
+  backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);
+  border:1px solid var(--line);border-radius:999px;padding:4px;
+  box-shadow:0 4px 18px rgba(0,0,0,.14);
+}
+.lg-dock-seg button{
+  width:44px;height:34px;border-radius:999px;display:grid;place-items:center;
+  color:var(--ink3);background:transparent;transition:background .15s ease,color .15s ease;
+}
+.lg-dock-seg button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.lg-dock-seg button.on{background:var(--ink);color:var(--bg)}
+.lg-dock-seg button.on svg{stroke-width:2}
+.lg-dock-seg button:active{transform:scale(.94)}
+.lg-fab{
+  flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+  background:var(--ink);color:var(--bg);font-size:22px;font-weight:600;line-height:1;
+  box-shadow:0 6px 18px rgba(0,0,0,.22);
+}
+.lg-fab:active{transform:scale(.94)}
+
+/* 달력 헤더의 작은 플랫 트럭 + 숫자 — 한 줄을 차지하지 않는다 */
+.lg-ship{
+  display:inline-flex;align-items:center;gap:4px;flex:none;
+  margin:0 0 0 4px;padding:4px 8px 4px 6px;border-radius:999px;
+  background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid transparent;
+  color:var(--ink2);font-size:11px;font-weight:800;line-height:1;
+}
+.lg-ship[hidden]{display:none}
+.lg-ship .truck{width:14px;height:14px;display:block}
+.lg-ship b{font-size:11.5px;font-weight:800;letter-spacing:-.02em}
+.lg-ship.on{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:color-mix(in srgb,var(--accent) 26%,transparent);color:var(--ink)}
+.lg-ship:active{opacity:.7}
+
+/* 라이버 1/N · 직접 입력 */
+.form-group .fg-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.form-group .fg-head label{margin-bottom:0}
+.lg-splitmode{display:inline-flex;gap:2px;background:var(--bg2);border-radius:9px;padding:2px}
+.lg-splitmode[hidden]{display:none}
+.lg-splitmode button{padding:5px 9px;border-radius:7px;font-size:11px;font-weight:800;color:var(--ink3);line-height:1}
+.lg-splitmode button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.lg-splitbox[hidden]{display:none}
+.lg-splitbox{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:9px 10px;background:var(--bg2);border-radius:11px}
+.lg-sp-row{display:flex;align-items:center;gap:8px}
+.lg-sp-row .nm{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-sp-row .nm i{width:8px;height:8px;border-radius:50%;flex:none}
+.lg-sp-row .f-in{width:96px;flex:none;text-align:right}
+.lg-sp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:7px}
+.lg-sp-foot span{font-size:10.5px;font-weight:700;color:var(--ink3)}
+.lg-sp-foot span.bad{color:var(--sun)}
+.lg-sp-foot button{font-size:10.5px;font-weight:800;color:var(--ink2);background:var(--bg);border-radius:7px;padding:5px 8px}
+
+/* 배송비 — 현지·해외를 한 줄에 작게 */
+.lg-shipfee{display:flex;flex-direction:column;gap:6px;margin:-2px 0 11px}
+.lg-shipfee .row{display:flex;align-items:center;gap:6px}
+.lg-shipfee .lbl{flex:none;width:56px;font-size:11px;font-weight:700;color:var(--ink3)}
+.lg-shipfee .f-in{flex:1;min-width:0;text-align:right}
+.lg-shipfee .curbtn{flex:none;width:30px;height:30px;border-radius:8px;background:var(--bg2);font-size:11.5px;font-weight:800;color:var(--ink2);line-height:1}
+.lg-shipfee .curbtn:active{opacity:.7}
+
+/* 편집 시트 — 사전에서 채널 찾기 */
+.lg-lv-list.cc-dict{margin-top:6px}
+.lg-lv-list.cc-dict.busy{opacity:.55;pointer-events:none}
+.cc-dict-row[aria-disabled="true"]{color:var(--ink3)}
+.lg-lv-ck.have{color:var(--done);font-size:9.5px;font-weight:800;letter-spacing:-.01em}
+.lg-lv-ck.none{color:var(--ink3);font-size:9.5px;font-weight:700}
+.cc-manual{margin-top:8px}
+.cc-manual summary{font-size:11px;font-weight:700;color:var(--ink3);padding:4px 2px;cursor:pointer}
+.cc-manual[open] summary{margin-bottom:6px}
+
+/* v112 보정 — 라이버별 금액 줄은 라벨이 block 으로 바뀌지 않게, 구매처 자유 입력 */
+.form-group label.lg-sp-row{display:flex;align-items:center;gap:8px;margin-bottom:0;font-size:11.5px;color:var(--ink2);font-weight:700}
+.lg-place-free{margin-top:6px;font-size:12.5px}
+
+/* v112 — 주문내역 복붙(자동 채우기) */
+.lg-paste{margin:-2px 0 10px}
+.lg-paste-toggle{
+  display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:999px;
+  background:var(--bg2);font-size:11px;font-weight:800;color:var(--ink2);line-height:1;
+}
+.lg-paste-toggle::before{
+  content:"";width:11px;height:13px;border:1.4px solid currentColor;border-radius:2px;
+  background:linear-gradient(currentColor,currentColor) 2px 3px/7px 1.2px no-repeat,
+             linear-gradient(currentColor,currentColor) 2px 6px/5px 1.2px no-repeat;
+  opacity:.7;
+}
+.lg-paste-toggle.on{background:color-mix(in srgb,var(--accent) 12%,transparent);color:color-mix(in srgb,var(--accent) 70%,var(--ink))}
+.lg-paste-box[hidden]{display:none}
+.lg-paste-box{margin-top:8px;padding:9px;background:var(--bg2);border-radius:11px}
+.lg-paste-box textarea{width:100%;min-height:64px;resize:vertical}
+.lg-paste-act{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.lg-paste-act span{font-size:10.5px;color:var(--ink3);line-height:1.35}
+.lg-paste-act .btn-mini{
+  flex:none;padding:7px 11px;border-radius:8px;background:var(--ink);color:var(--bg);
+  font-size:11px;font-weight:800;line-height:1;
+}
+
+/* v112 — 한 주문 안의 부대비용 표시 */
+.lg-tag.cost{color:color-mix(in srgb,var(--accent) 62%,var(--ink));border-color:color-mix(in srgb,var(--accent) 24%,var(--line));background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.lg-e-cost{margin-top:3px;font-size:10.5px;color:var(--ink3);line-height:1.4}

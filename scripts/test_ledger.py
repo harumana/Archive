@@ -213,6 +213,16 @@ ok2(__ids() === '', '메타만 있어도 기록은 안 생김');
         fail("index.html: 하단 탭에 설정 버튼이 남아 있음")
     print("[html] 가계부 탭 · 설정 기어 · ledger-core.js 로드 OK")
 
+    # ── 4. 『기타』 행이 닫힘('')과 엮이지 않는지 ──
+    #   행 펼침 키(openBucket)는 null = 닫힘, '' = 기타 행. 닫을 때 ''를 넣으면 기타가 저절로 열린다.
+    if "openBucket: null" not in app_src:
+        fail("app.js: openBucket 초기값은 null — ''(기타)와 섮이면 안 된다")
+    if "openBucket = ''" in app_src:
+        fail("app.js: openBucket 에 '' 를 넣는 곳이 남아 있다 (기타 행이 저절로 열림)")
+    if "S.ledger.openBucket !== null" not in app_src:
+        fail("app.js: 행 펼침 표시가 null 가드를 거치지 않는다")
+    print("[app] 기타 행 닫힘(openBucket=null) OK")
+
     print("\nALL TESTS PASSED")
 
 

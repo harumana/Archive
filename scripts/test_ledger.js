@@ -226,6 +226,173 @@ function valueOfKRW(e) { return L.krwOf(e); }
   ok(uniq, 'id 생성: 500개 겹침 없음');
 })();
 
+/* ── 라이버별 직접 입력(splits) ──────────────────── */
+(function () {
+  var e = E({ amount: 3000, livers: ['a', 'b', 'c'], splits: {a: 1000, b: 2000, c: 0} });
+  eq(e.splits, {a: 1000, b: 2000}, 'splits: 0인 사람은 저장 안 함');
+  var rows = L.groupByLiver([e], valueOfKRW, 'expense');
+  near(rows.find(function (r) { return r.key === 'a'; }).value, 9000, 'splits: a 몫 1/3이 아닌 직접 금액');
+  near(rows.find(function (r) { return r.key === 'b'; }).value, 18000, 'splits: b 몫 2배');
+  near(rows.reduce(function (s, r) { return s + r.value; }, 0), 27000, 'splits: 합은 기록 금액 그대로');
+  eq(rows.map(function (r) { return r.key; }), ['b', 'a'], 'splits: 0원 라이버는 행을 만들지 않음');
+
+  /* 합이 금액과 달라도 비율로 나눠지고 총액은 변하지 않는다 */
+  var e2 = E({ amount: 3000, livers: ['a', 'b'], splits: {a: 1000, b: 1000} });
+  near(L.splitItemForLiver(e2, 'a', valueOfKRW), 13500, 'splits: 합이 모자라도 반반 비율');
+  near(L.splitItemForLiver(e2, 'a', valueOfKRW) + L.splitItemForLiver(e2, 'b', valueOfKRW), 27000, 'splits: 비율 합 = 금액');
+
+  /* 라이버 1명이면 splits 는 쓰지 않는다 */
+  var e3 = E({ amount: 1000, livers: ['a'], splits: {a: 500} });
+  ok(e3.splits === undefined, 'splits: 라이버 1명은 저장 안 함');
+  near(L.splitItemForLiver(e3, 'a', valueOfKRW), 9000, 'splits: 1명은 전액');
+
+  /* 고른 라이버에 없는 키·음수·문자열 쓰레기는 버린다 */
+  var e4 = E({ amount: 2000, livers: ['a', 'b'], splits: {a: 1500, b: -3, z: 500, q: '많이'} });
+  eq(e4.splits, {a: 1500}, 'splits: 없는 키·음수·비숫자 제거');
+
+  /* 유닛별에서도 직접 입력 금액을 쓴다 */
+  var unitOf = function (k) { return k === 'a' || k === 'b' ? 'u:x' : 'u:y'; };
+  var ur = L.groupByUnit([E({ amount: 1000, livers: ['a', 'c'], splits: {a: 900, c: 100} })], valueOfKRW, 'expense', unitOf);
+  eq(ur.map(function (r) { return r.key; }), ['u:x', 'u:y'], 'splits: 유닛별도 직접 금액 순서');
+  near(ur[0].value, 900 * 9, 'splits: 유닛별 직접 금액 합');
+  near(ur[1].value, 100 * 9, 'splits: 유닛별 나머지');
+
+  /* fitSplits — 총액에 부족분은 마지막, 넘치면 뒤에서부터 0 밑으로 안 내려간다 */
+  var fit = L.fitSplits({a: 1000, b: 1000}, ['a', 'b', 'c'], 3000);
+  eq(fit, {a: 1000, b: 1000, c: 1000}, 'fitSplits: 빈 칸은 마지막이 받는다');
+  var fit2 = L.fitSplits({a: 5000, b: 1000, c: 1000}, ['a', 'b', 'c'], 3000);
+  eq(fit2, {a: 3000, b: 0, c: 0}, 'fitSplits: 넘치면 뒤에서 깎고 0 밑으로는 안 감');
+  var fit3 = L.fitSplits({a: 0.5, b: 0.5}, ['a', 'b'], 1);
+  eq(fit3, {a: 0.5, b: 0.5}, 'fitSplits: 소수 금액도 센트 단위로 맞춤');
+  near(Object.keys(fit3).reduce(function (s, k) { return s + fit3[k]; }, 0), 1, 'fitSplits: 합 = 총액');
+})();
+
+/* ── 달러(USD) ───────────────────────────────── */
+(function () {
+  var u = E({ amount: 10, cur: 'USD', rate: 9, usdRate: 1450 });
+  near(L.krwOf(u), 14500, 'USD: 원화 환산');
+  near(L.yenOf(u), 10 * 1450 / 9, 'USD: 엔화 환산');
+  near(L.usdOf(E({ amount: 900, cur: 'JPY' })), 900 * 9 / 1450, 'USD: 엔 → 달러');
+  near(L.usdOf(E({ amount: 14500, cur: 'KRW' })), 10, 'USD: 원 → 달러');
+  near(L.valueIn(u, 'USD'), 10, 'USD: 그대로');
+  near(L.valueIn(u, 'KRW'), 14500, 'USD: valueIn 원');
+  /* usdRate 가 없으면 기본값으로 계산 */
+  near(L.krwOf(E({ amount: 10, cur: 'USD' })), 10 * L.DEFAULT_USD_KRW, 'USD: 환율 없으면 기본값');
+  eq(L.money(1234, 'USD'), '$1,234', 'USD: 금액 표기');
+  eq(L.shortAmount(15.5, 'USD'), '$15.5', 'USD: 짧은 금액 소수');
+  eq(L.shortAmount(2500, 'USD'), '$2.5k', 'USD: 짧은 금액 k');
+  ok(L.CUR.indexOf('USD') >= 0, 'USD: CUR 목록에 달러');
+})();
+
+/* ── 배송비 제외 필터 ─────────────────────────── */
+(function () {
+  var list = [
+    E({ category: '굿즈', amount: 1000 }),
+    E({ category: '배송비', amount: 500 }),
+    E({ category: '현지배송비', amount: 500 }),
+    E({ category: '해외배송비', amount: 2000 })
+  ];
+  eq(L.filterEntries(list, {period: 'all', today: TODAY, noShip: true}).length, 1, '배송비 제외: 품목만 남음');
+  near(L.sums(L.filterEntries(list, {period: 'all', today: TODAY, noShip: true}), valueOfKRW, 'expense').total, 9000, '배송비 제외: 합계도 품목만');
+  eq(L.filterEntries(list, {period: 'all', today: TODAY}).length, 4, '배송비 제외: 끄면 그대로');
+  ok(L.isShipEntry(list[2]) && !L.isShipEntry(list[0]), '배송비 제외: isShipEntry');
+})();
+
+/* ── 주문내역 복붙 파서 ─────────────────────── */
+(function () {
+  var livers = [
+    {key: 'hibachi_mana', ja: '緋八マナ', ko: '히바치 마나', en: 'Hibachi Mana', aliases: ['히바치 마나', '緋八マナ', 'Hibachi Mana', '히바치', '마나']},
+    {key: 'watarai_hibari', ja: '渡会雲雀', ko: '와타라이 히바리', en: 'Watarai Hibari', aliases: ['와타라이 히바리', '渡会雲雀', 'Watarai Hibari', '히바리', 'Hibari']}
+  ];
+  var jp = [
+    'ご注文ありがとうございます',
+    '注文番号: SN000014090965',
+    '注文日: 2026年12月10日',
+    '商品名: にじさんじ マスコット 緋八マナ',
+    '商品金額 ¥6,000',
+    '送料 682円',
+    '合計 ¥6,682'
+  ].join('\n');
+  var r = L.parseOrderText(jp, livers);
+  eq(r.date, '2026-12-10', '주문파서: 日付');
+  eq(r.orderNo, 'SN000014090965', '주문파서: 주문번호');
+  eq(r.cur, 'JPY', '주문파서: 통화');
+  near(r.amount, 6000, '주문파서: 총액-배송비 = 본품');
+  near(r.localShip, 682, '주문파서: 현지배송비 분리');
+  eq(r.place, '니지스토어', '주문파서: 구매처');
+  ok(r.title.indexOf('マスコット') >= 0, '주문파서: 품목');
+  eq(r.livers.length, 1, '주문파서: 라이버 1명');
+  eq(r.livers[0].key, 'hibachi_mana', '주문파서: 라이버 매칭');
+
+  var kr = '[번개장터] 거래 알림\n주문번호 P1234567890123\n2026/12/09\n상품명: 히바리 아크릴 스탠드\n상품 금액 25,000원\n배송비 3,000원\n총액 28,000원';
+  var k = L.parseOrderText(kr, livers);
+  eq(k.date, '2026-12-09', '주문파서: 원화 날짜');
+  eq(k.orderNo, 'P1234567890123', '주문파서: P 주문번호');
+  eq(k.cur, 'KRW', '주문파서: 원화');
+  near(k.amount, 25000, '주문파서: 원화 본품');
+  near(k.localShip, 3000, '주문파서: 원화 배송비');
+  eq(k.place, '번장', '주문파서: 번개장터');
+  eq(k.livers[0].key, 'watarai_hibari', '주문파서: 별칭 히바리');
+
+  var usd = 'Order confirmation\nOrder number SHOP-2026121012\nDate: 2026-12-01\nItem: Nijisanji acrylic stand (Hibari)\nSubtotal $14.07\nShipping $6.00\nTotal $20.07';
+  var u = L.parseOrderText(usd, livers);
+  eq(u.cur, 'USD', '주문파서: 달러');
+  near(u.amount, 14.07, '주문파서: 소계를 총액과 헷갈리지 않음');
+  near(u.localShip, 6, '주문파서: 달러 배송비');
+  eq(u.orderNo, 'SHOP-2026121012', '주문파서: 영문 주문번호');
+
+  var intl = '2026.12.03\n商品: にじさんじ 缶バッジ\n商品代金 3,600円\n海外配送料 ¥2,000\n合計 ¥5,600';
+  var i = L.parseOrderText(intl, livers);
+  near(i.amount, 3600, '주문파서: 해외배송비도 본품에서 뺀다');
+  near(i.intlShip, 2000, '주문파서: 해외배송비 분리');
+
+  var empty = L.parseOrderText('', livers);
+  eq(empty.amount, 0, '주문파서: 빈 글은 0');
+  eq(empty.date, '', '주문파서: 빈 글 날짜 없음');
+})();
+
+/* ── 한 주문 안의 부대비용(현지·해외배송비·수수료) ─────── */
+(function () {
+  var e = E({
+    amount: 1000, cur: 'JPY', rate: 9, usdRate: 1450, livers: ['a'],
+    localShipping: {amount: 682, currency: 'JPY'},
+    intlShipping: {amount: 2, currency: 'USD'},
+    fee: {amount: 3000, currency: 'KRW'}
+  });
+  eq(e.localShipping, {amount: 682, currency: 'JPY'}, '부대비용: 현지배송 저장');
+  eq(e.fee, {amount: 3000, currency: 'KRW'}, '부대비용: 수수료 저장');
+  var t = L.entryTotals(e, 'KRW');
+  near(t.goods, 9000, '부대비용: 본품');
+  near(t.ship, 682 * 9 + 2 * 1450, '부대비용: 배송비 합(엔+달러)');
+  near(t.fee, 3000, '부대비용: 수수료');
+  near(t.total, 9000 + 682 * 9 + 2 * 1450 + 3000, '부대비용: 합계');
+  near(L.entryTotalIn(e, 'KRW', {excludeShipping: true}), 9000 + 3000, '부대비용: 배송비 제외 합계');
+
+  var rows = L.groupByLiver([e], valueOfKRW, 'expense', {cur: 'KRW'});
+  eq(rows.map(function (r) { return r.key; }), ['a', ''], '부대비용: 본품은 라이버, 부대비용은 기타');
+  near(rows.find(function (r) { return r.key === 'a'; }).value, 9000, '부대비용: 라이버 몫은 본품만');
+  near(rows.find(function (r) { return r.key === ''; }).value, 682 * 9 + 2 * 1450 + 3000, '부대비용: 기타에 배송비+수수료');
+
+  var rowsNoShip = L.groupByLiver([e], valueOfKRW, 'expense', {cur: 'KRW', excludeShipping: true});
+  near(rowsNoShip.find(function (r) { return r.key === ''; }).value, 3000, '부대비용: 배송비 제외면 기타에 수수료만');
+
+  /* 유닛별도 부대비용은 기타로 */
+  var ur = L.groupByUnit([e], valueOfKRW, 'expense', function (k) { return k === 'a' ? 'u:x' : ''; }, {cur: 'KRW'});
+  eq(ur.map(function (r) { return r.key; }), ['u:x', ''], '부대비용: 유닛별 — 본품은 유닛, 부대비용은 기타');
+
+  /* 값이 0/없는 항목은 저장하지 않는다 */
+  var z = E({amount: 1000, localShipping: {amount: 0, currency: 'JPY'}, fee: null});
+  ok(z.localShipping === undefined && z.fee === undefined, '부대비용: 0·빈 값은 생략');
+
+  /* 달력 날짜 합계도 부대비용 포함 */
+  var dm = L.dayMap([e], function (x) { return L.entryTotalIn(x, 'KRW'); });
+  near(dm['2026-12-10'].value, 9000 + 682 * 9 + 2 * 1450 + 3000, '부대비용: 날짜 합계에 포함');
+
+  /* 기존 단독 배송비 건도 배송비 제외 필터에서 빠진다 */
+  var legacy = E({category: '현지배송비', amount: 5000, livers: []});
+  near(L.filterEntries([e, legacy], {period: 'all', today: TODAY, excludeShipping: true}).length, 1, '부대비용: 단독 배송비 건도 제외');
+})();
+
 globalThis.__TEST_LOG = __log;
 globalThis.__TEST_PASS = __pass;
 globalThis.__TEST_FAIL = __fail;

@@ -1,10 +1,11 @@
 /* 아카이브 서비스 워커 — 앱 껍데기는 캐시, 데이터는 최신 우선(실패 시 캐시) */
-const VERSION = 'archive-v111';   // 캐시 이름(CACHE_NAME) — 앱을 고칠 때마다 올린다
+const VERSION = 'archive-v112';   // 캐시 이름(CACHE_NAME) — 앱을 고칠 때마다 올린다
 const SHELL = [
   './',
   'index.html',
   'style.css',
   'ledger-core.js',
+  'data/nijisanji-livers.json',
   'app.js',
   'manifest.webmanifest',
   'icons/icon-192.png',

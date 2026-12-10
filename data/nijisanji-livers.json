@@ -1,0 +1,5915 @@
+{
+ "updated": "2026-12-10",
+ "note": "니지산지 JP/EN/ID/KR/IN 라이버 269명 + 공식 유닛 25개의 한글 통용 표기·공식 컬러·유튜브 채널 프사 사전. livers.color는 archive-web/app.js OFFICIAL_COLORS(공식 이미지 컬러 표) 값, units.color는 아카이브 앱 channels.json에 이미 쓰이는 유닛 대표색(공식 공표 색이 아님). avatar는 실제 유튜브 채널 페이지에서 확인한 yt3 프사(s176)이며, 유닛 전용 채널이 없는 유닛은 빈 문자열.",
+ "count": {
+  "livers": 269,
+  "units": 25,
+  "livers_with_avatar": 269,
+  "units_with_avatar": 17
+ },
+ "livers": [
+  {
+   "key": "aadya",
+   "ja": "Aadya（アディア）",
+   "ko": "아디아",
+   "en": "Aadya",
+   "aliases": [
+    "아디아",
+    "Aadya（アディア）",
+    "Aadya",
+    "아드야",
+    "アディア"
+   ],
+   "color": "#D4AF37",
+   "yt": "UC_aB_-PHLFHiP61djM0oOiQ",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nsl7hR0nIr8HvK8vXEp7fCt2UFs77JXt2Fu_PweMUfzg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Nijisanji IN",
+   "units": []
+  },
+  {
+   "key": "aia_amare",
+   "ja": "Aia Amare",
+   "ko": "아이아 아마레",
+   "en": "Aia Amare",
+   "aliases": [
+    "아이아 아마레",
+    "Aia Amare",
+    "아이아",
+    "아마레",
+    "Aia",
+    "Amare"
+   ],
+   "color": "#FFFEF7",
+   "yt": "UCN68LoM3khS4gdBMiWJO8WA",
+   "avatar": "https://yt3.googleusercontent.com/WeXxTvoXdoBbGns_GsNxibaB58Yk6orlR7OXS8SVU9fb-ugxv94xWyCzGfmsXwyaYrTS4HWvShQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN ILUNA",
+   "units": []
+  },
+  {
+   "key": "alban_knox",
+   "ja": "Alban Knox",
+   "ko": "알반 녹스",
+   "en": "Alban Knox",
+   "aliases": [
+    "알반 녹스",
+    "Alban Knox",
+    "알반",
+    "녹스",
+    "Alban",
+    "Knox"
+   ],
+   "color": "#FF5F00",
+   "yt": "UCQ1zGxHrfEmmW4CPpBx9-qw",
+   "avatar": "https://yt3.googleusercontent.com/seL5IxcrXydLiLrqoJdZ1ShXJyQh5yjtRU8sr69K_lEXMfOvRV0XCkwgEhOl9snpoe3wwb_N=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Noctyx",
+   "units": []
+  },
+  {
+   "key": "aster_arcadia",
+   "ja": "Aster Arcadia",
+   "ko": "아스터 아르카디아",
+   "en": "Aster Arcadia",
+   "aliases": [
+    "아스터 아르카디아",
+    "Aster Arcadia",
+    "아스터",
+    "아르카디아",
+    "Aster",
+    "Arcadia"
+   ],
+   "color": "#6662A4",
+   "yt": "UCpzxZW5kghGnO5TmAFJQAVw",
+   "avatar": "https://yt3.googleusercontent.com/Cn3yTxP-Q6Fx6FX-1B5S1zljPiewlVzOeC4UoDV_I2AFTD6yI883az0YKSIUmuwbBuYJ42xJkFw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN ILUNA",
+   "units": []
+  },
+  {
+   "key": "claude_clawmark",
+   "ja": "Claude Clawmark",
+   "ko": "클로드 클로마크",
+   "en": "Claude Clawmark",
+   "aliases": [
+    "클로드 클로마크",
+    "Claude Clawmark",
+    "클로드",
+    "클로마크",
+    "Claude",
+    "Clawmark"
+   ],
+   "color": "#7D3CAF",
+   "yt": "UCdh-YF2gTzqDNu0VU9lwPPw",
+   "avatar": "https://yt3.googleusercontent.com/4O7928d6TiB2RF5jP7catoW5gNvMvShoustXU5uNoBdcnAtwvOWMadpFmQV42zSrgDgAEpKqUw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN TTT",
+   "units": []
+  },
+  {
+   "key": "doppio_dropscythe",
+   "ja": "Doppio Dropscythe",
+   "ko": "도피오 드롭사이트",
+   "en": "Doppio Dropscythe",
+   "aliases": [
+    "도피오 드롭사이트",
+    "Doppio Dropscythe",
+    "도피오",
+    "드롭사이트",
+    "드롭사이드",
+    "Doppio",
+    "Dropscythe"
+   ],
+   "color": "#A50082",
+   "yt": "UCy91xBlY_Brh3bnHxKtjrrg",
+   "avatar": "https://yt3.googleusercontent.com/7Q-lvhi8QREBJTX7L1G_gFBXPfTWQz6mL5A6WVTBoNBsxyoY-SzufetowA7FM3z3GN6zURoAxQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN XSOLEIL",
+   "units": []
+  },
+  {
+   "key": "elira_pendora",
+   "ja": "Elira Pendora",
+   "ko": "엘리라 펜도라",
+   "en": "Elira Pendora",
+   "aliases": [
+    "엘리라 펜도라",
+    "Elira Pendora",
+    "엘리라",
+    "펜도라",
+    "Elira",
+    "Pendora"
+   ],
+   "color": "#95C8D8",
+   "yt": "UCIeSUTOTkF9Hs7q3SGcO-Ow",
+   "avatar": "https://yt3.googleusercontent.com/JCyRLd80Znc5g28VztowNaT537HODqR_MbIVvwp_QfFials0GWjNXTrEI7HqqtJdmLe2s7iPKg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN LazuLight",
+   "units": []
+  },
+  {
+   "key": "enna_alouette",
+   "ja": "Enna Alouette",
+   "ko": "에나 알루에트",
+   "en": "Enna Alouette",
+   "aliases": [
+    "에나 알루에트",
+    "Enna Alouette",
+    "에나",
+    "알루에트",
+    "Enna",
+    "Alouette"
+   ],
+   "color": "#858ED1",
+   "yt": "UCR6qhsLpn62WVxCBK1dkLow",
+   "avatar": "https://yt3.googleusercontent.com/O_VIu7wM7A6yWXoLzNPhpQvd9YYmO9vvybCWPTUlI1mc7w1qg1xLA_VwqHolpZ_Oz4Nr-NOjYi8=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Ethyria",
+   "units": []
+  },
+  {
+   "key": "finana_ryugu",
+   "ja": "Finana Ryugu",
+   "ko": "피나나 류구",
+   "en": "Finana Ryugu",
+   "aliases": [
+    "피나나 류구",
+    "Finana Ryugu",
+    "피나나",
+    "류구",
+    "Finana",
+    "Ryugu"
+   ],
+   "color": "#35D9AD",
+   "yt": "UCu-J8uIXuLZh16gG-cT1naw",
+   "avatar": "https://yt3.googleusercontent.com/xXO6UqEUCfXxrY16021Fjy6SQxv8GnPTOR_JilIwHE21yunBzMbmp4MEJEps4GOEMKZ6TvBI=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN LazuLight",
+   "units": []
+  },
+  {
+   "key": "freodore",
+   "ja": "Freodore",
+   "ko": "프리오도르",
+   "en": "Freodore",
+   "aliases": [
+    "프리오도르",
+    "Freodore",
+    "프레오도르"
+   ],
+   "color": "#AA0037",
+   "yt": "UCr40BzcLiGruKe7M5gXR9zQ",
+   "avatar": "https://yt3.googleusercontent.com/p3jhdlob_vB5mhdHpEZOaF-bChWdBaDB3-G9f-3XvDGgCtkYJ8rw7kU5xlN58JQ4EK4uzj9f1w=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN BY THE BEAT",
+   "units": [
+    "by_the_beat"
+   ]
+  },
+  {
+   "key": "fulgur_ovid",
+   "ja": "Fulgur Ovid",
+   "ko": "펄거 오비드",
+   "en": "Fulgur Ovid",
+   "aliases": [
+    "펄거 오비드",
+    "Fulgur Ovid",
+    "펄거",
+    "풀거",
+    "오비드",
+    "Fulgur",
+    "Ovid"
+   ],
+   "color": "#FF0000",
+   "yt": "UCGhqxhovNfaPBpxfCruy9EA",
+   "avatar": "https://yt3.googleusercontent.com/pubqT6sYLzsAsAj8tNh8rLwZwtfvZHQybIhOpu97MkCqDPbaq4T-DApLqFgtCatXjPS3BmtHaF4=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Noctyx",
+   "units": []
+  },
+  {
+   "key": "hex_haywire",
+   "ja": "Hex Haywire",
+   "ko": "헥스 헤이와이어",
+   "en": "Hex Haywire",
+   "aliases": [
+    "헥스 헤이와이어",
+    "Hex Haywire",
+    "헥스",
+    "헤이와이어",
+    "Hex",
+    "Haywire"
+   ],
+   "color": "#007199",
+   "yt": "UCz_ZRw6ak4Foy8zZy0kEprQ",
+   "avatar": "https://yt3.googleusercontent.com/uW2AX3mqwhGmwToxmdmHABsEyuB7zRJN7oWUuUCY3gBJxIUkUhzCfZNykFZIkx4aE1h94QBnPA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN XSOLEIL",
+   "units": []
+  },
+  {
+   "key": "ike_eveland",
+   "ja": "Ike Eveland",
+   "ko": "아이크 이브랜드",
+   "en": "Ike Eveland",
+   "aliases": [
+    "아이크 이브랜드",
+    "Ike Eveland",
+    "아이크",
+    "이브랜드",
+    "Ike",
+    "Eveland"
+   ],
+   "color": "#348EC7",
+   "yt": "UC4yNIKGvy-YUrwYupVdLDXA",
+   "avatar": "https://yt3.googleusercontent.com/kJCFm1WPQnsavK2Sx7Npk5VzE2E4BvRqZyOcXIAwmv3j6aHVHOtcAfCCa7hLnEyjZPATSO8lzw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Luxiem",
+   "units": [
+    "luxiem"
+   ]
+  },
+  {
+   "key": "kaelix_debonair",
+   "ja": "Kaelix Debonair",
+   "ko": "케일릭스 데보네어",
+   "en": "Kaelix Debonair",
+   "aliases": [
+    "케일릭스 데보네어",
+    "Kaelix Debonair",
+    "케일릭스",
+    "카일릭스",
+    "데보네어",
+    "Kaelix",
+    "Debonair"
+   ],
+   "color": "#CDCD00",
+   "yt": "UCEFOogmvTTcCaO8Qe0I8-tg",
+   "avatar": "https://yt3.googleusercontent.com/vSNfGh98Eg-eOYukdn9YcFuzY-i0cRQ0cJGv3JUFiW2v6-Pcx092CXt1KPR_k2QI2aoGgREQbA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN BY THE BEAT",
+   "units": [
+    "by_the_beat"
+   ]
+  },
+  {
+   "key": "klara_charmwood",
+   "ja": "Klara Charmwood",
+   "ko": "클라라 참우드",
+   "en": "Klara Charmwood",
+   "aliases": [
+    "클라라 참우드",
+    "Klara Charmwood",
+    "클라라",
+    "참우드",
+    "Klara",
+    "Charmwood"
+   ],
+   "color": "#DFCDBF",
+   "yt": "UCQYwIUCLqFoin7lHKmePjJw",
+   "avatar": "https://yt3.googleusercontent.com/yISktHCzo0skZF_iLlad_DcZs5GBZtPNbykgaJaHSEc5NXuOlL1pQ8v73KUnW6DJiwUx3xSy0w=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Denauth",
+   "units": []
+  },
+  {
+   "key": "kotoka_torahime",
+   "ja": "Kotoka Torahime",
+   "ko": "코토카 토라히메",
+   "en": "Kotoka Torahime",
+   "aliases": [
+    "코토카 토라히메",
+    "Kotoka Torahime",
+    "코토카",
+    "토라히메",
+    "Kotoka",
+    "Torahime"
+   ],
+   "color": "#DC6B9A",
+   "yt": "UCggO2c1unS-oLwTLT0ICywg",
+   "avatar": "https://yt3.googleusercontent.com/n5xzv4Y_C7ijCAaLSH7gnqn6W9QnRbHdJMF8D0UqGyjv0P7_9a8G587_3RCKfypaWxNIAEz9Jw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN XSOLEIL",
+   "units": []
+  },
+  {
+   "key": "kunai_nakasato",
+   "ja": "Kunai Nakasato",
+   "ko": "쿠나이 나카사토",
+   "en": "Kunai Nakasato",
+   "aliases": [
+    "쿠나이 나카사토",
+    "Kunai Nakasato",
+    "쿠나이",
+    "나카사토",
+    "Kunai",
+    "Nakasato"
+   ],
+   "color": "#3C6E64",
+   "yt": "UCwqtK-m6954_aHEvOYtZpyQ",
+   "avatar": "https://yt3.googleusercontent.com/MWPX3VFhjwjXxJ5ukZF3AVMdmAb9eXtzdzSahB2FWsoXleHVPN1BmiWKKirbEMN0Yk7WqnIyXg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN TTT",
+   "units": []
+  },
+  {
+   "key": "kyo_kaneko",
+   "ja": "Kyo Kaneko",
+   "ko": "쿄 카네코",
+   "en": "Kyo Kaneko",
+   "aliases": [
+    "쿄 카네코",
+    "Kyo Kaneko",
+    "쿄",
+    "카네코",
+    "Kyo",
+    "Kaneko"
+   ],
+   "color": "#00AFCC",
+   "yt": "UCsb-1aJgiJXJH2feV-zlZRw",
+   "avatar": "https://yt3.googleusercontent.com/Ox0CfbHFejnp2R9tbSpi0WwFKHj6MQIlBTJfyqinX8s16Blb7IFjmFBIi91oaMd5_EbKS3edrg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN ILUNA",
+   "units": []
+  },
+  {
+   "key": "luca_kaneshiro",
+   "ja": "Luca Kaneshiro",
+   "ko": "루카 카네시로",
+   "en": "Luca Kaneshiro",
+   "aliases": [
+    "루카 카네시로",
+    "Luca Kaneshiro",
+    "루카",
+    "카네시로",
+    "Luca",
+    "Kaneshiro"
+   ],
+   "color": "#D4AF37",
+   "yt": "UC7Gb7Uawe20QyFibhLl1lzA",
+   "avatar": "https://yt3.googleusercontent.com/103XpMqHLYhBZRaJCR05-ioI8c70ZeTFTebb-22u9s88UYbki4WJIFOes6VY7X62Y8-St0_CGUU=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Luxiem",
+   "units": [
+    "luxiem"
+   ]
+  },
+  {
+   "key": "maria_marionette",
+   "ja": "Maria Marionette",
+   "ko": "마리아 마리오네트",
+   "en": "Maria Marionette",
+   "aliases": [
+    "마리아 마리오네트",
+    "Maria Marionette",
+    "마리아",
+    "마리오네트",
+    "Maria",
+    "Marionette"
+   ],
+   "color": "#E55A9B",
+   "yt": "UCwaS8_S7kMiKA3izlTWHbQg",
+   "avatar": "https://yt3.googleusercontent.com/Q2fKA6MbNRvVzMKcM4BoJvoOBH73hIbt1FrK8BBHsrzraMel514sP_9IcW3MBOsfZOO6qNd_EA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN ILUNA",
+   "units": []
+  },
+  {
+   "key": "meloco_kyoran",
+   "ja": "Meloco Kyoran",
+   "ko": "멜로코 쿄란",
+   "en": "Meloco Kyoran",
+   "aliases": [
+    "멜로코 쿄란",
+    "Meloco Kyoran",
+    "멜로코",
+    "쿄란",
+    "Meloco",
+    "Kyoran"
+   ],
+   "color": "#A09BD8",
+   "yt": "UChKXd7oqD18qiIYBoRIHTlw",
+   "avatar": "https://yt3.googleusercontent.com/uG2BEQsDqq-aTIbff80d7THTDR2et9iQcyAu0FdLRM5rAK6p3QWmSu0zX9u17_q9W3xfgnZn=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN XSOLEIL",
+   "units": []
+  },
+  {
+   "key": "millie_parfait",
+   "ja": "Millie Parfait",
+   "ko": "밀리 파르페",
+   "en": "Millie Parfait",
+   "aliases": [
+    "밀리 파르페",
+    "Millie Parfait",
+    "밀리",
+    "파르페",
+    "Millie",
+    "Parfait"
+   ],
+   "color": "#FEBC87",
+   "yt": "UC47rNmkDcNgbOcM-2BwzJTQ",
+   "avatar": "https://yt3.googleusercontent.com/GcJnnN4V4LniF65ErgzJy9kBjoufC7UDn_5kA4JctojGjfAxRX0VyJspNLEJux5AI8EpFg-tog=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Ethyria",
+   "units": []
+  },
+  {
+   "key": "mysta_rias",
+   "ja": "Mysta Rias",
+   "ko": "미스타 리아스",
+   "en": "Mysta Rias",
+   "aliases": [
+    "미스타 리아스",
+    "Mysta Rias",
+    "미스타",
+    "리아스",
+    "Mysta",
+    "Rias"
+   ],
+   "color": "#C3552B",
+   "yt": "UCIM92Ok_spNKLVB5TsgwseQ",
+   "avatar": "https://yt3.googleusercontent.com/poFnH_5AgAQoTbBtHrSxhFGLyVRCS0rduc0-5akrrnF3bZwqEvLAE-2lK_8TlFno59uqvLGjEQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Luxiem",
+   "units": [
+    "luxiem"
+   ]
+  },
+  {
+   "key": "nina_kosaka",
+   "ja": "Nina Kosaka",
+   "ko": "니나 코사카",
+   "en": "Nina Kosaka",
+   "aliases": [
+    "니나 코사카",
+    "Nina Kosaka",
+    "니나",
+    "코사카",
+    "Nina",
+    "Kosaka"
+   ],
+   "color": "#660000",
+   "yt": "UCkieJGn3pgJikVW8gmMXE2w",
+   "avatar": "https://yt3.googleusercontent.com/CHKODAgX2VALXv5pIgCCJDtGO3Fgc56yJsUaQtt3wgPiDaRiehOc6dZwsQmH3pIgRdXdUzoM=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Ethyria",
+   "units": []
+  },
+  {
+   "key": "noor",
+   "ja": "Noor（ヌール）",
+   "ko": "누르",
+   "en": "Noor",
+   "aliases": [
+    "누르",
+    "Noor（ヌール）",
+    "Noor",
+    "누울",
+    "ヌール"
+   ],
+   "color": "#D31717",
+   "yt": "UC6oW4FXETgEGOFTxWmI2h5Q",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nby4Um5HkBuSgJFmnl8yzr41OrUuF7VFomHP4Ra3PTbA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Nijisanji IN",
+   "units": []
+  },
+  {
+   "key": "petra_gurin",
+   "ja": "Petra Gurin",
+   "ko": "페트라 구린",
+   "en": "Petra Gurin",
+   "aliases": [
+    "페트라 구린",
+    "Petra Gurin",
+    "페트라",
+    "구린",
+    "Petra",
+    "Gurin"
+   ],
+   "color": "#FFAE42",
+   "yt": "UCgA2jKRkqpY_8eysPUs8sjw",
+   "avatar": "https://yt3.googleusercontent.com/CmjALbJAoRNLxzKeFfTguncybte4R5GXG7Nj_QPi7aGsEHvxSCBePEbSbyT_cpLDvLr153Gt=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN OBSYDIA",
+   "units": []
+  },
+  {
+   "key": "pomu_rainpuff",
+   "ja": "Pomu Rainpuff",
+   "ko": "포무 레인퍼프",
+   "en": "Pomu Rainpuff",
+   "aliases": [
+    "포무 레인퍼프",
+    "Pomu Rainpuff",
+    "포무",
+    "레인퍼프",
+    "Pomu",
+    "Rainpuff"
+   ],
+   "color": "#258E70",
+   "yt": "UCP4nMSTdwU1KqYWu3UH5DHQ",
+   "avatar": "https://yt3.googleusercontent.com/X3-ixFj01m3luT5_OohYuf-UH0b-WYA-t0b-C0nWVV0tXL6lof2NxZDwESRH4v_BOC30Qdda0vc=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN LazuLight",
+   "units": []
+  },
+  {
+   "key": "rei7",
+   "ja": "Rei7",
+   "ko": "Rei7",
+   "en": "Rei7",
+   "aliases": [
+    "Rei7",
+    "레이7",
+    "레이세븐",
+    "れいせぶん"
+   ],
+   "color": "#4BB3CE",
+   "yt": "UC_4QF0dL-9XI9VajsNkMtmQ",
+   "avatar": "https://yt3.googleusercontent.com/_brflb74-I7br9n7-p67Y_SHwptCW5sjVEcSQGdeeF-GF46NgSirLlFDpyAHE_3FIfYtReU9=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Y4T4",
+   "units": [
+    "y4t4"
+   ]
+  },
+  {
+   "key": "reimu_endou",
+   "ja": "Reimu Endou",
+   "ko": "레이무 엔도우",
+   "en": "Reimu Endou",
+   "aliases": [
+    "레이무 엔도우",
+    "Reimu Endou",
+    "레이무",
+    "엔도",
+    "엔도우",
+    "Reimu",
+    "Endou"
+   ],
+   "color": "#B90B4A",
+   "yt": "UCBURM8S4LH7cRZ0Clea9RDA",
+   "avatar": "https://yt3.googleusercontent.com/Fw6qR6eyTMQMn8dqHO0mecsNm8PzTQ9pqNZNFnfmlVvN4sd84yJfl8-ohvjt_ZA2Ouu_8wfG=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Ethyria",
+   "units": []
+  },
+  {
+   "key": "ren_zotto",
+   "ja": "Ren Zotto",
+   "ko": "렌 조토",
+   "en": "Ren Zotto",
+   "aliases": [
+    "렌 조토",
+    "Ren Zotto",
+    "렌",
+    "조토",
+    "Ren",
+    "Zotto"
+   ],
+   "color": "#429B76",
+   "yt": "UCKu59gTZ_rdEmerdx5rV4Yg",
+   "avatar": "https://yt3.googleusercontent.com/ZvpWDidOvm_9UnejMCODc3culF4kl6S5habu5ZcO6beczmcYE2kkcB6JEjOQOCOp_0_fV1_5HA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN ILUNA",
+   "units": []
+  },
+  {
+   "key": "rosemi_lovelock",
+   "ja": "Rosemi Lovelock",
+   "ko": "로제미 러브락",
+   "en": "Rosemi Lovelock",
+   "aliases": [
+    "로제미 러브락",
+    "Rosemi Lovelock",
+    "로제미",
+    "러브락",
+    "러브록",
+    "Rosemi",
+    "Lovelock"
+   ],
+   "color": "#DC3753",
+   "yt": "UC4WvIIAo89_AzGUh1AZ6Dkg",
+   "avatar": "https://yt3.googleusercontent.com/4Ay8lJB9IAcN9YF0xH5k_NywDJi2OJsxqIdtSj9qA7V8CYIOpf7P7Py0sRuZIxVCgaKyCg4MOUE=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN OBSYDIA",
+   "units": []
+  },
+  {
+   "key": "ryoma_barrenwort",
+   "ja": "Ryoma Barrenwort",
+   "ko": "료마 바렌워트",
+   "en": "Ryoma Barrenwort",
+   "aliases": [
+    "료마 바렌워트",
+    "Ryoma Barrenwort",
+    "료마",
+    "바렌워트",
+    "바런워트",
+    "Ryoma",
+    "Barrenwort"
+   ],
+   "color": "#952D22",
+   "yt": "UCIzZDiilcPv0wim_MbuizFA",
+   "avatar": "https://yt3.googleusercontent.com/mGvdTGKYPRqaAsIyB0J425Y9s_sE2y1GpNo6TSyTfGvoxUP5XK8i9SiZms1Mau0EEyyuGwv3DA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Denauth",
+   "units": []
+  },
+  {
+   "key": "scarle_yonaguni",
+   "ja": "Scarle Yonaguni",
+   "ko": "스칼레 요나구니",
+   "en": "Scarle Yonaguni",
+   "aliases": [
+    "스칼레 요나구니",
+    "Scarle Yonaguni",
+    "스칼레",
+    "스칼렛",
+    "요나구니",
+    "Scarle",
+    "Yonaguni"
+   ],
+   "color": "#E60012",
+   "yt": "UCFgXWZOUZA2oYHNr6qDmsTQ",
+   "avatar": "https://yt3.googleusercontent.com/2CVK0cKnt9xYLol27q9gmPGmDrL67w0BKvcvHmelALnWLl3EDS6YssvuE2-UTlF9UKiA_E7LPw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN ILUNA",
+   "units": []
+  },
+  {
+   "key": "seible",
+   "ja": "Seible",
+   "ko": "세이블",
+   "en": "Seible",
+   "aliases": [
+    "세이블",
+    "Seible",
+    "사이블"
+   ],
+   "color": "#0A44AA",
+   "yt": "UCCugV2RWXqJMjVVQl_Yh4TQ",
+   "avatar": "https://yt3.googleusercontent.com/A0m93QiCnGMBPJ-06U9lyMhEZO6J_MXAq8zRm-Q3gmGapTNvtw36JTkVA3mNVKwa3hW2PZ-IjA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN BY THE BEAT",
+   "units": [
+    "by_the_beat"
+   ]
+  },
+  {
+   "key": "shu_yamino",
+   "ja": "Shu Yamino",
+   "ko": "슈 야미노",
+   "en": "Shu Yamino",
+   "aliases": [
+    "슈 야미노",
+    "Shu Yamino",
+    "슈",
+    "야미노",
+    "Shu",
+    "Yamino"
+   ],
+   "color": "#A660A7",
+   "yt": "UCG0rzBZV_QMP4MtWg6IjhEA",
+   "avatar": "https://yt3.googleusercontent.com/w2LaS4ankJlkf3FdjHJVSWBOTAHYfsC-RcEi95NOrgcChjJG6Lz3x_b7UPQBiZ_1HJt_GemBeR8=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Luxiem",
+   "units": [
+    "luxiem"
+   ]
+  },
+  {
+   "key": "sonny_brisko",
+   "ja": "Sonny Brisko",
+   "ko": "써니 브리스코",
+   "en": "Sonny Brisko",
+   "aliases": [
+    "써니 브리스코",
+    "Sonny Brisko",
+    "써니",
+    "브리스코",
+    "Sonny",
+    "Brisko"
+   ],
+   "color": "#FFF321",
+   "yt": "UCuuAb_72QzK0M1USPMEl1yw",
+   "avatar": "https://yt3.googleusercontent.com/f9e1apz6Pgrbx9tD0EEKDDmSCMo7Zcopq2lo-_snLXG6Al-i63HsWxa1WHWBiUJ3iih8fK_5xk0=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Noctyx",
+   "units": []
+  },
+  {
+   "key": "uki_violeta",
+   "ja": "Uki Violeta",
+   "ko": "우키 비올레타",
+   "en": "Uki Violeta",
+   "aliases": [
+    "우키 비올레타",
+    "Uki Violeta",
+    "우키",
+    "비올레타",
+    "Uki",
+    "Violeta"
+   ],
+   "color": "#B600FF",
+   "yt": "UChJ5FTsHOu72_5OVx0rvsvQ",
+   "avatar": "https://yt3.googleusercontent.com/EOhdbdcntWg50PqiDk5wqe1c29qx3Cb7LTKYgco4EDBVFSedPSzfULwlB7uxrgXMK8g7xFumnQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Noctyx",
+   "units": []
+  },
+  {
+   "key": "vantacrow_bringer",
+   "ja": "Vantacrow Bringer",
+   "ko": "벤타크로우 브링어",
+   "en": "Vantacrow Bringer",
+   "aliases": [
+    "벤타크로우 브링어",
+    "Vantacrow Bringer",
+    "벤타크로우",
+    "반타크로우",
+    "브링어",
+    "Vantacrow",
+    "Bringer"
+   ],
+   "color": "#8728E1",
+   "yt": "UCpYf6C9QsP_BRf97vLuXlIA",
+   "avatar": "https://yt3.googleusercontent.com/5C2Pd2GdbBFGmWqv1H4RBtBPppTYvY7Bcpad_iuOuNQC4dJm45NB53lNnCuUMVLMkYT3e50_yA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Krisis",
+   "units": []
+  },
+  {
+   "key": "ver_vermillion",
+   "ja": "Ver Vermillion",
+   "ko": "베르 버밀리온",
+   "en": "Ver Vermillion",
+   "aliases": [
+    "베르 버밀리온",
+    "Ver Vermillion",
+    "베르",
+    "버밀리언",
+    "버밀리온",
+    "Vermillion"
+   ],
+   "color": "#D5345E",
+   "yt": "UCO8WcDsF5znr-qsXlzZNpqg",
+   "avatar": "https://yt3.googleusercontent.com/oLxVY5XNkPlWt4CpH7Dc-Qc7IITBdSoNTZzm3I51Y4b12fbAio4fPjZwfz5nsJYUyinVS62loaM=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN XSOLEIL",
+   "units": []
+  },
+  {
+   "key": "vezalius_bandage",
+   "ja": "Vezalius Bandage",
+   "ko": "베잘리우스 밴디지",
+   "en": "Vezalius Bandage",
+   "aliases": [
+    "베잘리우스 밴디지",
+    "Vezalius Bandage",
+    "베잘리우스",
+    "밴디지",
+    "Vezalius",
+    "Bandage"
+   ],
+   "color": "#C34196",
+   "yt": "UCK9l6rTwU3hiSZijIMq51Gw",
+   "avatar": "https://yt3.googleusercontent.com/Hlfo0rYDRlJ-zWyxUolixiJqZoEhzp2WAWmj5u5rfsHqeFTEHUR7osK_RA84m20kye5lSu2iEw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Krisis",
+   "units": []
+  },
+  {
+   "key": "victoria_brightshield",
+   "ja": "Victoria Brightshield",
+   "ko": "빅토리아 브라이트실드",
+   "en": "Victoria Brightshield",
+   "aliases": [
+    "빅토리아 브라이트실드",
+    "Victoria Brightshield",
+    "빅토리아",
+    "브라이트실드",
+    "Victoria",
+    "Brightshield"
+   ],
+   "color": "#D7D2EB",
+   "yt": "UChTA8kHyInr2rKZ2aBv5ULw",
+   "avatar": "https://yt3.googleusercontent.com/h6BoZbcWWd5TqFY3QSZWQKXYkQynNmPDGXaTnCh5qG2x3Y5aqNn8rMSuG6qTZTS8jo43H_eG=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN TTT",
+   "units": []
+  },
+  {
+   "key": "vihaan",
+   "ja": "Vihaan（ビハン）",
+   "ko": "비한",
+   "en": "Vihaan",
+   "aliases": [
+    "비한",
+    "Vihaan（ビハン）",
+    "Vihaan",
+    "ビハン"
+   ],
+   "color": "#1F3A31",
+   "yt": "UC0lik9pHju6ONgkBh7N5wHw",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mpTNBjYxNx44E6fRgknz8hHMMrL_Pd8lufoCcNEYlOaA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Nijisanji IN",
+   "units": []
+  },
+  {
+   "key": "vox_akuma",
+   "ja": "Vox Akuma",
+   "ko": "복스 아쿠마",
+   "en": "Vox Akuma",
+   "aliases": [
+    "복스 아쿠마",
+    "Vox Akuma",
+    "복스",
+    "아쿠마",
+    "Vox",
+    "Akuma"
+   ],
+   "color": "#960018",
+   "yt": "UCckdfYDGrjojJM28n5SHYrA",
+   "avatar": "https://yt3.googleusercontent.com/GMGrguAyJ7owIQ8_Z6S_gdiN0vcFoogRjo93JRHSc2qdaXdXYZ1FUNlSgAt8KltmedNtC7dF=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Luxiem",
+   "units": [
+    "luxiem"
+   ]
+  },
+  {
+   "key": "yu_q_wilson",
+   "ja": "Yu Q. Wilson",
+   "ko": "유 Q. 윌슨",
+   "en": "Yu Q. Wilson",
+   "aliases": [
+    "유 Q. 윌슨",
+    "Yu Q. Wilson",
+    "유큐",
+    "유큐윌슨",
+    "윌슨",
+    "YuQ",
+    "Wilson"
+   ],
+   "color": "#F5EB28",
+   "yt": "UCKpKC3M5fkcEvtOr06dmYlA",
+   "avatar": "https://yt3.googleusercontent.com/n8tJ8T8KblFSEzZsLD-mKXKkPQ_kttRM48IHkujR6cYt0dJNZtYdWIGF_RklG2R4hKVzS99ha4Q=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Krisis",
+   "units": []
+  },
+  {
+   "key": "yugo_asuma",
+   "ja": "Yugo Asuma",
+   "ko": "유고 아스마",
+   "en": "Yugo Asuma",
+   "aliases": [
+    "유고 아스마",
+    "Yugo Asuma",
+    "유고",
+    "아스마",
+    "Yugo",
+    "Asuma"
+   ],
+   "color": "#1F51FF",
+   "yt": "UCSc_KzY_9WYAx9LghggjVRA",
+   "avatar": "https://yt3.googleusercontent.com/lztVvqTIhLvxiK2xLO74rLyomQGrDNbYIMuPUdwaa6V_YKAvws5bU09_qUAnVlUSEnnetbPoEg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN Noctyx",
+   "units": []
+  },
+  {
+   "key": "zeal_ginjoka",
+   "ja": "Zeal Ginjoka",
+   "ko": "질 긴죠카",
+   "en": "Zeal Ginjoka",
+   "aliases": [
+    "질 긴죠카",
+    "Zeal Ginjoka",
+    "질",
+    "긴죠카",
+    "Zeal",
+    "Ginjoka"
+   ],
+   "color": "#007328",
+   "yt": "UClMYGvekJOb51eBOCK-d4Dw",
+   "avatar": "https://yt3.googleusercontent.com/cO_selebLaBgj4AQni-EB_9CuklBGLG3vuMJuR9AKSlH_5AHN_PUgbVL93rWD2WUUhJqkcVX=s176-c-k-c0x00ffffff-no-rj",
+   "group": "EN BY THE BEAT",
+   "units": [
+    "by_the_beat"
+   ]
+  },
+  {
+   "key": "emmaaugust",
+   "ja": "えま★おうがすと",
+   "ko": "에마★오우거스트",
+   "en": "Emma★August",
+   "aliases": [
+    "에마★오우거스트",
+    "えま★おうがすと",
+    "Emma★August",
+    "에마",
+    "오우거스트",
+    "오우가스토",
+    "엠마",
+    "Emma",
+    "August"
+   ],
+   "color": "#B32F51",
+   "yt": "UCl1oLKcAq93p-pwKfDGhiYQ",
+   "avatar": "https://yt3.googleusercontent.com/-BQkUr0GB6GZ9czZXAPKlaXeDcYc90wxi_PvkAdDVgGCTokzRlxtl0YxDJogAhh-S16ouY40=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Aka no Soshiki",
+   "units": []
+  },
+  {
+   "key": "elu",
+   "ja": "える",
+   "ko": "에루",
+   "en": "Elu",
+   "aliases": [
+    "에루",
+    "える",
+    "Elu"
+   ],
+   "color": "#E2364F",
+   "yt": "UCYKP16oMX9KKPbrNgo_Kgag",
+   "avatar": "https://yt3.googleusercontent.com/_Y4hljDfpzuiQW0gipoAr2DLpQ_ciTWK3skuUKEq2lt5EPYjSiAkgIAvtwYVDRISWn3Czu1Q=s176-c-k-c0x00ffffff-no-rj",
+   "group": "First Generation",
+   "units": []
+  },
+  {
+   "key": "debidebi_debiru",
+   "ja": "でびでび・でびる",
+   "ko": "데비데비 데비루",
+   "en": "Debidebi Debiru",
+   "aliases": [
+    "데비데비 데비루",
+    "でびでび・でびる",
+    "Debidebi Debiru",
+    "데비데비",
+    "데비루",
+    "でびでび",
+    "Debidebi",
+    "Debiru"
+   ],
+   "color": "#444C7D",
+   "yt": "UCjlmCrq4TP1I4xguOtJ-31w",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nltvcPyj3gerZdJMq5GFgvneH-lSoSMXdBOCpLRNx5UVc=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "purin_lala_mode",
+   "ja": "ぷりん・らら・もーど",
+   "ko": "푸린 라라 모드",
+   "en": "Purin Lala Mode",
+   "aliases": [
+    "푸린 라라 모드",
+    "ぷりん・らら・もーど",
+    "Purin Lala Mode",
+    "푸린",
+    "라라",
+    "모드",
+    "Purin",
+    "Lala",
+    "Mode"
+   ],
+   "color": "#FFCEF1",
+   "yt": "UCIxiVz8JLYTMXexmLh92S6A",
+   "avatar": "https://yt3.googleusercontent.com/TQ3oWuzbIpOKOvupu45ozXOBz5DZwVbN2FQBU-DO8wj1OWXynC_yfmwhaZX805tkGWaBcf1CdQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Poppun Parlor",
+   "units": [
+    "poppun_parlor"
+   ]
+  },
+  {
+   "key": "pomelo_punch",
+   "ja": "ぽめろ・ぱんち",
+   "ko": "포멜로 펀치",
+   "en": "Pomelo Punch",
+   "aliases": [
+    "포멜로 펀치",
+    "ぽめろ・ぱんち",
+    "Pomelo Punch",
+    "포멜로",
+    "포메로",
+    "펀치",
+    "Pomelo",
+    "Punch"
+   ],
+   "color": "#FFEEA0",
+   "yt": "UCa1HO5wU6csVDePt9EPYqmA",
+   "avatar": "https://yt3.googleusercontent.com/36Qye1vl49-2TDxBpqxPKOnkptxmuAP1ptfUkHol2fr_Iu85ppD-gZDejTwaykQSatHKzPPnYQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Poppun Parlor",
+   "units": [
+    "poppun_parlor"
+   ]
+  },
+  {
+   "key": "mashiro_meme",
+   "ja": "ましろ爻",
+   "ko": "마시로 메메",
+   "en": "Mashiro Meme",
+   "aliases": [
+    "마시로 메메",
+    "ましろ爻",
+    "Mashiro Meme",
+    "마시로",
+    "메메",
+    "ましろ",
+    "ましろめめ",
+    "Mashiro",
+    "Meme"
+   ],
+   "color": "#1E2232",
+   "yt": "UCS-XXTgVkotkbkDnGEprXpg",
+   "avatar": "https://yt3.googleusercontent.com/n_OA_Z82gAe9O5RrJYAlqtV4fbTK-RlikfEd7uEfd3hEyhl2yDQeuQjpwLPSXyU9f4n8bX-LYwQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Mananatsu",
+   "units": [
+    "mananatsu"
+   ]
+  },
+  {
+   "key": "axia_krone",
+   "ja": "アクシア・クローネ",
+   "ko": "악시아 크로네",
+   "en": "Axia Krone",
+   "aliases": [
+    "악시아 크로네",
+    "アクシア・クローネ",
+    "Axia Krone",
+    "악시아",
+    "크로네",
+    "아크시아",
+    "Axia",
+    "Krone"
+   ],
+   "color": "#00A6FE",
+   "yt": "UC8oPnditPSp5lZu45fnXWCA",
+   "avatar": "https://yt3.googleusercontent.com/_QYI08LniJL8exKzW9aCobI5UcMpH0gRHerNXJXLS5_69n1UGSZANRStV8IQkZAa678SYf15cQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Eden-gumi",
+   "units": []
+  },
+  {
+   "key": "azura_cecillia",
+   "ja": "アズラ セシリア",
+   "ko": "아주라 세실리아",
+   "en": "Azura Cecillia",
+   "aliases": [
+    "아주라 세실리아",
+    "アズラ セシリア",
+    "Azura Cecillia",
+    "아주라",
+    "아즈라",
+    "세실리아",
+    "Azura",
+    "Cecillia"
+   ],
+   "color": "#1B486F",
+   "yt": "UCk5r533QVMgJUdWwqegH2TA",
+   "avatar": "https://yt3.googleusercontent.com/_P0-ZSnNzTjKvEzuDBJ4h4FEU8U1sLvnGIKUkQL__cjJgVNUwlg-xPlYcSLa06slcmHms9qMmNk=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID LAN_NEE3S",
+   "units": []
+  },
+  {
+   "key": "amicia_michella",
+   "ja": "アミシア ミシェラ",
+   "ko": "아미시아 미셸라",
+   "en": "Amicia Michella",
+   "aliases": [
+    "아미시아 미셸라",
+    "アミシア ミシェラ",
+    "Amicia Michella",
+    "아미시아",
+    "미셸라",
+    "Amicia",
+    "Michella"
+   ],
+   "color": "#45E101",
+   "yt": "UCrR7JxkbeLY82e8gsj_I0pQ",
+   "avatar": "https://yt3.googleusercontent.com/Rxgsklq9sHdp8K9kBP_SJ9AmKLBfcPNIE6_odNEyyb8lMTcfDlTY5fQBFoweFvpzCf8oI2TKn2k=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID CloverMcOver",
+   "units": []
+  },
+  {
+   "key": "ars_almal",
+   "ja": "アルス・アルマル",
+   "ko": "아르스 아르마르",
+   "en": "Ars Almal",
+   "aliases": [
+    "아르스 아르마르",
+    "アルス・アルマル",
+    "Ars Almal",
+    "아르스",
+    "알마르",
+    "아르마르",
+    "Ars",
+    "Almal"
+   ],
+   "color": "#7FD6E2",
+   "yt": "UCdpUojq0KWZCN9bxXnZwz5w",
+   "avatar": "https://yt3.googleusercontent.com/xXPoojHtlJiAwVLth6LzV6Yc6qkOrMURwGTp2izbMrrY19KR4gvMcx6I4Dp4hJUKrlMguubfQA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Blues",
+   "units": []
+  },
+  {
+   "key": "ange_katrina",
+   "ja": "アンジュ・カトリーナ",
+   "ko": "안쥬 카트리나",
+   "en": "Ange Katrina",
+   "aliases": [
+    "안쥬 카트리나",
+    "アンジュ・カトリーナ",
+    "Ange Katrina",
+    "안쥬",
+    "앙주",
+    "카트리나",
+    "Ange",
+    "Katrina"
+   ],
+   "color": "#C83C35",
+   "yt": "UCHVXbQzkl3rDfsXWo8xi2qw",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_liDbr1ofzknDCW8S3ChEFTci-PGATj8zCJ1pRWlomUCWo=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Sanbaka",
+   "units": []
+  },
+  {
+   "key": "lee_siu",
+   "ja": "イ シウ",
+   "ko": "이시우",
+   "en": "Lee Siu",
+   "aliases": [
+    "이시우",
+    "イ シウ",
+    "Lee Siu",
+    "이 시우",
+    "시우",
+    "Siu"
+   ],
+   "color": "#811528",
+   "yt": "UCSlv7Z-4q7_7NRkzJB10A5Q",
+   "avatar": "https://yt3.googleusercontent.com/d1DPQ2v7LgN31u4w5HkHT8V2oClk5fKLMEUUB3LgkBC0xdrcQlP5ZraqT3RrK6fbouZUw_Ci2Q=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR Arashi Unagi",
+   "units": []
+  },
+  {
+   "key": "lee_roha",
+   "ja": "イ ロハ",
+   "ko": "이로하",
+   "en": "Lee Roha",
+   "aliases": [
+    "이로하",
+    "イ ロハ",
+    "Lee Roha",
+    "이 로하",
+    "로하",
+    "Roha"
+   ],
+   "color": "#FDFF7A",
+   "yt": "UCClwIqTUn5LDpFucHyaAhHg",
+   "avatar": "https://yt3.googleusercontent.com/Z7fEy7O0SZVHdrVIBrLCbKJNkJ0k5Fd4vBLUz9lf9phmZf4D4f-LNxjmmUIVuCn8WQRraUNGiHk=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR Neiro wa Murasaki",
+   "units": []
+  },
+  {
+   "key": "ibrahim",
+   "ja": "イブラヒム",
+   "ko": "이브라힘",
+   "en": "Ibrahim",
+   "aliases": [
+    "이브라힘",
+    "イブラヒム",
+    "Ibrahim",
+    "브라힘",
+    "이부"
+   ],
+   "color": "#7CA1F0",
+   "yt": "UCmZ1Rbthn-6Jm_qOGjYsh5A",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mC1q8AaP5W2ghB1jLd0q0y3T8TUxvpIyE3vFmOtuF-1E4=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Meifu",
+   "units": [
+    "meifu"
+   ]
+  },
+  {
+   "key": "wiffy",
+   "ja": "ウィフィ",
+   "ko": "위피",
+   "en": "Wiffy",
+   "aliases": [
+    "위피",
+    "ウィフィ",
+    "Wiffy",
+    "위프"
+   ],
+   "color": "#A7FFF4",
+   "yt": "UCzMAP-oh5-pC8j6RlCPf26w",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lMoHuibXmcEoND9VdnASP4sfT_KtyVbgnmAh2WvIGrTg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR First Wave",
+   "units": []
+  },
+  {
+   "key": "ex_albio",
+   "ja": "エクス・アルビオ",
+   "ko": "엑스 알비오",
+   "en": "Ex Albio",
+   "aliases": [
+    "엑스 알비오",
+    "エクス・アルビオ",
+    "Ex Albio",
+    "엑스",
+    "알비오",
+    "Ex",
+    "Albio"
+   ],
+   "color": "#5C9BBC",
+   "yt": "UCIytNcoz4pWzXfLda0DoULQ",
+   "avatar": "https://yt3.googleusercontent.com/ifjvFmg6KG_0HXcjzYi5eMgdClO8jwLtCywU_nGbR99aVFnnPa__ZgUURJe-xbPyV7ctAgwSLA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "LvEx",
+   "units": []
+  },
+  {
+   "key": "etna_crimson",
+   "ja": "エトナ クリムソン",
+   "ko": "에트나 크림슨",
+   "en": "Etna Crimson",
+   "aliases": [
+    "에트나 크림슨",
+    "エトナ クリムソン",
+    "Etna Crimson",
+    "에트나",
+    "크림슨",
+    "Etna",
+    "Crimson"
+   ],
+   "color": "#DC143C",
+   "yt": "UCjFu-9GHnabzSFRAYm1B9Dw",
+   "avatar": "https://yt3.googleusercontent.com/qeDrmABqSs4Z55nm8a5yk3Ab6YXKvGunAYs1Mb4dNzJzXiTiFv7i2FWhRk0lJT8U-_PgjUGNa0o=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID 3FicLite",
+   "units": []
+  },
+  {
+   "key": "eli_conifer",
+   "ja": "エリー・コニファー",
+   "ko": "엘리 코니퍼",
+   "en": "Eli Conifer",
+   "aliases": [
+    "엘리 코니퍼",
+    "エリー・コニファー",
+    "Eli Conifer",
+    "엘리",
+    "코니퍼",
+    "에리",
+    "Eli",
+    "Conifer"
+   ],
+   "color": "#DAFFF9",
+   "yt": "UCpNH2Zk2gw3JBjWAKSyZcQQ",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kZEuPSoymRt23AJbwV-amsCvz83W8zo1wPhM6oQWzhGQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Posanke",
+   "units": [
+    "posanke"
+   ]
+  },
+  {
+   "key": "oh_jiyu",
+   "ja": "オ ジユ",
+   "ko": "오지유",
+   "en": "Oh Jiyu",
+   "aliases": [
+    "오지유",
+    "オ ジユ",
+    "Oh Jiyu",
+    "오 지유",
+    "지유",
+    "Jiyu"
+   ],
+   "color": "#F1F4F4",
+   "yt": "UCnzZmBOSrQf2wDBbnsDajVw",
+   "avatar": "https://yt3.googleusercontent.com/4CbWSzsddQMHUUEWs4ffco7y2yalePtWkwD542haWp1Tc8gJBPx7X9dnCmzPnwiRygqhyXhF=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR Fourth Wave",
+   "units": []
+  },
+  {
+   "key": "oliver_evans",
+   "ja": "オリバー・エバンス",
+   "ko": "올리버 에반스",
+   "en": "Oliver Evans",
+   "aliases": [
+    "올리버 에반스",
+    "オリバー・エバンス",
+    "Oliver Evans",
+    "올리버",
+    "에반스",
+    "Oliver",
+    "Evans"
+   ],
+   "color": "#BCC37E",
+   "yt": "UCqjTqdVlvIipZXIKeCkHKUA",
+   "avatar": "https://yt3.googleusercontent.com/pwYpjeLgDelm7RdI-mOTv1sWbOalyDvdz-fQYRMiWVUOb81nDV38Bg0ave8Rnk80XZMMsD5xARI=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Eden-gumi",
+   "units": []
+  },
+  {
+   "key": "kaen",
+   "ja": "カエン",
+   "ko": "카엔",
+   "en": "Kaen",
+   "aliases": [
+    "카엔",
+    "カエン",
+    "Kaen"
+   ],
+   "color": "#FE8114",
+   "yt": "UCZgRRTDMYwHpQ7sCl0aCp2Q",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nomL5DO1zVh_r68wrqEAM_l8-hQxNMV7D-owGiEiaErA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR First Wave",
+   "units": []
+  },
+  {
+   "key": "gaon",
+   "ja": "ガオン",
+   "ko": "가온",
+   "en": "Gaon",
+   "aliases": [
+    "가온",
+    "ガオン",
+    "Gaon"
+   ],
+   "color": "#F9E072",
+   "yt": "UCpRXCTyNNa-MnjhK6gisnRw",
+   "avatar": "https://yt3.googleusercontent.com/vTVmFMOBRoDzMFsvBna0VyQprgp9lb7870Q1CAbFVcT6zAyfDdVddQiuvlbn82zz2fF2nx6hzw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR First Wave",
+   "units": []
+  },
+  {
+   "key": "gilzaren_iii",
+   "ja": "ギルザレンⅢ世",
+   "ko": "길자렌 3세",
+   "en": "Gilzaren III",
+   "aliases": [
+    "길자렌 3세",
+    "ギルザレンⅢ世",
+    "Gilzaren III",
+    "길자렌",
+    "길자렌3세",
+    "ギルザレン",
+    "Gilzaren"
+   ],
+   "color": "#002FA7",
+   "yt": "UCUzJ90o1EjqUbk2pBAy0_aw",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kgkVXmEB0rkwrKywUr0mB_QjOjhw4oWOFkkA7NynlE9sg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Second Generation",
+   "units": []
+  },
+  {
+   "key": "gwelu_os_gar",
+   "ja": "グウェル・オス・ガール",
+   "ko": "그웰 오스 걸",
+   "en": "Gwelu Os Gar",
+   "aliases": [
+    "그웰 오스 걸",
+    "グウェル・オス・ガール",
+    "Gwelu Os Gar",
+    "그웰",
+    "구웰",
+    "오스걸",
+    "Gwelu"
+   ],
+   "color": "#F04B2D",
+   "yt": "UC1QgXt46-GEvtNjEC1paHnw",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_m_Mjyy-vd9yDyTByG0FXlJgTR0J261Qfc-J5ykC78-RPI=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Night Kingdom",
+   "units": []
+  },
+  {
+   "key": "xia_ekavira",
+   "ja": "シア エカフィラ",
+   "ko": "시아 에카비라",
+   "en": "Xia Ekavira",
+   "aliases": [
+    "시아 에카비라",
+    "シア エカフィラ",
+    "Xia Ekavira",
+    "시아",
+    "에카비라",
+    "에카피라",
+    "Xia",
+    "Ekavira"
+   ],
+   "color": "#F2F680",
+   "yt": "UCoJ0Ct-jdas4cLPpSp06gZg",
+   "avatar": "https://yt3.googleusercontent.com/C1Mk-OV6Q2NAUGkCVtDlK2ew37n0TQ4YJ6aIRwTSOC3GnWzGAkAauVZzAoOVtHhuPakZN4Yp_Q=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID 6WS",
+   "units": []
+  },
+  {
+   "key": "shellin_burgundy",
+   "ja": "シェリン・バーガンディ",
+   "ko": "쉐린 버건디",
+   "en": "Shellin Burgundy",
+   "aliases": [
+    "쉐린 버건디",
+    "シェリン・バーガンディ",
+    "Shellin Burgundy",
+    "쉐린",
+    "셸린",
+    "셀린",
+    "버건디",
+    "Shellin",
+    "Burgundy"
+   ],
+   "color": "#6C2735",
+   "yt": "UCHBhnG2G-qN0JrrWmMO2FTA",
+   "avatar": "https://yt3.googleusercontent.com/7-XqC1CNzyYNL8v0aEZFwye2S2W6C6FvhHdlg-GlzeECJWYGKY_ke8kIqA4fntCjziux-GkZMw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Tulip-gumi",
+   "units": []
+  },
+  {
+   "key": "siska_leontyne",
+   "ja": "シスカ レオンタイン",
+   "ko": "시스카 레온타인",
+   "en": "Siska Leontyne",
+   "aliases": [
+    "시스카 레온타인",
+    "シスカ レオンタイン",
+    "Siska Leontyne",
+    "시스카",
+    "레온타인",
+    "Siska",
+    "Leontyne"
+   ],
+   "color": "#FFDFA0",
+   "yt": "UC5qSx7KzdRwbsO1QmJc4d-w",
+   "avatar": "https://yt3.googleusercontent.com/9-JXEXl02EW-JEnJKgHEw-p_ww3wglgPDSa3Q2f_cppdxJVxlo6E-AHBVK2XQz7TA3_zdwaq=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID 3FicLite",
+   "units": []
+  },
+  {
+   "key": "sister_claire",
+   "ja": "シスター・クレア",
+   "ko": "시스터 클레어",
+   "en": "Sister Claire",
+   "aliases": [
+    "시스터 클레어",
+    "シスター・クレア",
+    "Sister Claire",
+    "시스터",
+    "클레어",
+    "크레어",
+    "Claire"
+   ],
+   "color": "#DFC6A8",
+   "yt": "UC1zFJrfEKvCixhsjNSb1toQ",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kuGBdAOZWF4REr8TTdcocOy65d69x50g2a2bowJ1hX5mM=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "shin_kiru",
+   "ja": "シン ギル",
+   "ko": "신기루",
+   "en": "Shin Kiru",
+   "aliases": [
+    "신기루",
+    "シン ギル",
+    "Shin Kiru",
+    "신 기루",
+    "기루",
+    "Kiru"
+   ],
+   "color": "#B0C4C7",
+   "yt": "UCi6nV5Z2dzFuXBzLG3P9zqQ",
+   "avatar": "https://yt3.googleusercontent.com/lQJjbpjnufCENTrHDMoWq6KF1vJYiBYzGF4fduzbIZpZsSgazPILhIvAkmhaXM3RG2SfQtwAAw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR Fourth Wave",
+   "units": []
+  },
+  {
+   "key": "shin_yuya",
+   "ja": "シン ユヤ",
+   "ko": "신유야",
+   "en": "Shin Yuya",
+   "aliases": [
+    "신유야",
+    "シン ユヤ",
+    "Shin Yuya",
+    "신 유야",
+    "유야",
+    "Yuya"
+   ],
+   "color": "#7ACFAD",
+   "yt": "UCjGE11ZnF0JSR8egVAwh-3A",
+   "avatar": "https://yt3.googleusercontent.com/j7IysdaE-Bv1fiDKTbKjBlwN2ACgIhIM1bx46Y95pKQFxv-Z-dm8oD87-YAfAthwfGAv35r4ng=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR First Wave",
+   "units": []
+  },
+  {
+   "key": "joe_rikiichi",
+   "ja": "ジョー・力一",
+   "ko": "죠 리키이치",
+   "en": "Joe Rikiichi",
+   "aliases": [
+    "죠 리키이치",
+    "ジョー・力一",
+    "Joe Rikiichi",
+    "죠",
+    "조",
+    "리키이치",
+    "Joe",
+    "Rikiichi"
+   ],
+   "color": "#D598DD",
+   "yt": "UChUJbHiTVeGrSkTdBzVfNCQ",
+   "avatar": "https://yt3.googleusercontent.com/ROBxY7XsHsyciykqX-RloV3adi7WlMviJJNf_aHFr20x_IG6mEigiZmwVHCmz5UYPPyqIKOokg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "seffyna",
+   "ja": "セフィナ",
+   "ko": "세피나",
+   "en": "Seffyna",
+   "aliases": [
+    "세피나",
+    "セフィナ",
+    "Seffyna",
+    "셰피나"
+   ],
+   "color": "#C92235",
+   "yt": "UCeGendL8CO5RkffB6IFwHow",
+   "avatar": "https://yt3.googleusercontent.com/EFFvEx82WssTKupmqDzsIU_yv_4cP0OgrpvQSkkeAKd4_zi3XDhDPnTnr643ZgU_V_4509loAw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR Mianhada Pinaya",
+   "units": []
+  },
+  {
+   "key": "seraph_dazzlegarden",
+   "ja": "セラフ・ダズルガーデン",
+   "ko": "세라프 다즐가든",
+   "en": "Seraph Dazzlegarden",
+   "aliases": [
+    "세라프 다즐가든",
+    "セラフ・ダズルガーデン",
+    "Seraph Dazzlegarden",
+    "세라프",
+    "다즐가든",
+    "Seraph",
+    "Dazzlegarden"
+   ],
+   "color": "#DC3C41",
+   "yt": "UC5dJFf4m-mEcoyJRfhBljoA",
+   "avatar": "https://yt3.googleusercontent.com/WQWhoRjo3ctqsgi8JjJlnuXO_4WlnxQsoKiCdao4-119zULaqNAbV8U-Y9B2lJMH9YeNTHly=s176-c-k-c0x00ffffff-no-rj",
+   "group": "VOLTACTION",
+   "units": [
+    "voltaction"
+   ]
+  },
+  {
+   "key": "zea_cornelia",
+   "ja": "ゼア コルネリア",
+   "ko": "제아 코르넬리아",
+   "en": "ZEA Cornelia",
+   "aliases": [
+    "제아 코르넬리아",
+    "ゼア コルネリア",
+    "ZEA Cornelia",
+    "제아",
+    "코르넬리아",
+    "코넬리아",
+    "ZEA",
+    "Cornelia"
+   ],
+   "color": "#FBEC5D",
+   "yt": "UCA3WE2WRSpoIvtnoVGq4VAw",
+   "avatar": "https://yt3.googleusercontent.com/OxruSByUM5QM1VSTJO6_wu98cJmd3-F8lznFCUKbmLsqCqgFsUi0pl8FRapQXg_6WWYOQrWy=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID 3SetBBQ",
+   "units": []
+  },
+  {
+   "key": "so_nagi",
+   "ja": "ソ ナギ",
+   "ko": "소나기",
+   "en": "So Nagi",
+   "aliases": [
+    "소나기",
+    "ソ ナギ",
+    "So Nagi",
+    "소 나기",
+    "나기",
+    "Nagi"
+   ],
+   "color": "#7C86DE",
+   "yt": "UC5ek2GWKvUKFgnKSHuuCFrw",
+   "avatar": "https://yt3.googleusercontent.com/ISBQgKP-meWXoECia7-8SNVok8DNXjsGd6Oxz8EC2-nbwQbCCC1aBeae7GOomN9tzl80edRV=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR Arashi Unagi",
+   "units": []
+  },
+  {
+   "key": "sophia_valentine",
+   "ja": "ソフィア・ヴァレンタイン",
+   "ko": "소피아 발렌타인",
+   "en": "Sophia Valentine",
+   "aliases": [
+    "소피아 발렌타인",
+    "ソフィア・ヴァレンタイン",
+    "Sophia Valentine",
+    "소피아",
+    "발렌타인",
+    "Sophia",
+    "Valentine"
+   ],
+   "color": "#C8C3DC",
+   "yt": "UCivwPlOp0ojnMPZj5pNOPPA",
+   "avatar": "https://yt3.googleusercontent.com/BwJ3Gl4oGFP4zbALsktUlfjs1tBddguMEFD3FbXMjNU1IHIzLjtHMwpc_olH5eQuZy2MHzEWVA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Idios",
+   "units": [
+    "idios"
+   ]
+  },
+  {
+   "key": "taka_radjiman",
+   "ja": "タカ ラジマン",
+   "ko": "타카 라지만",
+   "en": "Taka Radjiman",
+   "aliases": [
+    "타카 라지만",
+    "タカ ラジマン",
+    "Taka Radjiman",
+    "타카",
+    "라지만",
+    "Taka",
+    "Radjiman"
+   ],
+   "color": "#303764",
+   "yt": "UCZ5dNZsqBjBzbBl0l_IdmXg",
+   "avatar": "https://yt3.googleusercontent.com/W31p8zFBph5k5viUHMRniPagdd28gtVlll4BX7l8I_zrqMhLlXaxirX6X8dZimHvhk7EZ0z0CQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID 3SetBBQ",
+   "units": []
+  },
+  {
+   "key": "chae_ara",
+   "ja": "チェ アラ",
+   "ko": "채아라",
+   "en": "Chae Ara",
+   "aliases": [
+    "채아라",
+    "チェ アラ",
+    "Chae Ara",
+    "채 아라",
+    "아라",
+    "Ara"
+   ],
+   "color": "#FF6064",
+   "yt": "UCmWqYB6y8gSfPONWGspuOWQ",
+   "avatar": "https://yt3.googleusercontent.com/BDPY8MlB0m3Rtq4NQQ_07k7ljGxPH5PxlbMAdYmFiFZWTajmnl8tckmZbSNPrutS7pb6K44=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR Arashi Unagi",
+   "units": []
+  },
+  {
+   "key": "derem_kado",
+   "ja": "デレム カド",
+   "ko": "데렘 카도",
+   "en": "Derem Kado",
+   "aliases": [
+    "데렘 카도",
+    "デレム カド",
+    "Derem Kado",
+    "데렘",
+    "카도",
+    "Derem",
+    "Kado"
+   ],
+   "color": "#F6D4DF",
+   "yt": "UCMzVa7B8UEdrvUGsPmSgyjA",
+   "avatar": "https://yt3.googleusercontent.com/-R4wHYhnP-1VzSLO5IX-gtEtj7yxOicIKnxGHnyv7g5bUmyelPZOJnEplTiPsFQtHdUzHX0MuA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID 53Renade",
+   "units": []
+  },
+  {
+   "key": "dola",
+   "ja": "ドーラ",
+   "ko": "도라",
+   "en": "Dola",
+   "aliases": [
+    "도라",
+    "ドーラ",
+    "Dola"
+   ],
+   "color": "#A83E4A",
+   "yt": "UC53UDnhAAYwvNO7j_2Ju1cQ",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lhYG4sK8nzyhknFqTpq23-g2GWZ3cOaCC-TJ-3NpJgubM=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "na_sera",
+   "ja": "ナ セラ",
+   "ko": "나세라",
+   "en": "Na Sera",
+   "aliases": [
+    "나세라",
+    "ナ セラ",
+    "Na Sera",
+    "나 세라",
+    "세라",
+    "Sera"
+   ],
+   "color": "#FEECF3",
+   "yt": "UCX88Pe54pxbJDSGIyGrzNdg",
+   "avatar": "https://yt3.googleusercontent.com/5IP7on4Jho1Krj4GiKL4mTj0bXs8rViDFSQdGkAPf-zVYWTD_BtTK39cQRWIXyZK0SSApPjn0g=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR Sixth Wave",
+   "units": []
+  },
+  {
+   "key": "nagisa_arcinia",
+   "ja": "ナギサ アルシニア",
+   "ko": "나기사 아르시니아",
+   "en": "Nagisa Arcinia",
+   "aliases": [
+    "나기사 아르시니아",
+    "ナギサ アルシニア",
+    "Nagisa Arcinia",
+    "나기사",
+    "아르시니아",
+    "알시니아",
+    "Nagisa",
+    "Arcinia"
+   ],
+   "color": "#CC338B",
+   "yt": "UCijNnZ-6m8g85UGaRAWuw7g",
+   "avatar": "https://yt3.googleusercontent.com/KNNmM2Ru0OQ6gxgDMlCuwV23GuxMd3f-artGWl_0FhYV_9p_qtrsHPBt_CSZBNhz3LyqNjRc=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID 53Renade",
+   "units": []
+  },
+  {
+   "key": "nara_haramaung",
+   "ja": "ナラ ハラマウン",
+   "ko": "나라 하라마웅",
+   "en": "Nara Haramaung",
+   "aliases": [
+    "나라 하라마웅",
+    "ナラ ハラマウン",
+    "Nara Haramaung",
+    "나라",
+    "하라마웅",
+    "Haramaung"
+   ],
+   "color": "#26C2CD",
+   "yt": "UCoWH3sDpeXG1aXmOxveX4KA",
+   "avatar": "https://yt3.googleusercontent.com/n9ABdhrEx1fyT-Ea_8Ck1cBLPCZSytiGeZkJUBpsO1UNQZ0UHn_Mg2YJFOfgX1bFmoiesE62Gr4=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID LAN_NEE3S",
+   "units": []
+  },
+  {
+   "key": "nui_sociere",
+   "ja": "ニュイ・ソシエール",
+   "ko": "뉴이 소시에르",
+   "en": "Nui Sociere",
+   "aliases": [
+    "뉴이 소시에르",
+    "ニュイ・ソシエール",
+    "Nui Sociere",
+    "뉴이",
+    "소시에르",
+    "누이",
+    "Nui",
+    "Sociere"
+   ],
+   "color": "#D24E5F",
+   "yt": "UCUc8GZfFxtmk7ZwSO7ccQ0g",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lJU3JtAGDLjG3Mf6ZREvgMIjs3kGtqPOPiOK_dGjeSmbo=s176-c-k-c0x00ffffff-no-rj",
+   "group": "MajoMarity",
+   "units": []
+  },
+  {
+   "key": "ha_yun",
+   "ja": "ハ ユン",
+   "ko": "하윤",
+   "en": "Ha Yun",
+   "aliases": [
+    "하윤",
+    "ハ ユン",
+    "Ha Yun",
+    "하 윤",
+    "Yun"
+   ],
+   "color": "#B14D4D",
+   "yt": "UCrhhJPNsOqzNIkUfTABoSpg",
+   "avatar": "https://yt3.googleusercontent.com/PHrv5TqnPQU4Eem1WYOdW494KKAygWQ2oJmzAY0EO7TnkvD8908P5nVgt5GyPQFuR2WkMLybTw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR Sixth Wave",
+   "units": []
+  },
+  {
+   "key": "hakuren",
+   "ja": "ハクレン",
+   "ko": "백연",
+   "en": "Hakuren",
+   "aliases": [
+    "백연",
+    "ハクレン",
+    "Hakuren",
+    "하쿠렌"
+   ],
+   "color": "#C8FFFF",
+   "yt": "UC6WU2SrnG019ucm_bdY6qxQ",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_n_ODZ0w5Lq3CpYmDOC_GLYG6aKrCwGsEuTGVOHxWkIIQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR First Wave",
+   "units": []
+  },
+  {
+   "key": "hana_macchia",
+   "ja": "ハナ マキア",
+   "ko": "하나 마키아",
+   "en": "Hana Macchia",
+   "aliases": [
+    "하나 마키아",
+    "ハナ マキア",
+    "Hana Macchia",
+    "하나",
+    "마키아",
+    "Macchia"
+   ],
+   "color": "#FFEFD5",
+   "yt": "UCpJtk0myFr5WnyfsmnInP-w",
+   "avatar": "https://yt3.googleusercontent.com/NKxdKXFr34YhNGCpoB1QNWyVXz8nqg5oIrEN5Gf6ow4jZQHOUDcqN_9_txx1f3yen0ZtrEc-PdY=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID 3SetBBQ",
+   "units": []
+  },
+  {
+   "key": "han_chiho",
+   "ja": "ハン チホ",
+   "ko": "한치호",
+   "en": "Han Chiho",
+   "aliases": [
+    "한치호",
+    "ハン チホ",
+    "Han Chiho",
+    "한 치호",
+    "치호",
+    "Chiho"
+   ],
+   "color": "#645E5D",
+   "yt": "UCJ6LH4jMNy0JN9RSThz1mMQ",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mjVrb978czmZoxst8NzNyB-DASscaLwELt2xRaou88QgA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR First Wave",
+   "units": []
+  },
+  {
+   "key": "ban_hada",
+   "ja": "バン ハダ",
+   "ko": "반하다",
+   "en": "Ban Hada",
+   "aliases": [
+    "반하다",
+    "バン ハダ",
+    "Ban Hada",
+    "반 하다",
+    "하다",
+    "Hada"
+   ],
+   "color": "#DDBC0B",
+   "yt": "UCLjx3lqIkYkPCBJop8czJ2A",
+   "avatar": "https://yt3.googleusercontent.com/HokE9rp728v7gKmSHi9IqFXMKG1IsGdrRf0Q_Cj4y6aYCRKjW0E7dssemKhxYsHBq8TAQphLYQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR Mianhada Pinaya",
+   "units": []
+  },
+  {
+   "key": "hyona_elatiora",
+   "ja": "ヒョナ エラティオラ",
+   "ko": "효나 엘라티오라",
+   "en": "Hyona Elatiora",
+   "aliases": [
+    "효나 엘라티오라",
+    "ヒョナ エラティオラ",
+    "Hyona Elatiora",
+    "효나",
+    "엘라티오라",
+    "Elatiora"
+   ],
+   "color": "#800020",
+   "yt": "UCIBj1-d71vKjRftiauF50pg",
+   "avatar": "https://yt3.googleusercontent.com/l_qHShNQzpETAYrlNJY0jJya1Vd-k5-yRxZvkuOdZBWwM8JNi7fXPUhBG_1yapKX4JU6-_FWCuY=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID 6WS",
+   "units": []
+  },
+  {
+   "key": "fumi",
+   "ja": "フミ",
+   "ko": "후미",
+   "en": "Fumi",
+   "aliases": [
+    "후미",
+    "フミ",
+    "ふみ"
+   ],
+   "color": "#F4E49D",
+   "yt": "UCwrjITPwG4q71HzihV2C7Nw",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_l4dgYuIOXATSAFlEBsnLLqb1xZn7lGRFDZGH8imkqspJo=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Orihimeboshi",
+   "units": []
+  },
+  {
+   "key": "furen_e_lustario",
+   "ja": "フレン・E・ルスタリオ",
+   "ko": "후렌 E 루스타리오",
+   "en": "Furen E Lustario",
+   "aliases": [
+    "후렌 E 루스타리오",
+    "フレン・E・ルスタリオ",
+    "Furen E Lustario",
+    "후렌",
+    "플렌",
+    "루스타리오",
+    "Furen",
+    "Lustario"
+   ],
+   "color": "#EC1D2F",
+   "yt": "UCuep1JCrMvSxOGgGhBfJuYw",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kY5Q-Wbbkj21heUheTG1mBKz7h0lqbXa2zxFau7dkFwA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Meifu",
+   "units": [
+    "meifu"
+   ]
+  },
+  {
+   "key": "belmond_banderas",
+   "ja": "ベルモンド・バンデラス",
+   "ko": "베르몬드 반데라스",
+   "en": "Belmond Banderas",
+   "aliases": [
+    "베르몬드 반데라스",
+    "ベルモンド・バンデラス",
+    "Belmond Banderas",
+    "베르몬드",
+    "벨몬드",
+    "반데라스",
+    "Belmond",
+    "Banderas"
+   ],
+   "color": "#683D46",
+   "yt": "UCbc8fwhdUNlqi-J99ISYu4A",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kPzhWinVi4J6aBUsxJKTKL5qa4gDcDjkpAgTeh5SDbiQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "bonnivier_pranaja",
+   "ja": "ボンニフィエール プラナジャ",
+   "ko": "본니비엘 프라나쟈",
+   "en": "Bonnivier Pranaja",
+   "aliases": [
+    "본니비엘 프라나쟈",
+    "ボンニフィエール プラナジャ",
+    "Bonnivier Pranaja",
+    "본니비엘",
+    "프라나쟈",
+    "보니피에르",
+    "Pranaja"
+   ],
+   "color": "#00FFCD",
+   "yt": "UCHjeZylSgXDSnor8wUnwU_g",
+   "avatar": "https://yt3.googleusercontent.com/dVtPnVBwIPxbpfeOadfYD-DOutj62lAs8yBzB96UR5-dnoqiVvDTH-2tojqqNFdXfGo4hK_-RA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID 3FicLite",
+   "units": []
+  },
+  {
+   "key": "mika_melatika",
+   "ja": "ミカ メラティカ",
+   "ko": "미카 멜라티카",
+   "en": "Mika Melatika",
+   "aliases": [
+    "미카 멜라티카",
+    "ミカ メラティカ",
+    "Mika Melatika",
+    "미카",
+    "멜라티카",
+    "메라티카",
+    "Mika",
+    "Melatika"
+   ],
+   "color": "#DDBFF8",
+   "yt": "UCahgMxSIQ2zIRrPKhM6Mjvg",
+   "avatar": "https://yt3.googleusercontent.com/X9k1npRyIoty6wtSQkmXeS0dS-PbSLqJfANd9QeSz-iOcCsR4VucWOSPHG6l1NJWYLnja0CKCJE=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID 6WS",
+   "units": []
+  },
+  {
+   "key": "miyu_ottavia",
+   "ja": "ミユ オッタフィア",
+   "ko": "미유 오타비아",
+   "en": "Miyu Ottavia",
+   "aliases": [
+    "미유 오타비아",
+    "ミユ オッタフィア",
+    "Miyu Ottavia",
+    "미유",
+    "오타비아",
+    "오타피아",
+    "Miyu",
+    "Ottavia"
+   ],
+   "color": "#FFAB75",
+   "yt": "UCOmjciHZ8Au3iKMElKXCF_g",
+   "avatar": "https://yt3.googleusercontent.com/Sy3EDgb1k-bcAG6fIGzN0XhG7Af9hpTHEqniqNJVDNMVowI4OZE8AypPjXS74aKg3LeEaBqFQA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID CloverMcOver",
+   "units": []
+  },
+  {
+   "key": "milan_kestrel",
+   "ja": "ミラン・ケストレル",
+   "ko": "밀란 케스트렐",
+   "en": "Milan Kestrel",
+   "aliases": [
+    "밀란 케스트렐",
+    "ミラン・ケストレル",
+    "Milan Kestrel",
+    "밀란",
+    "케스트렐",
+    "미란",
+    "Milan",
+    "Kestrel"
+   ],
+   "color": "#2C35BD",
+   "yt": "UCFtyinR2ZdvKK_Xgy07qXUg",
+   "avatar": "https://yt3.googleusercontent.com/4GP_nDLpEDLCaSLH1kvKU07zhf-wuYHyANzRGvDlDE9kU0TSAAq4Zns2bX30HCm9hBfZ9uo79A=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Mitarashi-dan",
+   "units": [
+    "mitarashi_dan"
+   ]
+  },
+  {
+   "key": "min_suha",
+   "ja": "ミン スゥーハ",
+   "ko": "민수하",
+   "en": "Min Suha",
+   "aliases": [
+    "민수하",
+    "ミン スゥーハ",
+    "Min Suha",
+    "민 수하",
+    "수하",
+    "Suha"
+   ],
+   "color": "#5AC8FF",
+   "yt": "UCUtKkGKef8BYMs3h-3zQm9A",
+   "avatar": "https://yt3.googleusercontent.com/e5PU_lA5Hc9dxAlqHC5TJHabbBkfdLNiuulZj3EGagP_ZaDZH1I9JlvuP94MfjslHdJEuAiUmA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR First Wave",
+   "units": []
+  },
+  {
+   "key": "melissa_kinrenka",
+   "ja": "メリッサ・キンレンカ",
+   "ko": "메릿사 킨렌카",
+   "en": "Melissa Kinrenka",
+   "aliases": [
+    "메릿사 킨렌카",
+    "メリッサ・キンレンカ",
+    "Melissa Kinrenka",
+    "메릿사",
+    "멜리사",
+    "킨렌카",
+    "Melissa",
+    "Kinrenka"
+   ],
+   "color": "#D3F377",
+   "yt": "UCwcyyxn6h9ex4sMXGtpQE_g",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lbWvywlcCS3Z_dEZNP3Lwr9FzA7FViTRL5WDHuDMQBNA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Meifu",
+   "units": [
+    "meifu"
+   ]
+  },
+  {
+   "key": "moira",
+   "ja": "モイラ",
+   "ko": "모이라",
+   "en": "Moira",
+   "aliases": [
+    "모이라",
+    "モイラ",
+    "Moira"
+   ],
+   "color": "#91ABD0",
+   "yt": "UCvmppcdYf4HOv-tFQhHHJMA",
+   "avatar": "https://yt3.googleusercontent.com/qJ6R6Bzn8E2FBMlxY2_OvP8IwFumRyc_WkxHnfQIkCk6lUqUyyNbN1bWP7-To7Do4zNa_JtG=s176-c-k-c0x00ffffff-no-rj",
+   "group": "First Generation",
+   "units": []
+  },
+  {
+   "key": "yang_nari",
+   "ja": "ヤン ナリ",
+   "ko": "양나리",
+   "en": "Yang Nari",
+   "aliases": [
+    "양나리",
+    "ヤン ナリ",
+    "Yang Nari",
+    "양 나리",
+    "나리",
+    "Nari"
+   ],
+   "color": "#FAD1D6",
+   "yt": "UCCHH0nWYXFZmtDS_4tvMxHQ",
+   "avatar": "https://yt3.googleusercontent.com/ykXeP4hrdull1ZCvVo_5ebZBVXATy0rFtkHi1G0E2DXXcyM0BfuDaH5jhWau30d0ci-1ZPe6_Q=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR Fourth Wave",
+   "units": []
+  },
+  {
+   "key": "yu_ruri",
+   "ja": "ユ ルリ",
+   "ko": "유루리",
+   "en": "Yu Ruri",
+   "aliases": [
+    "유루리",
+    "ユ ルリ",
+    "Yu Ruri",
+    "유 루리",
+    "루리",
+    "Ruri"
+   ],
+   "color": "#FDEFEC",
+   "yt": "UCIJ9zP6gIkT8BB4Lz4UYPhA",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mHCk7LQA1EOMi0HaVD5-95yAqJtcU9epYrw9r7ValYmw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR First Wave",
+   "units": []
+  },
+  {
+   "key": "rai_galilei",
+   "ja": "ライ ガリレイ",
+   "ko": "라이 갈릴레이",
+   "en": "Rai Galilei",
+   "aliases": [
+    "라이 갈릴레이",
+    "ライ ガリレイ",
+    "Rai Galilei",
+    "라이",
+    "갈릴레이",
+    "Galilei"
+   ],
+   "color": "#7DF9FF",
+   "yt": "UC8Snw5i4eOJXEQqURAK17hQ",
+   "avatar": "https://yt3.googleusercontent.com/0GDSo9Yusk_PabKdGbhQ_qkmsZo4121qbex2mOpBwz9w0nAElJyeCtpMvtkbLLsMefhrvtS5tg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID CloverMcOver",
+   "units": []
+  },
+  {
+   "key": "layla_alstroemeria",
+   "ja": "ライラ アルストロエメリア",
+   "ko": "라일라 알스트로에메리아",
+   "en": "Layla Alstroemeria",
+   "aliases": [
+    "라일라 알스트로에메리아",
+    "ライラ アルストロエメリア",
+    "Layla Alstroemeria",
+    "라일라",
+    "알스트로에메리아",
+    "Alstroemeria"
+   ],
+   "color": "#F78181",
+   "yt": "UCyRkQSuhJILuGOuXk10voPg",
+   "avatar": "https://yt3.googleusercontent.com/XxlqJBj6PDwaiFPbdfAvNTQJDvy3GKDTrfzzjb8llM7ea3GavfcOJqaF0olg8jwVEAbpfyLV=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID LAN_NEE3S",
+   "units": []
+  },
+  {
+   "key": "ratna_petit",
+   "ja": "ラトナ・プティ",
+   "ko": "라트나 프티",
+   "en": "Ratna Petit",
+   "aliases": [
+    "라트나 프티",
+    "ラトナ・プティ",
+    "Ratna Petit",
+    "라트나",
+    "프티",
+    "Ratna",
+    "Petit"
+   ],
+   "color": "#F36C21",
+   "yt": "UCIG9rDtgR45VCZmYnd-4DUw",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mX9S_nkRRv8Mk7hqcb_S4c4awLoeI0mIbZRQWMoO3ox9I=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Posanke",
+   "units": [
+    "posanke"
+   ]
+  },
+  {
+   "key": "riksa_dhirendra",
+   "ja": "リクサ ディレンドラ",
+   "ko": "릭사 디렌드라",
+   "en": "Riksa Dhirendra",
+   "aliases": [
+    "릭사 디렌드라",
+    "リクサ ディレンドラ",
+    "Riksa Dhirendra",
+    "릭사",
+    "디렌드라",
+    "Riksa",
+    "Dhirendra"
+   ],
+   "color": "#FF0103",
+   "yt": "UCkL9OLKjIQbKk2CztbpOCFg",
+   "avatar": "https://yt3.googleusercontent.com/JZL_L9hrvE6YOlfzCwpHZPKCA_mETIWBuSkc4Jcnvcs29QoA10iAi2vmqYCu1e2mqKjRC9Tkww=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID CloverMcOver",
+   "units": []
+  },
+  {
+   "key": "lize_helesta",
+   "ja": "リゼ・ヘルエスタ",
+   "ko": "리제 헬레스타",
+   "en": "Lize Helesta",
+   "aliases": [
+    "리제 헬레스타",
+    "リゼ・ヘルエスタ",
+    "Lize Helesta",
+    "리제",
+    "헬레스타",
+    "Lize",
+    "Helesta"
+   ],
+   "color": "#42FFFF",
+   "yt": "UCZ1xuCK1kNmn5RzPYIZop3w",
+   "avatar": "https://yt3.googleusercontent.com/4l4itq_UUNzlOrU1ZYvi9HtvgGooUD4ez9G_HV9dVo-igpzXjv0RqZIFEIRbFY8s9uq4CAIY=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Sanbaka",
+   "units": []
+  },
+  {
+   "key": "ryu_hari",
+   "ja": "リュ ハリ",
+   "ko": "류하리",
+   "en": "Ryu Hari",
+   "aliases": [
+    "류하리",
+    "リュ ハリ",
+    "Ryu Hari",
+    "류 하리",
+    "하리",
+    "Hari"
+   ],
+   "color": "#96CEEB",
+   "yt": "UClS6k3w1sPwlVFqK3-yID5A",
+   "avatar": "https://yt3.googleusercontent.com/w7hiVP_EdkxGzASvTTQjopC3Z_0rMpAm7zI9A4G_5Ipl7YXTVmkVfvktRbW3nufF0kU0YkUN=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR Fourth Wave",
+   "units": []
+  },
+  {
+   "key": "lueur_facteur",
+   "ja": "リュール・ファクトゥール",
+   "ko": "뤼에르 팍퇴르",
+   "en": "Lueur Facteur",
+   "aliases": [
+    "뤼에르 팍퇴르",
+    "リュール・ファクトゥール",
+    "Lueur Facteur",
+    "뤼에르",
+    "리유르",
+    "팍퇴르",
+    "Lueur",
+    "Facteur"
+   ],
+   "color": "#FFBDC2",
+   "yt": "UCOlST3jJKEG3RIf_MYha58Q",
+   "avatar": "https://yt3.googleusercontent.com/n1RijxpOxZx0hYtOvXhp4WDi-aFIvic-PEqA1VL8FqezM1Y_1J5O_RHKQZaogAD2G42LeZbbwnc=s176-c-k-c0x00ffffff-no-rj",
+   "group": "FAC2RS",
+   "units": [
+    "fac2rs"
+   ]
+  },
+  {
+   "key": "luis_cammy",
+   "ja": "ルイス・キャミー",
+   "ko": "루이스 컈미",
+   "en": "Luis Cammy",
+   "aliases": [
+    "루이스 컈미",
+    "ルイス・キャミー",
+    "Luis Cammy",
+    "루이스",
+    "컈미",
+    "캐미",
+    "Luis",
+    "Cammy"
+   ],
+   "color": "#E86A74",
+   "yt": "UCb6ObE-XGCctO3WrjRZC-cw",
+   "avatar": "https://yt3.googleusercontent.com/v9smpVdxXpx2qKm3Gwunnpcx4walIm6aH0TyUmlOdk0OugG51qjGC0ONzEcjCURu3ax1d6iQSw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Aka no Soshiki",
+   "units": []
+  },
+  {
+   "key": "lunlun",
+   "ja": "ルンルン",
+   "ko": "룬룬",
+   "en": "Lunlun",
+   "aliases": [
+    "룬룬",
+    "ルンルン",
+    "Lunlun",
+    "룬룬찬"
+   ],
+   "color": "#D8E9FC",
+   "yt": "UCzNXpqpdvlibmNc1JpM1o4g",
+   "avatar": "https://yt3.googleusercontent.com/L9FU9DSo-1kAkkDrVU2IvftjWPRrED8H35Yl63NcMaDCo5TVBG_ngeaV1_3-O4swEim3GisoPl8=s176-c-k-c0x00ffffff-no-rj",
+   "group": "AYAKAKI",
+   "units": [
+    "ayakaki"
+   ]
+  },
+  {
+   "key": "lain_paterson",
+   "ja": "レイン・パターソン",
+   "ko": "레인 패터슨",
+   "en": "Lain Paterson",
+   "aliases": [
+    "레인 패터슨",
+    "レイン・パターソン",
+    "Lain Paterson",
+    "레인",
+    "패터슨",
+    "Paterson"
+   ],
+   "color": "#F74848",
+   "yt": "UCRm6lqtdxs_Qo6HeL-SRQ-w",
+   "avatar": "https://yt3.googleusercontent.com/1fYjvgJs9JX0cTvlhOSOyW4TSRLnUb-5qgz9kKKIyNRgZ16Kxw75gV_u1fJZafUSpq3caTjuSw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Eden-gumi",
+   "units": []
+  },
+  {
+   "key": "leos_vincent",
+   "ja": "レオス・ヴィンセント",
+   "ko": "레오스 빈센트",
+   "en": "Leos Vincent",
+   "aliases": [
+    "레오스 빈센트",
+    "レオス・ヴィンセント",
+    "Leos Vincent",
+    "레오스",
+    "빈센트",
+    "Leos",
+    "Vincent"
+   ],
+   "color": "#234A87",
+   "yt": "UC-6rZgmxZSIbq786j3RD5ow",
+   "avatar": "https://yt3.googleusercontent.com/uzScWSzhSMgT_47g_vDMnycVhkg54EMNLhvHu8dzQqz-k5EdOIce2MCLT5OyeKZAXemj0vTRQQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Eden-gumi",
+   "units": [
+    "nanajigen_seitokai"
+   ]
+  },
+  {
+   "key": "reza_avanluna",
+   "ja": "レザ アファンルナ",
+   "ko": "레자 아반루나",
+   "en": "Reza Avanluna",
+   "aliases": [
+    "레자 아반루나",
+    "レザ アファンルナ",
+    "Reza Avanluna",
+    "레자",
+    "아반루나",
+    "아판루나",
+    "Reza",
+    "Avanluna"
+   ],
+   "color": "#765CB8",
+   "yt": "UC5yckZliCkuaEFbqzLBD7hQ",
+   "avatar": "https://yt3.googleusercontent.com/L9pvv5YXYy6CPhhIrVhhJ2HWNamSM13HPHKU_iWeun38G_CUyLwylbD_AgU3MRcPou6NMDztNQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-ID 53Renade",
+   "units": []
+  },
+  {
+   "key": "rayon",
+   "ja": "レヨン",
+   "ko": "레용",
+   "en": "Rayon",
+   "aliases": [
+    "레용",
+    "レヨン",
+    "Rayon",
+    "레이온"
+   ],
+   "color": "#558E8D",
+   "yt": "UCsxs_R8xnsQN4t-F_3qQ8PQ",
+   "avatar": "https://yt3.googleusercontent.com/RTelgPrL0yq5SC7dLu1998L2Uxw6MGVRmuobBWnlvt_eDUMaJ97FDhYpsAA2HVGXNA4dxLYTgw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Y4T4",
+   "units": [
+    "y4t4"
+   ]
+  },
+  {
+   "key": "levi_elipha",
+   "ja": "レヴィ・エリファ",
+   "ko": "레비 엘리파",
+   "en": "Levi Elipha",
+   "aliases": [
+    "레비 엘리파",
+    "レヴィ・エリファ",
+    "Levi Elipha",
+    "레비",
+    "엘리파",
+    "Levi",
+    "Elipha"
+   ],
+   "color": "#FF5A00",
+   "yt": "UCtnO2N4kPTXmyvedjGWdx3Q",
+   "avatar": "https://yt3.googleusercontent.com/qIxaV0ZDwcFuWFF30eqKgnOLzoAlDF0syhRJC-k2DhfSCAbk1i4x6UhNRcBHGdhFjfXLWrbwbA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "LvEx",
+   "units": []
+  },
+  {
+   "key": "robuste_facteur",
+   "ja": "ロビュスト・ファクトゥール",
+   "ko": "로뷔스트 팍퇴르",
+   "en": "Robuste Facteur",
+   "aliases": [
+    "로뷔스트 팍퇴르",
+    "ロビュスト・ファクトゥール",
+    "Robuste Facteur",
+    "로뷔스트",
+    "팍퇴르",
+    "Robuste",
+    "Facteur"
+   ],
+   "color": "#AED8F9",
+   "yt": "UCOlST3jJKEG3RIf_MYha58Q",
+   "avatar": "https://yt3.googleusercontent.com/n1RijxpOxZx0hYtOvXhp4WDi-aFIvic-PEqA1VL8FqezM1Y_1J5O_RHKQZaogAD2G42LeZbbwnc=s176-c-k-c0x00ffffff-no-rj",
+   "group": "FAC2RS",
+   "units": [
+    "fac2rs"
+   ]
+  },
+  {
+   "key": "lauren_iroas",
+   "ja": "ローレン・イロアス",
+   "ko": "로렌 이로아스",
+   "en": "Lauren Iroas",
+   "aliases": [
+    "로렌 이로아스",
+    "ローレン・イロアス",
+    "Lauren Iroas",
+    "로렌",
+    "이로아스",
+    "Lauren",
+    "Iroas"
+   ],
+   "color": "#C10E49",
+   "yt": "UCgmFrRcyH7d1zR9sIVQhFow",
+   "avatar": "https://yt3.googleusercontent.com/Qquqkmt5fFj3F-dtO2J9uR7IykqlfU00Ujv0vVm5qkQdpoupnuS14FIAJP4Zkxf46SyLPJic=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Eden-gumi",
+   "units": []
+  },
+  {
+   "key": "lorou",
+   "ja": "ローロー",
+   "ko": "로로",
+   "en": "Lorou",
+   "aliases": [
+    "로로",
+    "ローロー",
+    "Lorou"
+   ],
+   "color": "#FE8114",
+   "yt": "UCLSzgV37Dt24T8p3-TNiSLg",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nc2L3G7h20OzM5OYT6Oaa1alQaek-gFTajUbVTvCbO3Q=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR First Wave",
+   "units": []
+  },
+  {
+   "key": "hitotsubashi_ayato",
+   "ja": "一橋綾人",
+   "ko": "히토츠바시 아야토",
+   "en": "Hitotsubashi Ayato",
+   "aliases": [
+    "히토츠바시 아야토",
+    "一橋綾人",
+    "Hitotsubashi Ayato",
+    "히토츠바시",
+    "아야토",
+    "一桥绫人",
+    "Ayato"
+   ],
+   "color": "#9FCEC9",
+   "yt": "UCcyiT8QT7fo7LrxXe1oxOoA",
+   "avatar": "https://yt3.googleusercontent.com/IL3ze7IW5ZHOdq5Z7AwnXxuti1wbdM4WHagjHRbH_WVieXVT1jC6PVGsBXz3l0ySCFK7TV0vBg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "ELIBURI",
+   "units": []
+  },
+  {
+   "key": "nanase_suzuna",
+   "ja": "七瀬すず菜",
+   "ko": "나나세 스즈나",
+   "en": "Nanase Suzuna",
+   "aliases": [
+    "나나세 스즈나",
+    "七瀬すず菜",
+    "Nanase Suzuna",
+    "나나세",
+    "스즈나",
+    "Suzuna"
+   ],
+   "color": "#9DD9B9",
+   "yt": "UCtC3B1n4XMiJmrDtu1Ni5qw",
+   "avatar": "https://yt3.googleusercontent.com/7nz6Hs6CnYcuL_GfuVLg14uPl--Wun8rBEpHHAWJayZLWlySHVi_3163OFCV14_g1qnkSdwk=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Speciale",
+   "units": [
+    "speciale"
+   ]
+  },
+  {
+   "key": "saegusa_akina",
+   "ja": "三枝明那",
+   "ko": "사에구사 아키나",
+   "en": "Saegusa Akina",
+   "aliases": [
+    "사에구사 아키나",
+    "三枝明那",
+    "Saegusa Akina",
+    "사에구사",
+    "아키나",
+    "Akina"
+   ],
+   "color": "#F03C32",
+   "yt": "UCNW1Ex0r6HsWRD4LCtPwvoQ",
+   "avatar": "https://yt3.googleusercontent.com/1gWkGOLFKaJmO5TnkdQGTSaelBY-lRtgPoo8ZS_bk_4vJt7wZ1ZT-k6MH60Ia-Oq9bgQVvlTyw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Benizuwaigani",
+   "units": [
+    "nanajigen_seitokai"
+   ]
+  },
+  {
+   "key": "fuwa_minato",
+   "ja": "不破湊",
+   "ko": "후와 미나토",
+   "en": "Fuwa Minato",
+   "aliases": [
+    "후와 미나토",
+    "不破湊",
+    "Fuwa Minato",
+    "후와",
+    "미나토",
+    "Minato"
+   ],
+   "color": "#BF69F4",
+   "yt": "UC6wvdADTJ88OfIbJYIpAaDA",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_k17CVzPDI7wtJ4a74xH2zXKK7pGwbmvf_GSRMqjYsmo_U=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Night Kingdom",
+   "units": [
+    "rof_mao"
+   ]
+  },
+  {
+   "key": "kudou_chitose",
+   "ja": "久遠千歳",
+   "ko": "쿠도 치토세",
+   "en": "Kudou Chitose",
+   "aliases": [
+    "쿠도 치토세",
+    "久遠千歳",
+    "Kudou Chitose",
+    "쿠도",
+    "치토세",
+    "Chitose"
+   ],
+   "color": "#FBD5F1",
+   "yt": "UCP2o-o6u4uX3uq1hXspl0rg",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nq1Ijm5FqHWLSr3xxOQEEEOZiRPZw5VAYKf-Pti_BSlzo=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Kohaku Aho Gassen",
+   "units": []
+  },
+  {
+   "key": "kuri_eita",
+   "ja": "九里詠太",
+   "ko": "쿠리 에이타",
+   "en": "Kuri Eita",
+   "aliases": [
+    "쿠리 에이타",
+    "九里詠太",
+    "Kuri Eita",
+    "쿠리",
+    "에이타",
+    "Eita"
+   ],
+   "color": "#CC8F7A",
+   "yt": "UCzcuYIyP-1YcXC96t9J5yWQ",
+   "avatar": "https://yt3.googleusercontent.com/9NV0KcwHayWromsUAaYtNqh9J0vCdKl3enYGl0TMDkDUqXTWa_svxVfyURM-4DR9W8hM--HEUw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Y4T4",
+   "units": [
+    "y4t4"
+   ]
+  },
+  {
+   "key": "igarashi_rika",
+   "ja": "五十嵐梨花",
+   "ko": "이가라시 리카",
+   "en": "Igarashi Rika",
+   "aliases": [
+    "이가라시 리카",
+    "五十嵐梨花",
+    "Igarashi Rika",
+    "이가라시",
+    "리카",
+    "Rika"
+   ],
+   "color": "#FF8C3C",
+   "yt": "UCu-rV2gPtJ-CsGxe71z_BrQ",
+   "avatar": "https://yt3.googleusercontent.com/eEQ47Y7htFzPBeN0ijDNg-u0fCVYkFYKC7Ji4oYKcC725_aVx4jW8w9YKLtJrBJQTviOOivjEg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Idios",
+   "units": [
+    "idios"
+   ]
+  },
+  {
+   "key": "itsuki_sakyo",
+   "ja": "五木左京",
+   "ko": "이츠키 사쿄",
+   "en": "Itsuki Sakyo",
+   "aliases": [
+    "이츠키 사쿄",
+    "五木左京",
+    "Itsuki Sakyo",
+    "이츠키",
+    "사쿄",
+    "Sakyo"
+   ],
+   "color": "#F3A4A9",
+   "yt": "UCiBBDZ-ndtBgE4xKbswlgXQ",
+   "avatar": "https://yt3.googleusercontent.com/lqP9j6849GBRsifeoyJ5jkas-hKoVuj5KFzaGZ6IA5keW1Kc-u7KBrowe8OMZIKO3SOMj_XGbA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "ELIBURI",
+   "units": []
+  },
+  {
+   "key": "inami_rai",
+   "ja": "伊波ライ",
+   "ko": "이나미 라이",
+   "en": "Inami Rai",
+   "aliases": [
+    "이나미 라이",
+    "伊波ライ",
+    "Inami Rai",
+    "이나미",
+    "라이",
+    "Rai"
+   ],
+   "color": "#DCFF50",
+   "yt": "UCz89MGFBrAqwJ5xMr5weSuA",
+   "avatar": "https://yt3.googleusercontent.com/eu_JpkZlswVvvT-d_mkQEP-SIv4Z31zM04ZOxT2scQFneMUjGGbQ6h9snLC39G8F2CcfVL9bndQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Dytica",
+   "units": [
+    "dytica",
+    "mechatu_a"
+   ]
+  },
+  {
+   "key": "fushimi_gaku",
+   "ja": "伏見ガク",
+   "ko": "후시미 가쿠",
+   "en": "Fushimi Gaku",
+   "aliases": [
+    "후시미 가쿠",
+    "伏見ガク",
+    "Fushimi Gaku",
+    "후시미",
+    "가쿠",
+    "Gaku"
+   ],
+   "color": "#FFCB5B",
+   "yt": "UCXU7YYxy_iQd3ulXyO-zC2w",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kkT3jDljNPbm4xkVN6CEdPkO-nvWoAoDehkcJvdLcql8I=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Second Generation",
+   "units": []
+  },
+  {
+   "key": "saiki_ittetsu",
+   "ja": "佐伯イッテツ",
+   "ko": "사에키 잇테츠",
+   "en": "Saiki Ittetsu",
+   "aliases": [
+    "사에키 잇테츠",
+    "佐伯イッテツ",
+    "Saiki Ittetsu",
+    "사에키",
+    "잇테츠",
+    "Ittetsu"
+   ],
+   "color": "#8C4664",
+   "yt": "UCy8P3o5XlMpJGQY4WugzdNA",
+   "avatar": "https://yt3.googleusercontent.com/4qnmsfZZXzXPkwb2y3cpKoTssjpp6u8Ss9Jc42EGmTuH_xWAOi8fjHNV7ailW49aGWQoHF75QA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Oriens",
+   "units": [
+    "oriens",
+    "mechatu_a"
+   ]
+  },
+  {
+   "key": "kuramochi_meruto",
+   "ja": "倉持めると",
+   "ko": "쿠라모치 메루토",
+   "en": "Kuramochi Meruto",
+   "aliases": [
+    "쿠라모치 메루토",
+    "倉持めると",
+    "Kuramochi Meruto",
+    "쿠라모치",
+    "메루토",
+    "Meruto"
+   ],
+   "color": "#EB4682",
+   "yt": "UCiA-trSZfB0i92V_-dyDqBw",
+   "avatar": "https://yt3.googleusercontent.com/TsnQIzAes9ibl0R2ZgRxxlwvtEe8w748U3JKXQDt8fjLIFJQpWiYCW10euMJp9tYNwl3kRhFiXE=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Idios",
+   "units": [
+    "idios"
+   ]
+  },
+  {
+   "key": "sukoya_kana",
+   "ja": "健屋花那",
+   "ko": "스코야 카나",
+   "en": "Sukoya Kana",
+   "aliases": [
+    "스코야 카나",
+    "健屋花那",
+    "Sukoya Kana",
+    "스코야",
+    "카나",
+    "Sukoya"
+   ],
+   "color": "#FF2FA2",
+   "yt": "UC8C1LLhBhf_E2IBPLSDJXlQ",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_n1iAdn7rwdvm6cQF28aNlJM--sYm5dvrW8PCaxarA78Nw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Tulip-gumi",
+   "units": []
+  },
+  {
+   "key": "ponto_nei",
+   "ja": "先斗寧",
+   "ko": "폰토 네이",
+   "en": "Ponto Nei",
+   "aliases": [
+    "폰토 네이",
+    "先斗寧",
+    "Ponto Nei",
+    "폰토",
+    "네이",
+    "Ponto",
+    "Nei"
+   ],
+   "color": "#5A7DFF",
+   "yt": "UCe22Bcwd_GCpTjLxn83zl7A",
+   "avatar": "https://yt3.googleusercontent.com/j83rfe00sJHgBJ2G_LtmDyBeDprMBoK2px7Grj_96SSC4bHdV-9cPBLEB6NawuIKMu3x8Or6G-k=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ranunculus",
+   "units": []
+  },
+  {
+   "key": "hassaku_yuzu",
+   "ja": "八朔ゆず",
+   "ko": "핫사쿠 유즈",
+   "en": "Hassaku Yuzu",
+   "aliases": [
+    "핫사쿠 유즈",
+    "八朔ゆず",
+    "Hassaku Yuzu",
+    "핫사쿠",
+    "유즈",
+    "Yuzu"
+   ],
+   "color": "#FCCA4D",
+   "yt": "UCFaDvgez8USXHiKidt0NtZg",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kJ8C29lNJEq3Yt2GLlARsHXQKU4sxAbvvLQ36xDEVGlg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "izumo_kasumi",
+   "ja": "出雲霞",
+   "ko": "이즈모 카스미",
+   "en": "Izumo Kasumi",
+   "aliases": [
+    "이즈모 카스미",
+    "出雲霞",
+    "Izumo Kasumi",
+    "이즈모",
+    "카스미",
+    "Kasumi"
+   ],
+   "color": "#A9D6E3",
+   "yt": "UCLpYMk5h1bq8_GAFVBgXhPQ",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kKOO5w9gFxzzvFsLD9Gp4fDC4QbSGQRTk3553yR2HrgQo=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "kenmochi_toya",
+   "ja": "剣持刀也",
+   "ko": "켄모치 토야",
+   "en": "Kenmochi Toya",
+   "aliases": [
+    "켄모치 토우야",
+    "剣持刀也",
+    "Kenmochi Toya",
+    "켄모치",
+    "토야",
+    "토우야",
+    "Toya"
+   ],
+   "color": "#A590AF",
+   "yt": "UCv1fFr156jc65EMiLbaLImw",
+   "avatar": "https://yt3.googleusercontent.com/SYp2K7WUSmClwK-zWThT1dPtSY0o0Y_CqP4dtgs8scezlXXzP0HjEo9aoLtdIyXuWFq-rk1B-g=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Second Generation",
+   "units": [
+    "rof_mao"
+   ]
+  },
+  {
+   "key": "kagami_hayato",
+   "ja": "加賀美ハヤト",
+   "ko": "카가미 하야토",
+   "en": "Kagami Hayato",
+   "aliases": [
+    "카가미 하야토",
+    "加賀美ハヤト",
+    "Kagami Hayato",
+    "카가미",
+    "하야토",
+    "Hayato"
+   ],
+   "color": "#B9ADB9",
+   "yt": "UCmovZ2th3Sqpd00F5RdeigQ",
+   "avatar": "https://yt3.googleusercontent.com/4uQBqk-Qalhhr1k-oLOWoJyyTRDpCMw1FG1gVBY4LaEXL6UTFm5Txf8sm-mbqpLoPxddVKL80g=s176-c-k-c0x00ffffff-no-rj",
+   "group": "SMC-gumi",
+   "units": [
+    "rof_mao"
+   ]
+  },
+  {
+   "key": "yuuki_chihiro",
+   "ja": "勇気ちひろ",
+   "ko": "유우키 치히로",
+   "en": "Yuuki Chihiro",
+   "aliases": [
+    "유우키 치히로",
+    "勇気ちひろ",
+    "Yuuki Chihiro",
+    "유우키",
+    "치히로",
+    "Chihiro"
+   ],
+   "color": "#7BB3EE",
+   "yt": "UCLO9QDxVL4bnvRRsz6K4bsQ",
+   "avatar": "https://yt3.googleusercontent.com/134qz8E69-yriS2GWV8S61b8SNA-SgaH9IKMR0snD6aBq_q7nHLRa5W9GjwcZURoNEEVIKqk=s176-c-k-c0x00ffffff-no-rj",
+   "group": "First Generation",
+   "units": []
+  },
+  {
+   "key": "kitakoji_hisui",
+   "ja": "北小路ヒスイ",
+   "ko": "키타코지 히스이",
+   "en": "Kitakoji Hisui",
+   "aliases": [
+    "키타코지 히스이",
+    "北小路ヒスイ",
+    "Kitakoji Hisui",
+    "키타코지",
+    "히스이",
+    "Hisui"
+   ],
+   "color": "#38B48B",
+   "yt": "UCRqBKoKuX30ruKAq05pCeRQ",
+   "avatar": "https://yt3.googleusercontent.com/ltnMO37eSvI6spPPian9vBv5mAoRPGcFxWEyoLUt6_MIHmKMv4VJijO21Ql5gXfRWdYK0hqc=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Selene Drama Club",
+   "units": [
+    "selene_drama_club"
+   ]
+  },
+  {
+   "key": "kitami_yusei",
+   "ja": "北見遊征",
+   "ko": "키타미 유우세이",
+   "en": "Kitami Yusei",
+   "aliases": [
+    "키타미 유우세이",
+    "北見遊征",
+    "Kitami Yusei",
+    "키타미",
+    "유세이",
+    "유우세이",
+    "Yusei"
+   ],
+   "color": "#FF6E1E",
+   "yt": "UCcx3crxPFi006DUhb_YU-tw",
+   "avatar": "https://yt3.googleusercontent.com/RGOFsNbuxwueJwCb8q9h6tji7XwRadNvxgfqV9AuprLp_y2yDIQXybA_bGBRBdqXA6_esKFLDJY=s176-c-k-c0x00ffffff-no-rj",
+   "group": "3SKM",
+   "units": [
+    "3skm"
+   ]
+  },
+  {
+   "key": "togawa_nonoha",
+   "ja": "十河ののは",
+   "ko": "토가와 노노하",
+   "en": "Togawa Nonoha",
+   "aliases": [
+    "토가와 노노하",
+    "十河ののは",
+    "Togawa Nonoha",
+    "토가와",
+    "노노하",
+    "Nonoha"
+   ],
+   "color": "#7DC7B0",
+   "yt": "UCrRdBPzK4sj-MMvYOhHRvHg",
+   "avatar": "https://yt3.googleusercontent.com/8Thk_Zey4xK8tgtqCTz0rw__MzIZBt_SUMzBQBUCJwDONP7l5ejX4BtILXjJuyIA7K7BlDezKA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Yoiyume",
+   "units": []
+  },
+  {
+   "key": "senri_ayumu",
+   "ja": "千凛あゆむ",
+   "ko": "센리 아유무",
+   "en": "Senri Ayumu",
+   "aliases": [
+    "센리 아유무",
+    "千凛あゆむ",
+    "Senri Ayumu",
+    "센리",
+    "아유무",
+    "Ayumu"
+   ],
+   "color": "#543298",
+   "yt": "UC5Qv2tPOI38OcnqOdUKkn7Q",
+   "avatar": "https://yt3.googleusercontent.com/d4ed84zKOgGGIN-HgT7bTFWJD0nBM9KWTSMy7OGvy4AcvLpu0tz-xB7Ck0dUSMp7xL98P6S-_E4=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Y4T4",
+   "units": [
+    "y4t4"
+   ]
+  },
+  {
+   "key": "uzuki_kou",
+   "ja": "卯月コウ",
+   "ko": "우즈키 코우",
+   "en": "Uzuki Kou",
+   "aliases": [
+    "우즈키 코우",
+    "卯月コウ",
+    "Uzuki Kou",
+    "우즈키",
+    "코우",
+    "Kou"
+   ],
+   "color": "#F9E97A",
+   "yt": "UC3lNFeJiTq6L3UWoz4g1e-A",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_njuJhXK80jNo9VI0mQYM85jsvm2A2KeIQZCWTRhyB3Ng=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "murakumo_kagetsu",
+   "ja": "叢雲カゲツ",
+   "ko": "무라쿠모 카게츠",
+   "en": "Murakumo Kagetsu",
+   "aliases": [
+    "무라쿠모 카게츠",
+    "叢雲カゲツ",
+    "Murakumo Kagetsu",
+    "무라쿠모",
+    "카게츠",
+    "Kagetsu"
+   ],
+   "color": "#6EB487",
+   "yt": "UChdY64fJb14Nfnbs8EGdQig",
+   "avatar": "https://yt3.googleusercontent.com/ccsV50VKchjBHrGbVhni0RklmLctZzgQHXGcH5WgVgjzDF_DlyLwVUWOaiWfqbnAzVTvXM-ycA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Dytica",
+   "units": [
+    "dytica",
+    "mechatu_a"
+   ]
+  },
+  {
+   "key": "kanae",
+   "ja": "叶",
+   "ko": "카나에",
+   "en": "Kanae",
+   "aliases": [
+    "카나에",
+    "叶",
+    "Kanae",
+    "かなえ"
+   ],
+   "color": "#ABD3D8",
+   "yt": "UCspv01oxUFf_MTSipURRhkA",
+   "avatar": "https://yt3.googleusercontent.com/jqa21VQlm5H8S7h0S7flUT18lGt30ynTZPW2JUnF-ET5Wi8idRjOn6orVhsYnvIOUIzafUYa6w=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-Gamers",
+   "units": [
+    "chronoir",
+    "nanajigen_seitokai"
+   ]
+  },
+  {
+   "key": "shiga_riko",
+   "ja": "司賀りこ",
+   "ko": "시가 리코",
+   "en": "Shiga Riko",
+   "aliases": [
+    "시가 리코",
+    "司賀りこ",
+    "Shiga Riko",
+    "시가",
+    "리코",
+    "Riko"
+   ],
+   "color": "#FFE36C",
+   "yt": "UCzsCWYuvPUky3-DKzphYbEw",
+   "avatar": "https://yt3.googleusercontent.com/S3axkbeG1B8GY-YAJVUDxHd3ccJNEJga8gBkWt3S5DpQ1pIBxk4HrfLCio4CkqT9j1x6Cmc1YwM=s176-c-k-c0x00ffffff-no-rj",
+   "group": "AYAKAKI",
+   "units": [
+    "ayakaki"
+   ]
+  },
+  {
+   "key": "nakao_azuma",
+   "ja": "名伽尾アズマ",
+   "ko": "나카오 아즈마",
+   "en": "Nakao Azuma",
+   "aliases": [
+    "나카오 아즈마",
+    "名伽尾アズマ",
+    "Nakao Azuma",
+    "나카오",
+    "아즈마",
+    "Azuma"
+   ],
+   "color": "#F7A57D",
+   "yt": "UCks41vQN-hN-1KHmpZyPY3A",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mY3hbYai2fkfJE_lcwzamwShH50YQPRda8jwsSsIlGrA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "suo_sango",
+   "ja": "周央サンゴ",
+   "ko": "스오 산고",
+   "en": "Suo Sango",
+   "aliases": [
+    "스오 산고",
+    "周央サンゴ",
+    "Suo Sango",
+    "스오",
+    "산고",
+    "Sango"
+   ],
+   "color": "#EF8468",
+   "yt": "UCL_O_HXgLJx3Auteer0n0pA",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lqukeXju4vDeUAm1lQYYR4fVXcy9C1BrO6ZkbGQ7uw3A=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Selene Drama Club",
+   "units": [
+    "nanajigen_seitokai",
+    "selene_drama_club"
+   ]
+  },
+  {
+   "key": "shikinagi_akira",
+   "ja": "四季凪アキラ",
+   "ko": "시키나기 아키라",
+   "en": "Shikinagi Akira",
+   "aliases": [
+    "시키나기 아키라",
+    "四季凪アキラ",
+    "Shikinagi Akira",
+    "시키나기",
+    "아키라",
+    "Akira"
+   ],
+   "color": "#235AAA",
+   "yt": "UCcDDxnoQcezyTUzHg5uHaKg",
+   "avatar": "https://yt3.googleusercontent.com/S-CyyP5oLJSTRo-a2N-EGMuwXMQfGwl9Mf0mCFDfcOBLE3VVhslsEtfL5UKQUxwK9WvI2CY0=s176-c-k-c0x00ffffff-no-rj",
+   "group": "VOLTACTION",
+   "units": [
+    "voltaction"
+   ]
+  },
+  {
+   "key": "shirose_isumi",
+   "ja": "城瀬いすみ",
+   "ko": "시로세 이스미",
+   "en": "Shirose Isumi",
+   "aliases": [
+    "시로세 이스미",
+    "城瀬いすみ",
+    "Shirose Isumi",
+    "시로세",
+    "이스미",
+    "Isumi"
+   ],
+   "color": "#E5E2F6",
+   "yt": "UCHVSA2OScyef9W7OwPGgJ9w",
+   "avatar": "https://yt3.googleusercontent.com/TwRjFmv84E_RDnz9qqkez3TkFmjqDd5JXKghTAC34RPHIvHEwMXQDZz5da6ska7zwrpNHP0Rcw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Splare",
+   "units": [
+    "splare"
+   ]
+  },
+  {
+   "key": "tsukahara_daichi",
+   "ja": "塚原大地",
+   "ko": "츠카하라 다이치",
+   "en": "Tsukahara Daichi",
+   "aliases": [
+    "츠카하라 다이치",
+    "塚原大地",
+    "Tsukahara Daichi",
+    "츠카하라",
+    "다이치",
+    "Daichi"
+   ],
+   "color": "#4A4A5C",
+   "yt": "UC9HYkiQZ1_b3J_F8gc12eaA",
+   "avatar": "https://yt3.googleusercontent.com/DvTK1Q2UCj13j3ydL0W5DiWovreA16coHUiaoPzLGkplj-Je3XJuL6tYhLnzc8bhv9RaikJfrA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Y4T4",
+   "units": [
+    "y4t4"
+   ]
+  },
+  {
+   "key": "hyakumantenbara_salome",
+   "ja": "壱百満天原サロメ",
+   "ko": "햐쿠만텐바라 살로메",
+   "en": "Hyakumantenbara Salome",
+   "aliases": [
+    "햐쿠만텐바라 살로메",
+    "壱百満天原サロメ",
+    "Hyakumantenbara Salome",
+    "햐쿠만텐바라",
+    "살로메",
+    "사로메",
+    "Salome"
+   ],
+   "color": "#CD3796",
+   "yt": "UCgIfLpQvelloDi8I0Ycbwpg",
+   "avatar": "https://yt3.googleusercontent.com/NyYcHZHhIn7uOI6F3ej5GSp2C2pTGVZCvAP9PMTcJ21Mv9oCnX57luY33HQhtWvwjp9bWSicyQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "2022 Solo",
+   "units": []
+  },
+  {
+   "key": "yuuhi_riri",
+   "ja": "夕陽リリ",
+   "ko": "유우히 리리",
+   "en": "Yuuhi Riri",
+   "aliases": [
+    "유우히 리리",
+    "夕陽リリ",
+    "Yuuhi Riri",
+    "유우히",
+    "리리",
+    "유히",
+    "Riri"
+   ],
+   "color": "#BFFFFF",
+   "yt": "UC48jH1ul-6HOrcSSfoR02fQ",
+   "avatar": "https://yt3.googleusercontent.com/-9GgFw-GtDoCu0DpaGtgzFCP0_sgQpUqhmKpqO0gV6wDglSUb44maPEiffyf07aezt-c83d5Jw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Second Generation",
+   "units": []
+  },
+  {
+   "key": "yagyu_shino",
+   "ja": "夜牛詩乃",
+   "ko": "야규 시노",
+   "en": "Yagyu Shino",
+   "aliases": [
+    "야규 시노",
+    "夜牛詩乃",
+    "Yagyu Shino",
+    "야규",
+    "시노",
+    "Shino"
+   ],
+   "color": "#BD81D4",
+   "yt": "UCBjcx01rZwPDuUPzWLTsZVA",
+   "avatar": "https://yt3.googleusercontent.com/wMMh6edlvNzS22U_jaEXLJF_AxJ2QxlZeUkCeO3xQaDQtpmN3fOpWEBxU8FXX1s-2T0TNqy5CA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Yoiyume",
+   "units": []
+  },
+  {
+   "key": "yorumi_rena",
+   "ja": "夜見れな",
+   "ko": "요루미 레나",
+   "en": "Yorumi Rena",
+   "aliases": [
+    "요루미 레나",
+    "夜見れな",
+    "Yorumi Rena",
+    "요루미",
+    "레나",
+    "Rena"
+   ],
+   "color": "#F7265A",
+   "yt": "UCL34fAoFim9oHLbVzMKFavQ",
+   "avatar": "https://yt3.googleusercontent.com/87cGpoLYzGJJWveiEfqBOX99uLoceI5H2aYIPrjSo5BAcgM7w4rAT4pCFni0_ZiU9ShvyVmAoQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "SMC-gumi",
+   "units": []
+  },
+  {
+   "key": "yuzuki_roa",
+   "ja": "夢月ロア",
+   "ko": "유즈키 로아",
+   "en": "Yuzuki Roa",
+   "aliases": [
+    "유즈키 로아",
+    "夢月ロア",
+    "Yuzuki Roa",
+    "유즈키",
+    "로아",
+    "Roa"
+   ],
+   "color": "#D8368D",
+   "yt": "UCCVwhI5trmaSxfcze_Ovzfw",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mCZ_p16rRjDuOuQqt_aeqFMmXH5HRgGtAVwoEhgp2hxgo=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Usa-chan Club",
+   "units": []
+  },
+  {
+   "key": "yumeoi_kakeru",
+   "ja": "夢追翔",
+   "ko": "유메오이 카케루",
+   "en": "Yumeoi Kakeru",
+   "aliases": [
+    "유메오이 카케루",
+    "夢追翔",
+    "Yumeoi Kakeru",
+    "유메오이",
+    "카케루",
+    "Kakeru"
+   ],
+   "color": "#AC324B",
+   "yt": "UCTIE7LM5X15NVugV7Krp9Hw",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nC1vZQji-GXgqRtVNm5JtAvoHeVROcemv0BfmNDvECiA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "amagase_muyu",
+   "ja": "天ヶ瀬むゆ",
+   "ko": "아마가세 무유",
+   "en": "Amagase Muyu",
+   "aliases": [
+    "아마가세 무유",
+    "天ヶ瀬むゆ",
+    "Amagase Muyu",
+    "아마가세",
+    "무유",
+    "Muyu"
+   ],
+   "color": "#FA5578",
+   "yt": "UCAQDFeCTVdx90GtwohwjHzQ",
+   "avatar": "https://yt3.googleusercontent.com/LlUUKedTzGxcbXIEe2funATv0h0hxsK5dhwRbZ26sQ-pnMjO2WOLqFCZR0lAOKYaDcnfymTj5Hw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ranunculus",
+   "units": []
+  },
+  {
+   "key": "amamiya_kokoro",
+   "ja": "天宮こころ",
+   "ko": "아마미야 코코로",
+   "en": "Amamiya Kokoro",
+   "aliases": [
+    "아마미야 코코로",
+    "天宮こころ",
+    "Amamiya Kokoro",
+    "아마미야",
+    "코코로",
+    "Kokoro"
+   ],
+   "color": "#C5EDFF",
+   "yt": "UCkIimWZ9gBJRamKF0rmPU8w",
+   "avatar": "https://yt3.googleusercontent.com/TBUgaVyLPLbues92Hj5HoxOVfKoFM8R_2Izmc6QsybDLJm8j9FjBvucA3xVF1Agq-oDLzsPGtA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Posanke",
+   "units": [
+    "posanke"
+   ]
+  },
+  {
+   "key": "naraka",
+   "ja": "奈羅花",
+   "ko": "나라카",
+   "en": "Naraka",
+   "aliases": [
+    "나라카",
+    "奈羅花",
+    "Naraka"
+   ],
+   "color": "#A02655",
+   "yt": "UC-o-E6I3IC2q8sAoAuM6Umg",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_na_USEtrGr4vhsegXHGccHyx4p10svz69qEfWDYhQnS3k=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Mananatsu",
+   "units": [
+    "mananatsu"
+   ]
+  },
+  {
+   "key": "usami_rito",
+   "ja": "宇佐美リト",
+   "ko": "우사미 리토",
+   "en": "Usami Rito",
+   "aliases": [
+    "우사미 리토",
+    "宇佐美リト",
+    "Usami Rito",
+    "우사미",
+    "리토",
+    "Rito"
+   ],
+   "color": "#FAC31E",
+   "yt": "UCambvP8yxNDot4FzQc9cgiw",
+   "avatar": "https://yt3.googleusercontent.com/jkGfABx8MsuaknGO2_22QTUW-Pr8KDY0Mh2H178BQfxaJakeeHsYW8_7-pv1_SUkYwXK4kywr9Q=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Oriens",
+   "units": [
+    "oriens",
+    "mechatu_a"
+   ]
+  },
+  {
+   "key": "ushimi_ichigo",
+   "ja": "宇志海いちご",
+   "ko": "우시미 이치고",
+   "en": "Ushimi Ichigo",
+   "aliases": [
+    "우시미 이치고",
+    "宇志海いちご",
+    "Ushimi Ichigo",
+    "우시미",
+    "이치고",
+    "Ichigo"
+   ],
+   "color": "#FFCACE",
+   "yt": "UCmUjjW5zF1MMOhYUwwwQv9Q",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kc0hX3nCALRFlTu-ifTZFRFWpCmShPt2AONjUEK8BDBQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Second Generation",
+   "units": []
+  },
+  {
+   "key": "azuchi_momo",
+   "ja": "安土桃",
+   "ko": "아즈치 모모",
+   "en": "Azuchi Momo",
+   "aliases": [
+    "아즈치 모모",
+    "安土桃",
+    "Azuchi Momo",
+    "아즈치",
+    "모모",
+    "Momo"
+   ],
+   "color": "#F295CE",
+   "yt": "UC6TfqY40Xt1Y0J-N18c85qQ",
+   "avatar": "https://yt3.googleusercontent.com/9TeAK6fDwWvHWzKjzZ2yER1O4NtLCRUJrQfZ-PtBqyk6g_ovXcKr-C9BQbAHPK0uh-j1-rdbIg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "ienaga_mugi",
+   "ja": "家長むぎ",
+   "ko": "이에나가 무기",
+   "en": "Ienaga Mugi",
+   "aliases": [
+    "이에나가 무기",
+    "家長むぎ",
+    "Ienaga Mugi",
+    "이에나가",
+    "무기",
+    "Mugi"
+   ],
+   "color": "#FF899D",
+   "yt": "UC_GCs6GARLxEHxy1w40d6VQ",
+   "avatar": "https://yt3.googleusercontent.com/_fUZxT1KCjUNDiLRUiWhDZhyV3CabTOjqYe2WeLu08K_NmjyQ7g5-oTLlhSygtagBzeuj8q--8c=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Second Generation",
+   "units": []
+  },
+  {
+   "key": "kokonami_iruka",
+   "ja": "小々波いるか",
+   "ko": "코코나미 이루카",
+   "en": "Kokonami Iruka",
+   "aliases": [
+    "코코나미 이루카",
+    "小々波いるか",
+    "Kokonami Iruka",
+    "코코나미",
+    "이루카",
+    "Iruka"
+   ],
+   "color": "#4270B2",
+   "yt": "UCGGIGlgxXoVu1ZzbQ2XBxqQ",
+   "avatar": "https://yt3.googleusercontent.com/VOIMn6uvMrLjOPLDmYhej4zQeKc-pwB_xdX_X5sSQAQUXaUQ_VsLjC-wcvQtAmQA31VJD4OQLA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Y4T4",
+   "units": [
+    "y4t4"
+   ]
+  },
+  {
+   "key": "koyanagi_rou",
+   "ja": "小柳ロウ",
+   "ko": "코야나기 로우",
+   "en": "Koyanagi Rou",
+   "aliases": [
+    "코야나기 로우",
+    "小柳ロウ",
+    "Koyanagi Rou",
+    "코야나기",
+    "로우",
+    "Rou"
+   ],
+   "color": "#5A5FAA",
+   "yt": "UC6WFKwYptsxVue56Lx218vg",
+   "avatar": "https://yt3.googleusercontent.com/lINArwNssLkTikpY-w6FX9R75bWw-5esiwcl80deu7wDcQ-UR8yFGwIODK_e5P0zOya_lhCoTw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Dytica",
+   "units": [
+    "dytica",
+    "mechatu_a"
+   ]
+  },
+  {
+   "key": "koshimizu_toru",
+   "ja": "小清水透",
+   "ko": "코시미즈 토오루",
+   "en": "Koshimizu Toru",
+   "aliases": [
+    "코시미즈 토오루",
+    "小清水透",
+    "Koshimizu Toru",
+    "코시미즈",
+    "토루",
+    "토오루",
+    "Toru"
+   ],
+   "color": "#CDA5FF",
+   "yt": "UCUP8TmlO7NNra88AMqGU_vQ",
+   "avatar": "https://yt3.googleusercontent.com/_NbxY0LXXt_9V71OMoUPaAOSWa9vrdXhxGlLewxfHh8sHTVN84me6ZKDql1CewrQR-vM1-WngEo=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Idios",
+   "units": [
+    "idios"
+   ]
+  },
+  {
+   "key": "onomachi_haruka",
+   "ja": "小野町春香",
+   "ko": "오노마치 하루카",
+   "en": "Onomachi Haruka",
+   "aliases": [
+    "오노마치 하루카",
+    "小野町春香",
+    "Onomachi Haruka",
+    "오노마치",
+    "하루카",
+    "Haruka"
+   ],
+   "color": "#FF336E",
+   "yt": "UCg63a3lk6PNeWhVvMRM_mrQ",
+   "avatar": "https://yt3.googleusercontent.com/YUn1_t7bZZCnzsOs8xNStQDbT6iO1uIdiQhtKEBMbMUzZkFw8TLl4g81aH-znMXnXkZHVPap5w=s176-c-k-c0x00ffffff-no-rj",
+   "group": "2019 January 28th Debut",
+   "units": []
+  },
+  {
+   "key": "yamada_ryuichiro",
+   "ja": "山田龍一郎",
+   "ko": "야마다 류이치로",
+   "en": "Yamada Ryuichiro",
+   "aliases": [
+    "야마다 류이치로",
+    "山田龍一郎",
+    "Yamada Ryuichiro",
+    "야마다",
+    "류이치로",
+    "Ryuichiro"
+   ],
+   "color": "#82ACC8",
+   "yt": "UCzHiiP2r1zyTr8A1-6HtQtw",
+   "avatar": "https://yt3.googleusercontent.com/BSrGUZrfdrs5eSOkd47PcvntlMKDhfUnUMknmY-il0IhkH6gQbMLUdr3Zw7CX_NBkqEAmiNa5Ng=s176-c-k-c0x00ffffff-no-rj",
+   "group": "RhyZyGy",
+   "units": [
+    "rhyzygy"
+   ]
+  },
+  {
+   "key": "yamagami_karuta",
+   "ja": "山神カルタ",
+   "ko": "야마가미 카루타",
+   "en": "Yamagami Karuta",
+   "aliases": [
+    "야마가미 카루타",
+    "山神カルタ",
+    "Yamagami Karuta",
+    "야마가미",
+    "카루타",
+    "Karuta"
+   ],
+   "color": "#384B5A",
+   "yt": "UCllKI7VjyANuS1RXatizfLQ",
+   "avatar": "https://yt3.googleusercontent.com/H6-Sr3cYWnbG1_DURyDwRLZiTl-cpwB51KzqFgHs7EGQi6-GYlvvEPcxaZmoA6tXfdsjDUXh6uA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Orihimeboshi",
+   "units": []
+  },
+  {
+   "key": "genzuki_tojiro",
+   "ja": "弦月藤士郎",
+   "ko": "겐즈키 토지로",
+   "en": "Genzuki Tojiro",
+   "aliases": [
+    "겐즈키 토지로",
+    "弦月藤士郎",
+    "Genzuki Tojiro",
+    "겐즈키",
+    "토지로",
+    "Tojiro"
+   ],
+   "color": "#B43246",
+   "yt": "UCGw7lrT-rVZCWHfdG9Frcgg",
+   "avatar": "https://yt3.googleusercontent.com/h2j_eoHZYMsRr6LetuyZMDXJVnXRKMCCM4gxApJF0g0TjZbjLSCz5pnh-1DCZVRpAiKfyREa=s176-c-k-c0x00ffffff-no-rj",
+   "group": "VΔLZ",
+   "units": [
+    "vdlz"
+   ]
+  },
+  {
+   "key": "otogibara_era",
+   "ja": "御伽原江良",
+   "ko": "오토기바라 에라",
+   "en": "Otogibara Era",
+   "aliases": [
+    "오토기바라 에라",
+    "御伽原江良",
+    "Otogibara Era",
+    "오토기바라",
+    "에라",
+    "Era"
+   ],
+   "color": "#FFBE5C",
+   "yt": "UCwQ9Uv-m8xkE5PzRc7Bqx3Q",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AAUvwnhcHfAzqLqtNsiWLHfG9Fy20jicdIpahWOCozZPLg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "2019 March 08th Debut",
+   "units": []
+  },
+  {
+   "key": "mikogami_kotone",
+   "ja": "御子神琴音",
+   "ko": "미코가미 코토네",
+   "en": "Mikogami Kotone",
+   "aliases": [
+    "미코가미 코토네",
+    "御子神琴音",
+    "Mikogami Kotone",
+    "미코가미",
+    "코토네",
+    "Kotone"
+   ],
+   "color": "#D0669A",
+   "yt": "UCwjlRIySBvZ-kLV5bfjya4A",
+   "avatar": "https://yt3.googleusercontent.com/Mp79eoShtd_92-3FnIzGRJBfAf1WDStDuWX5cb404i7gsQoHDMJtYKDCsWoLJ0UrbQjNxilM=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Y4T4",
+   "units": [
+    "y4t4"
+   ]
+  },
+  {
+   "key": "aizono_manami",
+   "ja": "愛園愛美",
+   "ko": "아이조노 마나미",
+   "en": "Aizono Manami",
+   "aliases": [
+    "아이조노 마나미",
+    "愛園愛美",
+    "Aizono Manami",
+    "아이조노",
+    "마나미",
+    "Manami"
+   ],
+   "color": "#F98FB7",
+   "yt": "UC0WwEfE-jOM2rzjpdfhTzZA",
+   "avatar": "https://yt3.googleusercontent.com/VTVtGIQNL5L5sm6aSKOd9MpBA8ZmfFZqrfsOJEGZbPdlUF1ZSpQfb5qOnvwWLOdFodxfzBxxig=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Benizuwaigani",
+   "units": []
+  },
+  {
+   "key": "inui_toko",
+   "ja": "戌亥とこ",
+   "ko": "이누이 토코",
+   "en": "Inui Toko",
+   "aliases": [
+    "이누이 토코",
+    "戌亥とこ",
+    "Inui Toko",
+    "이누이",
+    "토코",
+    "Toko"
+   ],
+   "color": "#92F3A4",
+   "yt": "UCXRlIK3Cw_TJIQC5kSJJQMg",
+   "avatar": "https://yt3.googleusercontent.com/mAVvYycYugOwsRena2BMCbGTYN7Saf3gv5Q9t38eqv_abA7djd-0WEPfRlqrzl8T4QWduoWtgA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Sanbaka",
+   "units": [
+    "nornis"
+   ]
+  },
+  {
+   "key": "naruse_naru",
+   "ja": "成瀬鳴",
+   "ko": "나루세 나루",
+   "en": "Naruse Naru",
+   "aliases": [
+    "나루세 나루",
+    "成瀬鳴",
+    "Naruse Naru",
+    "나루세",
+    "나루",
+    "Naru"
+   ],
+   "color": "#E06489",
+   "yt": "UCoM_XmK45j504hfUWvN06Qg",
+   "avatar": "https://yt3.googleusercontent.com/4mjGmfaGkCGpP4MWPqUDlZMKiBodtlBnfR52h6D70nOERuAQnPCtlY_DcdfnZatT3uHg6WIQh7g=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "fumino_tamaki",
+   "ja": "文野環",
+   "ko": "후미노 타마키",
+   "en": "Fumino Tamaki",
+   "aliases": [
+    "후미노 타마키",
+    "文野環",
+    "Fumino Tamaki",
+    "후미노",
+    "타마키",
+    "Tamaki"
+   ],
+   "color": "#EBDDB4",
+   "yt": "UCBiqkFJljoxAj10SoP2w2Cg",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mjSaVlccpu6iQcJbYINpySyazda75B1MV8jEs8GZBwxf4=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Second Generation",
+   "units": []
+  },
+  {
+   "key": "saotome_berry",
+   "ja": "早乙女ベリー",
+   "ko": "사오토메 베리",
+   "en": "Saotome Berry",
+   "aliases": [
+    "사오토메 베리",
+    "早乙女ベリー",
+    "Saotome Berry",
+    "사오토메",
+    "베리",
+    "Berry"
+   ],
+   "color": "#DF6D7C",
+   "yt": "UC0xry7czPasj1wPxR8L0MZg",
+   "avatar": "https://yt3.googleusercontent.com/pDQM3ASuO8uz1B8DGb5J56q2w833A9fse9MZoNJB2jVHIalKR7CCAjQ3Y60iVpZlCF0veC8NaA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Speciale",
+   "units": [
+    "speciale"
+   ]
+  },
+  {
+   "key": "hayase_sou",
+   "ja": "早瀬走",
+   "ko": "하야세 소우",
+   "en": "Hayase Sou",
+   "aliases": [
+    "하야세 소우",
+    "早瀬走",
+    "Hayase Sou",
+    "하야세",
+    "소우",
+    "Sou"
+   ],
+   "color": "#AA7BE8",
+   "yt": "UC2OacIzd2UxGHRGhdHl1Rhw",
+   "avatar": "https://yt3.googleusercontent.com/rpSfCVJVVHUf4J8R654eRKxDnWF_jLu_IUuihNecmH5hT38_eAQTHd-LYHEmlWM-8S_ZJwMPVvo=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Tulip-gumi",
+   "units": []
+  },
+  {
+   "key": "akira_ray",
+   "ja": "明楽レイ",
+   "ko": "아키라 레이",
+   "en": "Akira Ray",
+   "aliases": [
+    "아키라 레이",
+    "明楽レイ",
+    "Akira Ray",
+    "아키라",
+    "레이",
+    "Akira",
+    "Ray"
+   ],
+   "color": "#A9CEEC",
+   "yt": "UC7hffDQLKIEG-_zoAQkMIvg",
+   "avatar": "https://yt3.googleusercontent.com/OvHUhnGJLSmZHfuLLDvTm6qxXdU1SZ8QDZTuQ5Ix7laLV56WFjcNXzqThlhBy_6jHZO_dD_xDg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-KR Neiro wa Murasaki",
+   "units": []
+  },
+  {
+   "key": "hoshirube_sho",
+   "ja": "星導ショウ",
+   "ko": "호시루베 쇼",
+   "en": "Hoshirube Sho",
+   "aliases": [
+    "호시루베 쇼",
+    "星導ショウ",
+    "Hoshirube Sho",
+    "호시루베",
+    "쇼",
+    "Sho"
+   ],
+   "color": "#A58CDC",
+   "yt": "UCgZ0pH7j6c9z-pkOG3PYw1Q",
+   "avatar": "https://yt3.googleusercontent.com/c6WtGLZBsH2vt2NMenfAhg0JQFVzdkirDVDyLJhCbWXDUSytE1fWj_KzyPT3AyEIpsK4xfpl1yo=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Dytica",
+   "units": [
+    "dytica",
+    "mechatu_a"
+   ]
+  },
+  {
+   "key": "hoshikawa_sara",
+   "ja": "星川サラ",
+   "ko": "호시카와 사라",
+   "en": "Hoshikawa Sara",
+   "aliases": [
+    "호시카와 사라",
+    "星川サラ",
+    "Hoshikawa Sara",
+    "호시카와",
+    "사라",
+    "Sara"
+   ],
+   "color": "#FAB80D",
+   "yt": "UC9V3Y3_uzU5e-usObb6IE1w",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mWoZ_onsr56ZbnQQ21cnkYPfKTMJNHN3UOc1lmr44mTuc=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Orihimeboshi",
+   "units": []
+  },
+  {
+   "key": "harusaki_air",
+   "ja": "春崎エアル",
+   "ko": "하루사키 에아루",
+   "en": "Harusaki Air",
+   "aliases": [
+    "하루사키 에아루",
+    "春崎エアル",
+    "Harusaki Air",
+    "하루사키",
+    "에아루",
+    "에알",
+    "Air"
+   ],
+   "color": "#4B5F9E",
+   "yt": "UCtAvQ5U0aXyKwm2i4GqFgJg",
+   "avatar": "https://yt3.googleusercontent.com/uS1Eww8E4crzqxTBTUMJF4TMkb6nKjWhOW1CPizrETSZ078TBsmxJ1CpkHvXoTeKFl_jxH2C=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "tsukino_mito",
+   "ja": "月ノ美兎",
+   "ko": "츠키노 미토",
+   "en": "Tsukino Mito",
+   "aliases": [
+    "츠키노 미토",
+    "月ノ美兎",
+    "Tsukino Mito",
+    "츠키노",
+    "미토",
+    "Mito"
+   ],
+   "color": "#E43F3B",
+   "yt": "UCD-miitqNY3nyukJ4Fnf4_A",
+   "avatar": "https://yt3.googleusercontent.com/hxux-a8Xfr0O0_Age9LPgRfnVwsXD1SRT-zmNIyr_0ked6CWIKPKxvKzyOfH0tLKPUEPpL-MvA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "First Generation",
+   "units": []
+  },
+  {
+   "key": "tsukimi_shizuku",
+   "ja": "月見しずく",
+   "ko": "츠키미 시즈쿠",
+   "en": "Tsukimi Shizuku",
+   "aliases": [
+    "츠키미 시즈쿠",
+    "月見しずく",
+    "Tsukimi Shizuku",
+    "츠키미",
+    "시즈쿠",
+    "Shizuku"
+   ],
+   "color": "#E354AF",
+   "yt": "UCqQV8xEBWd5SVZBLlYrS_5Q",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_np-ryzogDUhH3EMzPiIWODNhAP74VUOS4olxkf0hGNGA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "asahina_akane",
+   "ja": "朝日南アカネ",
+   "ko": "아사히나 아카네",
+   "en": "Asahina Akane",
+   "aliases": [
+    "아사히나 아카네",
+    "朝日南アカネ",
+    "Asahina Akane",
+    "아사히나",
+    "아카네",
+    "Akane"
+   ],
+   "color": "#B7282E",
+   "yt": "UCe_p3YEuYJb8Np0Ip9dk-FQ",
+   "avatar": "https://yt3.googleusercontent.com/ReUJrzDGF7YcEMDYT8bgQa1C45Pn4Ad5HTbPYyFG1N8kbEPOYeG3lWYOJgUaqi5LkfxS6bfb=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Selene Drama Club",
+   "units": [
+    "nornis",
+    "selene_drama_club"
+   ]
+  },
+  {
+   "key": "honma_himawari",
+   "ja": "本間ひまわり",
+   "ko": "혼마 히마와리",
+   "en": "Honma Himawari",
+   "aliases": [
+    "혼마 히마와리",
+    "本間ひまわり",
+    "Honma Himawari",
+    "혼마",
+    "히마와리",
+    "히마",
+    "Himawari"
+   ],
+   "color": "#FBE340",
+   "yt": "UC0g1AE0DOjBYnLhkgoRWN1w",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mETUlueeX-rqcRw4ToWyzoYoYuAZVL0FGOR_hd2Bsz4Q=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-Gamers",
+   "units": []
+  },
+  {
+   "key": "kurusu_natsume",
+   "ja": "来栖夏芽",
+   "ko": "쿠루스 나츠메",
+   "en": "Kurusu Natsume",
+   "aliases": [
+    "쿠루스 나츠메",
+    "来栖夏芽",
+    "Kurusu Natsume",
+    "쿠루스",
+    "나츠메",
+    "Natsume"
+   ],
+   "color": "#8AD1EF",
+   "yt": "UCRcLAVTbmx2-iNcXSsupdNA",
+   "avatar": "https://yt3.googleusercontent.com/tRqCB9VjlQPiaA2XE2YPMgTAiuUTMscIWSkfVf8KSrT6R0JkEsWRsOeiUoxi8oFOREx0wROLDA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Mananatsu",
+   "units": [
+    "mananatsu"
+   ]
+  },
+  {
+   "key": "todo_kohaku",
+   "ja": "東堂コハク",
+   "ko": "토도 코하쿠",
+   "en": "Todo Kohaku",
+   "aliases": [
+    "토도 코하쿠",
+    "東堂コハク",
+    "Todo Kohaku",
+    "토도",
+    "코하쿠",
+    "Kohaku"
+   ],
+   "color": "#EA930A",
+   "yt": "UCebT4Aq-3XWb5je1S1FvR_A",
+   "avatar": "https://yt3.googleusercontent.com/7DPG8oZVOcH0Z6Jv7t0bOjT7uLtM1FNcKbTHPwWBPfqfSqqJLU7whTvPp5T7PRtSwVKbO29B=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Selene Drama Club",
+   "units": [
+    "selene_drama_club"
+   ]
+  },
+  {
+   "key": "shioriha_ruri",
+   "ja": "栞葉るり",
+   "ko": "시오리하 루리",
+   "en": "Shioriha Ruri",
+   "aliases": [
+    "시오리하 루리",
+    "栞葉るり",
+    "Shioriha Ruri",
+    "시오리하",
+    "루리",
+    "Ruri"
+   ],
+   "color": "#2887FF",
+   "yt": "UC7_MFM9b8hp5kuTSpa8WyOQ",
+   "avatar": "https://yt3.googleusercontent.com/A5VkQ-3F9Ibun0t22tE6Gd9WjGWN3g5cyup2h9I7b4BxE_i9Kk0ZMf-7QRmoCIiUnHk-D_qCqg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Mitarashi-dan",
+   "units": [
+    "mitarashi_dan"
+   ]
+  },
+  {
+   "key": "sakura_ritsuki",
+   "ja": "桜凛月",
+   "ko": "사쿠라 리츠키",
+   "en": "Sakura Ritsuki",
+   "aliases": [
+    "사쿠라 리츠키",
+    "桜凛月",
+    "Sakura Ritsuki",
+    "사쿠라",
+    "리츠키",
+    "Ritsuki"
+   ],
+   "color": "#C57FC7",
+   "yt": "UCfQVs_KuXeNAlGa3fb8rlnQ",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lVm46J_ZD0kNUj5p4Hh-l5y9kL_0T6OQuSyfEtNRpjZWU=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "kozue_mone",
+   "ja": "梢桃音",
+   "ko": "코즈에 모네",
+   "en": "Kozue Mone",
+   "aliases": [
+    "코즈에 모네",
+    "梢桃音",
+    "Kozue Mone",
+    "코즈에",
+    "모네",
+    "Mone"
+   ],
+   "color": "#FFC6E2",
+   "yt": "UCyJOgJhgfoVRpFjsBCUmuvg",
+   "avatar": "https://yt3.googleusercontent.com/NrVieQ479WI-rM7JTE3m8EsNhOEl64550oq_XS5u48SntDiybu5toIsICPjoxX0U0g-gn8EJ-g=s176-c-k-c0x00ffffff-no-rj",
+   "group": "AYAKAKI",
+   "units": [
+    "ayakaki"
+   ]
+  },
+  {
+   "key": "morinaka_kazaki",
+   "ja": "森中花咲",
+   "ko": "모리나카 카자키",
+   "en": "Morinaka Kazaki",
+   "aliases": [
+    "모리나카 카자키",
+    "森中花咲",
+    "Morinaka Kazaki",
+    "모리나카",
+    "카자키",
+    "Kazaki"
+   ],
+   "color": "#C8F39A",
+   "yt": "UCtpB6Bvhs1Um93ziEDACQ8g",
+   "avatar": "https://yt3.googleusercontent.com/EXBjQH5v-JvT72a9QXQW-A_ywu_AiZIJ3kVjKJDLlaiS09nUGKOcdpM47lh--b6rA5wQccN53g=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Second Generation",
+   "units": []
+  },
+  {
+   "key": "shiina_yuika",
+   "ja": "椎名唯華",
+   "ko": "시이나 유이카",
+   "en": "Shiina Yuika",
+   "aliases": [
+    "시이나 유이카",
+    "椎名唯華",
+    "Shiina Yuika",
+    "시이나",
+    "유이카",
+    "Yuika"
+   ],
+   "color": "#F1C8DE",
+   "yt": "UC_4tXjqecqox5Uc05ncxpxg",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lSKtnq1fRJH-om5Pbg4ob1avtD83-LWmF5RdFSucDVy1Q=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-Gamers",
+   "units": []
+  },
+  {
+   "key": "sakaki_ness",
+   "ja": "榊ネス",
+   "ko": "사카키 네스",
+   "en": "Sakaki Ness",
+   "aliases": [
+    "사카키 네스",
+    "榊ネス",
+    "Sakaki Ness",
+    "사카키",
+    "네스",
+    "Ness"
+   ],
+   "color": "#C2AAE6",
+   "yt": "UCyXBNgCulibV9pRm3ZKpmoQ",
+   "avatar": "https://yt3.googleusercontent.com/DdXSgvqpRZij5FeUtkUKgTjj6hpN-sbraFaLcbWxRAinCBEdS3LJ9j9wEc3NaC9xTenLdptXVg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "3SKM",
+   "units": [
+    "3skm"
+   ]
+  },
+  {
+   "key": "higuchi_kaede",
+   "ja": "樋口楓",
+   "ko": "히구치 카에데",
+   "en": "Higuchi Kaede",
+   "aliases": [
+    "히구치 카에데",
+    "樋口楓",
+    "Higuchi Kaede",
+    "히구치",
+    "카에데",
+    "Kaede"
+   ],
+   "color": "#FBAF71",
+   "yt": "UCsg-YqdqQ-KFF0LNk23BY4A",
+   "avatar": "https://yt3.googleusercontent.com/8IvNB1yT48uO5JrmJ5aKP5DO3oAydtZ2PSyFq7Z-HLpgkAUvsf9O552DbSfkgD_q0CbHvMjeSA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "First Generation",
+   "units": [
+    "nanajigen_seitokai"
+   ]
+  },
+  {
+   "key": "minamo_madoka",
+   "ja": "水面まどか",
+   "ko": "미나모 마도카",
+   "en": "Minamo Madoka",
+   "aliases": [
+    "미나모 마도카",
+    "水面まどか",
+    "Minamo Madoka",
+    "미나모",
+    "마도카",
+    "Madoka"
+   ],
+   "color": "#FF8184",
+   "yt": "UCGLS7BOgNa6c03r7VYacblw",
+   "avatar": "https://yt3.googleusercontent.com/BheNWhhAvuGpvFw-jCQgU8KoIsURb6yYMoKvyOZSyNj_zYTMiHPsULd17JfniFx4TdgJPpmvTa8=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Umyamii",
+   "units": []
+  },
+  {
+   "key": "umiyashano_kami",
+   "ja": "海夜叉神",
+   "ko": "우미야샤노카미",
+   "en": "Umiyashano Kami",
+   "aliases": [
+    "우미야샤노카미",
+    "海夜叉神",
+    "Umiyashano Kami",
+    "우미야샤노",
+    "카미",
+    "Umiyashano",
+    "Kami"
+   ],
+   "color": "#7DC5ED",
+   "yt": "UCqEp6RdtsMbUNrCdCswr6pA",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nRHhMUDpfX0fKcAx6ffPnK2jTkY-j8l7vhJnE0GtqS_m8=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "umise_yotsuha",
+   "ja": "海妹四葉",
+   "ko": "우미세 요츠하",
+   "en": "Umise Yotsuha",
+   "aliases": [
+    "우미세 요츠하",
+    "海妹四葉",
+    "Umise Yotsuha",
+    "우미세",
+    "요츠하",
+    "Yotsuha"
+   ],
+   "color": "#FFE632",
+   "yt": "UCtHY-tP0dyykhTRMmnfPs_g",
+   "avatar": "https://yt3.googleusercontent.com/pdRQWJyoMMMe8xftVzHxnDuXYzQwTjRs6MmXtfZ0j5yi2da6InwwC7r-VU26plKI0pSNZpAlew=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ranunculus",
+   "units": []
+  },
+  {
+   "key": "shibuya_hajime",
+   "ja": "渋谷ハジメ",
+   "ko": "시부야 하지메",
+   "en": "Shibuya Hajime",
+   "aliases": [
+    "시부야 하지메",
+    "渋谷ハジメ",
+    "Shibuya Hajime",
+    "시부야",
+    "하지메",
+    "Hajime"
+   ],
+   "color": "#D7FAD7",
+   "yt": "UCeK9HFcRZoTrvqcUCtccMoQ",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_m0cvQF7CyS6g2tVRYrqRmujZiiQe1r1HwbUJv4abQAMg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "First Generation",
+   "units": []
+  },
+  {
+   "key": "nagisa_trout",
+   "ja": "渚トラウト",
+   "ko": "나기사 트라우트",
+   "en": "Nagisa Trout",
+   "aliases": [
+    "나기사 트라우트",
+    "渚トラウト",
+    "Nagisa Trout",
+    "나기사",
+    "트라우트",
+    "Trout"
+   ],
+   "color": "#77B6C2",
+   "yt": "UCpjypWF_wNRs9_TrjjWngpQ",
+   "avatar": "https://yt3.googleusercontent.com/ZEQZZ0I8GBiRdc8R1mu_TuLPSleVvIJoNZE_3ZdYZpvZwUbRRug1MU2i-puzaor8dPUSD4Njng=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Speciale",
+   "units": [
+    "speciale"
+   ]
+  },
+  {
+   "key": "watarai_hibari",
+   "ja": "渡会雲雀",
+   "ko": "와타라이 히바리",
+   "en": "Watarai Hibari",
+   "aliases": [
+    "와타라이 히바리",
+    "渡会雲雀",
+    "Watarai Hibari",
+    "와타라이",
+    "히바리",
+    "Hibari"
+   ],
+   "color": "#192332",
+   "yt": "UC4l9gz3q65lTBFfFtW5LLeA",
+   "avatar": "https://yt3.googleusercontent.com/aWEFJyI7Z6HdwGNwm1GRfWv-srsmeAsROYq-hDeXa_yQlGPJ-3bhCQRWb-DtXziW65li0E4-=s176-c-k-c0x00ffffff-no-rj",
+   "group": "VOLTACTION",
+   "units": [
+    "voltaction"
+   ]
+  },
+  {
+   "key": "seto_miyako",
+   "ja": "瀬戸美夜子",
+   "ko": "세토 미야코",
+   "en": "Seto Miyako",
+   "aliases": [
+    "세토 미야코",
+    "瀬戸美夜子",
+    "Seto Miyako",
+    "세토",
+    "미야코",
+    "Miyako"
+   ],
+   "color": "#C4FF2B",
+   "yt": "UCHK5wkevfaGrPr7j3g56Jmw",
+   "avatar": "https://yt3.googleusercontent.com/OV-t5-p4aFsCzdzTemJfYczPIUYN_fVjXuo5ioafGLRbb3nj0Co9pC6oHf1rpA9_W2uhE-RC=s176-c-k-c0x00ffffff-no-rj",
+   "group": "2019 January 28th Debut",
+   "units": []
+  },
+  {
+   "key": "mononobe_alice",
+   "ja": "物述有栖",
+   "ko": "모노노베 아리스",
+   "en": "Mononobe Alice",
+   "aliases": [
+    "모노노베 아리스",
+    "物述有栖",
+    "Mononobe Alice",
+    "모노노베",
+    "아리스",
+    "Alice"
+   ],
+   "color": "#81D4E2",
+   "yt": "UCt0clH12Xk1-Ej5PXKGfdPA",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_m3UXmxLT0bzTl7bRPXa1Z5bBEVg_k9G_O2f1PUunG5Ug=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Second Generation",
+   "units": []
+  },
+  {
+   "key": "nekoyashiki_miku",
+   "ja": "猫屋敷美紅",
+   "ko": "네코야시키 미쿠",
+   "en": "Nekoyashiki Miku",
+   "aliases": [
+    "네코야시키 미쿠",
+    "猫屋敷美紅",
+    "Nekoyashiki Miku",
+    "네코야시키",
+    "미쿠",
+    "Miku"
+   ],
+   "color": "#FF8C73",
+   "yt": "UCaAu0DXNSPXCZPg6iHVwRVw",
+   "avatar": "https://yt3.googleusercontent.com/Hz6ROz-cBB-nSqlphkQEWZxt9z9H3W-FP_KiSf2Z80-Yt_fT1kP41m2v9WeYklfvzwu2Hbe1iA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Yoiyume",
+   "units": []
+  },
+  {
+   "key": "shishido_akari",
+   "ja": "獅子堂あかり",
+   "ko": "시시도 아카리",
+   "en": "Shishido Akari",
+   "aliases": [
+    "시시도 아카리",
+    "獅子堂あかり",
+    "Shishido Akari",
+    "시시도",
+    "아카리",
+    "Akari"
+   ],
+   "color": "#FFD728",
+   "yt": "UCWRPqA0ehhWV4Hnp27PJCkQ",
+   "avatar": "https://yt3.googleusercontent.com/OX3eFBO94jsfw-Y-lpWF63n375JEQgrvT_f1pwo0sKEIHI-Ktgn_dxMmVV8jpcDkt-uVoCgwcQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Idios",
+   "units": [
+    "idios"
+   ]
+  },
+  {
+   "key": "tamanoi_nana",
+   "ja": "珠乃井ナナ",
+   "ko": "타마노이 나나",
+   "en": "Tamanoi Nana",
+   "aliases": [
+    "타마노이 나나",
+    "珠乃井ナナ",
+    "Tamanoi Nana",
+    "타마노이",
+    "나나",
+    "Nana"
+   ],
+   "color": "#63AED9",
+   "yt": "UCkhViRjLUKgIcVpar9JiNrw",
+   "avatar": "https://yt3.googleusercontent.com/w-zj-LtVLKlWMy1zPPUh1e0alK24yF1cnM8SmuvohQkDYpXNk6aQDiqPMB9Z9OZ3ss3Kx1BuFj8=s176-c-k-c0x00ffffff-no-rj",
+   "group": "AYAKAKI",
+   "units": [
+    "ayakaki"
+   ]
+  },
+  {
+   "key": "kaida_haru",
+   "ja": "甲斐田晴",
+   "ko": "카이다 하루",
+   "en": "Kaida Haru",
+   "aliases": [
+    "카이다 하루",
+    "甲斐田晴",
+    "Kaida Haru",
+    "카이다",
+    "하루",
+    "Haru"
+   ],
+   "color": "#4DD7E3",
+   "yt": "UCo2N7C-Z91waaR6lF3LL_jw",
+   "avatar": "https://yt3.googleusercontent.com/XSW6DhbQaMcBBO8oU5p5FH55Yqp3M_wrjGTbJYVT68jlf4MjoZaISXqdeyXtEFheWiyfxPVTQw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "VΔLZ",
+   "units": [
+    "rof_mao",
+    "vdlz"
+   ]
+  },
+  {
+   "key": "onotora",
+   "ja": "男虎",
+   "ko": "오노토라",
+   "en": "Onotora",
+   "aliases": [
+    "오노토라",
+    "男虎",
+    "Onotora",
+    "오토라"
+   ],
+   "color": "#442657",
+   "yt": "UCFimqykDM5g9a5KxlW_e7ZQ",
+   "avatar": "https://yt3.googleusercontent.com/sL_j-X4fv1MD8vL1jxdxzXQGEdFXVXFrBSddJj3XE0K4_n142phImPXP5CSEJxgpwQTaEmmjdjw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Y4T4",
+   "units": [
+    "y4t4"
+   ]
+  },
+  {
+   "key": "machita_chima",
+   "ja": "町田ちま",
+   "ko": "마치타 치마",
+   "en": "Machita Chima",
+   "aliases": [
+    "마치타 치마",
+    "町田ちま",
+    "Machita Chima",
+    "마치타",
+    "치마",
+    "Chima"
+   ],
+   "color": "#80C8EF",
+   "yt": "UCo7TRj3cS-f_1D9ZDmuTsjw",
+   "avatar": "https://yt3.googleusercontent.com/aMXcrlHw-v17QYLPwCpz7dlFYWEQTOrHEgF3yn8LRYYtiJdY7uaXcEFWlQ3MfDeMlMCD6Tkh8G0=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": [
+    "nornis"
+   ]
+  },
+  {
+   "key": "shirasa_ayane",
+   "ja": "白砂あやね",
+   "ko": "시라사 아야네",
+   "en": "Shirasa Ayane",
+   "aliases": [
+    "시라사 아야네",
+    "白砂あやね",
+    "Shirasa Ayane",
+    "시라사",
+    "아야네",
+    "Ayane"
+   ],
+   "color": "#54A2E5",
+   "yt": "UCam_xf14FPFsRshFTj4wkHw",
+   "avatar": "https://yt3.googleusercontent.com/Wl_-GcDoMyYLCYRbR2CHcnR47OWAPSQQ-5DlzQW_b1GGhB8jUxIUgccBhpxq9Xn36y9gGWt3rg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Umyamii",
+   "units": []
+  },
+  {
+   "key": "shirayuki_tomoe",
+   "ja": "白雪巴",
+   "ko": "시라유키 토모에",
+   "en": "Shirayuki Tomoe",
+   "aliases": [
+    "시라유키 토모에",
+    "白雪巴",
+    "Shirayuki Tomoe",
+    "시라유키",
+    "토모에",
+    "Tomoe"
+   ],
+   "color": "#6E3FE7",
+   "yt": "UCuvk5PilcvDECU7dDZhQiEw",
+   "avatar": "https://yt3.googleusercontent.com/oqKGyhHHpnsypIsgzJy4dNYiAejWeoq-hHgIAtwQBkd57nhL3kPfF9wreZdeRVrrO5vgE2UonA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Night Kingdom",
+   "units": []
+  },
+  {
+   "key": "sumeragi_reo",
+   "ja": "皇れお",
+   "ko": "스메라기 레오",
+   "en": "Sumeragi Reo",
+   "aliases": [
+    "스메라기 레오",
+    "皇れお",
+    "Sumeragi Reo",
+    "스메라기",
+    "레오",
+    "Reo"
+   ],
+   "color": "#EEB1CC",
+   "yt": "UCcYrL_GQe8X8K2ARhw_Syww",
+   "avatar": "https://yt3.googleusercontent.com/X11Qo4_S477NtegKF06a2e7X8hi5jg3MTDWUHgJ5Uz9sEVyAfWlq7YmZjwsC8TGka35bo5Bt=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Splare",
+   "units": [
+    "splare"
+   ]
+  },
+  {
+   "key": "aiba_uiha",
+   "ja": "相羽ういは",
+   "ko": "아이바 우이하",
+   "en": "Aiba Uiha",
+   "aliases": [
+    "아이바 우이하",
+    "相羽ういは",
+    "Aiba Uiha",
+    "아이바",
+    "우이하",
+    "Uiha"
+   ],
+   "color": "#324CAC",
+   "yt": "UCnRQYHTnRLSF0cLJwMnedCg",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lpU0o5s4Ppy9cj7ZfT8pyswd49rajAcsqNUlAcJo1B0Tg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Blues",
+   "units": []
+  },
+  {
+   "key": "yaguruma_rine",
+   "ja": "矢車りね",
+   "ko": "야구루마 리네",
+   "en": "Yaguruma Rine",
+   "aliases": [
+    "야구루마 리네",
+    "矢車りね",
+    "Yaguruma Rine",
+    "야구루마",
+    "리네",
+    "Rine"
+   ],
+   "color": "#FEECD8",
+   "yt": "UCvzVB-EYuHFXHZrObB8a_Og",
+   "avatar": "https://yt3.googleusercontent.com/SdbU_RwkefTYCoa4TXuhq9bmdmcFC7vjEL6xdWu9L9CI3lSPetAR99FgezGgNKIlkKBGxfNA1Q=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "ishigami_nozomi",
+   "ja": "石神のぞみ",
+   "ko": "이시가미 노조미",
+   "en": "Ishigami Nozomi",
+   "aliases": [
+    "이시가미 노조미",
+    "石神のぞみ",
+    "Ishigami Nozomi",
+    "이시가미",
+    "노조미",
+    "Nozomi"
+   ],
+   "color": "#E6325F",
+   "yt": "UCtLfA_qUqCJtjXJM2ZR_keg",
+   "avatar": "https://yt3.googleusercontent.com/XxOEKuwoRXgwJI7TlGK2EiKxTiMsj0KVXxTzpQevz4ljZd8Bfr8m9gc-KKCzy0fdmnT4hcuUoFw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Idios",
+   "units": [
+    "idios"
+   ]
+  },
+  {
+   "key": "yashiro_kizuku",
+   "ja": "社築",
+   "ko": "야시로 키즈쿠",
+   "en": "Yashiro Kizuku",
+   "aliases": [
+    "야시로 키즈쿠",
+    "社築",
+    "Yashiro Kizuku",
+    "야시로",
+    "키즈쿠",
+    "Kizuku"
+   ],
+   "color": "#B6C6F2",
+   "yt": "UCKMYISTJAQ8xTplUPHiABlA",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_npLeRrjNdn1QODGfIxd-DvqZMep4zCzRcxf332kKsIwaI=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "kaminaga_taiga",
+   "ja": "神永タイガ",
+   "ko": "카미나가 타이가",
+   "en": "Kaminaga Taiga",
+   "aliases": [
+    "카미나가 타이가",
+    "神永タイガ",
+    "Kaminaga Taiga",
+    "카미나가",
+    "타이가",
+    "Taiga"
+   ],
+   "color": "#E4D571",
+   "yt": "UCxTIuegV_Vqx11ctdeezPRQ",
+   "avatar": "https://yt3.googleusercontent.com/SA8ozd3YsB5v2J_K3cMeeAqtT5BuTJMLLzFVi1CDL7jDpTd07hdAj_mKjMNGu7vaJH7IUqTnoA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "RhyZyGy",
+   "units": [
+    "rhyzygy"
+   ]
+  },
+  {
+   "key": "kanda_shoichi",
+   "ja": "神田笑一",
+   "ko": "칸다 쇼이치",
+   "en": "Kanda Shoichi",
+   "aliases": [
+    "칸다 쇼이치",
+    "神田笑一",
+    "Kanda Shoichi",
+    "칸다",
+    "쇼이치",
+    "쇼이찌",
+    "Shoichi"
+   ],
+   "color": "#F4D35B",
+   "yt": "UCWz0CSYCxf4MhRKPDm220AQ",
+   "avatar": "https://yt3.googleusercontent.com/0VNtcZRrB9dRFK-aaPpY79gNmX8exXqiSiKNV5KNme-s3kWXUF5O104mPlNcdXrexZ9V35JxzQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "sorahoshi_kirame",
+   "ja": "空星きらめ",
+   "ko": "소라호시 키라메",
+   "en": "Sorahoshi Kirame",
+   "aliases": [
+    "소라호시 키라메",
+    "空星きらめ",
+    "Sorahoshi Kirame",
+    "소라호시",
+    "키라메",
+    "Kirame"
+   ],
+   "color": "#44DDF4",
+   "yt": "UC_82HBGtvwN1hcGeOGHzUBQ",
+   "avatar": "https://yt3.googleusercontent.com/0hwFUTExbP8nb6TT5iRURYq3WJTlotAdcbRohnVGh4ppEnZjKR0l4Qt4oz0KWrOXF0y-ye6LFQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Kiramero",
+   "units": []
+  },
+  {
+   "key": "tachitsute_toto",
+   "ja": "立伝都々",
+   "ko": "타치츠테 토토",
+   "en": "Tachitsute Toto",
+   "aliases": [
+    "타치츠테 토토",
+    "立伝都々",
+    "Tachitsute Toto",
+    "타치츠테",
+    "토토",
+    "Toto"
+   ],
+   "color": "#C31E5A",
+   "yt": "UCnbJ8LTbHrsRgqkxwJXCU8w",
+   "avatar": "https://yt3.googleusercontent.com/9n6jmy-hWa5TEsBAoWK2Sr_ksuFCb1P6gW_b0aE1NBbayX5m4NySFPAlHsBlRnZJo22br1fXzw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Mitarashi-dan",
+   "units": [
+    "mitarashi_dan"
+   ]
+  },
+  {
+   "key": "rindou_mikoto",
+   "ja": "竜胆尊",
+   "ko": "린도 미코토",
+   "en": "Rindou Mikoto",
+   "aliases": [
+    "린도 미코토",
+    "竜胆尊",
+    "Rindou Mikoto",
+    "린도",
+    "미코토",
+    "Mikoto"
+   ],
+   "color": "#745BFF",
+   "yt": "UCPvGypSgfDkVe7JG2KygK7A",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kuGhulz5uvw-LfQF-9hxZ0EgG0hq06IHT1LMryVD5_HA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "warabeda_meiji",
+   "ja": "童田明治",
+   "ko": "와라베다 메이지",
+   "en": "Warabeda Meiji",
+   "aliases": [
+    "와라베다 메이지",
+    "童田明治",
+    "Warabeda Meiji",
+    "와라베다",
+    "메이지",
+    "Meiji"
+   ],
+   "color": "#E34E4F",
+   "yt": "UCveZ9Ic1VtcXbsyaBgxPMvg",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nke6bbvby6Gf2tjyQ5lwVLZQHj5kRxkRpKjqD7fgfU1Q=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Kohaku Aho Gassen",
+   "units": []
+  },
+  {
+   "key": "sasaki_saku",
+   "ja": "笹木咲",
+   "ko": "사사키 사쿠",
+   "en": "Sasaki Saku",
+   "aliases": [
+    "사사키 사쿠",
+    "笹木咲",
+    "Sasaki Saku",
+    "사사키",
+    "사쿠",
+    "Saku"
+   ],
+   "color": "#EF9AAF",
+   "yt": "UCoztvTULBYd3WmStqYeoHcA",
+   "avatar": "https://yt3.googleusercontent.com/lGjrbB1xxZO6b8T7fqVzYJ5PZueT4pGemitpRzuK-q3afjmS_7lDnVGXpV00UK3hyUIqywkcCg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-Gamers",
+   "units": []
+  },
+  {
+   "key": "shinomiya_yuno",
+   "ja": "篠宮ゆの",
+   "ko": "시노미야 유노",
+   "en": "Shinomiya Yuno",
+   "aliases": [
+    "시노미야 유노",
+    "篠宮ゆの",
+    "Shinomiya Yuno",
+    "시노미야",
+    "유노",
+    "Yuno"
+   ],
+   "color": "#AAD9F4",
+   "yt": "UCo96eJdTpPOrxHFztYajbtg",
+   "avatar": "https://yt3.googleusercontent.com/2QZdy5Aejzr4EZJKhc52i-JapdIOKpn3T1oQqSZ5vI9Doj44Qx5Hdc1cMN5BkciszMN5zYXwzg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Splare",
+   "units": [
+    "splare"
+   ]
+  },
+  {
+   "key": "kisara",
+   "ja": "綺沙良",
+   "ko": "키사라",
+   "en": "Kisara",
+   "aliases": [
+    "키사라",
+    "綺沙良",
+    "Kisara"
+   ],
+   "color": "#846FC7",
+   "yt": "UCiJ_Um3KbfF19NzkDYLzZVQ",
+   "avatar": "https://yt3.googleusercontent.com/2JXV_c9_Fw9_19LZykzhdohREdfh9fAG73y_P0YW3nbzbjdDKhDh97N3z5kHdhFFaer0H2bk=s176-c-k-c0x00ffffff-no-rj",
+   "group": "AYAKAKI",
+   "units": [
+    "ayakaki"
+   ]
+  },
+  {
+   "key": "hibachi_mana",
+   "ja": "緋八マナ",
+   "ko": "히바치 마나",
+   "en": "Hibachi Mana",
+   "aliases": [
+    "히바치 마나",
+    "緋八マナ",
+    "Hibachi Mana",
+    "히바치",
+    "마나",
+    "Hibachi",
+    "Mana"
+   ],
+   "color": "#64C8F0",
+   "yt": "UCqXxS-9x9Ha_UiH6hG4kh5Q",
+   "avatar": "https://yt3.googleusercontent.com/k1aBj2y8MU03gU5RXhHDN_J7ou1otAfxWhqAUTfad04RYYirsErlS5OufFrhgnbRAY7H8aw8fw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Oriens",
+   "units": [
+    "oriens",
+    "mechatu_a"
+   ]
+  },
+  {
+   "key": "ryushen",
+   "ja": "緑仙",
+   "ko": "류셴",
+   "en": "Ryushen",
+   "aliases": [
+    "류셴",
+    "緑仙",
+    "Ryushen",
+    "료센",
+    "루센"
+   ],
+   "color": "#5DCCAB",
+   "yt": "UCt5-0i4AVHXaWJrL8Wql3mw",
+   "avatar": "https://yt3.googleusercontent.com/gqKMT95qDCACrpgG3iGrTOfELcpwIkIao4PFK-3vnmQusaS_1RW7yxjBXOVpXs3B_iNOegIT=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": [
+    "nanajigen_seitokai"
+   ]
+  },
+  {
+   "key": "maimoto_keisuke",
+   "ja": "舞元啓介",
+   "ko": "마이모토 케이스케",
+   "en": "Maimoto Keisuke",
+   "aliases": [
+    "마이모토 케이스케",
+    "舞元啓介",
+    "Maimoto Keisuke",
+    "마이모토",
+    "케이스케",
+    "Keisuke"
+   ],
+   "color": "#094078",
+   "yt": "UCJubINhCcFXlsBwnHp0wl_g",
+   "avatar": "https://yt3.googleusercontent.com/de2DYILf9wDNB1ySEqfQXBjB9cSxHvWRhBPtBVXrmyqPphQvzBUBzUmFrOtff8RBZ6biRCfs=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "hanabatake_chaika",
+   "ja": "花畑チャイカ",
+   "ko": "하나바타케 챠이카",
+   "en": "Hanabatake Chaika",
+   "aliases": [
+    "하나바타케 챠이카",
+    "花畑チャイカ",
+    "Hanabatake Chaika",
+    "하나바타케",
+    "차이카",
+    "챠이카",
+    "Chaika"
+   ],
+   "color": "#40CF84",
+   "yt": "UCsFn_ueskBkMCEyzCEqAOvg",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_l-wu3p92xmXE3mvIUlqXsBtfFL1mgdPJOYjHvcoE_onA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "hanakago_tsubasa",
+   "ja": "花籠つばさ",
+   "ko": "하나카고 츠바사",
+   "en": "Hanakago Tsubasa",
+   "aliases": [
+    "하나카고 츠바사",
+    "花籠つばさ",
+    "Hanakago Tsubasa",
+    "하나카고",
+    "츠바사",
+    "Tsubasa"
+   ],
+   "color": "#818FBF",
+   "yt": "UCcswLVd6KGBf5mIdzeO83bA",
+   "avatar": "https://yt3.googleusercontent.com/ulpA8YaeJdR3MK14DBTL90y6GCkxg5oyBG-hUB3eT3slpkQfET-lSfrEbDzGeUBiS4i6m7827Cg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Splare",
+   "units": [
+    "splare"
+   ]
+  },
+  {
+   "key": "hakase_fuyuki",
+   "ja": "葉加瀬冬雪",
+   "ko": "하카세 후유키",
+   "en": "Hakase Fuyuki",
+   "aliases": [
+    "하카세 후유키",
+    "葉加瀬冬雪",
+    "Hakase Fuyuki",
+    "하카세",
+    "후유키",
+    "Fuyuki"
+   ],
+   "color": "#EEFFFF",
+   "yt": "UCGYAYLDE7TZiiC8U6teciDQ",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mBtaZj_2mhvSw3m8It2vul3zxBDhTNe31PkSPU8UNWWA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "SMC-gumi",
+   "units": []
+  },
+  {
+   "key": "hayama_marin",
+   "ja": "葉山舞鈴",
+   "ko": "하야마 마린",
+   "en": "Hayama Marin",
+   "aliases": [
+    "하야마 마린",
+    "葉山舞鈴",
+    "Hayama Marin",
+    "하야마",
+    "마린",
+    "Marin"
+   ],
+   "color": "#72D5CE",
+   "yt": "UCfipDDn7wY-C-SoUChgxCQQ",
+   "avatar": "https://yt3.googleusercontent.com/56I5l_i1uam8JLFaJ7iUw4sE46aKz2qyekIFr3Vp0ynOFqXjKMJgIRyEyDIgaKXfd71A7_My9Q=s176-c-k-c0x00ffffff-no-rj",
+   "group": "MajoMarity",
+   "units": []
+  },
+  {
+   "key": "kuzuha",
+   "ja": "葛葉",
+   "ko": "쿠즈하",
+   "en": "Kuzuha",
+   "aliases": [
+    "쿠즈하",
+    "葛葉",
+    "Kuzuha",
+    "쿠즈"
+   ],
+   "color": "#ACA7BB",
+   "yt": "UCSFCh5NL4qXrAy9u-u2lX3g",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kOiA-_aFW-Qz7jxl0wCPDRAKIYL7wDIgs9-iKo7NjztcA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-Gamers",
+   "units": [
+    "chronoir"
+   ]
+  },
+  {
+   "key": "kadou_mikaru",
+   "ja": "蝸堂みかる",
+   "ko": "카도 미카루",
+   "en": "Kadou Mikaru",
+   "aliases": [
+    "카도 미카루",
+    "蝸堂みかる",
+    "Kadou Mikaru",
+    "카도",
+    "미카루",
+    "Mikaru"
+   ],
+   "color": "#FFE673",
+   "yt": "UCIq2HwA2iBOso7ar4VuU-TA",
+   "avatar": "https://yt3.googleusercontent.com/6p0ViHZGOpjB_Ywf_hKGFFD3nuJUCig7_H4-Q05_WcRpw6knTFdBDcnvQPSAfOX78pUH7lAepQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Yoiyume",
+   "units": []
+  },
+  {
+   "key": "nishizono_chigusa",
+   "ja": "西園チグサ",
+   "ko": "니시조노 치구사",
+   "en": "Nishizono Chigusa",
+   "aliases": [
+    "니시조노 치구사",
+    "西園チグサ",
+    "Nishizono Chigusa",
+    "니시조노",
+    "치구사",
+    "Chigusa"
+   ],
+   "color": "#3A8FB7",
+   "yt": "UCkngxfPbmGyGl_RIq4FA3MQ",
+   "avatar": "https://yt3.googleusercontent.com/6JihrN90Qv35zVpSd4RGgFMRwokH7lGZnIRnsM-e7NmMkKF36nMcDE23rFQmkkq0qQBPD4NuwGM=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Selene Drama Club",
+   "units": [
+    "selene_drama_club"
+   ]
+  },
+  {
+   "key": "kataribe_tsumugu",
+   "ja": "語部紡",
+   "ko": "카타리베 츠무구",
+   "en": "Kataribe Tsumugu",
+   "aliases": [
+    "카타리베 츠무구",
+    "語部紡",
+    "Kataribe Tsumugu",
+    "카타리베",
+    "츠무구",
+    "Tsumugu"
+   ],
+   "color": "#07A4E3",
+   "yt": "UCufQu4q65z63IgE4cfKs1BQ",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lFgDFJR10baYuym3cHoNm_b1e1t2Y02GOuN-rJL4AhDmQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "2019 January 28th Debut",
+   "units": []
+  },
+  {
+   "key": "akagi_wen",
+   "ja": "赤城ウェン",
+   "ko": "아카기 웬",
+   "en": "Akagi Wen",
+   "aliases": [
+    "아카기 웬",
+    "赤城ウェン",
+    "Akagi Wen",
+    "아카기",
+    "웬",
+    "Wen"
+   ],
+   "color": "#FF8C9B",
+   "yt": "UC1vawzfbCnRpHT9SJ5pHlHw",
+   "avatar": "https://yt3.googleusercontent.com/WqcOc1fDhtgE2A6eHrZiaOWwNbH7IbaX-nv-PDd1Gk4G41wwKpc0mXCcKIWq_64uLyaGiJsMHQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Oriens",
+   "units": [
+    "oriens",
+    "mechatu_a"
+   ]
+  },
+  {
+   "key": "akabane_youko",
+   "ja": "赤羽葉子",
+   "ko": "아카바네 요코",
+   "en": "Akabane Youko",
+   "aliases": [
+    "아카바네 요코",
+    "赤羽葉子",
+    "Akabane Youko",
+    "아카바네",
+    "요코",
+    "Youko"
+   ],
+   "color": "#CA636C",
+   "yt": "UCBi8YaVyZpiKWN3_Z0dCTfQ",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nrR3DxuN1PxDSyGfZ8d4CqybG6y8Y3rg4HujxXyTxfRqY=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-Gamers",
+   "units": []
+  },
+  {
+   "key": "todoroki_kyoko",
+   "ja": "轟京子",
+   "ko": "토도로키 쿄코",
+   "en": "Todoroki Kyoko",
+   "aliases": [
+    "토도로키 쿄코",
+    "轟京子",
+    "Todoroki Kyoko",
+    "토도로키",
+    "쿄코",
+    "Kyoko"
+   ],
+   "color": "#E66186",
+   "yt": "UCRV9d6YCYIMUszK-83TwxVA",
+   "avatar": "https://yt3.googleusercontent.com/C4O01XTyxxXUAIW-KdXxoeuLZVpcgFheQ_KaS8fpLyRbuqnD1yeRt_ewP5KZ5_j3fyJEBAd8vTg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "achikita_chinami",
+   "ja": "遠北千南",
+   "ko": "아치키타 치나미",
+   "en": "Achikita Chinami",
+   "aliases": [
+    "아치키타 치나미",
+    "遠北千南",
+    "Achikita Chinami",
+    "아치키타",
+    "치나미",
+    "Chinami"
+   ],
+   "color": "#FCC5DC",
+   "yt": "UCuz0vzQgC8LRdS6lVV0UkUg",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nY7M2M5VJeGzfi-5ncugnItKaxho7WViD0txdjHFzqRNE=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "gundo_mirei",
+   "ja": "郡道美玲",
+   "ko": "군도 미레이",
+   "en": "Gundo Mirei",
+   "aliases": [
+    "군도 미레이",
+    "郡道美玲",
+    "Gundo Mirei",
+    "군도",
+    "미레이",
+    "Mirei"
+   ],
+   "color": "#A20063",
+   "yt": "UCeShTCVgZyq2lsBW9QwIJcw",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nj84qkUwpqNHWJxZaOpTqFjvwRg2BjTAXSQLloMM9N-ZM=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Usa-chan Club",
+   "units": []
+  },
+  {
+   "key": "sakayori_soma",
+   "ja": "酒寄颯馬",
+   "ko": "사카요리 소마",
+   "en": "Sakayori Soma",
+   "aliases": [
+    "사카요리 소마",
+    "酒寄颯馬",
+    "Sakayori Soma",
+    "사카요리",
+    "소마",
+    "Soma"
+   ],
+   "color": "#BA6EA5",
+   "yt": "UCkQ8i_cz0prqdo9jj__L93Q",
+   "avatar": "https://yt3.googleusercontent.com/jTA-6yaekl4OkLu0_SfvFFh_zxa5Z_CHIWh4yAUy2fGuWtqc7LvymWBRJSRAKHUUvpLalQK0=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Speciale",
+   "units": [
+    "speciale"
+   ]
+  },
+  {
+   "key": "suzuhara_lulu",
+   "ja": "鈴原るる",
+   "ko": "스즈하라 루루",
+   "en": "Suzuhara Lulu",
+   "aliases": [
+    "스즈하라 루루",
+    "鈴原るる",
+    "Suzuhara Lulu",
+    "스즈하라",
+    "루루",
+    "Lulu"
+   ],
+   "color": "#FFADBB",
+   "yt": "UC_a1ZYZ8ZTXpjg9xUY9sj8w",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lqdIs9nwtS_SyEwqOTTrORbbgw26ol8TVs5DCrqVLcAw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "MahiLulu",
+   "units": []
+  },
+  {
+   "key": "suzuki_masaru",
+   "ja": "鈴木勝",
+   "ko": "스즈키 마사루",
+   "en": "Suzuki Masaru",
+   "aliases": [
+    "스즈키 마사루",
+    "鈴木勝",
+    "Suzuki Masaru",
+    "스즈키",
+    "마사루",
+    "Masaru"
+   ],
+   "color": "#7B788A",
+   "yt": "UCryOPk2GZ1meIDt53tL30Tw",
+   "avatar": "https://yt3.googleusercontent.com/Yquis7Z1JfRH4wTnl-q-3c-8XJHnthcKzZRswlczZhD0S7pE6rNcAZ6ISiu4_hI-69Kss4cU6t8=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "suzuya_aki",
+   "ja": "鈴谷アキ",
+   "ko": "스즈야 아키",
+   "en": "Suzuya Aki",
+   "aliases": [
+    "스즈야 아키",
+    "鈴谷アキ",
+    "Suzuya Aki",
+    "스즈야",
+    "아키",
+    "Aki"
+   ],
+   "color": "#F2F9C3",
+   "yt": "UCpnvhOIJ6BN-vPkYU9ls-Eg",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lquFG0vGUBriBjR07YG-ng_-H3eoiK3DKoZ9wZKcPtLg=s176-c-k-c0x00ffffff-no-rj",
+   "group": "First Generation",
+   "units": []
+  },
+  {
+   "key": "suzuka_utako",
+   "ja": "鈴鹿詩子",
+   "ko": "스즈카 우타코",
+   "en": "Suzuka Utako",
+   "aliases": [
+    "스즈카 우타코",
+    "鈴鹿詩子",
+    "Suzuka Utako",
+    "스즈카",
+    "우타코",
+    "Utako"
+   ],
+   "color": "#FA4F62",
+   "yt": "UCwokZsOK_uEre70XayaFnzA",
+   "avatar": "https://yt3.googleusercontent.com/2Cf2JpP4QbGb9LTpVkpyo9Iw14k22x_RqEFTCq8HB4qG0QKeDbLESUZ-sTXcDGcUb05YC2rT=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Second Generation",
+   "units": []
+  },
+  {
+   "key": "kaburaki_roco",
+   "ja": "鏑木ろこ",
+   "ko": "카부라키 로코",
+   "en": "Kaburaki Roco",
+   "aliases": [
+    "카부라키 로코",
+    "鏑木ろこ",
+    "Kaburaki Roco",
+    "카부라키",
+    "로코",
+    "Roco"
+   ],
+   "color": "#198CAA",
+   "yt": "UClrQ7xhRBxS_v_-WuudGKmA",
+   "avatar": "https://yt3.googleusercontent.com/x5jFUEyUsMGOCGmPfMKtJ0-vuzJjV6vlGPhf7mpBWNUjJ6DC8_xdp-SoKcYHAPl3mI3KIRI8=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Idios",
+   "units": [
+    "idios"
+   ]
+  },
+  {
+   "key": "nagao_kei",
+   "ja": "長尾景",
+   "ko": "나가오 케이",
+   "en": "Nagao Kei",
+   "aliases": [
+    "나가오 케이",
+    "長尾景",
+    "Nagao Kei",
+    "나가오",
+    "케이",
+    "Kei"
+   ],
+   "color": "#625DA1",
+   "yt": "UCXW4MqCQn-jCaxlX-nn-BYg",
+   "avatar": "https://yt3.googleusercontent.com/0lwMTVyM03cDQvQmIe1JQXUE_YSnhsTMG2Q07Hksq9FCuvefNBj-y3yxGUXe_36GDSj2LiFOia8=s176-c-k-c0x00ffffff-no-rj",
+   "group": "VΔLZ",
+   "units": [
+    "vdlz"
+   ]
+  },
+  {
+   "key": "yamiyono_moruru",
+   "ja": "闇夜乃モルル",
+   "ko": "야미요노 모루루",
+   "en": "Yamiyono Moruru",
+   "aliases": [
+    "야미요노 모루루",
+    "闇夜乃モルル",
+    "Yamiyono Moruru",
+    "야미요노",
+    "모루루",
+    "Moruru"
+   ],
+   "color": "#EC4676",
+   "yt": "UCNUgrFCo2Hr_VXc9bEwjcHQ",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kxv926NkbI0iAWyRVKk_hYWVU51zhEICf0TyHiGWpdDrc=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-Gamers",
+   "units": []
+  },
+  {
+   "key": "amemori_sayo",
+   "ja": "雨森小夜",
+   "ko": "아메모리 사요",
+   "en": "Amemori Sayo",
+   "aliases": [
+    "아메모리 사요",
+    "雨森小夜",
+    "Amemori Sayo",
+    "아메모리",
+    "사요",
+    "Sayo"
+   ],
+   "color": "#756F7D",
+   "yt": "UCRWOdwLRsenx2jLaiCAIU4A",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kSvH2lZLaRC1SUWb_J6i_TgXy6qt1zap3ay_NFFSuKlw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "yukishiro_mahiro",
+   "ja": "雪城眞尋",
+   "ko": "유키시로 마히로",
+   "en": "Yukishiro Mahiro",
+   "aliases": [
+    "유키시로 마히로",
+    "雪城眞尋",
+    "Yukishiro Mahiro",
+    "유키시로",
+    "마히로",
+    "Mahiro"
+   ],
+   "color": "#B4E9FF",
+   "yt": "UCHX7YpFG8rVwhsHCx34xt7w",
+   "avatar": "https://yt3.googleusercontent.com/oodASM_t8dkbW1CEMiyfS-UFyvRh276russHj0EJygqSRw21m_snkT9GItHvokLOaR8Rp1Si=s176-c-k-c0x00ffffff-no-rj",
+   "group": "MahiLulu",
+   "units": []
+  },
+  {
+   "key": "setsuna",
+   "ja": "雪汝",
+   "ko": "세츠나",
+   "en": "Setsuna",
+   "aliases": [
+    "세츠나",
+    "雪汝",
+    "Setsuna"
+   ],
+   "color": "#85AFE9",
+   "yt": "UCfM_A7lE6LkGrzx6_mOtI4g",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nRRKW1ZpQhXS1Cvz3eBk0owgY4vV79mZUeIzmcnAcn4l4=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-Gamers",
+   "units": []
+  },
+  {
+   "key": "kirara_tamako",
+   "ja": "雲母たまこ",
+   "ko": "키라라 타마코",
+   "en": "Kirara Tamako",
+   "aliases": [
+    "키라라 타마코",
+    "雲母たまこ",
+    "Kirara Tamako",
+    "키라라",
+    "타마코",
+    "Tamako"
+   ],
+   "color": "#FFD264",
+   "yt": "UCw-kTlPnZYSHhlGMFJ17Znw",
+   "avatar": "https://yt3.googleusercontent.com/VW8Qin9o7XIwVOZDRH4jmBLiYH-5gFuUOAKB7D18zmZ1wVc8pEBtUhv817ZF_MmNPGDRl2bZxz4=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Speciale",
+   "units": [
+    "speciale"
+   ]
+  },
+  {
+   "key": "shizuka_rin",
+   "ja": "静凛",
+   "ko": "시즈카 린",
+   "en": "Shizuka Rin",
+   "aliases": [
+    "시즈카 린",
+    "静凛",
+    "Shizuka Rin",
+    "시즈카",
+    "린",
+    "Shizuka",
+    "Rin"
+   ],
+   "color": "#745399",
+   "yt": "UC6oDys1BGgBsIC3WhG1BovQ",
+   "avatar": "https://yt3.googleusercontent.com/TttoT1GkmoY21ZIkJRUs0-1r1BWL_y9J7KjCIFqSxydtG8YlFeltU0KyCHC6bYhsnNOoeho7gw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "First Generation",
+   "units": []
+  },
+  {
+   "key": "fura_kanato",
+   "ja": "風楽奏斗",
+   "ko": "후우라 카나토",
+   "en": "Fura Kanato",
+   "aliases": [
+    "후우라 카나토",
+    "風楽奏斗",
+    "Fura Kanato",
+    "후우라",
+    "카나토",
+    "Kanato"
+   ],
+   "color": "#F0F0F5",
+   "yt": "UCC7rRD6P7RQcx0hKv9RQP4w",
+   "avatar": "https://yt3.googleusercontent.com/oZ33Q5iMwNyfcqODF2zw65lDve4sZOK6L0Co0rPUb96qZbyVqPF5a8scUNC7-FIvChDSO1EdUNY=s176-c-k-c0x00ffffff-no-rj",
+   "group": "VOLTACTION",
+   "units": [
+    "voltaction"
+   ]
+  },
+  {
+   "key": "asuka_hina",
+   "ja": "飛鳥ひな",
+   "ko": "아스카 히나",
+   "en": "Asuka Hina",
+   "aliases": [
+    "아스카 히나",
+    "飛鳥ひな",
+    "Asuka Hina",
+    "아스카",
+    "히나",
+    "Hina"
+   ],
+   "color": "#FAD8DC",
+   "yt": "UCiSRx1a2k-0tOg-fs6gAolQ",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mSgTNkwH_UWtDYJSUL4g0WCe5jOJMacOQmodCkjHQRVFw=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "kaisei",
+   "ja": "魁星",
+   "ko": "카이세이",
+   "en": "Kaisei",
+   "aliases": [
+    "카이세이",
+    "魁星",
+    "Kaisei"
+   ],
+   "color": "#0C6F72",
+   "yt": "UC8SJPcLpIM3x8RdBJFfiluw",
+   "avatar": "https://yt3.googleusercontent.com/MskKAUPlGD8_PrThxhgOzhoMh-AC0CCdxREfPNeab4m7IiMzAKmZlrAL6m2DT6l5r6JcguysaA=s176-c-k-c0x00ffffff-no-rj",
+   "group": "3SKM",
+   "units": [
+    "3skm"
+   ]
+  },
+  {
+   "key": "matsukai_mao",
+   "ja": "魔使マオ",
+   "ko": "마츠카이 마오",
+   "en": "Matsukai Mao",
+   "aliases": [
+    "마츠카이 마오",
+    "魔使マオ",
+    "Matsukai Mao",
+    "마츠카이",
+    "마오",
+    "Mao"
+   ],
+   "color": "#C93965",
+   "yt": "UCerkculBD7YLc_vOGrF7tKg",
+   "avatar": "https://yt3.googleusercontent.com/K7dYFYvfs51-YoOvB2N9mEpuqLnmfCv-L4FekVDJ8xL-G-aNCDWBUMR5H6uIZuE0p1oNOxzb=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Aka no Soshiki",
+   "units": []
+  },
+  {
+   "key": "makaino_ririmu",
+   "ja": "魔界ノりりむ",
+   "ko": "마카이노 리리무",
+   "en": "Makaino Ririmu",
+   "aliases": [
+    "마카이노 리리무",
+    "魔界ノりりむ",
+    "Makaino Ririmu",
+    "마카이노",
+    "리리무",
+    "Ririmu"
+   ],
+   "color": "#EF6F94",
+   "yt": "UC9EjSJ8pvxtvPdxLOElv73w",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_m2c36OHhLH-aa5JcDxz2Sp34CvFAMl4i_nLTR1sQYXUYU=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-Gamers",
+   "units": []
+  },
+  {
+   "key": "takamiya_rion",
+   "ja": "鷹宮リオン",
+   "ko": "타카미야 리온",
+   "en": "Takamiya Rion",
+   "aliases": [
+    "타카미야 리온",
+    "鷹宮リオン",
+    "Takamiya Rion",
+    "타카미야",
+    "리온",
+    "Rion"
+   ],
+   "color": "#CC3D7B",
+   "yt": "UCV5ZZlLjk5MKGg3L0n0vbzw",
+   "avatar": "https://yt3.googleusercontent.com/ZHg5_1Cm-evUtbOQOnOHfR6qJBW7CKKww2FwLh19_B-dOHqkKYdoVBHgdr-R6b6fVTl2AD04ug=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "kuroi_shiba",
+   "ja": "黒井しば",
+   "ko": "쿠로이 시바",
+   "en": "Kuroi Shiba",
+   "aliases": [
+    "쿠로이 시바",
+    "黒井しば",
+    "Kuroi Shiba",
+    "쿠로이",
+    "시바",
+    "Shiba"
+   ],
+   "color": "#585C82",
+   "yt": "UCmeyo5pRj_6PXG-CsGUuWWg",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kYXC3IoFWLU4XMuN7o0SbkD2-pSKwUPgc_fW-u57T_WQ=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Ex-SEEDs",
+   "units": []
+  },
+  {
+   "key": "mayuzumi_kai",
+   "ja": "黛灰",
+   "ko": "마유즈미 카이",
+   "en": "Mayuzumi Kai",
+   "aliases": [
+    "마유즈미 카이",
+    "黛灰",
+    "Mayuzumi Kai",
+    "마유즈미",
+    "카이",
+    "Mayuzumi",
+    "Kai"
+   ],
+   "color": "#086776",
+   "yt": "UCb5JxV6vKlYVknoJB8TnyYg",
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lT54fhCevB7QTvjLsnrvJjGx1PWNsxVa0O6kyzzhV04g=s176-c-k-c0x00ffffff-no-rj",
+   "group": "Blues",
+   "units": []
+  }
+ ],
+ "units": [
+  {
+   "key": "rof_mao",
+   "ja": "ROF-MAO / ろふまおチャンネル",
+   "ko": "로후마오",
+   "en": "ROF-MAO",
+   "aliases": [
+    "로후마오",
+    "로프마오",
+    "로푸마오",
+    "로후마오채널",
+    "ROF-MAO",
+    "ろふまお",
+    "ロフマオ"
+   ],
+   "color": "#E8845A",
+   "yt": "UCwi4P78SVunSYAGrvC9aKcw",
+   "avatar": "https://yt3.googleusercontent.com/x9Z_zhZyW3lXwIIqdiexZ-cf8i7bLMLMBolpd9yRVbnoFDu0lwdUIB7aBxCsNJx0n4z8iWc9IQ=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "kagami_hayato",
+    "kaida_haru",
+    "fuwa_minato",
+    "kenmochi_toya"
+   ]
+  },
+  {
+   "key": "chronoir",
+   "ja": "ChroNoiR",
+   "ko": "쿠로노와",
+   "en": "ChroNoiR",
+   "aliases": [
+    "쿠로노와",
+    "크로노와르",
+    "크로노와",
+    "크로노아르",
+    "쿠로노아",
+    "ChroNoiR",
+    "くろのわ",
+    "クロノワール"
+   ],
+   "color": "#7A6FD8",
+   "yt": "UCz6vnIbgiqFT9xUcD6Bp65Q",
+   "avatar": "https://yt3.googleusercontent.com/jyLd3OmIOfFqkhAw09ukAieroCVBEw1HuO7TMCVW_Kq6DcGsM13c8gq2AtYKy1sKGLGJRFVE=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "kanae",
+    "kuzuha"
+   ]
+  },
+  {
+   "key": "vdlz",
+   "ja": "VΔLZ",
+   "ko": "발츠",
+   "en": "VΔLZ",
+   "aliases": [
+    "발츠",
+    "바르츠",
+    "브이델타엘제트",
+    "VΔLZ",
+    "VDLZ",
+    "ぶいでるた",
+    "발쯔"
+   ],
+   "color": "#4DD7E3",
+   "yt": "UCh-GyPNxvjTsza0ptjnkh1w",
+   "avatar": "https://yt3.googleusercontent.com/BY-J7__bTTeY0lEesEt_AeL_sx6zQ7VOtkN6pjLU-AtC7oietMhNdLX-JRUqKKEdPH5ZOc9-qQ=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "nagao_kei",
+    "genzuki_tojiro",
+    "kaida_haru"
+   ]
+  },
+  {
+   "key": "voltaction",
+   "ja": "VOLTACTION",
+   "ko": "볼택션",
+   "en": "VOLTACTION",
+   "aliases": [
+    "볼택션",
+    "볼텍션",
+    "볼탁션",
+    "볼텍숀",
+    "VOLTACTION",
+    "ボルタクション"
+   ],
+   "color": "#9B8CF0",
+   "yt": "UCNRh9kkByBTYLo0IJupnAug",
+   "avatar": "https://yt3.googleusercontent.com/CDiAuzgMmNbDGT97VxPwHBUUocOIW5lEePP7AtFt7hitaoZF0ugMq-3Zv1TvdFVpZtd5w9FImD0=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "fura_kanato",
+    "watarai_hibari",
+    "shikinagi_akira",
+    "seraph_dazzlegarden"
+   ]
+  },
+  {
+   "key": "idios",
+   "ja": "Idios",
+   "ko": "이디오스",
+   "en": "Idios",
+   "aliases": [
+    "이디오스",
+    "이디오",
+    "Idios",
+    "イディオス"
+   ],
+   "color": "",
+   "yt": "UCVj0qG8hr8On0r5uYqpGE4w",
+   "avatar": "https://yt3.googleusercontent.com/NOJ2k8jsZozetVFdGReU30qZIIQHip1olngJgKmw5iAJZLud-g5kz9YiA3A5x8DAlVGlSKm5MQ=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "kuramochi_meruto",
+    "sophia_valentine",
+    "kaburaki_roco",
+    "koshimizu_toru",
+    "ishigami_nozomi",
+    "igarashi_rika",
+    "shishido_akari"
+   ]
+  },
+  {
+   "key": "oriens",
+   "ja": "Oriens",
+   "ko": "오리엔스",
+   "en": "Oriens",
+   "aliases": [
+    "오리엔스",
+    "오리엔츠",
+    "Oriens",
+    "オリエンス"
+   ],
+   "color": "#5FB8E8",
+   "yt": "UCwNNw9kUM-Bo0n2ktXOPB7Q",
+   "avatar": "https://yt3.googleusercontent.com/t67uZ8R9sA0FXqgkNJhh7A7LZTVxO0q7SXuB61cwYZJo7Q3lybTa5MijFDpMuJhCYVnlFt3v=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "saiki_ittetsu",
+    "akagi_wen",
+    "usami_rito",
+    "hibachi_mana"
+   ]
+  },
+  {
+   "key": "dytica",
+   "ja": "Dytica",
+   "ko": "디티카",
+   "en": "Dytica",
+   "aliases": [
+    "디티카",
+    "다이티카",
+    "Dytica",
+    "ダイティカ"
+   ],
+   "color": "",
+   "yt": "",
+   "avatar": "",
+   "members": [
+    "hoshirube_sho",
+    "murakumo_kagetsu",
+    "koyanagi_rou",
+    "inami_rai"
+   ]
+  },
+  {
+   "key": "mechatu_a",
+   "ja": "MECHATU-A",
+   "ko": "메챠츠에",
+   "en": "MECHATU-A",
+   "aliases": [
+    "메챠츠에",
+    "메차츠에",
+    "멧차츠에",
+    "메챠츠에이",
+    "MECHATU-A",
+    "めちゃつえー",
+    "メチャツエー"
+   ],
+   "color": "",
+   "yt": "",
+   "avatar": "",
+   "members": [
+    "saiki_ittetsu",
+    "akagi_wen",
+    "usami_rito",
+    "hibachi_mana",
+    "hoshirube_sho",
+    "murakumo_kagetsu",
+    "koyanagi_rou",
+    "inami_rai"
+   ]
+  },
+  {
+   "key": "3skm",
+   "ja": "3SKM",
+   "ko": "3SKM",
+   "en": "3SKM",
+   "aliases": [
+    "3SKM",
+    "쓰리SKM",
+    "스리SKM",
+    "スリーエスケーエム",
+    "3skm"
+   ],
+   "color": "#8FB56A",
+   "yt": "UCiphSlsDcJJQ7mDqR9Q3SdA",
+   "avatar": "https://yt3.googleusercontent.com/GGLK6RHS23ciA3H4nOUdVzSHxW98xuEXA_oefqBGyq_Zvu5LI6J29c92RakfnX85mG-rzxxLaw=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "kitami_yusei",
+    "kaisei",
+    "sakaki_ness"
+   ]
+  },
+  {
+   "key": "ayakaki",
+   "ja": "いずれ菖蒲か杜若",
+   "ko": "이즈레 아야메카 카키츠바타",
+   "en": "AYAKAKI",
+   "aliases": [
+    "아야카키",
+    "이즈레 아야메카 카키츠바타",
+    "이즈레 아야메 카 카키츠바타",
+    "이즈레아야메카카키츠바타",
+    "AYAKAKI",
+    "いずれ菖蒲か杜若",
+    "あやかき"
+   ],
+   "color": "",
+   "yt": "UCYjdP5F0ds2D6deMo5rpoyw",
+   "avatar": "https://yt3.googleusercontent.com/1iCs-_CpIFqWG_cdyuYGskzfCe5RmwvuXuBNLVhMJhcQRjgoF_Vt2APyP969b7pMEjc8ugLO=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "shiga_riko",
+    "tamanoi_nana",
+    "kisara",
+    "kozue_mone",
+    "lunlun"
+   ]
+  },
+  {
+   "key": "speciale",
+   "ja": "Speciale",
+   "ko": "스페샬레",
+   "en": "Speciale",
+   "aliases": [
+    "스페샬레",
+    "스페샤레",
+    "스페셜레",
+    "Speciale",
+    "スペシャーレ"
+   ],
+   "color": "#D46A9F",
+   "yt": "UCZzBZtqCowlyG4ZXr6R_pIw",
+   "avatar": "https://yt3.googleusercontent.com/r5GXItpW5wUYVImqm7H7ogPT0Xb9avKPOe3KeS45CRYznLaKVHwb_Bk8Nm3OqU4GLTv9Qanezg=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "saotome_berry",
+    "sakayori_soma",
+    "nagisa_trout",
+    "nanase_suzuna",
+    "kirara_tamako"
+   ]
+  },
+  {
+   "key": "splare",
+   "ja": "すぷれあ",
+   "ko": "스플레어",
+   "en": "Splare",
+   "aliases": [
+    "스플레어",
+    "스플레아",
+    "스플레얼",
+    "Splare",
+    "すぷれあ",
+    "スプレア",
+    "스프레아",
+    "스프레어"
+   ],
+   "color": "#F0A8C0",
+   "yt": "UC0nC50_Q8qvLbtFe6FtXpuw",
+   "avatar": "https://yt3.googleusercontent.com/6D4Xb6EnJMQ11ocHXyNWVq7UTQyjjPeQYv2nDc8oJvRJSjf3CzpY9ngYklFFhwX4u3Ru2eK-jw=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "shirose_isumi",
+    "shinomiya_yuno",
+    "sumeragi_reo",
+    "hanakago_tsubasa"
+   ]
+  },
+  {
+   "key": "rhyzygy",
+   "ja": "RhyZyGy",
+   "ko": "리지지",
+   "en": "RhyZyGy",
+   "aliases": [
+    "리지지",
+    "라이지지",
+    "리지쥐",
+    "RhyZyGy",
+    "ライジジ"
+   ],
+   "color": "#E4D571",
+   "yt": "UCM1pPyAoHMn56Dyk8HBhdSg",
+   "avatar": "https://yt3.googleusercontent.com/jHlTAbOgKRCbVZ1eB2qtkcR-RGlQsyOw692a7FaG5uVYreMR9uSbcgYgvvqDaDND0gQHbHznVAo=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "kaminaga_taiga",
+    "yamada_ryuichiro"
+   ]
+  },
+  {
+   "key": "nornis",
+   "ja": "Nornis",
+   "ko": "노르니스",
+   "en": "Nornis",
+   "aliases": [
+    "노르니스",
+    "놀니스",
+    "Nornis",
+    "ノルニス"
+   ],
+   "color": "",
+   "yt": "UCxWcO9CLti4uouUIS5IIF-Q",
+   "avatar": "https://yt3.googleusercontent.com/oLhaV-yfYD_eya_ddZxtwSQu92i5B8iVGUbrY7btWZCq8UbtTrZKkAlzKXkIn3XTHU6LCapsTlM=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "machita_chima",
+    "inui_toko",
+    "asahina_akane"
+   ]
+  },
+  {
+   "key": "nanajigen_seitokai",
+   "ja": "七次元生徒会!",
+   "ko": "칠차원 학생회",
+   "en": "NANAJIGEN SEITOKAI!",
+   "aliases": [
+    "칠차원학생회",
+    "칠차원 학생회",
+    "7차원학생회",
+    "학생회",
+    "NANAJIGEN SEITOKAI",
+    "七次元生徒会",
+    "칠차원",
+    "七次元生徒会!"
+   ],
+   "color": "#E6A23C",
+   "yt": "UCHRCp0CSacVnTVS2Z4x9xYg",
+   "avatar": "https://yt3.googleusercontent.com/inhz2XArF9ZAxUjYu34PZrDH8lHBHHnJCHWVSwGHh7rlr-0h5XoYAbCkIXdgAvT9hd20NfaqWg=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "kanae",
+    "higuchi_kaede",
+    "saegusa_akina",
+    "ryushen",
+    "leos_vincent",
+    "suo_sango"
+   ]
+  },
+  {
+   "key": "fac2rs",
+   "ja": "FAC2RS(ファクトゥールズ)",
+   "ko": "팍퇴르즈",
+   "en": "FAC2RS",
+   "aliases": [
+    "팍퇴르즈",
+    "팍퇴르",
+    "팩퇴르",
+    "팍투르즈",
+    "FAC2RS",
+    "ファクトゥールズ"
+   ],
+   "color": "#FFBDC2",
+   "yt": "UCOlST3jJKEG3RIf_MYha58Q",
+   "avatar": "https://yt3.googleusercontent.com/n1RijxpOxZx0hYtOvXhp4WDi-aFIvic-PEqA1VL8FqezM1Y_1J5O_RHKQZaogAD2G42LeZbbwnc=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "lueur_facteur",
+    "robuste_facteur"
+   ]
+  },
+  {
+   "key": "poppun_parlor",
+   "ja": "ぽっぷん・パーラー",
+   "ko": "포푼 파러",
+   "en": "Poppun Parlor",
+   "aliases": [
+    "포푼 파러",
+    "포푼파러",
+    "포푼",
+    "Poppun Parlor",
+    "ぽっぷん・パーラー"
+   ],
+   "color": "",
+   "yt": "UCMXgokh6CT4v7LpGwfikTkw",
+   "avatar": "https://yt3.googleusercontent.com/c0PztHbQKwXT8qgc03nsAGZF_YoWn3sDFotknIjgZhP1ngkh3JU1AG6stNpkHjTTL6P7ezeKOog=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "purin_lala_mode",
+    "pomelo_punch"
+   ]
+  },
+  {
+   "key": "luxiem",
+   "ja": "Luxiem",
+   "ko": "럭시엠",
+   "en": "Luxiem",
+   "aliases": [
+    "럭시엠",
+    "룩시엠",
+    "Luxiem",
+    "ルクシエム"
+   ],
+   "color": "",
+   "yt": "UCtHFXfrn52juTqGBN4WbMVw",
+   "avatar": "https://yt3.googleusercontent.com/VRaybXxOVVtOPndTHmUw-FxPIf01Wh4X4TAiw0JY8BEcPFmHdory0aP6rzLOdZEGk9vnGZJ_MQ=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "vox_akuma",
+    "luca_kaneshiro",
+    "shu_yamino",
+    "mysta_rias",
+    "ike_eveland"
+   ]
+  },
+  {
+   "key": "by_the_beat",
+   "ja": "BY THE BEAT",
+   "ko": "바이 더 비트",
+   "en": "BY THE BEAT",
+   "aliases": [
+    "바이 더 비트",
+    "바이더비트",
+    "BY THE BEAT",
+    "バイ・ザ・ビート"
+   ],
+   "color": "",
+   "yt": "UCUEiLI0PQYewvAEtp6vEitA",
+   "avatar": "https://yt3.googleusercontent.com/Vdi252_bxDONe44l90WldN39mHyeL8uGLtKaWXZNAoS3LLRupXX9JzES5ZNmRChj6i_lVDEMZw=s176-c-k-c0x00ffffff-no-rj",
+   "members": [
+    "seible",
+    "kaelix_debonair",
+    "freodore",
+    "zeal_ginjoka"
+   ]
+  },
+  {
+   "key": "y4t4",
+   "ja": "Y4T4",
+   "ko": "Y4T4",
+   "en": "Y4T4",
+   "aliases": [
+    "Y4T4",
+    "와이포티포",
+    "와이4티4",
+    "ワイフォーティーフォー"
+   ],
+   "color": "",
+   "yt": "",
+   "avatar": "",
+   "members": [
+    "rei7",
+    "senri_ayumu",
+    "tsukahara_daichi",
+    "onotora",
+    "kokonami_iruka",
+    "kuri_eita",
+    "mikogami_kotone",
+    "rayon"
+   ]
+  },
+  {
+   "key": "mananatsu",
+   "ja": "まななつ",
+   "ko": "마나나츠",
+   "en": "Mananatsu",
+   "aliases": [
+    "마나나츠",
+    "마나나쓰",
+    "Mananatsu",
+    "まななつ"
+   ],
+   "color": "",
+   "yt": "",
+   "avatar": "",
+   "members": [
+    "mashiro_meme",
+    "naraka",
+    "kurusu_natsume"
+   ]
+  },
+  {
+   "key": "selene_drama_club",
+   "ja": "Selene Drama Club",
+   "ko": "셀레네 드라마 클럽",
+   "en": "Selene Drama Club",
+   "aliases": [
+    "셀레네 드라마 클럽",
+    "셀레네",
+    "Selene Drama Club",
+    "セレーネ"
+   ],
+   "color": "",
+   "yt": "",
+   "avatar": "",
+   "members": [
+    "todo_kohaku",
+    "asahina_akane",
+    "suo_sango",
+    "nishizono_chigusa",
+    "kitakoji_hisui"
+   ]
+  },
+  {
+   "key": "posanke",
+   "ja": "ぽさんけ",
+   "ko": "포산케",
+   "en": "Posanke",
+   "aliases": [
+    "포산케",
+    "Posanke",
+    "ぽさんけ"
+   ],
+   "color": "",
+   "yt": "",
+   "avatar": "",
+   "members": [
+    "amamiya_kokoro",
+    "ratna_petit",
+    "eli_conifer"
+   ]
+  },
+  {
+   "key": "meifu",
+   "ja": "メイフ",
+   "ko": "메이후",
+   "en": "Meifu",
+   "aliases": [
+    "메이후",
+    "Meifu",
+    "メイフ"
+   ],
+   "color": "",
+   "yt": "",
+   "avatar": "",
+   "members": [
+    "ibrahim",
+    "furen_e_lustario",
+    "melissa_kinrenka"
+   ]
+  },
+  {
+   "key": "mitarashi_dan",
+   "ja": "みたらし団",
+   "ko": "미타라시단",
+   "en": "Mitarashi-dan",
+   "aliases": [
+    "미타라시단",
+    "미타라시 단",
+    "Mitarashi-dan",
+    "みたらし団"
+   ],
+   "color": "",
+   "yt": "",
+   "avatar": "",
+   "members": [
+    "shioriha_ruri",
+    "milan_kestrel",
+    "tachitsute_toto"
+   ]
+  }
+ ],
+ "sources": {
+  "colors": "archive-web/app.js OFFICIAL_COLORS (269항목)",
+  "channel_id_avatar": "Holodex API v2 /channels?org=Nijisanji (채널 ID·프사) + youtube.com/channel/{id} og:image 최신 프사 대조",
+  "ko_names": "나무위키 틀:니지산지·틀:니지산지 EN·유닛 문서(2026-12 기준) + 연주 님 아카이브 channels.json 표기",
+  "units": "니지산지 공식 유닛 채널 및 공식 발표(七次元生徒会!/FAC2RS/MECHATU-A 등)"
+ }
+}
