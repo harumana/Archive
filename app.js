@@ -9277,7 +9277,9 @@
   }
 
   async function boot(){
-    if (!driveConnected()) {
+    /* TEST ONLY — ?preview=1 이면 구글 로그인 게이트를 건너뛰고 이 기기 데이터로만 그린다 */
+    const previewOnly = new URLSearchParams(location.search).get('preview') === '1';
+    if (!driveConnected() && !previewOnly) {
       setLoading(false);
       await showAuthGate();
     }
