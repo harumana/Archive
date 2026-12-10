@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-10T16:51:54+09:00",
- "generated": "2026-12-10T16:51:54+09:00",
- "total": 21303,
+ "updated": "2026-12-10T17:38:29+09:00",
+ "generated": "2026-12-10T17:38:29+09:00",
+ "total": 21370,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -37,27 +37,27 @@
   },
   "voltaction": {
    "name": "볼텍션",
-   "count": 1116
+   "count": 1125
   },
   "chronoir": {
    "name": "ChroNoiR",
-   "count": 1200
+   "count": 1233
   },
   "rofmao": {
    "name": "로후마오",
-   "count": 613
+   "count": 617
   },
   "oriens": {
    "name": "오리엔스",
-   "count": 45
+   "count": 49
   },
   "rhyzygy": {
    "name": "리지지",
-   "count": 31
+   "count": 33
   },
   "vdlz": {
    "name": "VΔLZ",
-   "count": 250
+   "count": 257
   },
   "speciale": {
    "name": "스페샬레",
@@ -65,19 +65,19 @@
   },
   "skm": {
    "name": "3SKM",
-   "count": 483
+   "count": 487
   },
   "splare": {
    "name": "스프레아",
-   "count": 333
+   "count": 334
   },
   "seitokai": {
    "name": "칠차원 학생회",
-   "count": 428
+   "count": 430
   },
   "collab": {
    "name": "공식·타 채널 합방",
-   "count": 2094
+   "count": 2095
   },
   "isumi": {
    "name": "시로세 이스미",
@@ -101,18 +101,18 @@
   }
  },
  "guests": {
-  "mana": 81,
-  "haru": 114,
-  "taiga": 28,
-  "sunny": 263,
-  "kanae": 388,
-  "kanato": 136,
-  "seraph": 165,
-  "facs": 0,
-  "isumi": 15,
-  "ryuichiro": 0,
-  "reo": 7,
-  "yuno": 11,
-  "kuzuha": 1034
+  "mana": 120,
+  "haru": 140,
+  "taiga": 31,
+  "sunny": 266,
+  "kanae": 407,
+  "kanato": 165,
+  "seraph": 210,
+  "facs": 1,
+  "isumi": 22,
+  "ryuichiro": 2,
+  "reo": 13,
+  "yuno": 19,
+  "kuzuha": 976
  }
 }

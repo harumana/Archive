@@ -10,11 +10,21 @@
    · status 'missing'/'placeholder', 또는 시작 시각이 없거나 이미 지난 'upcoming' (유령 대기실)
    · 2026년 이전, 지난 60일보다 오래된 과거, 45일보다 먼 미래
    · 쇼츠(#shorts, 65초 이하 영상)
+   · 방송이 아니라 잘라낸 하이라이트·편집본: 15분 미만이면서 커버곡·MV·오리지널 곡이 아닌 영상,
+     그리고 제목이 모음집·편집본(まとめ·NG集·総集編·ハイライト 등)이면서 30분 미만인 영상
    · 참가자 10명 이상 대규모 합방(단순 태그 걸린 단체 방송)
    · 같은 합방(같은 날·같은 참가자·45분 이내)의 다른 시점(POV)들 → 대표 1건만
 4. 그 라이버가 같은 시각(±2시간)에 자기 채널 방송을 이미 켜고 있으면, 그 합방의 외부 시점은
    넣지 않는다 (마나가 직접 켠 파스모포비아에 다른 사람 시점 4개가 겹쳐 들어오는 것 방지).
    여러 명이 걸린 항목이면 자기 방송을 켠 사람만 guests 에서 빼고 남은 사람으로 넣는다.
+4-1. 니지산지 공식 채널(OFFICIAL_CHANNELS)의 방송은 통째로 버리지 않는다. 개인 라이버가
+   10명 미만으로 출연한 공식 특방·게스트 방송이면 위 안전 필터를 똑같이 거쳐 collab 에 넣는다.
+   출연자는 Holodex mentions 를 우선 쓰고, 없으면 제목의 라이버·유닛 이름으로 찾는다.
+   이미 data/channels/*.json 에 들어 있는 영상 ID 는 다시 넣지 않는다.
+4-2. 공식 채널의 데뷔·특방·티저·PV 영상은 15분 미만이라도 남긴다(축하·신보·데뷔 PV 는 원래 짧다).
+   단 #shorts 세로 쇼츠·10명 이상 대규모 합방은 그대로 제외한다.
+   이런 영상은 mentions 의 유닛 채널이 하나뿐이면 그 유닛 달력(data/channels/{unit}.json)에 넣는다.
+   (앱이 유닛 달력을 소속 라이버 달력에 합쳐 보여주므로 라이버 달력에도 같이 뜬다.)
 5. 이미 collab.json 에 있는 항목의 koTitle·summary·bullets·quotes·status 등은 절대 덮지 않고,
    같은 영상일 때 guests 만 병합한다. 손으로 채운 값은 그대로 남는다.
 
@@ -47,19 +57,91 @@ DATA = ROOT / 'data'
 CACHE = DATA / 'holodex_cache.json'
 
 API = 'https://holodex.net/api/v2'
-OFFICIAL_CHANNEL = 'UCX7YkU9nEeaoZbkVLVajcMg'   # 니지산지 공식 (fetch_rss.py 담당)
+OFFICIAL_CHANNEL = 'UCX7YkU9nEeaoZbkVLVajcMg'   # 니지산지 공식 (OFFICIAL_CHANNELS 의 대표 id)
 OFFICIAL_CATEGORY = 'collab'
 
 PERSONAL_IDS = []   # data/channels.json 에서 동적으로 채운다 (personal_channel_ids)
 INCOMPLETE = []     # --backfill 중 페이지 조회가 실패해 잘린 (ytChannelId, offset)
 
 PAST_DAYS = 60          # 지난 60일까지만 (평상시)
+OFFICIAL_PAST_DAYS = 60  # 공식 채널 훑기도 평상시엔 60일까지만
 FUTURE_DAYS = 45        # 예정 방송은 45일 앞까지만
 MIN_YEAR = 2026         # 2026년 이전은 무조건 제외 (평상시)
 BACKFILL_MIN_YEAR = 2018        # --backfill: 니지산지 데뷔(2018)부터
 BACKFILL_MAX_PER_CHANNEL = 20000  # --backfill: 채널당 collabs 안전 상한 (실제로는 빈 페이지에서 끝난다)
 BACKFILL_PAGE = 1000             # --backfill: 페이지 크기 (API가 1000까지 받는다)
 MAX_PARTICIPANTS = 10   # 이 수 이상이면 대규모 합방으로 보고 제외
+CLIP_MAX_SEC = 900      # 15분 미만 + 노래·MV 아님 → 잘라낸 하이라이트 클립으로 본다
+COMPILATION_MAX_SEC = 1800  # 모음집·편집본(まとめ·NG集 등)은 30분 미만일 때만 클립으로 본다
+OFFICIAL_MAX_VIDEOS = 6000  # 공식 채널 훑기 안전 상한
+
+# 니지산지 공식 채널 — 여기 영상은 '개인 라이버 10명 미만 출연'일 때만 collab 에 넣는다.
+# (등록 채널·유닛 채널 자체의 영상은 fetch_rss.py 담당이라 여기서도 건드리지 않는다.)
+OFFICIAL_CHANNELS = {
+    'UCX7YkU9nEeaoZbkVLVajcMg': 'にじさんじ',
+    'UC-JSeFfovhNsEhftt1WHMvg': 'NIJISANJI EN',
+}
+
+# 제목에서 출연자를 찾는 이름표 (Holodex mentions 가 비어 있는 공식 영상용)
+TITLE_NAME_KEYWORDS = {
+    'mana': ['緋八マナ', 'ヒバチマナ'],
+    'haru': ['甲斐田晴', '甲斐田', 'カイダハル'],
+    'taiga': ['神永タイガ', '神永', 'カミナガタイガ'],
+    'sunny': ['Sonny Brisko', 'サニー・ブリスコ', 'サニー'],
+    'kanae': ['叶と', '叶が', '叶の', '叶を', '叶に', '叶×', '【叶', '叶・', '叶（', 'カナエ'],
+    'kanato': ['風楽奏斗', '風楽', '奏斗'],
+    'seraph': ['セラフ・ダズルガーデン', 'セラフ', 'ダズルガーデン'],
+    'facs': ['FAC2RS', 'ファクターズ'],
+    'isumi': ['城瀬いすみ', 'いすみ'],
+    'ryuichiro': ['山田龍一郎', '山田龍', '龍一郎'],
+    'reo': ['皇れお', '皇レオ'],
+    'yuno': ['篠宮ゆの', '篠宮'],
+    'kuzuha': ['葛葉'],
+}
+
+# 유닛 이름 → 소속 개인 라이버 (channels.json 의 unit 표기 기준)
+UNIT_TITLE_ALIASES = {
+    'RhyZyGy': ['リジジー'],
+    'Oriens': ['オリエンス'],
+    'Speciale': ['スペシャレ'],
+    'ChroNoiR': ['クロノワール', 'クロノワ'],
+    'VOLTACTION': ['ボルタクション'],
+    'ROF-MAO': ['ロフマオ'],
+    'Noctyx': ['ノクティクス'],
+    'すぷれあ': [],
+}
+
+# 노래·MV 로 보는 제목 키워드 — 15분 미만이어도 지우지 않는다
+SONG_PATTERNS = [
+    r'歌ってみた', r'歌って踊ってみた', r'踊ってみた', r'歌みた', r'演奏してみた',
+    r'オリジナル曲', r'オリジナルソング', r'オリジナルダンス', r'オリジナル楽曲',
+    r'セルフカバー', r'カバー',
+    r'music video', r'(?<![a-z])cover(?!age)', r'(?<![a-z])mv(?![a-z])',
+    r'(?<![a-z])songs?(?![a-z])', r'original\s+(?:song|music|dance)',
+    r'feat\.', r'virtual\s*to\s*live', r'\(live ver', r'\(original\)',
+]
+
+# 제목에 곡·커버 표시가 따로 없는 노래 영상 (참여자 본인 채널에 올라온 곡)
+SONG_TITLE_HINTS = [
+    'ヨツバフォエバ', 'リロービート', 'blood and snow', 'arc goes on',
+    'magnet -recall-', 'もぎれビーム', 'mogire beam',
+]
+
+# 모음집·편집본으로 보는 제목 키워드
+COMPILATION_PATTERNS = [
+    r'まとめ', r'NG集', r'総集編', r'面白シーン集', r'ハイライト', r'ダイジェスト',
+    r'詰め合わせ', r'compilation', r'(?<![a-z])highlights?(?![a-z])', r'名場面',
+]
+
+# 공식 채널의 기획·데뷔·티저 영상 (짧아도 클립으로 보지 않는다)
+OFFICIAL_PLAN_PATTERNS = [
+    r'PV', r'ティザー', r'デビュー', r'初配信', r'特番', r'お披露目', r'告知',
+    r'新衣装', r'同時視聴', r'新曲', r'リリース',
+]
+OFFICIAL_PLAN_RE = re.compile('|'.join(OFFICIAL_PLAN_PATTERNS))
+
+SONG_RE = re.compile('|'.join(SONG_PATTERNS), re.I)
+COMPILATION_RE = re.compile('|'.join(COMPILATION_PATTERNS), re.I)
 SESSION_GAP_MIN = 45    # 같은 참가자 세션을 이 간격 안에서 하나로 본다
 MIN_RPS_INTERVAL = 0.45  # 초당 요청 간격
 
@@ -132,6 +214,36 @@ def api_get(path, params=None):
     return None
 
 
+def fetch_official_videos(yt_channel_id, since, backfill=False):
+    """공식 채널의 지난 방송 목록 (include=mentions 로 출연자까지 함께).
+
+    since 가 있으면 그 날짜보다 오래된 영상이 나오는 페이지에서 멈춘다.
+    """
+    rows, off = [], 0
+    while off < OFFICIAL_MAX_VIDEOS:
+        page = api_get(f'/channels/{yt_channel_id}/videos',
+                       {'limit': 50, 'offset': off, 'type': 'stream', 'include': 'mentions'})
+        if page is None:
+            if off == 0:
+                print(f'  ! 공식 채널 {yt_channel_id} 조회 실패 — 이번에는 건너뜀', file=sys.stderr)
+            break
+        if not page:
+            break
+        rows.extend(page)
+        if len(page) < 50:
+            break
+        if not backfill and since:
+            oldest = None
+            for v in page:
+                st = parse_dt(v.get('available_at') or v.get('published_at'))
+                if st and (oldest is None or st < oldest):
+                    oldest = st
+            if oldest and oldest < since:
+                break
+        off += 50
+    return rows
+
+
 def fetch_collabs(yt_channel_id, backfill=False):
     """한 라이버의 collabs 목록. 평상시는 1페이지, --backfill 은 offset 페이지네이션으로 끝까지.
 
@@ -194,6 +306,54 @@ def is_clip_title(title):
     return any(w in low for w in ('切り抜き', '切り抜', 'clips', '#clip'))
 
 
+def parse_duration(text):
+    """'m:ss' / 'h:mm:ss' → 초. 비었거나 이상하면 0."""
+    s = str(text or '').strip()
+    if not s or ':' not in s:
+        return 0
+    try:
+        total = 0
+        for part in s.split(':'):
+            total = total * 60 + int(part)
+        return total
+    except ValueError:
+        return 0
+
+
+def is_song_or_mv(title):
+    """커버곡·MV·오리지널 곡인가 (짧아도 남긴다)."""
+    low = str(title or '').lower()
+    return bool(SONG_RE.search(low)) or any(h in low for h in SONG_TITLE_HINTS)
+
+
+def is_compilation(title):
+    """모음집·편집본 제목인가."""
+    return bool(COMPILATION_RE.search(str(title or '')))
+
+
+def is_official_plan(title, desc=''):
+    """공식 채널의 데뷔·특방·티저·PV 영상인가 (짧아도 남기는 대상)."""
+    return bool(OFFICIAL_PLAN_RE.search(str(title or ''))) or bool(OFFICIAL_PLAN_RE.search(str(desc or '')))
+
+
+def is_short_clip(title, dur_sec):
+    """방송이 아니라 잘라낸 하이라이트·편집본인가 (커버곡·MV 는 예외).
+
+    · 15분 미만 + 노래·MV 아님 → 클립
+    · 모음집·편집본 제목 + 30분 미만 → 클립
+    길이를 모르면 모음집 제목일 때만 클립으로 본다.
+    """
+    if is_song_or_mv(title):
+        return False
+    try:
+        d = int(dur_sec or 0)
+    except (TypeError, ValueError):
+        d = 0
+    if is_compilation(title) and (d <= 0 or d < COMPILATION_MAX_SEC):
+        return True
+    return 0 < d < CLIP_MAX_SEC
+
+
 def is_short(title, dur_sec):
     low = str(title or '').lower()
     if '#shorts' in low or '#short ' in low or 'shorts' in low:
@@ -223,6 +383,68 @@ def minutes_of(t):
 
 def _norm_name(s):
     return re.sub(r'[\s·・|,]+', '', str(s or '')).lower()
+
+
+def unit_members(channels):
+    """channels.json 의 unit 표기로 '유닛 이름 → 소속 개인 라이버 pid' 표를 만든다."""
+    personal = set(personal_channel_ids(channels))
+    members = {}
+    for c in channels:
+        cid = c.get('id')
+        if cid not in personal:
+            continue
+        for token in re.split(r'[·・|,]', str(c.get('unit') or '')):
+            token = token.strip()
+            if token:
+                members.setdefault(token, []).append(cid)
+    return members
+
+
+def detect_guest_pids(title, members, desc=''):
+    """제목·설명에 나온 라이버·유닛 이름으로 출연자 pid 를 찾는다 (mentions 가 없을 때)."""
+    low = str(title or '').lower()
+    hits = set()
+    for pid, words in TITLE_NAME_KEYWORDS.items():
+        if any(w.lower() in low for w in words):
+            hits.add(pid)
+    for unit, pids in members.items():
+        words = [unit] + UNIT_TITLE_ALIASES.get(unit, [])
+        if any(w and w.lower() in low for w in words):
+            hits.update(pids)
+    if hits or not desc:
+        return hits
+    # 제목에 이름이 없으면 설명(出演 목록·프로필 링크)에서 찾는다
+    dlow = str(desc).lower()
+    for pid, words in TITLE_NAME_KEYWORDS.items():
+        if any(w.lower() in dlow for w in words):
+            hits.add(pid)
+    for unit, pids in members.items():
+        words = [unit] + UNIT_TITLE_ALIASES.get(unit, [])
+        if any(w and w.lower() in dlow for w in words):
+            hits.update(pids)
+    return hits
+
+
+def unit_channels(channels, personal_ids):
+    """(개인 라이버 pid → 그 라이버가 속한 유닛 채널 id 목록, 유닛 채널 yt id → 채널 id) 표."""
+    unit_chs = [c for c in channels
+                if c.get('ytChannelId') and c['id'] not in personal_ids and c['id'] != OFFICIAL_CATEGORY]
+    token_to_ch = {}
+    for u in unit_chs:
+        for tok in (u.get('unit'), u.get('name'), u.get('ja')):
+            if tok:
+                token_to_ch.setdefault(_norm_name(tok), u['id'])
+    by_pid = {}
+    for c in channels:
+        if c['id'] not in personal_ids:
+            continue
+        ids = []
+        for tok in re.split(r'[·・|,]', str(c.get('unit') or '')):
+            cid = token_to_ch.get(_norm_name(tok))
+            if cid and cid not in ids:
+                ids.append(cid)
+        by_pid[c['id']] = ids
+    return by_pid, {u['ytChannelId']: u['id'] for u in unit_chs}
 
 
 def personal_channel_ids(channels):
@@ -284,9 +506,12 @@ def main():
     ap.add_argument('--verbose', action='store_true')
     ap.add_argument('--no-cache', action='store_true', help='영상 상세 캐시를 쓰지 않고 전부 새로 조회')
     ap.add_argument('--rebuild', action='store_true', help='추가 없이 guests 인덱스·manifest 만 다시 만든다')
-    ap.add_argument('--prune', action='store_true', help='이미 있는 Holodex 항목 중 본인 방송과 겹치는 시점을 제거')
+    ap.add_argument('--prune', action='store_true',
+                    help='이미 있는 Holodex 항목 중 짧은 클립·편집본, 본인 방송과 겹치는 시점을 제거')
     ap.add_argument('--backfill', action='store_true',
                     help='과거 전체 기간 백필 — collabs 페이지네이션(끝까지) + 2018년부터')
+    ap.add_argument('--official-since', default=None,
+                    help='공식 채널만 이 날짜(YYYY-MM-DD)부터 훑는다 (개인 채널은 평상시 기간 그대로)')
     args = ap.parse_args()
 
     min_year = BACKFILL_MIN_YEAR if args.backfill else MIN_YEAR
@@ -322,6 +547,8 @@ def main():
     missing = [p for p in PERSONAL_IDS if p not in yt_by_pid]
     if missing:
         print(f'! ytChannelId 없는 개인 라이버: {missing}', file=sys.stderr)
+    members_by_unit = unit_members(channels)
+    pid_unit_channels, yt_to_unit = unit_channels(channels, set(PERSONAL_IDS))
 
     collab_path = DATA / 'channels' / (OFFICIAL_CATEGORY + '.json')
     collab_doc = load_json(collab_path) or {'id': OFFICIAL_CATEGORY, 'items': []}
@@ -329,9 +556,35 @@ def main():
     existing_by_id = {it['id']: it for it in existing_items if it.get('id')}
     print(f'collab.json 현재 {len(existing_items)}건')
 
+    # 이미 채널 파일에 들어 있는 영상 ID (공식 채널 훑기에서 중복 제외)
+    known_channel_ids = set()
+    unit_docs = {}          # 유닛 채널 id -> 기존 항목
+    for c in channels:
+        if c['id'] == OFFICIAL_CATEGORY:
+            continue
+        its = list((load_json(DATA / 'channels' / (c['id'] + '.json')) or {}).get('items') or [])
+        for it in its:
+            if it.get('id'):
+                known_channel_ids.add(it['id'])
+        if c['id'] not in PERSONAL_IDS:
+            unit_docs[c['id']] = its
+    known_ids = set(existing_by_id) | known_channel_ids
+
     now = now_kst()
     past_cut = (now - timedelta(days=past_days)) if past_days else None
     future_cut = now + timedelta(days=FUTURE_DAYS)
+    official_cut = None
+    if not args.backfill:
+        official_cut = now - timedelta(days=OFFICIAL_PAST_DAYS)
+        if args.official_since:
+            try:
+                official_cut = min(
+                    official_cut,
+                    datetime.strptime(args.official_since, '%Y-%m-%d').replace(tzinfo=KST))
+            except ValueError:
+                print(f'! --official-since 날짜 형식이 올바르지 않습니다: {args.official_since}', file=sys.stderr)
+                return 1
+        print(f'[official] 공식 채널 {official_cut:%Y-%m-%d} 이후 영상까지 훑기')
     if args.backfill:
         print(f"[backfill] 과거 전체 기간 · {min_year}년~현재 · collabs 목록 끝까지(안전 상한 {BACKFILL_MAX_PER_CHANNEL}건)")
 
@@ -393,6 +646,7 @@ def main():
             print(f'  · {pid} 본인 채널 최근 방송 {n}건 (Holodex)')
 
     candidates = OrderedDict()   # video id -> {'v': 원본, 'pids': set()}
+    kw_guests = {}               # video id -> 제목으로 찾은 출연자 yt id (공식 영상용)
     fetch_errors = []
     for pid in PERSONAL_IDS:
         yt = yt_by_pid.get(pid)
@@ -411,14 +665,53 @@ def main():
                 continue
             ch = v.get('channel') or {}
             vid = v['id']
-            if ch.get('id') in registered or ch.get('id') == OFFICIAL_CHANNEL:
-                continue                       # 등록 채널·공식 채널은 fetch_rss.py 담당
+            if ch.get('id') in registered or vid in known_channel_ids:
+                continue                       # 등록 채널·유닛 채널 영상은 fetch_rss.py 담당
+            if ch.get('id') in OFFICIAL_CHANNELS and not (v.get('mentions') or []):
+                pids = detect_guest_pids(v.get('title'), members_by_unit)
+                if not pids:
+                    continue                   # 공식 영상은 출연자를 알 수 있을 때만 후보로 올린다
+                kw_guests[vid] = [yt_by_pid[p] for p in pids if yt_by_pid.get(p)]
             slot = candidates.get(vid)
             if slot is None:
                 candidates[vid] = {'v': v, 'pids': {pid}}
             else:
                 slot['pids'].add(pid)
     print(f'외부 채널 후보 영상 {len(candidates)}건 (등록 채널 제외)')
+
+    # ── 1-1) 니지산지 공식 채널 특방·게스트 방송 훑기 ─────────────────
+    # 개인 채널 collabs 만 보면 Holodex mentions 가 비어 있는 공식 영상을 놓친다.
+    # 제목에 라이버·유닛 이름이 있는 공식 방송만 후보로 올리고, 나머지 안전 필터는 그대로 거친다.
+    official_seen = 0
+    for official_yt in OFFICIAL_CHANNELS:
+        rows = fetch_official_videos(official_yt, official_cut, backfill=args.backfill)
+        if not rows:
+            continue
+        official_seen += len(rows)
+        for v in rows:
+            if not isinstance(v, dict) or not v.get('id'):
+                continue
+            vid = v['id']
+            if vid in known_ids or vid in candidates:
+                continue
+            if (v.get('channel') or {}).get('id') not in OFFICIAL_CHANNELS:
+                continue
+            ment = [m.get('id') for m in (v.get('mentions') or []) if isinstance(m, dict) and m.get('id')]
+            ours = [p for p in PERSONAL_IDS if yt_by_pid.get(p) in ment]
+            units_hit = [yt_to_unit[x] for x in ment if x in yt_to_unit]
+            if len(ours) >= MAX_PARTICIPANTS:
+                continue
+            if not ment:
+                # 출연자 정보가 없으면 제목·(나중에)설명으로 찾는다
+                pids = detect_guest_pids(v.get('title'), members_by_unit)
+                if not pids and not is_official_plan(v.get('title')):
+                    continue
+                if pids:
+                    kw_guests[vid] = [yt_by_pid[p] for p in pids if yt_by_pid.get(p)]
+            elif not ours and not units_hit:
+                continue                       # 우리 라이버·유닛이 안 나오는 공식 영상은 건너뛴다
+            candidates[vid] = {'v': v, 'pids': set()}
+    print(f'공식 채널 훑기 {official_seen}건 → 후보 추가 (누적 후보 {len(candidates)}건)')
 
     # ── 2) 영상 상세(참가자 mentions · 시작 시각 · 길이) ──────────────
     cache = {} if args.no_cache else (load_json(CACHE, {}) or {})
@@ -434,17 +727,25 @@ def main():
             if s and s < now - timedelta(hours=1):
                 d = None
         if d is None:
-            # 1순위: collabs 목록 응답(include=mentions)에 들어 있는 참가자·길이·시각그대로
+            # 1순위: collabs·videos 목록 응답(include=mentions)에 들어 있는 참가자·길이·시각 그대로
             v = slot['v']
             m = v.get('mentions')
             if isinstance(m, list):
-                details[vid] = {
+                ment = [x.get('id') for x in m if isinstance(x, dict) and x.get('id')]
+                d = {
                     's': v.get('available_at') or v.get('published_at') or '',
-                    'm': [x.get('id') for x in m if isinstance(x, dict) and x.get('id')],
+                    'm': ment,
                     'd': v.get('duration') or 0,
                     'st': v.get('status') or '',
                     'a': v.get('available_at') or '',
                 }
+                if (v.get('channel') or {}).get('id') in OFFICIAL_CHANNELS:
+                    d['p'] = 1 if is_official_plan(v.get('title')) else 0
+                    d['u'] = [yt_to_unit.get(x) for x in ment if x in yt_to_unit]
+                    pids = detect_guest_pids(v.get('title'), members_by_unit)
+                    if pids:
+                        d['k'] = sorted(pids)
+                details[vid] = d
                 continue
             api_calls += 1
             if args.backfill and api_calls % 200 == 0:
@@ -453,13 +754,23 @@ def main():
             if not raw:
                 details[vid] = None
                 continue
+            official = (raw.get('channel') or {}).get('id') in OFFICIAL_CHANNELS
+            ment = [m.get('id') for m in (raw.get('mentions') or []) if isinstance(m, dict) and m.get('id')]
             d = {
                 's': raw.get('start_scheduled') or raw.get('start_actual') or raw.get('available_at') or '',
-                'm': [m.get('id') for m in (raw.get('mentions') or []) if isinstance(m, dict) and m.get('id')],
+                'm': ment,
                 'd': raw.get('duration') or 0,
                 'st': raw.get('status') or '',
                 'a': raw.get('start_actual') or '',
             }
+            if official:
+                # 공식 영상: 기획·데뷔 PV 인지, mentions 의 유닛 채널, 설명란에서 찾은 출연자
+                desc = raw.get('description') or ''
+                d['p'] = 1 if is_official_plan(raw.get('title'), desc) else 0
+                d['u'] = [yt_to_unit.get(x) for x in ment if x in yt_to_unit]
+                kw_pids = detect_guest_pids(raw.get('title'), members_by_unit, desc)
+                if kw_pids:
+                    d['k'] = sorted(kw_pids)
         details[vid] = d
     if args.verbose or api_calls:
         print(f'영상 상세 조회 {api_calls}건 (캐시 {len(candidates) - api_calls}건)')
@@ -485,34 +796,54 @@ def main():
             skip['시작 시각 없음'] += 1
             continue
         bf = bool(slot['pids'] & backfill_pids)      # 신규 채널·백필 대상이 걸린 영상이면 과거 전체 허용
-        if start.year < (BACKFILL_MIN_YEAR if bf else min_year):
-            skip[f'{BACKFILL_MIN_YEAR if bf else min_year}년 이전'] += 1
+        official = (v.get('channel') or {}).get('id') in OFFICIAL_CHANNELS
+        if official:
+            # 공식 채널만 따로 기간을 둘 수 있다 (--official-since)
+            ylimit = BACKFILL_MIN_YEAR
+            cut = official_cut
+        else:
+            ylimit = BACKFILL_MIN_YEAR if bf else min_year
+            cut = past_cut if not bf else None
+        if start.year < ylimit:
+            skip[f'{ylimit}년 이전'] += 1
             continue
         if status == 'upcoming' and start < now - timedelta(hours=3):
             skip['지난 대기실'] += 1
             continue
-        if start > future_cut or (past_cut and start < past_cut and not bf):
+        if start > future_cut or (cut and start < cut):
             skip['기간 밖'] += 1
             continue
         dur = d.get('d')
-        if is_short(v.get('title'), dur):
-            skip['쇼츠'] += 1
-            continue
+        plan = bool(official and (d.get('p') or is_official_plan(v.get('title'))))
         if is_clip_title(v.get('title')):
             skip['클립(잘라내기)'] += 1
             continue
-        if dur and int(dur) <= 120:
-            skip['짧은 영상(클립)'] += 1
-            continue
+        if plan:
+            # 공식 데뷔·특방·티저·PV 는 짧아도 남긴다. 단 #shorts 세로 쇼츠는 그대로 제외
+            if '#shorts' in str(v.get('title') or '').lower():
+                skip['쇼츠'] += 1
+                continue
+        else:
+            if is_short(v.get('title'), dur):
+                skip['쇼츠'] += 1
+                continue
+            if is_short_clip(v.get('title'), dur):
+                skip['짧은 클립·편집본'] += 1
+                continue
         if not dur and status == 'past':
             skip['길이 없음(과거)'] += 1
             continue
-        parts = {v.get('channel', {}).get('id')} | set(d.get('m') or [])
+        parts = ({v.get('channel', {}).get('id')}
+                 | set(d.get('m') or [])
+                 | set(kw_guests.get(vid) or []))
         parts.discard(None)
         if len(parts) >= MAX_PARTICIPANTS:
             skip['대규모 합방'] += 1
             continue
         guests = [p for p in PERSONAL_IDS if yt_by_pid.get(p) in parts]
+        for p in (d.get('k') or []):
+            if p in PERSONAL_IDS and p not in guests:
+                guests.append(p)
         if not guests:
             skip['개인 라이버 없음'] += 1
             continue
@@ -527,6 +858,8 @@ def main():
             'chId': v.get('channel', {}).get('id'),
             'chName': clean_channel_name(v.get('channel', {}).get('name')),
             'pub': parse_dt(v.get('published_at')),
+            'official': official,
+            'units': [u for u in (d.get('u') or []) if u],
         })
     print(f'필터 통과 {len(kept)}건 / 제외 {sum(skip.values())}건 :: '
           + ', '.join(f'{k} {n}' for k, n in skip.most_common()))
@@ -581,7 +914,15 @@ def main():
         })
 
     added = []
+    unit_added = {}   # 유닛 채널 id -> [item]  (공식 채널의 유닛 특방·데뷔·티저 영상)
     merged = []
+    # 같은 날 같은 제목의 공식 영상이 두 번 올라온 경우(아카이브 재업로드 등)는 한 번만 넣는다
+    added_titles = {(it.get('date'), str(it.get('title') or '').strip()) for it in existing_items if it.get('id')}
+    unit_slots = []
+    for cid, its in unit_docs.items():
+        for it in its:
+            unit_slots.append({'ch': cid, 'date': it.get('date') or '', 'min': minutes_of(it.get('time')),
+                               'guests': set(it.get('guests') or [])})
     for group in sessions:
         rep = sorted(group, key=lambda x: (x['start'], -(int(x['dur'] or 0)), x['id']))[0]
         # 합쳐진 세션은 참가한 개인 라이버를 모두 모은다
@@ -620,14 +961,24 @@ def main():
             skip['기존 항목과 중복'] += len(group)
             continue
         # 4-3) 본인 채널에서 같은 시각대에 방송 중이면 그 사람은 외부 시점을 넣지 않는다
-        guests = [p for p in union_guests if not self_on_air(p, rep['start'])]
-        dropped = [p for p in union_guests if p not in guests]
+        #      (공식 채널 특방·티저는 mentions 가 사실이므로 본인 방송 여부로 빼지 않는다)
+        if rep['official']:
+            guests = list(union_guests)
+            dropped = []
+        else:
+            guests = [p for p in union_guests if not self_on_air(p, rep['start'])]
+            dropped = [p for p in union_guests if p not in guests]
         if dropped:
             skip['본인 방송과 동시 시점'] += len(dropped)
             if args.verbose:
                 print(f"  − 본인 방송 중이라 제외: {','.join(dropped)} @ {rep['start']:%m-%d %H:%M} {rep['chName']}")
         if not guests:
             continue
+        title_key = (rep['start'].strftime('%Y-%m-%d'), (rep['title'] or '').strip())
+        if rep['official'] and title_key in added_titles:
+            skip['같은 제목 중복'] += len(group)
+            continue
+        added_titles.add(title_key)
 
         item = {
             'id': rep['id'],
@@ -643,23 +994,56 @@ def main():
         }
         if rep['pub']:
             item['pub'] = rep['pub'].isoformat()
-        added.append(item)
+        # 공식 채널 영상이 유닛 하나에만 걸리면 그 유닛 달력에 넣는다
+        # (앱이 유닛 달력을 소속 라이버 달력에 합쳐 보여줌) — 아니면 collab
+        target = OFFICIAL_CATEGORY
+        if rep['official']:
+            units = set(rep['units'])
+            if len(units) == 1:
+                target = units.pop()
+            elif not units:
+                per = {u for p in guests for u in pid_unit_channels.get(p, [])}
+                if len(per) == 1 and len(guests) > 1:
+                    target = per.pop()
+        if target != OFFICIAL_CATEGORY:
+            # 그 유닛 달력에 같은 날 같은 라이버 항목이 이미 있으면 중복으로 보고 건너뛴다
+            dup = False
+            for slot in unit_slots:
+                if slot['ch'] != target or slot['date'] != rep['start'].strftime('%Y-%m-%d'):
+                    continue
+                if slot['min'] is None or abs(slot['min'] - (rep['start'].hour * 60 + rep['start'].minute)) > SESSION_GAP_MIN:
+                    continue
+                if slot['guests'] and not (slot['guests'] & set(guests)):
+                    continue
+                dup = True
+                break
+            if dup:
+                skip['기존 항목과 중복'] += len(group)
+                continue
+        if target != OFFICIAL_CATEGORY:
+            item['ch'] = target
+            unit_added.setdefault(target, []).append(item)
+        else:
+            added.append(item)
         skip['합방 POV 접음'] += len(group) - 1
 
-    print(f'새로 추가 {len(added)}건 / guests 병합 {len(merged)}건')
+    print(f'새로 추가 {len(added)}건 / 유닛 달력 {sum(len(v) for v in unit_added.values())}건 / '
+          f'guests 병합 {len(merged)}건')
     print('제외 집계 :: ' + ', '.join(f'{k} {n}' for k, n in skip.most_common()))
 
-    # 4-4) --prune: 이미 들어 있던 Holodex 항목 중 본인 방송과 겹치는 시점은 정리한다
+    # 4-4) --prune: 이미 들어 있던 Holodex 항목 중 클립·편집본, 본인 방송과 겹치는 시점은 정리한다
     removed = []
     trimmed = 0
     if args.prune:
         kept_existing = []
+        reason_counts = Counter()
         for it in existing_items:
             if it.get('src') != 'holodex' or not isinstance(it.get('guests'), list):
                 kept_existing.append(it)
                 continue
-            if is_clip_title(it.get('title')):
-                removed.append(it)
+            if is_clip_title(it.get('title')) or is_short_clip(it.get('title'), parse_duration(it.get('duration'))):
+                reason_counts['짧은 클립·편집본'] += 1
+                removed.append((it, '짧은 클립·편집본'))
                 continue
             mm = minutes_of(it.get('time'))
             if not it.get('date') or mm is None:
@@ -673,25 +1057,29 @@ def main():
                 continue
             keep = [p for p in it['guests'] if not self_on_air(p, st)]
             if not keep:
-                removed.append(it)
+                reason_counts['본인 방송 동시 시점'] += 1
+                removed.append((it, '본인 방송 동시 시점'))
                 continue
             if keep != it['guests']:
                 it['guests'] = keep
                 trimmed += 1
             kept_existing.append(it)
         if removed:
-            print(f'\n--prune: 제거 {len(removed)}건 (본인 방송 동시 시점·클립 영상)')
-            for it in removed:
-                print(f"  − {it['date']} {it.get('time') or '     '} [{','.join(it['guests'])}] {it.get('chName', '')} | {it['title'][:70]}")
+            print(f'\n--prune: 제거 {len(removed)}건 (' +
+                  ', '.join(f'{k} {v}' for k, v in reason_counts.most_common()) + ')')
+            for it, why in removed:
+                print(f"  − [{why}] {it['date']} {it.get('time') or '     '} "
+                      f"[{','.join(it['guests'])}] {it.get('chName', '')} | {it['title'][:70]}")
         existing_items = kept_existing
         existing_by_id = {it['id']: it for it in existing_items if it.get('id')}
 
-    if args.verbose or added:
-        ordered = sorted(added, key=lambda x: (x['date'], x['time']), reverse=True)
+    if args.verbose or added or unit_added:
+        shown = list(added) + [it for its in unit_added.values() for it in its]
+        ordered = sorted(shown, key=lambda x: (x['date'], x['time']), reverse=True)
         show = ordered if len(ordered) <= 150 else ordered[:120]
         print(f'\n── 새로 추가되는 항목 {"전체" if show is ordered else f"최신 120건 / 전체 {len(ordered)}건"} ──')
         for it in show:
-            print(f"  {it['date']} {it['time']}  [{','.join(it['guests'])}]  {it['chName']} | {it['title'][:80]}")
+            print(f"  {it['date']} {it['time']}  [{it['ch']}] [{','.join(it['guests'])}]  {it['chName']} | {it['title'][:80]}")
         if show is not ordered:
             print(f"  … 외 {len(ordered) - len(show)}건 (오래된 순)")
 
@@ -702,7 +1090,7 @@ def main():
         print('\n--dry-run: 데이터는 쓰지 않았습니다.')
         return 0
 
-    if not added and not merged and not removed and not trimmed:
+    if not added and not merged and not removed and not trimmed and not unit_added:
         print('변경 없음.')
         missing_idx = [p for p in PERSONAL_IDS if not (DATA / 'guests' / (p + '.json')).exists()]
         if args.rebuild or missing_idx:
@@ -716,6 +1104,17 @@ def main():
     items = existing_items + added
     items = sort_items(items)
     save_json(collab_path, {'id': OFFICIAL_CATEGORY, 'items': items}, compact=True)
+
+    # ── 5-1) 유닛 달력 쓰기 (공식 채널의 유닛 특방·데뷔·티저 영상) ──────
+    for cid, its in unit_added.items():
+        cur = list(unit_docs.get(cid) or [])
+        have = {it['id'] for it in cur if it.get('id')}
+        new = [it for it in its if it['id'] not in have]
+        if not new:
+            continue
+        save_json(DATA / 'channels' / (cid + '.json'),
+                  {'id': cid, 'items': sort_items(cur + new)}, compact=True)
+        print(f"  · 유닛 달력 {cid} 에 {len(new)}건 추가")
 
     # ── 6) guests 인덱스 · manifest 재계산 ─────────────────────────────
     rebuild_indexes(channels, items)

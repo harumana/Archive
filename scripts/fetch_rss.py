@@ -42,9 +42,25 @@ OSHI_KEYWORDS = {
     'sunny': ['Sonny Brisko', 'サニー・ブリスコ', 'サニー', '써니 브리스코'],
     # '叶' 단독은 오탐이 많아 이름 뒤 조사·괄호가 붙은 형태만 본다
     'kanae': ['叶と', '叶が', '叶の', '叶を', '叶に', '【叶', '叶・', '叶（', 'カナエ', '카나에'],
-    'kanato': ['風楽奏斗', '風楽', '奏斗', '후우라 카나토', '카나토'],
+    'kanato': ['風楽奏斗', '風楽', '奏斗', '카나토', '후우라 카나토'],
     'seraph': ['セラフ・ダズルガーデン', 'セラフ', 'ダズルガーデン', '세라프'],
     'facs': ['FAC2RS', 'ファクターズ', '팍투르즈'],
+    'isumi': ['城瀬いすみ', 'いすみ', '시로세 이스미'],
+    'ryuichiro': ['山田龍一郎', '山田龍', '龍一郎', '야마다 류이치로'],
+    'reo': ['皇れお', '皇レオ', '스메라기 레오'],
+    'yuno': ['篠宮ゆの', '篠宮', '시노미야 유노'],
+    'kuzuha': ['葛葉', '쿠즈하'],
+}
+
+# 유닛 이름 → 소속 라이버 (channels.json 의 unit 표기에서 만들고, 가타카나 별칭만 여기서 보탠다)
+UNIT_TITLE_ALIASES = {
+    'RhyZyGy': ['リジジー'],
+    'Oriens': ['オリエンス'],
+    'Speciale': ['スペシャレ'],
+    'ChroNoiR': ['クロノワール', 'クロノワ'],
+    'VOLTACTION': ['ボルタクション'],
+    'ROF-MAO': ['ロフマオ'],
+    'Noctyx': ['ノクティクス'],
 }
 
 ATOM = '{http://www.w3.org/2005/Atom}'
@@ -112,7 +128,26 @@ def parse_entries(xml_bytes):
     return out
 
 
-def detect_guests(title):
+def unit_keyword_map(channels):
+    """channels.json 의 unit 표기로 '유닛 이름(가타카나 별칭 포함) → 소속 개인 라이버 pid' 표를 만든다."""
+    personal = set(personal_channel_ids(channels))
+    members = {}
+    for c in channels:
+        cid = c.get('id')
+        if cid not in personal:
+            continue
+        for token in re.split(r'[·・|,]', str(c.get('unit') or '')):
+            token = token.strip()
+            if token:
+                members.setdefault(token, set()).add(cid)
+    out = {}
+    for unit, pids in members.items():
+        for word in [unit] + UNIT_TITLE_ALIASES.get(unit, []):
+            out.setdefault(word.lower(), set()).update(pids)
+    return out
+
+
+def detect_guests(title, unit_map=None):
     low = title.lower()
     hits = []
     for pid, words in OSHI_KEYWORDS.items():
@@ -120,6 +155,11 @@ def detect_guests(title):
             if w.lower() in low:
                 hits.append(pid)
                 break
+    for word, pids in (unit_map or {}).items():
+        if word and word in low:
+            for p in sorted(pids):
+                if p not in hits:
+                    hits.append(p)
     return hits
 
 
@@ -197,6 +237,7 @@ def main():
         return 1
     channels = meta.get('channels', [])
     ch_meta = {c['id']: c for c in channels}
+    unit_map = unit_keyword_map(channels)
 
     # 채널별 방송 로드
     store = {}
@@ -261,7 +302,7 @@ def main():
                         updated_existing.append(old)
                 continue
             if cid == OFFICIAL_CATEGORY:
-                guests = detect_guests(ent['title'])
+                guests = detect_guests(ent['title'], unit_map)
                 if not guests:
                     continue
             else:
