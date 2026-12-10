@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v102';
+  const APP_VERSION = 'v103';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -4244,6 +4244,16 @@
       st.vid = p.videoId;
       st.url = videoWatchUrl(p.videoId);
       st.short = /\/shorts\//.test(p.url);
+      /* 이미 넣어 둔 영상이면 그 달력도 함께 켜 둔다 — 다른 달력에서 또 넣을 때 빠지지 않게 */
+      const prevRec = customVideoById(st.vid);
+      if (prevRec) {
+        let grew = false;
+        manualTargetsOf(prevRec).forEach(id => {
+          if (S.chMap[id] && !st.targets.has(id)) { st.targets.add(id); grew = true; }
+        });
+        if (grew) { const tg = $('cvTargets'); if (tg) tg.innerHTML = targetsHtml(); bindTargets(); }
+        if (!touched.title && prevRec.title) { st.title = prevRec.title; if ($('cvTitle')) $('cvTitle').value = prevRec.title; }
+      }
       const known = S.items.get(st.vid);
       if (known) {
         if (!touched.title && (known.koTitle || known.title)) { st.title = known.koTitle || known.title; if ($('cvTitle')) $('cvTitle').value = st.title; }
