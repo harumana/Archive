@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v97';
+  const APP_VERSION = 'v98';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -2968,25 +2968,62 @@
     const c = rgb.map(x => { const s = x / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); });
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   }
-  /* 채널색 세로선 — 너무 연한 색은 테마 잉크 쪽으로 섞어 라이트에서도 또렷하게,
-     너무 어두운 색은 밝은 쪽으로 섞어 다크에서도 보이게 (var(--ink)가 테마에 따라 뒤집히는 걸 이용) */
-  function quoteEdgeColor(color){
-    const rgb = hexToRgb(color);
-    if (!rgb) return 'var(--accent)';
-    const hex = '#' + rgb.map(x => x.toString(16).padStart(2, '0')).join('');
-    const L = relLum(rgb);
-    if (L <= 0.30 && L >= 0.10) return hex;
-    const bright = L > 0.30;
-    const partner = bright ? [17, 19, 24] : [243, 245, 248];
-    const target = bright ? 0.27 : 0.16;
-    let mix = 0;
-    for (let m = 0.04; m <= 0.7; m += 0.04) {
-      const c = rgb.map((x, i) => Math.round(x * (1 - m) + partner[i] * m));
-      mix = m;
+  /* ── 채널색 세로선 — 색상(hue)·채도(saturation)는 그대로 두고 명도(lightness)만 옮긴다.
+     회색·검정과 섞으면 파스텔 색이 죽어서, HSL에서 l만 목표 밝기까지 조금씩 내리거나 올린다. */
+  function rgbToHsl(rgb){
+    const r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    if (max === min) return [0, 0, l];
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h;
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    return [h * 60, s, l];
+  }
+  function hslToRgb(h, s, l){
+    h = ((h % 360) + 360) % 360;
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+    const m = l - c / 2;
+    let p;
+    if (h < 60) p = [c, x, 0];
+    else if (h < 120) p = [x, c, 0];
+    else if (h < 180) p = [0, c, x];
+    else if (h < 240) p = [0, x, c];
+    else if (h < 300) p = [x, 0, c];
+    else p = [c, 0, x];
+    return p.map(v => Math.round(Math.max(0, Math.min(1, v + m)) * 255));
+  }
+  function hexOfRgb(rgb){
+    return '#' + rgb.map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('');
+  }
+  /* 색상·채도 고정, 명도만 dir(-1 어둡게 / +1 밝게) 방향으로 목표 상대휘도까지 */
+  function fitEdgeLightness(rgb, target, dir){
+    const hsl = rgbToHsl(rgb);
+    let out = rgb;
+    for (let i = 1; i <= 60; i++) {
+      const l = Math.max(0.05, Math.min(0.95, hsl[2] + dir * i * 0.01));
+      const c = hslToRgb(hsl[0], hsl[1], l);
+      out = c;
       const lum = relLum(c);
-      if (bright ? lum <= target : lum >= target) break;
+      if (dir < 0 ? lum <= target : lum >= target) break;
+      if (l <= 0.05 || l >= 0.95) break;
     }
-    return `color-mix(in srgb, ${hex} ${Math.round((1 - mix) * 100)}%, var(--ink))`;
+    return out;
+  }
+  /* 라이트: 흰 배경에 너무 밝은 색만 살짝 진하게 / 다크: 거의 검은 색만 살짝 밝게,
+     나머지는 채널 원색 그대로. 테마 선택은 style.css의 prefers-color-scheme이 한다. */
+  function quoteEdgeColors(color){
+    const rgb = hexToRgb(color);
+    if (!rgb) return null;
+    const hex = hexOfRgb(rgb);
+    const L = relLum(rgb);
+    const light = L > 0.36 ? hexOfRgb(fitEdgeLightness(rgb, 0.29, -1)) : hex;
+    const dark = L < 0.06 ? hexOfRgb(fitEdgeLightness(rgb, 0.13, 1)) : hex;
+    return { light, dark };
   }
   /* 한 줄에 '원문 — 번역' 이 같이 있으면 쌍으로 나눈다 */
   function splitQuotePair(s){
@@ -3004,7 +3041,8 @@
     let inner = '';
     if (orig) inner += `<div class="${q.ja ? 'q-ja' : 'q-line'}">${esc(orig)}</div>`;
     if (q.ko) inner += `<div class="${orig ? 'q-ko' : 'q-line'}">${esc(q.ko)}</div>`;
-    return `<div class="q-item" style="border-left-color:${esc(edge)}">${inner}</div>`;
+    const style = edge ? ` style="--q-edge:${esc(edge.light)};--q-edge-dark:${esc(edge.dark)}"` : '';
+    return `<div class="q-item"${style}>${inner}</div>`;
   }
   /* 요약 본문 — 보통 줄은 .sum-text 문단, '│ ' 연속 줄은 .q-item 어록 박스로 */
   function summaryBodyHtml(text, color){
@@ -3034,7 +3072,7 @@
     });
     flushText();
     flushQuotes();
-    const edge = quoteEdgeColor(color);
+    const edge = quoteEdgeColors(color);
     return blocks.map(b => {
       if (b.t === 'text') return `<p class="sum-text">${esc(b.lines.join('\n'))}</p>`;
       const items = [];
@@ -3063,7 +3101,7 @@
     else h += `<p class="sum-empty">아직 요약이 없어요. 피클에게 받은 요약을 아래 칸에 붙여넣으면 이 방송에 저장돼요.</p>`;
     if (rich && it.bullets && it.bullets.length) h += `<ul class="note-list">` + it.bullets.map(b => `<li>${esc(b)}</li>`).join('') + `</ul>`;
     if (rich && it.quotes && it.quotes.length) {
-      const edge = quoteEdgeColor(chObj(it).color);
+      const edge = quoteEdgeColors(chObj(it).color);
       h += it.quotes.map(q => quoteItemHtml(q, edge)).join('');
     }
     h += `</div>`;
