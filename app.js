@@ -5981,7 +5981,6 @@
   function saveClips(silent){
     try { localStorage.setItem(CLIP_KEY, JSON.stringify({version: 1, items: clipItems, gone: clipGone})); } catch (e) {}
     if (!silent) scheduleSync();
-    updateInboxDot();
   }
   function clipById(id){ return clipItems.find(c => c.id === id) || null; }
 
@@ -6034,9 +6033,6 @@
     return out;
   }
   function starItems(){ return itemsByIds(starIds()); }
-  function updateInboxDot(){
-    /* v117 — 보관함 신규 파란 점 제거(어차피 내가 넣는 것). 남은 호출은 무해하게 둔다 */
-  }
 
   /* ── 링크 주소 해석 ──────────────────────────────────── */
   function parseClipUrl(raw){
@@ -8619,7 +8615,6 @@
       b.classList.toggle('on', on);
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    updateInboxDot();
     $('zoomMonth').classList.toggle('on', S.zoom === 'month');
     $('zoomYear').classList.toggle('on', S.zoom === 'year');
     $('zoomMonth').setAttribute('aria-pressed', S.zoom === 'month' ? 'true' : 'false');
@@ -9347,7 +9342,6 @@
     setLoading(false);
     renderAll();
     if (S.tab === 'settings') renderSettingsPage();
-    updateInboxDot();
     prefetchRest();
     refreshStaleCustom();
     registerSW();
