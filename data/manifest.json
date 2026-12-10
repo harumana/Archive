@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-10T19:45:04+09:00",
- "generated": "2026-12-10T19:45:04+09:00",
- "total": 21404,
+ "updated": "2026-12-10T22:14:31+09:00",
+ "generated": "2026-12-10T22:14:31+09:00",
+ "total": 21413,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -21,19 +21,19 @@
   },
   "kanae": {
    "name": "카나에",
-   "count": 5213
+   "count": 5214
   },
   "kanato": {
    "name": "후우라 카나토",
-   "count": 1244
+   "count": 1245
   },
   "seraph": {
    "name": "세라프 다즐가든",
-   "count": 1138
+   "count": 1139
   },
   "facs": {
    "name": "팍투르즈",
-   "count": 22
+   "count": 23
   },
   "voltaction": {
    "name": "볼텍션",
@@ -41,7 +41,7 @@
   },
   "chronoir": {
    "name": "ChroNoiR",
-   "count": 1234
+   "count": 1236
   },
   "rofmao": {
    "name": "로후마오",
@@ -89,7 +89,7 @@
   },
   "reo": {
    "name": "스메라기 레오",
-   "count": 586
+   "count": 587
   },
   "yuno": {
    "name": "시노미야 유노",
@@ -97,7 +97,7 @@
   },
   "kuzuha": {
    "name": "쿠즈하",
-   "count": 911
+   "count": 913
   }
  },
  "guests": {
