@@ -298,6 +298,36 @@ ok2(__ids() === '', '메타만 있어도 기록은 안 생김');
         fail("app.js: v119 스크랩 탭 ●/↺ 오늘 자리 없음")
     print("[app] v119 보관함 플로팅 ＋·링크 저장 버튼 제거·스크랩 오늘 자리 OK")
 
+    # ── 9. v120 스크랩 sticky · 바텀시트 바깥 터치/스와이프 닫기 · 오늘 중복 제거 ──
+    for piece, label in (
+        ('function syncScrapFlow', '스크랩 탭 연월 바 sticky 구간'),
+        ("const want = (S.tab === 'scrap' && narrow);", '스크랩 탭에서만 목록을 달력 칸으로'),
+        ('syncScrapFlow();', '탭을 그릴 때마다 구간 맞춤'),
+        ("const NO_DRAG =", '스와이프 제외 컨트롤'),
+        ('function atSheetTop', '스크롤 맨 위에서만 내려오기'),
+        ('const CLOSE_PX = 84;', '아래로 밀어 닫기 기준'),
+        ('const FLICK_V = 0.65;', '빠르게 튕겨 닫기'),
+        ('function closeFor', '스와이프 닫기 마무리(시트별 close 함수)'),
+        ('function watchHeaderSize', '헤더 높이 바뀜 감지'),
+        ('const blank = !yearView && atNow;', '이번 달 ● 오늘 숨김'),
+    ):
+        if piece not in app_src:
+            fail(f"app.js: v120({label}) 배선 없음")
+    for piece, label in (
+        ('body.scrap-flow #sideCol', '스크랩 흐름 여백'),
+        ('.month-row .lg-today-slot{min-width:48px;min-height:24px}', '오늘 자리 빈 슬롯 폭 유지'),
+        ('.sheet.dragging{transition:none}', '드래그 중 전환 끔'),
+    ):
+        if piece not in css_src:
+            fail(f"style.css: v120 {label}({piece}) 없음")
+    # 모든 시트(4개)가 같은 바깥 터치 닫기·스와이프 닫기를 타는지
+    for back in ('sheetBack', 'editBack', 'pickBack', 'ymBack'):
+        if f"bindBackdropClose({back}," not in app_src:
+            fail(f"app.js: v120 {back} 바깥 터치 닫기 배선 없음")
+        if f'id="{back}"' not in html:
+            fail(f"index.html: v120 {back} 없음")
+    print("[app] v120 스크랩 sticky·시트 바깥 터치/스와이프 닫기·오늘 중복 제거 OK")
+
     print("\nALL TESTS PASSED")
 
 

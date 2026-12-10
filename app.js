@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v119';
+  const APP_VERSION = 'v120';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -6056,6 +6056,18 @@
       if (mh > 0) document.documentElement.style.setProperty('--mrow-h', mh + 'px');
     }
   }
+  /* v120 — 상단 라이버 바 높이는 글꼴·프사 로딩, 가로 회전, 안전영역에 따라 바뀐다.
+     한 번 재고 끝내면 연월 바가 헤더 밑에 깔려 sticky 가 안 되는 것처럼 보이므로
+     헤더 크기가 바뀔 때마다 다시 잰다. (ResizeObserver 없는 옛 브라우저는 resize 로만) */
+  function watchHeaderSize(){
+    const hdr = document.querySelector('header.top');
+    if (hdr && typeof ResizeObserver === 'function') {
+      try { new ResizeObserver(() => syncHeaderVar()).observe(hdr); } catch (e) {}
+    }
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+      document.fonts.ready.then(() => syncHeaderVar()).catch(() => {});
+    }
+  }
 
   /* ── 우측 하단 플로팅 ＋ (v118 → v119) ────────────────
      방송(月)·스크랩(月)·보관함에서만 같은 크기·위치·그림자로 띄운다.
@@ -6088,9 +6100,17 @@
     const atNow = yearView
       ? S.curMonth.slice(0, 4) === TODAY.slice(0, 4)
       : S.curMonth === TODAY.slice(0, 7);
-    slot.innerHTML = atNow
-      ? `<span class="lg-today-now" aria-hidden="true"><i></i>오늘</span>`
-      : `<button type="button" class="lg-today on" id="monthTodayBtn" aria-label="오늘로 돌아오기" title="오늘로 돌아오기"><span class="lg-today-ico" aria-hidden="true">↺</span>오늘</button>`;
+    /* v120 — 月 보기에서 이번 달을 보고 있으면 달력 아래 범례(`● 오늘`)와 겹치므로
+       이 자리는 비워 둔다. 슬롯 폭(48px)은 그대로라 `月 | 年` 알약이 밀리지 않는다.
+       다른 달로 넘어갔을 때만 같은 자리에 `↺ 오늘` 돌아가기 버튼이 뜬다.
+       (年 보기는 아래 잔디 범례에 '오늘' 표시가 없어 그대로 둔다) */
+    const blank = !yearView && atNow;
+    slot.innerHTML = blank
+      ? ''
+      : (atNow
+        ? `<span class="lg-today-now" aria-hidden="true"><i></i>오늘</span>`
+        : `<button type="button" class="lg-today on" id="monthTodayBtn" aria-label="오늘로 돌아오기" title="오늘로 돌아오기"><span class="lg-today-ico" aria-hidden="true">↺</span>오늘</button>`);
+    slot.classList.toggle('blank', blank);
     const b = $('monthTodayBtn');
     if (b) b.onclick = gotoTodayInCalendar;
   }
@@ -8775,6 +8795,31 @@
   }
 
   /* ── 전체 렌더 ──────────────────────────────────────── */
+  /* ── 스크랩 탭 연월 바 sticky 구간 (v120) ─────────────
+     방송 탭은 달력 + 그날 방송 카드(.cal-col) 안에서 연월 바가 따라온다.
+     스크랩 탭은 달력이 거의 다 비어 있고 그 달 스크랩 목록이 본문이라,
+     목록이 달력 칸 밖(side-col)에 있으면 바가 달력 끝에서 바로 말려 올라가
+     "스크롤하면 연월 바가 따라온다"가 눈에 안 보인다.
+     → 좁은 화면의 스크랩 탭에서만 목록 칸을 달력 칸 맨 끝으로 옮겨
+       연월 바가 그 달 내용 끝까지 따라오고 맨 아래에서 말려 올라가게 한다.
+     (넓은 화면 2열·다른 탭에서는 원래 자리로 되돌린다) */
+  function syncScrapFlow(){
+    const col = calColEl, side = $('sideCol'), main = document.querySelector('main.wrap');
+    const inboxPage = $('inboxPage');
+    if (!col || !side || !main) return;
+    const narrow = !window.matchMedia('(min-width: 860px)').matches;
+    const want = (S.tab === 'scrap' && narrow);
+    const inside = (side.parentElement === col);
+    if (want && !inside) {
+      col.appendChild(side);
+      document.body.classList.add('scrap-flow');
+    } else if (!want && inside) {
+      if (inboxPage && inboxPage.parentElement === main) main.insertBefore(side, inboxPage);
+      else main.appendChild(side);
+      document.body.classList.remove('scrap-flow');
+    }
+  }
+
   function renderAll(){
     document.querySelectorAll('.cpill[data-cat]').forEach(x => x.classList.toggle('on', x.dataset.cat === S.curCat));
     const allState = S.curFilter === 'all' && !S.fTodo && !S.fStar;
@@ -8833,6 +8878,8 @@
       }
     }
     const hasCh = !!S.channels.length;
+    /* 스크랩 탭 — 연월 바가 그 달 목록 끝까지 따라오도록 목록 칸을 달력 칸 안으로 (v120) */
+    syncScrapFlow();
     /* 우측 하단 ＋ · 방송 달력 '오늘' 자리 — 화면이 바뀔 때마다 같이 맞춘다 */
     syncPageFab(tab, hasCh);
     syncMonthToday(tab);
@@ -8906,51 +8953,101 @@
   }
   function anySheetOpen(){ return !!openSheetEl(); }
 
-  /* 시트를 아래로 밀어 닫기 — 본문이 꼭대기일 때만 시트가 따라 내려온다 */
+  /* 시트를 아래로 밀어 닫기 — v120
+     · 손잡이·헤더뿐 아니라 시트 본문 어디를 잡고 내려도 시트가 따라 내려온다.
+     · 입력칸(input·textarea·select)·연월 휠 드럼·≡ 정렬 손잡이만 제외.
+     · 본문이 스크롤된 상태(scrollTop > 1)에서는 안쪽 스크롤이 먼저 — 맨 위에서만 내려온다.
+     · 84px 넘게 내리거나, 짧게 빠르게 튕기면(28px+·0.65px/ms+) 닫힌다. 덜 내리면 탄성 복귀. */
   function initSheetGestures(){
-    let el = null, sy = 0, lastDy = 0, dragging = false;
+    const NO_DRAG = 'input,textarea,select,option,[contenteditable=""],[contenteditable="true"],.ym-drum,.ch-drag,[data-nodrag]';
+    const CLOSE_PX = 84;      // 이만큼 내리면 닫힘
+    const FLICK_PX = 28;      // 빠르게 튕길 때의 최소 이동
+    const FLICK_V = 0.65;     // px/ms — 이보다 빠르면 튕긴 것으로 본다
+    let box = null, sy = 0, sx = 0, dy = 0, axis = null, dragging = false;
+    let v = 0, yLast = 0, tLast = 0;
 
-    const reset = box => { if (box) { box.style.transition = ''; box.style.transform = ''; box.classList.remove('dragging'); } };
+    const reset = el => {
+      if (!el) return;
+      el.classList.remove('dragging');
+      el.style.transition = '';
+      el.style.transform = '';
+      const back = el.parentElement;
+      if (back) back.style.backgroundColor = '';
+    };
+
+    /* 지금 시트의 닫기 함수 — 스와이프로 닫을 때도 제대로 된 마무리(정리·재그리기)를 부른다 */
+    function closeFor(el){
+      const pairs = [[ymSheetEl, closeYearMonthPicker], [editSheetEl, closeEditSheet], [pickSheetEl, closeChannelPicker], [sheetEl, closeSheet]];
+      for (const [node, fn] of pairs) {
+        if (node && node === el && typeof fn === 'function') { fn(); return true; }
+      }
+      return false;
+    }
+    /* 시트 꼭대기인가 — 시트 자신과 손이 닿은 안쪽 스크롤 영역이 모두 맨 위여야 참 */
+    function atSheetTop(el, target){
+      let n = target;
+      while (n && n !== el && n.nodeType === 1) {
+        if (n.scrollTop > 1) return false;
+        n = n.parentElement;
+      }
+      return (el.scrollTop || 0) <= 1;
+    }
 
     window.addEventListener('touchstart', e => {
-      el = null; dragging = false; lastDy = 0;
-      if (chSort) return;
-      if (e.touches.length !== 1) return;
-      if (e.target.closest && e.target.closest('.ym-drum')) return;   // 휠 피커는 드럼이 직접 스크롤한다
-      const box = openSheetEl();
-      if (!box) return;
-      if (!(e.target === box || box.contains(e.target))) return;
-      el = box; sy = e.touches[0].clientY;
+      box = null; dragging = false; axis = null; dy = 0; v = 0;
+      if (chSort) return;                                   // ≡ 순서 바꾸기 중
+      if (e.touches.length !== 1) return;                   // 두 손가락(확대·축소)은 건드리지 않는다
+      const el = openSheetEl();
+      if (!el) return;
+      const t = e.target;
+      if (!(t === el || el.contains(t))) return;
+      if (t.closest && t.closest(NO_DRAG)) return;          // 입력칸·휠 드럼·정렬 손잡이
+      const p = e.touches[0];
+      box = el; sy = p.clientY; sx = p.clientX;
+      yLast = p.clientY; tLast = Date.now();
     }, {passive: true});
 
     window.addEventListener('touchmove', e => {
-      if (chSort) return;   // 라이버 순서를 끌어 옮기는 중에는 시트가 따라오지 않는다
-      if (!el || e.touches.length !== 1) return;
-      const dy = e.touches[0].clientY - sy;
-      lastDy = dy;
-      if (el.scrollTop > 0) { if (dragging) { dragging = false; reset(el); } return; }
-      if (dy <= 0) { if (dragging) { dragging = false; reset(el); } return; }
+      if (!box) return;
+      if (chSort) { dragging = false; reset(box); box = null; return; }
+      if (e.touches.length !== 1) return;
+      const p = e.touches[0];
+      const dx = p.clientX - sx;
+      dy = p.clientY - sy;
+      /* 축 잠금 — 처음 움직인 방향이 가로면 시트는 따라오지 않는다(사진 넘기기 등) */
+      if (axis === null) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        axis = (Math.abs(dy) > Math.abs(dx) * 1.2) ? 'y' : 'x';
+        if (axis === 'x') { box = null; return; }
+      }
+      if (dy <= 0) { if (dragging) { dragging = false; reset(box); } return; }
+      if (!atSheetTop(box, e.target)) { if (dragging) { dragging = false; reset(box); } return; }
       dragging = true;
-      el.classList.add('dragging');
+      box.classList.add('dragging');
       if (e.cancelable) e.preventDefault();
-      const d = dy > 140 ? 140 + (dy - 140) * 0.35 : dy;
-      el.style.transform = `translateY(${d}px)`;
+      const d = dy > 140 ? 140 + (dy - 140) * 0.32 : dy;   // 140px 넘으면 저항
+      box.style.transform = `translateY(${d}px)`;
+      const back = box.parentElement;
+      if (back) back.style.backgroundColor = `rgba(0,0,0,${Math.max(0.06, 0.55 - d / 700)})`;   // 내리는 만큼 배경도 옅게
+      const now = Date.now(), dt = now - tLast;
+      if (dt > 0) v = (p.clientY - yLast) / dt;
+      yLast = p.clientY; tLast = now;
     }, {passive: false});
 
     const finish = () => {
-      const box = el, dy = lastDy, was = dragging;
-      el = null; dragging = false; lastDy = 0;
-      if (!box || !was) return;
-      box.classList.remove('dragging');
-      const back = box.parentElement;
-      if (dy >= 80) {
-        box.style.transition = 'transform 190ms cubic-bezier(.3,.9,.4,1)';
-        box.style.transform = 'translateY(100%)';
-        setTimeout(() => { reset(box); if (back) back.classList.remove('open'); }, 190);
+      const el = box, was = dragging, dist = dy, vel = v;
+      box = null; dragging = false; axis = null; dy = 0; v = 0;
+      if (!el || !was) return;
+      el.classList.remove('dragging');
+      const flick = vel >= FLICK_V && dist >= FLICK_PX;
+      if (dist >= CLOSE_PX || flick) {
+        el.style.transition = 'transform 200ms cubic-bezier(.32,.72,.35,1)';
+        el.style.transform = 'translateY(102%)';
+        setTimeout(() => { reset(el); if (!closeFor(el)) { const b = el.parentElement; if (b) b.classList.remove('open'); } }, 190);
       } else {
-        box.style.transition = 'transform 220ms cubic-bezier(.3,.8,.3,1)';
-        box.style.transform = '';
-        setTimeout(() => reset(box), 240);
+        el.style.transition = 'transform 240ms cubic-bezier(.22,.9,.3,1.04)';
+        el.style.transform = '';
+        setTimeout(() => reset(el), 260);
       }
     };
     window.addEventListener('touchend', finish, {passive: true});
@@ -9234,19 +9331,31 @@
      시트 안에서 시작한 드래그·스크롤이 배경에서 끝나며 생기는 click 은 무시한다(오동작 방지) */
   function bindBackdropClose(back, closeFn){
     if (!back || typeof closeFn !== 'function') return;
-    let fromBack = false;
-    back.addEventListener('pointerdown', e => { fromBack = (e.target === back); }, true);
+    let fromBack = false, px = 0, py = 0;
+    const off = () => { fromBack = false; };
+    back.addEventListener('pointerdown', e => {
+      if (e.target !== back) { fromBack = false; return; }
+      fromBack = true; px = e.clientX; py = e.clientY;
+    }, true);
+    /* 배경에서 손을 떼며 12px 넘게 끌었으면 스크롤·드래그로 보고 닫지 않는다 */
+    back.addEventListener('pointermove', e => {
+      if (fromBack && Math.abs(e.clientX - px) + Math.abs(e.clientY - py) > 12) fromBack = false;
+    }, true);
+    back.addEventListener('pointercancel', off, true);
     back.addEventListener('click', e => {
-      if (e.target !== back || !fromBack) { fromBack = false; return; }
-      fromBack = false;
+      if (e.target !== back || !fromBack) { off(); return; }
+      off();
+      /* 손을 떼는 순간(pointerup)에 닫으면 그 아래 화면이 클릭을 받아 버리므로 click 에서 닫는다 */
+      if (!back.classList.contains('open')) return;
       closeFn();
     });
   }
   function bindEvents(){
     bindChipReorder();
     /* 상단 라이버 바 높이가 바뀌면(회전·폰트·칩 줄) 연월 바 sticky 기준도 다시 젠다 */
-    window.addEventListener('resize', () => syncHeaderVar());
-    window.addEventListener('orientationchange', () => setTimeout(syncHeaderVar, 160));
+    window.addEventListener('resize', () => { syncHeaderVar(); syncScrapFlow(); });
+    window.addEventListener('orientationchange', () => setTimeout(() => { syncHeaderVar(); syncScrapFlow(); }, 160));
+    watchHeaderSize();
     bindBackdropClose(sheetBack, closeSheet);
     bindBackdropClose(ymBack, closeYearMonthPicker);
     bindBackdropClose(editBack, closeEditSheet);
