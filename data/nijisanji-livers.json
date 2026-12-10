@@ -1,11 +1,13 @@
 {
  "updated": "2026-12-10",
- "note": "니지산지 JP/EN/ID/KR/IN 라이버 269명 + 공식 유닛 25개의 한글 통용 표기·공식 컬러·유튜브 채널 프사 사전. livers.color는 archive-web/app.js OFFICIAL_COLORS(공식 이미지 컬러 표) 값, units.color는 아카이브 앱 channels.json에 이미 쓰이는 유닛 대표색(공식 공표 색이 아님). avatar는 실제 유튜브 채널 페이지에서 확인한 yt3 프사(s176)이며, 유닛 전용 채널이 없는 유닛은 빈 문자열.",
+ "note": "니지산지 JP/EN/ID/KR/IN 라이버 269명 + 공식 유닛 25개의 한글 통용 표기·공식 컬러·유튜브 채널 프사 사전. livers.color는 archive-web/app.js OFFICIAL_COLORS(공식 이미지 컬러 표) 값, units.color는 아카이브 앱 channels.json에 이미 쓰이는 유닛 대표색(공식 공표 색이 아님). avatar는 실제 유튜브 채널 페이지에서 확인한 yt3 프사(s176)이며, 유닛 전용 채널이 없는 유닛은 빈 문자열. | 졸업·계약해지·활동종료·탈퇴 라이버 67명은 graduated:true(및 grad 날짜)로 표시 — 니지산지 공식 TALENTS 페이지(2026-12-10 확인, JP 174·EN 28)에 없는 사람만 넣었고, 검색·추가 후보에서만 빼고 이미 저장된 기록 표시는 그대로 둔다. 현역 판정 근거: 공식 https://www.nijisanji.jp/talents (JP/EN 탭) + ja.wikipedia にじさんじ(2026-12-03) 과거 소속 표 + wikiwiki.jp/nijisanji NIJISANJI KR 元メンバー. 유즈키 로아·안쥬 카트리나·스즈하라 루루·켄모치 토야는 공식 명단에 있어 현역으로 둠.",
  "count": {
   "livers": 269,
   "units": 25,
   "livers_with_avatar": 269,
-  "units_with_avatar": 17
+  "units_with_avatar": 17,
+  "graduated": 67,
+  "active": 202
  },
  "livers": [
   {
@@ -24,7 +26,9 @@
    "yt": "UC_aB_-PHLFHiP61djM0oOiQ",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nsl7hR0nIr8HvK8vXEp7fCt2UFs77JXt2Fu_PweMUfzg=s176-c-k-c0x00ffffff-no-rj",
    "group": "Nijisanji IN",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2021-04-30"
   },
   {
    "key": "aia_amare",
@@ -81,7 +85,9 @@
    "yt": "UCpzxZW5kghGnO5TmAFJQAVw",
    "avatar": "https://yt3.googleusercontent.com/Cn3yTxP-Q6Fx6FX-1B5S1zljPiewlVzOeC4UoDV_I2AFTD6yI883az0YKSIUmuwbBuYJ42xJkFw=s176-c-k-c0x00ffffff-no-rj",
    "group": "EN ILUNA",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2025-07-15"
   },
   {
    "key": "claude_clawmark",
@@ -215,7 +221,9 @@
    "yt": "UCGhqxhovNfaPBpxfCruy9EA",
    "avatar": "https://yt3.googleusercontent.com/pubqT6sYLzsAsAj8tNh8rLwZwtfvZHQybIhOpu97MkCqDPbaq4T-DApLqFgtCatXjPS3BmtHaF4=s176-c-k-c0x00ffffff-no-rj",
    "group": "EN Noctyx",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2025-05-05"
   },
   {
    "key": "hex_haywire",
@@ -234,7 +242,9 @@
    "yt": "UCz_ZRw6ak4Foy8zZy0kEprQ",
    "avatar": "https://yt3.googleusercontent.com/uW2AX3mqwhGmwToxmdmHABsEyuB7zRJN7oWUuUCY3gBJxIUkUhzCfZNykFZIkx4aE1h94QBnPA=s176-c-k-c0x00ffffff-no-rj",
    "group": "EN XSOLEIL",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2024-08-23"
   },
   {
    "key": "ike_eveland",
@@ -255,7 +265,9 @@
    "group": "EN Luxiem",
    "units": [
     "luxiem"
-   ]
+   ],
+   "graduated": true,
+   "grad": "2025-04-30"
   },
   {
    "key": "kaelix_debonair",
@@ -315,7 +327,9 @@
    "yt": "UCggO2c1unS-oLwTLT0ICywg",
    "avatar": "https://yt3.googleusercontent.com/n5xzv4Y_C7ijCAaLSH7gnqn6W9QnRbHdJMF8D0UqGyjv0P7_9a8G587_3RCKfypaWxNIAEz9Jw=s176-c-k-c0x00ffffff-no-rj",
    "group": "EN XSOLEIL",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2025-05-28"
   },
   {
    "key": "kunai_nakasato",
@@ -334,7 +348,9 @@
    "yt": "UCwqtK-m6954_aHEvOYtZpyQ",
    "avatar": "https://yt3.googleusercontent.com/MWPX3VFhjwjXxJ5ukZF3AVMdmAb9eXtzdzSahB2FWsoXleHVPN1BmiWKKirbEMN0Yk7WqnIyXg=s176-c-k-c0x00ffffff-no-rj",
    "group": "EN TTT",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2024-09-21"
   },
   {
    "key": "kyo_kaneko",
@@ -353,7 +369,9 @@
    "yt": "UCsb-1aJgiJXJH2feV-zlZRw",
    "avatar": "https://yt3.googleusercontent.com/Ox0CfbHFejnp2R9tbSpi0WwFKHj6MQIlBTJfyqinX8s16Blb7IFjmFBIi91oaMd5_EbKS3edrg=s176-c-k-c0x00ffffff-no-rj",
    "group": "EN ILUNA",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2024-02-17"
   },
   {
    "key": "luca_kaneshiro",
@@ -452,7 +470,9 @@
    "group": "EN Luxiem",
    "units": [
     "luxiem"
-   ]
+   ],
+   "graduated": true,
+   "grad": "2023-08-27"
   },
   {
    "key": "nina_kosaka",
@@ -471,7 +491,9 @@
    "yt": "UCkieJGn3pgJikVW8gmMXE2w",
    "avatar": "https://yt3.googleusercontent.com/CHKODAgX2VALXv5pIgCCJDtGO3Fgc56yJsUaQtt3wgPiDaRiehOc6dZwsQmH3pIgRdXdUzoM=s176-c-k-c0x00ffffff-no-rj",
    "group": "EN Ethyria",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2023-07-08"
   },
   {
    "key": "noor",
@@ -489,7 +511,9 @@
    "yt": "UC6oW4FXETgEGOFTxWmI2h5Q",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nby4Um5HkBuSgJFmnl8yzr41OrUuF7VFomHP4Ra3PTbA=s176-c-k-c0x00ffffff-no-rj",
    "group": "Nijisanji IN",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2021-04-30"
   },
   {
    "key": "petra_gurin",
@@ -527,7 +551,9 @@
    "yt": "UCP4nMSTdwU1KqYWu3UH5DHQ",
    "avatar": "https://yt3.googleusercontent.com/X3-ixFj01m3luT5_OohYuf-UH0b-WYA-t0b-C0nWVV0tXL6lof2NxZDwESRH4v_BOC30Qdda0vc=s176-c-k-c0x00ffffff-no-rj",
    "group": "EN LazuLight",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2024-01-20"
   },
   {
    "key": "rei7",
@@ -566,7 +592,9 @@
    "yt": "UCBURM8S4LH7cRZ0Clea9RDA",
    "avatar": "https://yt3.googleusercontent.com/Fw6qR6eyTMQMn8dqHO0mecsNm8PzTQ9pqNZNFnfmlVvN4sd84yJfl8-ohvjt_ZA2Ouu_8wfG=s176-c-k-c0x00ffffff-no-rj",
    "group": "EN Ethyria",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2025-08-17"
   },
   {
    "key": "ren_zotto",
@@ -605,7 +633,9 @@
    "yt": "UC4WvIIAo89_AzGUh1AZ6Dkg",
    "avatar": "https://yt3.googleusercontent.com/4Ay8lJB9IAcN9YF0xH5k_NywDJi2OJsxqIdtSj9qA7V8CYIOpf7P7Py0sRuZIxVCgaKyCg4MOUE=s176-c-k-c0x00ffffff-no-rj",
    "group": "EN OBSYDIA",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2025-08-29"
   },
   {
    "key": "ryoma_barrenwort",
@@ -799,7 +829,9 @@
    "yt": "UChTA8kHyInr2rKZ2aBv5ULw",
    "avatar": "https://yt3.googleusercontent.com/h6BoZbcWWd5TqFY3QSZWQKXYkQynNmPDGXaTnCh5qG2x3Y5aqNn8rMSuG6qTZTS8jo43H_eG=s176-c-k-c0x00ffffff-no-rj",
    "group": "EN TTT",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2024-11-09"
   },
   {
    "key": "vihaan",
@@ -816,7 +848,9 @@
    "yt": "UC0lik9pHju6ONgkBh7N5wHw",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mpTNBjYxNx44E6fRgknz8hHMMrL_Pd8lufoCcNEYlOaA=s176-c-k-c0x00ffffff-no-rj",
    "group": "Nijisanji IN",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2021-04-30"
   },
   {
    "key": "vox_akuma",
@@ -876,7 +910,9 @@
    "yt": "UCSc_KzY_9WYAx9LghggjVRA",
    "avatar": "https://yt3.googleusercontent.com/lztVvqTIhLvxiK2xLO74rLyomQGrDNbYIMuPUdwaa6V_YKAvws5bU09_qUAnVlUSEnnetbPoEg=s176-c-k-c0x00ffffff-no-rj",
    "group": "EN Noctyx",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2022-12-14"
   },
   {
    "key": "zeal_ginjoka",
@@ -1048,7 +1084,9 @@
    "yt": "UC8oPnditPSp5lZu45fnXWCA",
    "avatar": "https://yt3.googleusercontent.com/_QYI08LniJL8exKzW9aCobI5UcMpH0gRHerNXJXLS5_69n1UGSZANRStV8IQkZAa678SYf15cQ=s176-c-k-c0x00ffffff-no-rj",
    "group": "Eden-gumi",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2022-11-30"
   },
   {
    "key": "azura_cecillia",
@@ -1069,7 +1107,9 @@
    "yt": "UCk5r533QVMgJUdWwqegH2TA",
    "avatar": "https://yt3.googleusercontent.com/_P0-ZSnNzTjKvEzuDBJ4h4FEU8U1sLvnGIKUkQL__cjJgVNUwlg-xPlYcSLa06slcmHms9qMmNk=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-ID LAN_NEE3S",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2023-08-20"
   },
   {
    "key": "amicia_michella",
@@ -1089,7 +1129,9 @@
    "yt": "UCrR7JxkbeLY82e8gsj_I0pQ",
    "avatar": "https://yt3.googleusercontent.com/Rxgsklq9sHdp8K9kBP_SJ9AmKLBfcPNIE6_odNEyyb8lMTcfDlTY5fQBFoweFvpzCf8oI2TKn2k=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-ID CloverMcOver",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2023-07-16"
   },
   {
    "key": "ars_almal",
@@ -1150,7 +1192,9 @@
    "yt": "UCSlv7Z-4q7_7NRkzJB10A5Q",
    "avatar": "https://yt3.googleusercontent.com/d1DPQ2v7LgN31u4w5HkHT8V2oClk5fKLMEUUB3LgkBC0xdrcQlP5ZraqT3RrK6fbouZUw_Ci2Q=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-KR Arashi Unagi",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2022-03-20"
   },
   {
    "key": "lee_roha",
@@ -1206,7 +1250,9 @@
    "yt": "UCzMAP-oh5-pC8j6RlCPf26w",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lMoHuibXmcEoND9VdnASP4sfT_KtyVbgnmAh2WvIGrTg=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-KR First Wave",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2020-11-15"
   },
   {
    "key": "ex_albio",
@@ -1324,7 +1370,9 @@
    "yt": "UCZgRRTDMYwHpQ7sCl0aCp2Q",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nomL5DO1zVh_r68wrqEAM_l8-hQxNMV7D-owGiEiaErA=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-KR First Wave",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2020-07-17"
   },
   {
    "key": "gaon",
@@ -1380,7 +1428,9 @@
    "yt": "UC1QgXt46-GEvtNjEC1paHnw",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_m_Mjyy-vd9yDyTByG0FXlJgTR0J261Qfc-J5ykC78-RPI=s176-c-k-c0x00ffffff-no-rj",
    "group": "Night Kingdom",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2025-10-09"
   },
   {
    "key": "xia_ekavira",
@@ -1401,7 +1451,9 @@
    "yt": "UCoJ0Ct-jdas4cLPpSp06gZg",
    "avatar": "https://yt3.googleusercontent.com/C1Mk-OV6Q2NAUGkCVtDlK2ew37n0TQ4YJ6aIRwTSOC3GnWzGAkAauVZzAoOVtHhuPakZN4Yp_Q=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-ID 6WS",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2023-11-27"
   },
   {
    "key": "shellin_burgundy",
@@ -1443,7 +1495,9 @@
    "yt": "UC5qSx7KzdRwbsO1QmJc4d-w",
    "avatar": "https://yt3.googleusercontent.com/9-JXEXl02EW-JEnJKgHEw-p_ww3wglgPDSa3Q2f_cppdxJVxlo6E-AHBVK2XQz7TA3_zdwaq=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-ID 3FicLite",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2023-06-15"
   },
   {
    "key": "sister_claire",
@@ -1482,7 +1536,9 @@
    "yt": "UCi6nV5Z2dzFuXBzLG3P9zqQ",
    "avatar": "https://yt3.googleusercontent.com/lQJjbpjnufCENTrHDMoWq6KF1vJYiBYzGF4fduzbIZpZsSgazPILhIvAkmhaXM3RG2SfQtwAAw=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-KR Fourth Wave",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2022-03-31"
   },
   {
    "key": "shin_yuya",
@@ -1501,7 +1557,9 @@
    "yt": "UCjGE11ZnF0JSR8egVAwh-3A",
    "avatar": "https://yt3.googleusercontent.com/j7IysdaE-Bv1fiDKTbKjBlwN2ACgIhIM1bx46Y95pKQFxv-Z-dm8oD87-YAfAthwfGAv35r4ng=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-KR First Wave",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2021-06-14"
   },
   {
    "key": "joe_rikiichi",
@@ -1582,7 +1640,9 @@
    "yt": "UCA3WE2WRSpoIvtnoVGq4VAw",
    "avatar": "https://yt3.googleusercontent.com/OxruSByUM5QM1VSTJO6_wu98cJmd3-F8lznFCUKbmLsqCqgFsUi0pl8FRapQXg_6WWYOQrWy=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-ID 3SetBBQ",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2023-05-14"
   },
   {
    "key": "so_nagi",
@@ -1643,7 +1703,9 @@
    "yt": "UCZ5dNZsqBjBzbBl0l_IdmXg",
    "avatar": "https://yt3.googleusercontent.com/W31p8zFBph5k5viUHMRniPagdd28gtVlll4BX7l8I_zrqMhLlXaxirX6X8dZimHvhk7EZ0z0CQ=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-ID 3SetBBQ",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2023-05-28"
   },
   {
    "key": "chae_ara",
@@ -1662,7 +1724,9 @@
    "yt": "UCmWqYB6y8gSfPONWGspuOWQ",
    "avatar": "https://yt3.googleusercontent.com/BDPY8MlB0m3Rtq4NQQ_07k7ljGxPH5PxlbMAdYmFiFZWTajmnl8tckmZbSNPrutS7pb6K44=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-KR Arashi Unagi",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2022-04"
   },
   {
    "key": "derem_kado",
@@ -1757,7 +1821,9 @@
    "yt": "UCoWH3sDpeXG1aXmOxveX4KA",
    "avatar": "https://yt3.googleusercontent.com/n9ABdhrEx1fyT-Ea_8Ck1cBLPCZSytiGeZkJUBpsO1UNQZ0UHn_Mg2YJFOfgX1bFmoiesE62Gr4=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-ID LAN_NEE3S",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2023-09-03"
   },
   {
    "key": "nui_sociere",
@@ -1813,7 +1879,9 @@
    "yt": "UC6WU2SrnG019ucm_bdY6qxQ",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_n_ODZ0w5Lq3CpYmDOC_GLYG6aKrCwGsEuTGVOHxWkIIQ=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-KR First Wave",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2020-07-17"
   },
   {
    "key": "hana_macchia",
@@ -1851,7 +1919,9 @@
    "yt": "UCJ6LH4jMNy0JN9RSThz1mMQ",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mjVrb978czmZoxst8NzNyB-DASscaLwELt2xRaou88QgA=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-KR First Wave",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2022-04-30"
   },
   {
    "key": "ban_hada",
@@ -1870,7 +1940,9 @@
    "yt": "UCLjx3lqIkYkPCBJop8czJ2A",
    "avatar": "https://yt3.googleusercontent.com/HokE9rp728v7gKmSHi9IqFXMKG1IsGdrRf0Q_Cj4y6aYCRKjW0E7dssemKhxYsHBq8TAQphLYQ=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-KR Mianhada Pinaya",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2025-03-31"
   },
   {
    "key": "hyona_elatiora",
@@ -1889,7 +1961,9 @@
    "yt": "UCIBj1-d71vKjRftiauF50pg",
    "avatar": "https://yt3.googleusercontent.com/l_qHShNQzpETAYrlNJY0jJya1Vd-k5-yRxZvkuOdZBWwM8JNi7fXPUhBG_1yapKX4JU6-_FWCuY=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-ID 6WS",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2023-10-29"
   },
   {
    "key": "fumi",
@@ -1969,7 +2043,9 @@
    "yt": "UCHjeZylSgXDSnor8wUnwU_g",
    "avatar": "https://yt3.googleusercontent.com/dVtPnVBwIPxbpfeOadfYD-DOutj62lAs8yBzB96UR5-dnoqiVvDTH-2tojqqNFdXfGo4hK_-RA=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-ID 3FicLite",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2024-05-26"
   },
   {
    "key": "mika_melatika",
@@ -1990,7 +2066,9 @@
    "yt": "UCahgMxSIQ2zIRrPKhM6Mjvg",
    "avatar": "https://yt3.googleusercontent.com/X9k1npRyIoty6wtSQkmXeS0dS-PbSLqJfANd9QeSz-iOcCsR4VucWOSPHG6l1NJWYLnja0CKCJE=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-ID 6WS",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2023-12-28"
   },
   {
    "key": "miyu_ottavia",
@@ -2011,7 +2089,9 @@
    "yt": "UCOmjciHZ8Au3iKMElKXCF_g",
    "avatar": "https://yt3.googleusercontent.com/Sy3EDgb1k-bcAG6fIGzN0XhG7Af9hpTHEqniqNJVDNMVowI4OZE8AypPjXS74aKg3LeEaBqFQA=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-ID CloverMcOver",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2022-11-27"
   },
   {
    "key": "milan_kestrel",
@@ -2076,7 +2156,9 @@
    "group": "Meifu",
    "units": [
     "meifu"
-   ]
+   ],
+   "graduated": true,
+   "grad": "2022-05-31"
   },
   {
    "key": "moira",
@@ -2130,7 +2212,9 @@
    "yt": "UCIJ9zP6gIkT8BB4Lz4UYPhA",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mHCk7LQA1EOMi0HaVD5-95yAqJtcU9epYrw9r7ValYmw=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-KR First Wave",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2020-07-17"
   },
   {
    "key": "rai_galilei",
@@ -2210,7 +2294,9 @@
    "yt": "UCkL9OLKjIQbKk2CztbpOCFg",
    "avatar": "https://yt3.googleusercontent.com/JZL_L9hrvE6YOlfzCwpHZPKCA_mETIWBuSkc4Jcnvcs29QoA10iAi2vmqYCu1e2mqKjRC9Tkww=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-ID CloverMcOver",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2024-01-11"
   },
   {
    "key": "lize_helesta",
@@ -2374,7 +2460,9 @@
    "yt": "UC5yckZliCkuaEFbqzLBD7hQ",
    "avatar": "https://yt3.googleusercontent.com/L9pvv5YXYy6CPhhIrVhhJ2HWNamSM13HPHKU_iWeun38G_CUyLwylbD_AgU3MRcPou6NMDztNQ=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-ID 53Renade",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2023-09-30"
   },
   {
    "key": "rayon",
@@ -2471,7 +2559,9 @@
    "yt": "UCLSzgV37Dt24T8p3-TNiSLg",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nc2L3G7h20OzM5OYT6Oaa1alQaek-gFTajUbVTvCbO3Q=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-KR First Wave",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2020-07-17"
   },
   {
    "key": "hitotsubashi_ayato",
@@ -2573,7 +2663,9 @@
    "yt": "UCP2o-o6u4uX3uq1hXspl0rg",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nq1Ijm5FqHWLSr3xxOQEEEOZiRPZw5VAYKf-Pti_BSlzo=s176-c-k-c0x00ffffff-no-rj",
    "group": "Kohaku Aho Gassen",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2019-08-31"
   },
   {
    "key": "kuri_eita",
@@ -2776,7 +2868,9 @@
    "yt": "UCFaDvgez8USXHiKidt0NtZg",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kJ8C29lNJEq3Yt2GLlARsHXQKU4sxAbvvLQ36xDEVGlg=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-SEEDs",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2019-05-07"
   },
   {
    "key": "izumo_kasumi",
@@ -2795,7 +2889,9 @@
    "yt": "UCLpYMk5h1bq8_GAFVBgXhPQ",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kKOO5w9gFxzzvFsLD9Gp4fDC4QbSGQRTk3553yR2HrgQo=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-SEEDs",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2020-10-31"
   },
   {
    "key": "kenmochi_toya",
@@ -2857,7 +2953,9 @@
    "yt": "UCLO9QDxVL4bnvRRsz6K4bsQ",
    "avatar": "https://yt3.googleusercontent.com/134qz8E69-yriS2GWV8S61b8SNA-SgaH9IKMR0snD6aBq_q7nHLRa5W9GjwcZURoNEEVIKqk=s176-c-k-c0x00ffffff-no-rj",
    "group": "First Generation",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2024-01-31"
   },
   {
    "key": "kitakoji_hisui",
@@ -3041,7 +3139,9 @@
    "yt": "UCks41vQN-hN-1KHmpZyPY3A",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_mY3hbYai2fkfJE_lcwzamwShH50YQPRda8jwsSsIlGrA=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-SEEDs",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2019-05-31"
   },
   {
    "key": "suo_sango",
@@ -3300,7 +3400,9 @@
    "group": "Mananatsu",
    "units": [
     "mananatsu"
-   ]
+   ],
+   "graduated": true,
+   "grad": "2025-11-06"
   },
   {
    "key": "usami_rito",
@@ -3360,7 +3462,9 @@
    "yt": "UC6TfqY40Xt1Y0J-N18c85qQ",
    "avatar": "https://yt3.googleusercontent.com/9TeAK6fDwWvHWzKjzZ2yER1O4NtLCRUJrQfZ-PtBqyk6g_ovXcKr-C9BQbAHPK0uh-j1-rdbIg=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-SEEDs",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2024-01-31"
   },
   {
    "key": "ienaga_mugi",
@@ -3463,7 +3567,9 @@
    "yt": "UCg63a3lk6PNeWhVvMRM_mrQ",
    "avatar": "https://yt3.googleusercontent.com/YUn1_t7bZZCnzsOs8xNStQDbT6iO1uIdiQhtKEBMbMUzZkFw8TLl4g81aH-znMXnXkZHVPap5w=s176-c-k-c0x00ffffff-no-rj",
    "group": "2019 January 28th Debut",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2026-02-25"
   },
   {
    "key": "yamada_ryuichiro",
@@ -3543,7 +3649,9 @@
    "yt": "UCwQ9Uv-m8xkE5PzRc7Bqx3Q",
    "avatar": "https://yt3.googleusercontent.com/ytc/AAUvwnhcHfAzqLqtNsiWLHfG9Fy20jicdIpahWOCozZPLg=s176-c-k-c0x00ffffff-no-rj",
    "group": "2019 March 08th Debut",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2021-03-10"
   },
   {
    "key": "mikogami_kotone",
@@ -3623,7 +3731,9 @@
    "yt": "UCoM_XmK45j504hfUWvN06Qg",
    "avatar": "https://yt3.googleusercontent.com/4mjGmfaGkCGpP4MWPqUDlZMKiBodtlBnfR52h6D70nOERuAQnPCtlY_DcdfnZatT3uHg6WIQh7g=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-SEEDs",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2024-08-31"
   },
   {
    "key": "fumino_tamaki",
@@ -3801,7 +3911,9 @@
    "yt": "UCqQV8xEBWd5SVZBLlYrS_5Q",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_np-ryzogDUhH3EMzPiIWODNhAP74VUOS4olxkf0hGNGA=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-SEEDs",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2020-01-13"
   },
   {
    "key": "asahina_akane",
@@ -3823,7 +3935,9 @@
    "units": [
     "nornis",
     "selene_drama_club"
-   ]
+   ],
+   "graduated": true,
+   "grad": "2023-05-24"
   },
   {
    "key": "honma_himawari",
@@ -4065,7 +4179,9 @@
    "yt": "UCqEp6RdtsMbUNrCdCswr6pA",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nRHhMUDpfX0fKcAx6ffPnK2jTkY-j8l7vhJnE0GtqS_m8=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-SEEDs",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2019-04-09"
   },
   {
    "key": "umise_yotsuha",
@@ -4164,7 +4280,9 @@
    "yt": "UCHK5wkevfaGrPr7j3g56Jmw",
    "avatar": "https://yt3.googleusercontent.com/OV-t5-p4aFsCzdzTemJfYczPIUYN_fVjXuo5ioafGLRbb3nj0Co9pC6oHf1rpA9_W2uhE-RC=s176-c-k-c0x00ffffff-no-rj",
    "group": "2019 January 28th Debut",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2025-03-04"
   },
   {
    "key": "mononobe_alice",
@@ -4384,7 +4502,9 @@
    "yt": "UCnRQYHTnRLSF0cLJwMnedCg",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lpU0o5s4Ppy9cj7ZfT8pyswd49rajAcsqNUlAcJo1B0Tg=s176-c-k-c0x00ffffff-no-rj",
    "group": "Blues",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2023-12-31"
   },
   {
    "key": "yaguruma_rine",
@@ -4562,7 +4682,9 @@
    "yt": "UCveZ9Ic1VtcXbsyaBgxPMvg",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nke6bbvby6Gf2tjyQ5lwVLZQHj5kRxkRpKjqD7fgfU1Q=s176-c-k-c0x00ffffff-no-rj",
    "group": "Kohaku Aho Gassen",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2022-04-30"
   },
   {
    "key": "sasaki_saku",
@@ -4918,7 +5040,9 @@
    "yt": "UCuz0vzQgC8LRdS6lVV0UkUg",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nY7M2M5VJeGzfi-5ncugnItKaxho7WViD0txdjHFzqRNE=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-SEEDs",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2020-03-31"
   },
   {
    "key": "gundo_mirei",
@@ -4937,7 +5061,9 @@
    "yt": "UCeShTCVgZyq2lsBW9QwIJcw",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nj84qkUwpqNHWJxZaOpTqFjvwRg2BjTAXSQLloMM9N-ZM=s176-c-k-c0x00ffffff-no-rj",
    "group": "Usa-chan Club",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2023-06-21"
   },
   {
    "key": "sakayori_soma",
@@ -5015,7 +5141,9 @@
    "yt": "UCpnvhOIJ6BN-vPkYU9ls-Eg",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lquFG0vGUBriBjR07YG-ng_-H3eoiK3DKoZ9wZKcPtLg=s176-c-k-c0x00ffffff-no-rj",
    "group": "First Generation",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2024-08-31"
   },
   {
    "key": "suzuka_utako",
@@ -5034,7 +5162,9 @@
    "yt": "UCwokZsOK_uEre70XayaFnzA",
    "avatar": "https://yt3.googleusercontent.com/2Cf2JpP4QbGb9LTpVkpyo9Iw14k22x_RqEFTCq8HB4qG0QKeDbLESUZ-sTXcDGcUb05YC2rT=s176-c-k-c0x00ffffff-no-rj",
    "group": "Second Generation",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2024-06-12"
   },
   {
    "key": "kaburaki_roco",
@@ -5095,7 +5225,9 @@
    "yt": "UCNUgrFCo2Hr_VXc9bEwjcHQ",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_kxv926NkbI0iAWyRVKk_hYWVU51zhEICf0TyHiGWpdDrc=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-Gamers",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2019-06-27"
   },
   {
    "key": "amemori_sayo",
@@ -5149,7 +5281,9 @@
    "yt": "UCfM_A7lE6LkGrzx6_mOtI4g",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_nRRKW1ZpQhXS1Cvz3eBk0owgY4vV79mZUeIzmcnAcn4l4=s176-c-k-c0x00ffffff-no-rj",
    "group": "Ex-Gamers",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2019-10-30"
   },
   {
    "key": "kirara_tamako",
@@ -5344,7 +5478,9 @@
    "yt": "UCb5JxV6vKlYVknoJB8TnyYg",
    "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_lT54fhCevB7QTvjLsnrvJjGx1PWNsxVa0O6kyzzhV04g=s176-c-k-c0x00ffffff-no-rj",
    "group": "Blues",
-   "units": []
+   "units": [],
+   "graduated": true,
+   "grad": "2022-07-28"
   }
  ],
  "units": [
@@ -5368,9 +5504,9 @@
    "members": [
     "kagami_hayato",
     "kaida_haru",
-    "fuwa_minato",
-    "kenmochi_toya"
-   ]
+    "fuwa_minato"
+   ],
+   "note": "2026-05-28 켄모치 토야 유닛 활동 수료, 유닛은 활동 휴지기(가가미·후와·카이다 3인)"
   },
   {
    "key": "chronoir",

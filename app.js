@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v116';
+  const APP_VERSION = 'v117';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -695,6 +695,7 @@
   const LIVER_DICT = {
     loaded: false, updated: '',
     livers: [], units: [],
+    retired: new Set(),   /* 졸업·계약해지·활동종료 — 검색·추가 후보에서만 뺀다(기존 기록 표시는 유지) */
     liverByKey: new Map(), liverByName: new Map(),
     unitByKey: new Map(), unitByName: new Map()
   };
@@ -725,7 +726,12 @@
       it._names.forEach(n => { if (!LIVER_DICT.unitByName.has(n)) LIVER_DICT.unitByName.set(n, it); });
       if (!it.members) it.members = [];
     });
+    LIVER_DICT.retired = new Set(livers.filter(it => it.graduated).map(it => it.key));
     LIVER_DICT.loaded = livers.length > 0;
+  }
+  /* 졸업생인가 — 사전에 graduated:true 로 표시된 라이버 */
+  function isRetiredLiver(it){
+    return !!(it && (it.graduated || (it.key && LIVER_DICT.retired.has(it.key))));
   }
   async function loadLiverDict(){
     try {
@@ -5096,22 +5102,24 @@
       }
       const q = dictIn ? dictIn.value : '';
       let kind = dictKind;
-      let list = dictSearch(q, kind).slice(0, 30);
+      /* 졸업생은 라이버 후보에서만 뺀다 — 이미 저장된 기록·가계부 표시는 그대로 */
+      const keep = it => kind === 'unit' || !isRetiredLiver(it);
+      let list = dictSearch(q, kind).filter(keep);
       /* 지금 탭에서 못 찾으면 반대쪽(라이버↔유닛)도 한 번 본다 — '멧차츠에'처럼 유닛 이름을 쳐도 나오게 */
       if (!list.length && q.trim()) {
         const other = kind === 'liver' ? 'unit' : 'liver';
-        const alt = dictSearch(q, other).slice(0, 30);
+        const alt = dictSearch(q, other).filter(it => other === 'unit' || !isRetiredLiver(it));
         if (alt.length) { kind = other; list = alt; }
       }
       if (!list.length) {
         dictList.innerHTML = q.trim()
           ? `<div class="lg-lv-none">'${esc(q)}' 로 찾은 라이버·유닛이 없어요.</div>`
-          : `<div class="lg-lv-none">이름을 입력하면 라이버 ${LIVER_DICT.livers.length}명 · 유닛 ${LIVER_DICT.units.length}개에서 찾아 드려요.</div>`;
+          : `<div class="lg-lv-none">이름을 입력하면 현역 라이버 ${activeLiverCount()}명 · 유닛 ${LIVER_DICT.units.length}개에서 찾아 드려요.</div>`;
         return;
       }
-      dictList.innerHTML = list.map(it => {
+      const isUnit = kind === 'unit';
+      const rowHtml = it => {
         const st = dictStateOf(it);
-        const isUnit = kind === 'unit';
         const subRaw = isUnit
           ? (it.ja || '')
           : [it.ja, it.units && it.units.length ? dictLabel(LIVER_DICT.unitByKey.get(it.units[0]), true) : ''].filter(Boolean).join(' · ');
@@ -5122,7 +5130,71 @@
           <span class="lg-lv-nm">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>
           <span class="lg-lv-ck${st.cls ? ' ' + st.cls : ''}">${esc(st.text)}</span>
         </button>`;
-      }).join('');
+      };
+      const grpHtml = (label, n) => `<div class="cc-dict-grp">${esc(label)}${n ? ` <em>${n}</em>` : ''}</div>`;
+      const byAlpha = (a, b) => String(dictLabel(a, isUnit)).localeCompare(String(dictLabel(b, isUnit)), 'ko');
+
+      /* 검색: 이름이 딱 맞는 것 → 앞에서 시작 → 포함 순(dictSearch 점수) 뒤에 가나다 */
+      if (q.trim()) {
+        dictList.innerHTML = list.slice(0, 40).map(rowHtml).join('') +
+          (list.length > 40 ? `<div class="cc-dict-more">'${esc(q.trim())}' 결과 ${list.length}개 중 40개 — 이름을 더 적어 주세요</div>` : '');
+        return;
+      }
+      if (isUnit) {
+        dictList.innerHTML = list.sort(byAlpha).map(rowHtml).join('');
+        return;
+      }
+
+      /* 검색어가 없을 땐 ① 같은 유닛 동료(추천) ② 최근 추가한 라이버 ③ 나머지 가나다순 */
+      const recKeys = ccRecommendedKeys();
+      const seen = new Set();
+      const pick = keys => keys.map(k => LIVER_DICT.liverByKey.get(k)).filter(it => it && !isRetiredLiver(it) && !seen.has(it.key))
+        .filter(it => { seen.add(it.key); return true; });
+      const rec = pick(recKeys);
+      const recent = pick(ccRecentKeys());
+      const rest = list.filter(it => !seen.has(it.key)).sort(byAlpha);
+      const CAP = 120;
+      const room = Math.max(0, CAP - rec.length - recent.length);
+      const shown = rest.slice(0, room);
+      dictList.innerHTML =
+        (rec.length ? grpHtml('추천 · 같은 유닛', rec.length) + rec.map(rowHtml).join('') : '') +
+        (recent.length ? grpHtml('최근 추가', recent.length) + recent.map(rowHtml).join('') : '') +
+        grpHtml('가나다순', rest.length) + shown.map(rowHtml).join('') +
+        (rest.length > shown.length ? `<div class="cc-dict-more">이름으로 검색하면 ${rest.length - shown.length}명 더 찾을 수 있어요</div>` : '');
+    }
+    function activeLiverCount(){
+      if (!LIVER_DICT.loaded) return 0;
+      return LIVER_DICT.livers.length - LIVER_DICT.retired.size;
+    }
+    /* 채널 추가 목록 맨 위 '최근' — 최근에 추가한 라이버 */
+    const CC_RECENT_KEY = 'bg_add_recent';
+    function ccRecentKeys(){
+      try {
+        const a = JSON.parse(localStorage.getItem(CC_RECENT_KEY) || '[]');
+        return Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, 6) : [];
+      } catch (e) { return []; }
+    }
+    function ccPushRecent(key){
+      if (!key) return;
+      try {
+        localStorage.setItem(CC_RECENT_KEY, JSON.stringify([key].concat(ccRecentKeys().filter(k => k !== key)).slice(0, 6)));
+      } catch (e) {}
+    }
+    /* '추천' — 지금 켜 둔 채널과 같은 유닛의 현역 라이버 */
+    function ccRecommendedKeys(){
+      if (!LIVER_DICT.loaded) return [];
+      const unitKeys = new Set();
+      S.fav.map(id => S.chMap[id]).filter(Boolean).forEach(c => {
+        const l = LIVER_DICT.liverByYt ? (LIVER_DICT.liverByYt.get(c.ytChannelId) || LIVER_DICT.liverByYt.get(c.channelId)) : null;
+        if (l) (l.units || []).forEach(k => unitKeys.add(k));
+        const u = dictUnitFor(c.ytName, c.name, c.unitLabel, c.ja);
+        if (u) unitKeys.add(u.key);
+      });
+      if (!unitKeys.size) return [];
+      return LIVER_DICT.livers
+        .filter(l => !isRetiredLiver(l) && (l.units || []).some(k => unitKeys.has(k)))
+        .sort((a, b) => String(dictLabel(a)).localeCompare(String(dictLabel(b)), 'ko'))
+        .map(l => l.key);
     }
 
     async function addDictChannel(it, isUnit){
@@ -5161,6 +5233,7 @@
         registerItems(items);
         if (!S.fav.includes(rec.id)) S.fav = S.fav.concat([rec.id]);
         saveFav();
+        ccPushRecent(it.key);
         toast(`${rec.name} 추가 완료 · 전체 ${items.length}개` + (got.truncated ? ' (일부만)' : '') + (saved ? '' : ' · 저장 공간 부족'));
         closeChannelPicker();
         closeSheet();
@@ -5962,11 +6035,7 @@
   }
   function starItems(){ return itemsByIds(starIds()); }
   function updateInboxDot(){
-    const dot = $('inboxDot');
-    if (!dot) return;
-    let n = 0;
-    try { n = todoIds().length + clipItems.filter(c => !c.watched).length; } catch (e) { n = todoIds().length; }
-    dot.hidden = n <= 0;
+    /* v117 — 보관함 신규 파란 점 제거(어차피 내가 넣는 것). 남은 호출은 무해하게 둔다 */
   }
 
   /* ── 링크 주소 해석 ──────────────────────────────────── */
@@ -6798,7 +6867,7 @@
     const u = lgCommonUnitInfo(entry).unit;
     if (!u || !LIVER_DICT.loaded) return [];
     const skip = LG_COMMON_SKIP[u.key] || [];
-    return (u.members || []).filter(k => !skip.includes(k)).map(k => LIVER_DICT.liverByKey.get(k)).filter(Boolean);
+    return (u.members || []).filter(k => !skip.includes(k)).map(k => LIVER_DICT.liverByKey.get(k)).filter(l => l && !isRetiredLiver(l));
   }
   /* 고른 라이버들이 모두 같은 유닛이면 그 유닛 이름을 commonUnit 으로 — 분류 뒤에도 이력이 남는다 */
   function lgCommonGuessUnit(keys){
@@ -8084,7 +8153,7 @@
           const sub = dictLabel(u, true);
           (u.members || []).forEach(k => {
             const l = LIVER_DICT.liverByKey.get(k);
-            if (!l) return;
+            if (!l || isRetiredLiver(l)) return;
             const mine = myChannelOf(l);
             if (mine) addChannel(mine, sub, true);
             else push({
@@ -8105,6 +8174,7 @@
         /* 사전(269명)에서 별칭까지 보고 찾는다 — 별칭으로만 걸린 라이버도 빠지지 않게,
            내 채널에 있는 사람은 그 채널로 보여 준다 */
         dictSearch(q, 'liver').forEach(l => {
+          if (isRetiredLiver(l)) return;   /* 졸업생은 검색·추가 후보에서 뺀다 */
           const mine = myChannelOf(l);
           if (mine) { addChannel(mine, unitOf(l) ? dictLabel(unitOf(l), true) : '', true); return; }
           if (chYt.has(l.yt) || chNames.has(normName(l.ja)) || chNames.has(normName(l.ko))) return;
@@ -8979,9 +9049,23 @@
   }
 
   /* ── 이벤트 연결 ────────────────────────────────────── */
+  /* 하단 시트 바깥(어두운 배경)을 직접 누르면 바로 닫기.
+     시트 안에서 시작한 드래그·스크롤이 배경에서 끝나며 생기는 click 은 무시한다(오동작 방지) */
+  function bindBackdropClose(back, closeFn){
+    if (!back || typeof closeFn !== 'function') return;
+    let fromBack = false;
+    back.addEventListener('pointerdown', e => { fromBack = (e.target === back); }, true);
+    back.addEventListener('click', e => {
+      if (e.target !== back || !fromBack) { fromBack = false; return; }
+      fromBack = false;
+      closeFn();
+    });
+  }
   function bindEvents(){
-    sheetBack.addEventListener('click', e => { if (e.target === sheetBack) closeSheet(); });
-    if (ymBack) ymBack.addEventListener('click', e => { if (e.target === ymBack) closeYearMonthPicker(); });
+    bindBackdropClose(sheetBack, closeSheet);
+    bindBackdropClose(ymBack, closeYearMonthPicker);
+    bindBackdropClose(editBack, closeEditSheet);
+    bindBackdropClose(pickBack, closeChannelPicker);
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
       if (ymBack && ymBack.classList.contains('open')) closeYearMonthPicker();

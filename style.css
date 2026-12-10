@@ -1592,11 +1592,6 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
 .tb-btn.on{color:var(--ink)}
 .tb-btn.on svg{stroke-width:1.9}
 .tb-btn:active{transform:scale(.94)}
-.tb-dot{
-  position:absolute;top:4px;left:calc(50% + 6px);
-  width:5px;height:5px;border-radius:50%;background:var(--accent);
-}
-.tb-dot[hidden]{display:none}
 @media (min-width:720px){
   .tabbar{
     left:50%;right:auto;transform:translateX(-50%);width:min(520px,100%);
@@ -2226,11 +2221,27 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
 .lg-form .form-group .fg-head{margin-bottom:4px}
 
 /* 편집 시트 — 사전에서 채널 찾기 */
-.lg-lv-list.cc-dict{margin-top:6px}
+.lg-lv-list.cc-dict{margin-top:6px;max-height:min(52vh,420px)}
 .lg-lv-list.cc-dict.busy{opacity:.55;pointer-events:none}
 .cc-dict-row[aria-disabled="true"]{color:var(--ink3)}
 .lg-lv-ck.have{color:var(--done);font-size:9.5px;font-weight:800;letter-spacing:-.01em}
 .lg-lv-ck.none{color:var(--ink3);font-size:9.5px;font-weight:700}
+/* v117 — 라이버 추가 목록: 이름이 짤리지 않는 슬림 1열. 행 높이·패딩을 줄이고
+   '추가' 상태는 한 줄 고정(nowrap)한 작은 알약으로 — '추/가' 로 깨지지 않는다 */
+.cc-dict .lg-lv.cc-dict-row{padding:4px 8px;gap:7px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+.cc-dict .lg-lv.cc-dict-row:last-child{border-bottom:0}
+.cc-dict .lg-lv.cc-dict-row.on{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.cc-dict .lg-lv-av{width:21px;height:21px}
+.cc-dict .lg-lv-nm{font-size:12.5px;line-height:1.25;letter-spacing:-.01em}
+.cc-dict .lg-lv-nm small{font-size:9.5px;font-weight:600;color:var(--ink3);line-height:1.2}
+.cc-dict .lg-lv-ck{width:auto;flex:none;white-space:nowrap;text-align:center;
+  padding:3px 7px;border-radius:7px;font-size:10px;font-weight:800;letter-spacing:-.01em;
+  background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
+.cc-dict .lg-lv-ck.have,.cc-dict .lg-lv-ck.none{padding:3px 4px;background:transparent;font-size:10px}
+.cc-dict-grp{padding:7px 9px 4px;font-size:9.5px;font-weight:800;letter-spacing:.01em;
+  color:var(--ink3);background:var(--bg2);border-bottom:1px solid var(--line)}
+.cc-dict-grp em{font-style:normal;font-weight:700;color:color-mix(in srgb,var(--ink3) 70%,transparent)}
+.cc-dict-more{padding:8px 9px;font-size:10px;line-height:1.5;color:var(--ink3);text-align:center;background:var(--bg2)}
 .cc-manual{margin-top:8px}
 .cc-manual summary{font-size:11px;font-weight:700;color:var(--ink3);padding:4px 2px;cursor:pointer}
 .cc-manual[open] summary{margin-bottom:6px}
