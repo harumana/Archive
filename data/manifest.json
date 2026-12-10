@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-11T04:20:17+09:00",
- "generated": "2026-12-11T04:20:17+09:00",
- "total": 21417,
+ "updated": "2026-12-11T07:05:56+09:00",
+ "generated": "2026-12-11T07:05:56+09:00",
+ "total": 21418,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -89,7 +89,7 @@
   },
   "reo": {
    "name": "스메라기 레오",
-   "count": 587
+   "count": 588
   },
   "yuno": {
    "name": "시노미야 유노",
@@ -110,7 +110,7 @@
   "seraph": 229,
   "facs": 1,
   "isumi": 38,
-  "ryuichiro": 4,
+  "ryuichiro": 5,
   "reo": 27,
   "yuno": 36,
   "kuzuha": 1338
