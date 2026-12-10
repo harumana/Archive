@@ -6449,7 +6449,7 @@
         <button type="button" class="lg-dline" data-lgedit="${esc(e.id)}">
           <span class="d">${esc(e.date.slice(5).replace('-', '.'))}</span>
           <span class="t">${esc(e.title || '이름 없는 기록')}${e.kind === 'sale' ? ' <b class="sale">판매</b>' : ''}</span>
-          <span class="a">${esc(LC.money(lgCur() === 'JPY' ? LC.yenOf(e) : LC.krwOf(e), lgCur()))}</span>
+          <span class="a">${esc((e.kind === 'sale' ? '-' : '') + LC.money(lgCur() === 'JPY' ? LC.yenOf(e) : LC.krwOf(e), lgCur()))}</span>
         </button>`).join('')}
         <div class="lg-dmore">${r.count}건${r.value > 0 && r.sale > 0 ? ` · 판매 ${esc(LC.money(r.sale, lgCur()))} 차감` : ''}</div>
       </div>` : '';
@@ -6537,7 +6537,7 @@
     const info = e.livers.map(k => lgLiverInfo(k).name).filter(Boolean).join(' · ');
     const ship = e.shipMonth ? ` · ${e.shipMonth} 발송${e.arrived ? ' (도착)' : ''}` : '';
     const sub = [info, ship].filter(Boolean).join('');
-    const amt = lgMoney(lgCur() === 'JPY' ? LC.yenOf(e) : LC.krwOf(e));
+    const amt = (e.kind === 'sale' ? '-' : '') + lgMoney(lgCur() === 'JPY' ? LC.yenOf(e) : LC.krwOf(e));
     return `<div class="lg-entry${e.kind === 'sale' ? ' sale' : ''}">
       <div class="lg-e-top">
         ${e.place ? `<span class="lg-tag">${esc(e.place)}</span>` : ''}
