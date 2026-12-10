@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""가계부 코어(ledger-core.js) + 백업 연결 단위 테스트.
+
+검사하는 것
+  1) ledger-core.js 문법과 집계·정렬·환율·달력·백업 병합 (scripts/test_ledger.js)
+  2) app.js 안의 savePayload 가 ledger·ledgerMeta 를 싣고, bg_ledger 키를 keys 에 중복으로 넣지 않는지
+  3) app.js · ledger-core.js · index.html 문법
+
+쓰는 법: python3 scripts/test_ledger.py   (archive-web 디렉터리 기준)
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+from quickjs import Context
+
+ROOT = Path(__file__).resolve().parent.parent
+APP = ROOT / "app.js"
+CORE = ROOT / "ledger-core.js"
+CASES = ROOT / "scripts" / "test_ledger.js"
+INDEX = ROOT / "index.html"
+
+
+def fail(msg):
+    print(f"[FAIL] {msg}")
+    sys.exit(1)
+
+
+def syntax_js(src, name):
+    ctx = Context()
+    ctx.eval("globalThis.__SRC = %s;" % json.dumps(src))
+    ctx.eval("globalThis.__OK = true; try { new Function(globalThis.__SRC); } catch (e) { globalThis.__OK = false; globalThis.__ERR = String(e); }")
+    if not ctx.eval("globalThis.__OK"):
+        fail(f"{name} 문법: {ctx.eval('globalThis.__ERR')}")
+    print(f"[syntax] {name} OK ({len(src)} bytes)")
+
+
+def extract_fn(lines, name):
+    heads = (f"  function {name}(", f"  async function {name}(")
+    for i, line in enumerate(lines):
+        if line.startswith(heads):
+            for j in range(i + 1, len(lines)):
+                if lines[j].rstrip() == "  }":
+                    return "\n".join(lines[i:j + 1])
+            fail(f"extract {name}: 닫는 중괄호를 찾지 못함")
+    fail(f"extract {name}: 함수를 찾지 못함")
+
+
+def main():
+    core_src = CORE.read_text()
+    app_src = APP.read_text()
+    syntax_js(core_src, "ledger-core.js")
+    syntax_js(app_src, "app.js")
+
+    # ── 1. 코어 테스트 ──────────────────────────────
+    ctx = Context()
+    ctx.eval(core_src)
+    ctx.eval(CASES.read_text())
+    log = json.loads(ctx.eval("JSON.stringify(globalThis.__TEST_LOG)"))
+    passed = ctx.eval("globalThis.__TEST_PASS")
+    failed = json.loads(ctx.eval("JSON.stringify(globalThis.__TEST_FAIL)"))
+    for line in log:
+        print(line)
+    print(f"\n[core] {passed} passed, {len(failed)} failed")
+    if failed:
+        for f in failed:
+            print("   ✗ " + f)
+        sys.exit(1)
+
+    # ── 2. savePayload 에 ledger 가 실리는지 ─────────
+    lines = app_src.splitlines()
+    m = re.search(r"const APP_VERSION = '([^']+)';", app_src)
+    app_version = m.group(1) if m else "v0"
+
+    harness = r"""
+var __store = {};
+var localStorage = {
+  get length(){ return Object.keys(__store).length; },
+  key: function(i){ return Object.keys(__store)[i]; },
+  getItem: function(k){ return Object.prototype.hasOwnProperty.call(__store, k) ? __store[k] : null; },
+  setItem: function(k, v){ __store[k] = String(v); },
+  removeItem: function(k){ delete __store[k]; }
+};
+const APP_VERSION = __APP_VERSION__;
+const APP_VER = appVerNumOf(APP_VERSION);
+const TOKEN_KEY = 'bg_g_session';
+const GONE_KEY = 'bg_gone';
+const SYNC_KEY_RE = /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|bg_)/;
+let clipItems = [], clipGone = {}, customVideos = [];
+const LEDGER_KEY = 'bg_ledger', LEDGER_META_KEY = 'bg_ledger_meta';
+const ledgerEntries = [
+  {id: 'a', date: '2026-12-10', title: '굿즈', amount: 6682, cur: 'JPY', rate: 8.36, kind: 'expense',
+   livers: ['mana'], category: '굿즈', place: '니지스토어', shipMonth: '2027-03 상순', arrived: false,
+   note: '', orderNo: 'SN1', groupTotal: 0, createdAt: '2026-12-10T00:00:00Z', updatedAt: '2026-12-10T00:00:00Z'}
+];
+const ledgerMeta = {categories: ['굿즈'], places: ['니지스토어'], livers: {}, gone: {}};
+function activePreset(){ return 'jjoo'; }
+function customChannels(){ return []; }
+function localSummaries(){ return {}; }
+function loadTags(){ return {}; }
+function goneKeys(){ return new Set(); }
+var LedgerCore = { backupFields: function(entries, meta){
+  return { ledger: entries.slice(), ledgerMeta: {
+    version: 1, categories: meta.categories, places: meta.places, livers: meta.livers, gone: meta.gone } };
+} };
+var LC = LedgerCore;
+__CODE__
+var pay = savePayload();
+globalThis.__PAY = JSON.stringify(pay);
+"""
+    harness = harness.replace("__APP_VERSION__", json.dumps(app_version))
+    parts = [extract_fn(lines, "appVerNumOf"), extract_fn(lines, "ledgerBackupFields"), extract_fn(lines, "savePayload")]
+    harness = harness.replace("__CODE__", "\n".join(parts))
+    ctx2 = Context()
+    ctx2.eval(harness)
+    pay = json.loads(ctx2.eval("globalThis.__PAY"))
+    assert pay.get("appVer") and pay["appVer"] > 0, "appVer"
+    assert isinstance(pay.get("ledger"), list) and len(pay["ledger"]) == 1, "savePayload: ledger 배열"
+    assert pay["ledger"][0]["id"] == "a", "savePayload: ledger 내용"
+    assert pay["ledgerMeta"]["categories"] == ["굿즈"], "savePayload: ledgerMeta"
+    assert LEDGER_KEYS_OK(pay), "savePayload: bg_ledger 를 keys 에 중복으로 넣지 않음"
+    print("[app] savePayload → ledger / ledgerMeta OK")
+
+    # ── 2b. mergeLedgerRemote — 드라이브 병합이 기록을 지우지 않는지 ──
+    ctx3 = Context()
+    ctx3.eval(core_src)
+    merge_src = extract_fn(lines, "mergeLedgerRemote")
+    merge_harness = r"""
+var __store = {};
+var localStorage = {
+  get length(){ return Object.keys(__store).length; },
+  key: function(i){ return Object.keys(__store)[i]; },
+  getItem: function(k){ return Object.prototype.hasOwnProperty.call(__store, k) ? __store[k] : null; },
+  setItem: function(k, v){ __store[k] = String(v); },
+  removeItem: function(k){ delete __store[k]; }
+};
+var LC = globalThis.LedgerCore;
+const LEDGER_KEY = 'bg_ledger', LEDGER_META_KEY = 'bg_ledger_meta';
+var ledgerEntries = [];
+var ledgerMeta = LC.normMeta(null);
+const __merge = __MERGE__;
+function __reset(local, meta, store){
+  ledgerEntries = LC.normEntries(local || []);
+  ledgerMeta = LC.normMeta(meta || null);
+  __store = {};
+  Object.keys(store || {}).forEach(function(k){ __store[k] = store[k]; });
+}
+function __saved(){ return JSON.parse(__store[LEDGER_KEY] || 'null'); }
+function __ids(){ return ledgerEntries.map(function(e){ return e.id; }).sort().join(','); }
+var __pass2 = 0, __fail2 = [];
+function ok2(c, n, x){ if (c) __pass2++; else __fail2.push(n + (x ? ' — ' + x : '')); }
+var A = {id:'a', date:'2026-12-10', amount:1000, cur:'JPY', rate:9, livers:['mana'], updatedAt:'2026-12-10T01:00:00Z'};
+var B = {id:'b', date:'2026-12-09', amount:2000, cur:'JPY', rate:9, livers:['haru'], updatedAt:'2026-12-09T01:00:00Z'};
+var A2 = {id:'a', date:'2026-12-10', amount:1500, cur:'JPY', rate:9, livers:['mana'], updatedAt:'2026-12-10T05:00:00Z'};
+
+/* 1) 원격에 ledger 가 없는 옛 백업 — 이 기기 기록 그대로 */
+__reset([A, B], {categories:['굿즈']});
+ok2(__merge({version:1, keys:{}}) === false, '옛 백업: 변경 없음');
+ok2(__ids() === 'a,b', '옛 백업: 기록 유지');
+
+/* 2) 원격 ledger 가 빈 배열 — 지우지 않는다 */
+__reset([A, B], {});
+ok2(__merge({ledger:[], ledgerMeta:{}}) === false, '빈 원격: 변경 없음');
+ok2(__ids() === 'a,b', '빈 원격: 기록 유지');
+
+/* 3) 이 기기가 비었고 원격에 기록 — 받아온다 */
+__reset([], {});
+ok2(__merge({ledger:[A, B], ledgerMeta:{categories:['굿즈'], deletedLedgerIds:[]}}) === true, '빈 기기: 병합됨');
+ok2(__ids() === 'a,b', '빈 기기: 원격 기록 채택');
+ok2((__saved() || []).length === 2, '빈 기기: localStorage 저장');
+
+/* 4) 같은 id — 이 기기가 더 새로우면 그대로, 원격이 더 새로우면 원격 */
+__reset([A, B], {});
+__merge({ledger:[{id:'a', date:'2026-12-10', amount:9999, cur:'JPY', rate:9, updatedAt:'2026-12-09T00:00:00Z'}]});
+ok2(ledgerEntries.filter(function(e){return e.id==='a';})[0].amount === 1000, '같은 id: 내 것이 더 새로움 유지');
+__merge({ledger:[A2]});
+ok2(ledgerEntries.filter(function(e){return e.id==='a';})[0].amount === 1500, '같은 id: 더 새 원격 채택');
+ok2(__ids() === 'a,b', '같은 id: 다른 기록은 유지');
+
+/* 5) 묘비(deletedLedgerIds) 로만 삭제 — 지운 것은 다시 안 살아난다 */
+__reset([A, B], {gone:{}}, {});
+__merge({ledger:[A, B], ledgerMeta:{deletedLedgerIds:['b']}});
+ok2(__ids() === 'a', '묘비: 지운 기록 삭제');
+__merge({ledger:[A, B], ledgerMeta:{deletedLedgerIds:[]}});
+ok2(__ids() === 'a', '묘비: 옛 원격이 되살리지 않음');
+ok2(JSON.parse(__store[LEDGER_META_KEY]).deletedLedgerIds.indexOf('b') >= 0, '묘비: 메타에 기록');
+
+/* 6) 메타(카테고리·구매처·라이버) 합집합 */
+__reset([], {categories:['굿즈'], places:['니지스토어'], livers:{}}, {});
+__merge({ledger:[], ledgerMeta:{categories:['응원'], places:['메루메루'], livers:{'c:x':{name:'X', color:'#fff'}}}});
+ok2(ledgerMeta.categories.join(',') === '굿즈,응원', '메타: 카테고리 합집합');
+ok2(ledgerMeta.places.join(',') === '니지스토어,메루메루', '메타: 구매처 합집합');
+ok2(!!ledgerMeta.livers['c:x'], '메타: 커스텀 라이버');
+ok2(__ids() === '', '메타만 있어도 기록은 안 생김');
+"""
+    merge_harness = merge_harness.replace("__MERGE__", merge_src)
+    ctx3.eval(merge_harness)
+    p2 = ctx3.eval("globalThis.__pass2")
+    f2 = json.loads(ctx3.eval("JSON.stringify(globalThis.__fail2)"))
+    print(f"[merge] {p2} passed, {len(f2)} failed")
+    if f2:
+        for x in f2:
+            print("   ✗ " + x)
+        sys.exit(1)
+
+    # ── 3. index.html 에 가계부 탭·설정 기어가 있는지 ──
+    html = INDEX.read_text()
+    for needle in ('data-tab="ledger"', 'id="settingsBtn"', 'id="ledgerPage"', 'ledger-core.js'):
+        if needle not in html:
+            fail(f"index.html: {needle} 없음")
+    if 'data-tab="settings"' in html:
+        fail("index.html: 하단 탭에 설정 버튼이 남아 있음")
+    print("[html] 가계부 탭 · 설정 기어 · ledger-core.js 로드 OK")
+
+    print("\nALL TESTS PASSED")
+
+
+def LEDGER_KEYS_OK(pay):
+    keys = pay.get("keys") or {}
+    return "bg_ledger" not in keys and "bg_ledger_meta" not in keys
+
+
+if __name__ == "__main__":
+    main()

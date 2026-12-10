@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""드라이브 동기화 안전장치(v100) 단위 테스트 — quickjs 로 app.js 의 실제 함수를 그대로 떼어다 돌린다.
+"""드라이브 동기화 안전장치 단위 테스트 — quickjs 로 app.js 의 실제 함수를 그대로 떼어다 돌린다.
 
 검사하는 것
   1) 모르는 필드(extraField·tags 등)가 normSummaryRec → localSummaries → mergeRemote → savePayload 를 지나도 살아남는지
@@ -61,7 +61,7 @@ def main():
     parts = []
     parts.append(extract_line(lines, "const SUM_PREFIX = "))
     parts.append(extract_line(lines, "const SUM_KNOWN_KEYS = "))
-    for name in ("appVerNumOf", "sumExtras", "normSummaryRec", "parseSummaryRaw", "loadSummaries",
+    for name in ("appVerNumOf", "ledgerBackupFields", "sumExtras", "normSummaryRec", "parseSummaryRaw", "loadSummaries",
                  "setSummary", "clearSummary", "localSummaries", "pickleRequest",
                  "loadGone", "saveGone", "goneKeys",
                  "savePayload", "mergeRemote", "drivePullThenPush", "drivePush"):
@@ -92,13 +92,19 @@ const TOKEN_KEY = 'bg_g_session';
 const GONE_KEY = 'bg_gone';
 const GONE_DONE_KEY = 'gone_done';
 const TAG_KEY = 'bg_tags';
+const LEDGER_KEY = 'bg_ledger';
+const LEDGER_META_KEY = 'bg_ledger_meta';
+const CUSTOM_VID_KEY = 'bg_custom_vid';
 const PRESET_KEY = 'bg_preset';
 const PRESET_JJOO = 'jjoo';
 const PRESET_OGU = 'ogu';
 const SYNC_KEY_RE = /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|bg_)/;
 
 const S = { items: new Map(), manifest: null };
-let clipItems = [], clipGone = {};
+var LC = { backupFields: function(){ return {ledger: [], ledgerMeta: {version: 1, categories: [], places: [], livers: {}, deletedLedgerIds: []}}; } };
+var ledgerEntries = [], ledgerMeta = {version: 1, categories: [], places: [], livers: {}, gone: {}};
+function mergeLedgerRemote(){ return false; }
+let clipItems = [], clipGone = {}, customVideos = [];
 const syncState = { token: '', exp: 0, fileId: '', scopeIdx: 0, lastSaved: 0, busy: false, err: '', note: '', remoteVer: 0, gis: null };
 
 function loadTags(){ return {}; }
@@ -154,7 +160,7 @@ __CODE__
 
   /* 3. savePayload 에 appVer 가 실린다 */
   var pay = savePayload();
-  eq(pay.appVer, 100, 'savePayload: appVer=100');
+  eq(pay.appVer, APP_VER, 'savePayload: appVer=현재 버전');
   eq(pay.version, 1, 'savePayload: 스키마 version 은 그대로 1');
   eq(pay.summaries.vidA.extraField, 123, 'savePayload: 모르는 필드 보존');
   eq(pay.summaries.vidA.tags, ['a'], 'savePayload: 배열 필드 보존');
@@ -229,14 +235,14 @@ globalThis.__runGuard = async function(){
   __resetStore();
   /* 9-1. 원격이 더 새 버전 → 올리지 않음 */
   __resetDrive();
-  __remote = {appVer: 101, summaries: {vidG: {text: 'v101 요약', updatedAt: '2026-12-10T00:00:00Z', source: 'pickle', futureField: 'x'}}};
+  __remote = {appVer: APP_VER + 1, summaries: {vidG: {text: 'v101 요약', updatedAt: '2026-12-10T00:00:00Z', source: 'pickle', futureField: 'x'}}};
   await drivePullThenPush(false);
-  eq(__uploads.length, 0, 'guard: remote 101 → 업로드 안 함');
-  eq(__downloads, 1, 'guard: remote 101 → 받아오기는 함');
-  eq(localSummaries().vidG.text, 'v101 요약', 'guard: remote 101 → 내용은 합침');
-  eq(localSummaries().vidG.futureField, 'x', 'guard: remote 101 → 새 필드도 합침');
+  eq(__uploads.length, 0, 'guard: 더 새 원격 → 업로드 안 함');
+  eq(__downloads, 1, 'guard: 더 새 원격 → 받아오기는 함');
+  eq(localSummaries().vidG.text, 'v101 요약', 'guard: 더 새 원격 → 내용은 합침');
+  eq(localSummaries().vidG.futureField, 'x', 'guard: 더 새 원격 → 새 필드도 합침');
   ok(/더 새 버전/.test(syncState.note), 'guard: pull-only 안내 문구', syncState.note);
-  eq(syncState.remoteVer, 101, 'guard: remoteVer 기록');
+  eq(syncState.remoteVer, APP_VER + 1, 'guard: remoteVer 기록');
 
   /* 9-2. 그 상태에서 drivePush 도 막힘 */
   await drivePush();
@@ -244,10 +250,10 @@ globalThis.__runGuard = async function(){
 
   /* 9-3. 같은 버전 → 올림 */
   __resetStore(); __resetDrive();
-  __remote = {appVer: 100, summaries: {}};
+  __remote = {appVer: APP_VER, summaries: {}};
   await drivePullThenPush(false);
-  eq(__uploads.length, 1, 'guard: remote 100 → 업로드 함');
-  eq(__uploads[0].appVer, 100, 'guard: 올린 payload 에 appVer=100');
+  eq(__uploads.length, 1, 'guard: 같은 버전 → 업로드 함');
+  eq(__uploads[0].appVer, APP_VER, 'guard: 올린 payload 에 현재 appVer');
   eq(syncState.note, '', 'guard: 같은 버전이면 안내 없음');
 
   /* 9-4. appVer 없음(옛 백업) → 올림 */
@@ -258,9 +264,9 @@ globalThis.__runGuard = async function(){
 
   /* 9-5. 문자열 버전 'v101' 도 더 새 버전으로 읽음 */
   __resetStore(); __resetDrive();
-  __remote = {appVer: 'v101', summaries: {}};
+  __remote = {appVer: 'v' + (APP_VER + 1), summaries: {}};
   await drivePullThenPush(false);
-  eq(__uploads.length, 0, 'guard: appVer "v101" → 업로드 안 함');
+  eq(__uploads.length, 0, 'guard: 문자열 버전도 더 새 버전으로 읽음');
 
   /* 9-6. 드라이브에 파일 없음(null) → 올림 */
   __resetStore(); __resetDrive();
@@ -270,9 +276,9 @@ globalThis.__runGuard = async function(){
 
   /* 9-7. 예전 버전 백업(99) → 올림 */
   __resetStore(); __resetDrive();
-  __remote = {appVer: 99, summaries: {}};
+  __remote = {appVer: Math.max(0, APP_VER - 1), summaries: {}};
   await drivePullThenPush(false);
-  eq(__uploads.length, 1, 'guard: remote 99 → 업로드 함');
+  eq(__uploads.length, 1, 'guard: 예전 버전 → 업로드 함');
 
   globalThis.__asyncDone = true;
 };
@@ -308,8 +314,8 @@ __runGuard();
     m = re.search(r"const VERSION = '([^']+)';", sw)
     sw_ver = m.group(1) if m else None
     print(f"[version] app.js APP_VERSION={app_version} sw.js VERSION={sw_ver}")
-    if app_version != "v100" or sw_ver != "archive-v100":
-        print("[fail] 버전 상수가 v100/archive-v100 이 아님")
+    if not app_version or sw_ver != "archive-" + app_version:
+        print(f"[fail] 버전 상수가 서로 맞지 않음 (app {app_version} / sw {sw_ver})")
         return 1
     print("[ok] 모든 테스트 통과")
     return 0

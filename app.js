@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v107';
+  const APP_VERSION = 'v108';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -96,7 +96,13 @@
     expandedSeries: {}, tab: 'cal', zoom: 'month',
     /* 보관함 — '볼 예정 | 즐겨찾기' 세그먼트, 방송 목록 불러오는 중 표시 */
     inboxSeg: localStorage.getItem('bg_inbox_seg') || 'later',
-    inboxLoading: false, inboxTried: false
+    inboxLoading: false, inboxTried: false,
+    /* 가계부 — 화면 설정(기기별). 기록 자체는 loadLedger() 가 따로 읽는다 */
+    ledger: {
+      view: 'chart', period: 'all', cur: 'JPY', net: false, byUnit: false,
+      filterOpen: false, cats: [], places: [], openBucket: '',
+      calMonth: TODAY.slice(0, 7), day: ''
+    }
   };
 
   /* ── DOM ────────────────────────────────────────────── */
@@ -109,7 +115,7 @@
   const grassBox = $('grassBox'), seriesBox = $('seriesBox');
   const anniStripEl = $('anniStrip'), loadBar = $('loadBar');
   const calColEl = $('calCol'), sideColEl = $('sideCol');
-  const inboxPageEl = $('inboxPage'), settingsPageEl = $('settingsPage');
+  const inboxPageEl = $('inboxPage'), settingsPageEl = $('settingsPage'), ledgerPageEl = $('ledgerPage');
 
   function setLoading(on){ loadBar.classList.toggle('on', !!on); }
 
@@ -836,6 +842,7 @@
   }
 
   function savePayload(){
+    const lgBack = ledgerBackupFields();   /* 가계부 기록 — ledger · ledgerMeta */
     const out = {
       version: 1,
       appVer: APP_VER,                 /* 이 백업을 쓴 앱 버전(숫자) — 옛 앱이 새 백업을 덮어쓰지 않게 */
@@ -846,12 +853,15 @@
       summaries: localSummaries(),
       tags: loadTags(),
       clips: {version: 1, items: clipItems, gone: clipGone},
+      ledger: lgBack.ledger,
+      ledgerMeta: lgBack.ledgerMeta,
       keys: {}
     };
     const goneSet = goneKeys();
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k || k === TOKEN_KEY) continue;
+      if (k === LEDGER_KEY || k === LEDGER_META_KEY) continue;   /* ledger 는 위 두 필드로만 싣는다 */
       if (SYNC_KEY_RE.test(k) && !goneSet.has(k)) out.keys[k] = localStorage.getItem(k);
     }
     return out;
@@ -1065,6 +1075,8 @@
         }
       }
     } catch (e) {}
+    /* 가계부 — id 기준 병합. 원격이 비었거나 ledger 가 없는 옛 백업이어도 이 기기 기록은 그대로 둔다 */
+    if (mergeLedgerRemote(remote)) changed = true;
     normalizeCustomChannels();   // 드라이브에서 되살아난 잘못된 내 채널 기록은 올리기 전에 걷어낸다
     if (!localStorage.getItem(PRESET_KEY) && (remote.preset === PRESET_JJOO || remote.preset === PRESET_OGU)) { localStorage.setItem(PRESET_KEY, remote.preset); changed = true; }
     if (changed) { loadSummaries(); loadTags(true); }   // keys 로 들어온 summary_* · bg_tags 도 메모리에 반영
@@ -5266,6 +5278,8 @@
           let cnt = 0;
           Object.keys(obj).forEach(k => {
             if (/^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|bg_)/.test(k)) {
+              /* 가계부 기록은 통짜로 덮지 않고 아래에서 id 로 합친다 */
+              if (k === LEDGER_KEY || k === LEDGER_META_KEY) return;
               /* 직접 추가한 영상은 통짜로 덮지 않고 id 로 합친다(이 기기에만 있는 기록 보존) */
               if (k === CUSTOM_VID_KEY) {
                 try { if (mergeCustomVideos(JSON.parse(obj[k]))) cnt++; } catch (e) {}
@@ -5297,6 +5311,15 @@
           }
           // 보관함 링크(clips)도 백업 파일에서 합친다
           if (obj && obj.clips) { if (mergeClipsPayload(obj.clips)) cnt++; }
+          // 가계부 — 새 형식(ledger·ledgerMeta)도, 예전 형식(bg_ledger 문자열)도 id 로 병합한다
+          if (obj && (obj.ledger || obj.ledgerMeta)) {
+            if (mergeLedgerRemote(obj)) cnt++;
+          } else {
+            let led = null, lmeta = null;
+            try { led = JSON.parse(obj[LEDGER_KEY] || 'null'); } catch (e) { led = null; }
+            try { lmeta = JSON.parse(obj[LEDGER_META_KEY] || 'null'); } catch (e) { lmeta = null; }
+            if (led || lmeta) { if (mergeLedgerRemote({ledger: led || [], ledgerMeta: lmeta || {}})) cnt++; }
+          }
           const msg = $('backupMsg');
           if (msg) {
             msg.style.color = 'var(--done)';
@@ -6083,6 +6106,969 @@
     }
   }
 
+  /* ═══════════════════════════════════════════════════════════════
+     가계부 — 개인 결제 기록. 이 기기(localStorage)와 각자 구글 드라이브
+     백업(archive-backup.json 의 ledger · ledgerMeta)에만 남긴다.
+     GitHub 공개 저장소(data/)에는 절대 올리지 않는다.
+     ═══════════════════════════════════════════════════════════════ */
+  const LC = window.LedgerCore;
+  const LEDGER_KEY = 'bg_ledger';
+  const LEDGER_META_KEY = 'bg_ledger_meta';
+  const LEDGER_VIEW_KEY = 'lg_view';        // 화면 설정은 이 기기에만 (동기화 안 함)
+  let ledgerEntries = [];
+  let ledgerMeta = {version: 1, categories: [], places: [], livers: {}, gone: {}, rates: {}};
+
+  function loadLedger(){
+    if (!LC) return ledgerEntries;
+    let raw = null, broken = '';
+    try {
+      const txt = localStorage.getItem(LEDGER_KEY);
+      if (txt) raw = JSON.parse(txt);
+    } catch (e) { broken = localStorage.getItem(LEDGER_KEY) || ''; raw = null; }
+    /* 읽지 못한 저장값은 지우지 않고 따로 보관해 둔다 */
+    if (broken) { try { localStorage.setItem(LEDGER_KEY + '_rescue', broken); } catch (e) {} }
+    const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.items) ? raw.items : []);
+    ledgerEntries = LC.sortEntries(LC.normEntries(list));
+    return ledgerEntries;
+  }
+  function loadLedgerMeta(){
+    if (!LC) return ledgerMeta;
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(LEDGER_META_KEY) || 'null'); } catch (e) { raw = null; }
+    ledgerMeta = LC.normMeta(raw);
+    return ledgerMeta;
+  }
+  function saveLedger(silent){
+    try { localStorage.setItem(LEDGER_KEY, JSON.stringify(ledgerEntries)); } catch (e) {}
+    saveLedgerMeta(true);
+    if (!silent) scheduleSync();
+  }
+  function saveLedgerMeta(silent){
+    ledgerMeta = LC.normMeta(ledgerMeta);
+    try { localStorage.setItem(LEDGER_META_KEY, JSON.stringify(ledgerMeta)); } catch (e) {}
+    if (!silent) scheduleSync();
+  }
+  /* 드라이브 백업에 실리는 두 필드 — savePayload 에서 부른다 */
+  function ledgerBackupFields(){
+    if (!LC) return {ledger: [], ledgerMeta: {version: 1, categories: [], places: [], livers: {}, deletedLedgerIds: []}};
+    return LC.backupFields(ledgerEntries, ledgerMeta);
+  }
+  /* 원격(드라이브·백업 파일)의 ledger 를 이 기기에 합친다.
+     - id 가 같으면 updatedAt 이 새 쪽
+     - 한쪽이 비었거나 ledger 가 없는 옛 백업이어도 있는 쪽은 그대로 남는다
+     - 지우기는 사용자가 지운 묘비(deletedLedgerIds)로만 */
+  function mergeLedgerRemote(remote){
+    if (!remote || !LC) return false;
+    const back = LC.readBackup(remote);
+    const meta = back.meta;
+    const hasMeta = !!(meta.categories.length || meta.places.length || Object.keys(meta.livers).length || Object.keys(meta.gone).length);
+    if (!back.entries.length && !hasMeta) return false;
+    const before = JSON.stringify(ledgerEntries);
+    const beforeMeta = JSON.stringify(ledgerMeta);
+    /* 메타(묘비 포함)를 먼저 합쳐야, 이 기기에서 지운 것이 원격 사본으로 되살아나지 않는다 */
+    const mergedMeta = LC.mergeMeta(ledgerMeta, meta);
+    ledgerEntries = LC.mergeEntries(ledgerEntries, back.entries, mergedMeta.gone);
+    ledgerMeta = mergedMeta;
+    const changed = JSON.stringify(ledgerEntries) !== before || JSON.stringify(ledgerMeta) !== beforeMeta;
+    if (changed) {
+      try {
+        localStorage.setItem(LEDGER_KEY, JSON.stringify(ledgerEntries));
+        localStorage.setItem(LEDGER_META_KEY, JSON.stringify(ledgerMeta));
+      } catch (e) {}
+    }
+    return changed;
+  }
+
+  /* ── 화면 설정 ───────────────────────────────────────── */
+  function loadLedgerView(){
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(LEDGER_VIEW_KEY) || 'null'); } catch (e) { o = null; }
+    if (o && typeof o === 'object') {
+      ['view', 'period', 'cur'].forEach(k => { if (typeof o[k] === 'string') S.ledger[k] = o[k]; });
+      ['net', 'byUnit', 'filterOpen'].forEach(k => { if (typeof o[k] === 'boolean') S.ledger[k] = o[k]; });
+      if (Array.isArray(o.cats)) S.ledger.cats = o.cats.filter(x => typeof x === 'string');
+      if (Array.isArray(o.places)) S.ledger.places = o.places.filter(x => typeof x === 'string');
+      if (typeof o.calMonth === 'string' && /^\d{4}-\d{2}$/.test(o.calMonth)) S.ledger.calMonth = o.calMonth;
+      if (typeof o.day === 'string') S.ledger.day = o.day;
+    }
+    if (!['chart', 'calendar'].includes(S.ledger.view)) S.ledger.view = 'chart';
+    if (!['month', 'year', 'all'].includes(S.ledger.period)) S.ledger.period = 'all';
+    if (!['JPY', 'KRW'].includes(S.ledger.cur)) S.ledger.cur = 'JPY';
+  }
+  function saveLedgerView(){
+    const L = S.ledger;
+    try {
+      localStorage.setItem(LEDGER_VIEW_KEY, JSON.stringify({
+        view: L.view, period: L.period, cur: L.cur, net: L.net, byUnit: L.byUnit,
+        filterOpen: L.filterOpen, cats: L.cats, places: L.places, calMonth: L.calMonth, day: L.day
+      }));
+    } catch (e) {}
+  }
+  function rerenderLedger(){ saveLedgerView(); renderLedgerPage(); }
+
+  /* ── 값 계산 ─────────────────────────────────────────── */
+  function lgCur(){ return S.ledger.cur === 'KRW' ? 'KRW' : 'JPY'; }
+  function lgValue(e){ return lgCur() === 'JPY' ? LC.yenOf(e) : LC.krwOf(e); }
+  function lgMoney(v){ return LC.money(v, lgCur()); }
+  /* 다른 통화로 적힌 금액을 화면 통화로 */
+  function lgConvert(amount, fromCur){
+    const r = LC.DEFAULT_JPY_KRW;
+    if (fromCur === lgCur()) return amount;
+    return fromCur === 'JPY' ? amount * r : amount / r;
+  }
+  function lgMode(){ return S.ledger.net ? 'net' : 'expense'; }
+  function lgSums(entries){
+    return {
+      yen: LC.sums(entries, e => LC.yenOf(e), lgMode()),
+      krw: LC.sums(entries, e => LC.krwOf(e), lgMode())
+    };
+  }
+  function lgPrimary(sumBoth){ return lgCur() === 'JPY' ? sumBoth.yen.total : sumBoth.krw.total; }
+  function lgOther(sumBoth){ return lgCur() === 'JPY' ? sumBoth.krw.total : sumBoth.yen.total; }
+  function lgPeriodLabel(){
+    const p = S.ledger.period;
+    if (p === 'month') return `${Number(TODAY.slice(5, 7))}월`;
+    if (p === 'year') return `${TODAY.slice(0, 4)}년`;
+    return '전체';
+  }
+
+  /* 라이버 키 → 이름·색·프사. 아카이브 채널이 아니면 ledgerMeta.livers, 없으면 키 그대로 */
+  function lgLiverInfo(key){
+    if (!key) return {key: '', name: '기타', ja: '', color: 'var(--ink3)', avatar: ''};
+    const c = S.chMap[key];
+    if (c) {
+      return {
+        key,
+        name: isSubChannel(c) ? unitLabel(c) : (tabName(c) || shortName(c)),
+        ja: c.ja || '',
+        color: normHex(c.color) || paletteColor(key),
+        avatar: c.avatar || ''
+      };
+    }
+    const m = ledgerMeta.livers[key];
+    if (m) return {key, name: m.name || key, ja: m.ja || '', color: normHex(m.color) || paletteColor(key), avatar: m.avatar || ''};
+    if (key.indexOf('unit:') === 0) {
+      const u = S.chMap[key.slice(5)];
+      if (u) return {key, name: unitLabel(u), ja: '', color: normHex(u.color) || paletteColor(key), avatar: ''};
+    }
+    const nm = key.replace(/^(off|c|unit):/, '');
+    return {key, name: nm, ja: '', color: paletteColor(key), avatar: ''};
+  }
+  /* 라이버 → 유닛 묶음 키 */
+  function lgUnitKey(liverKey){
+    if (!liverKey) return '';
+    const c = S.chMap[liverKey];
+    if (c) {
+      if (isSubChannel(c)) return 'unit:' + c.id;
+      const toks = unitTokensOf(c);
+      if (toks && toks.length) {
+        const sub = subChannelOf(toks[0]);
+        return 'unit:' + (sub ? sub.id : toks[0]);
+      }
+      return '';
+    }
+    const m = ledgerMeta.livers[liverKey];
+    if (m && m.unit) {
+      const sub = subChannelOf(m.unit);
+      return 'unit:' + (sub ? sub.id : m.unit);
+    }
+    return '';
+  }
+  function lgGroupKeyFn(){ return S.ledger.byUnit ? (k => lgUnitKey(k)) : null; }
+  function lgGroups(entries){
+    const mode = lgMode();
+    return S.ledger.byUnit
+      ? LC.groupByUnit(entries, lgValue, mode, lgUnitKey)
+      : LC.groupByLiver(entries, lgValue, mode);
+  }
+  function lgCats(){
+    return LC.CATS.concat(ledgerMeta.categories || []).filter((x, i, a) => a.indexOf(x) === i);
+  }
+  function lgPlaces(){
+    return LC.PLACES.concat(ledgerMeta.places || []).filter((x, i, a) => a.indexOf(x) === i);
+  }
+
+  /* ── 환율 ───────────────────────────────────────────── */
+  function lgRateFor(date){
+    const cache = ledgerMeta.rates || {};
+    if (Number(cache[date]) > 0) return Number(cache[date]);
+    const keys = Object.keys(cache).filter(k => k <= date).sort();
+    if (keys.length) return Number(cache[keys[keys.length - 1]]);
+    return 0;
+  }
+  /* 그날 환율 — frankfurter(무료, 과거 환율·주말은 직전 영업일). 실패하면 기본값 */
+  async function lgFetchRate(date){
+    const cached = lgRateFor(date);
+    if (cached > 0 && (ledgerMeta.rates || {})[date]) return {rate: cached, cached: true};
+    const day = date > TODAY ? 'latest' : date;
+    /* api.frankfurter.app 은 .dev 로 301(리다이렉트에 CORS 헤더가 없어 브라우저에서 막힌다) — .dev 를 먼저 쓴다 */
+    const urls = [
+      `https://api.frankfurter.dev/v1/${day}?from=JPY&to=KRW`,
+      `https://api.frankfurter.app/${day}?from=JPY&to=KRW`
+    ];
+    for (let i = 0; i < urls.length; i++) {
+      try {
+        const res = await fetch(urls[i], {cache: 'force-cache'});
+        if (!res.ok) throw new Error('http ' + res.status);
+        const js = await res.json();
+        const r = js && js.rates ? Number(js.rates.KRW) : 0;
+        if (!(r > 0)) throw new Error('no rate');
+        const rates = Object.assign({}, ledgerMeta.rates || {}, {[date]: r});
+        if (js.date && js.date !== date) rates[js.date] = r;   /* 주말 → 직전 영업일 값도 같이 */
+        ledgerMeta.rates = rates;
+        saveLedgerMeta(true);
+        return {rate: r, cached: false};
+      } catch (e) { /* 다음 주소로 */ }
+    }
+    return {rate: cached || LC.DEFAULT_JPY_KRW, err: true};
+  }
+
+  /* ── 화면: 가계부 탭 ─────────────────────────────────── */
+  function renderLedgerPage(){
+    const el = $('ledgerPage');
+    if (!el) return;
+    if (!LC) {
+      el.innerHTML = '<div class="page-empty">가계부 계산기를 불러오지 못했어요. 앱을 완전히 닫았다 다시 열어 주세요.</div>';
+      return;
+    }
+    const v = S.ledger.view;
+    el.innerHTML =
+      `<div class="lg-topbar">
+        <div class="lg-seg" role="group" aria-label="가계부 보기">
+          <button type="button" data-lgview="chart" class="${v === 'chart' ? 'on' : ''}" aria-pressed="${v === 'chart'}">통계 차트</button>
+          <button type="button" data-lgview="calendar" class="${v === 'calendar' ? 'on' : ''}" aria-pressed="${v === 'calendar'}">달력 보기</button>
+        </div>
+        <button type="button" class="lg-add" id="lgAddTop" aria-label="지출 추가">＋</button>
+      </div>
+      <div id="lgBody">${v === 'calendar' ? lgCalHtml() : lgChartHtml()}</div>`;
+    bindLedgerPage(el);
+  }
+
+  /* ① 통계 차트 */
+  function lgChartHtml(){
+    const L = S.ledger;
+    const entries = LC.filterEntries(ledgerEntries, {
+      period: L.period, today: TODAY, cats: L.cats, places: L.places
+    });
+    const both = lgSums(entries);
+    const total = lgPrimary(both);
+    const other = lgOther(both);
+    const rows = lgGroups(entries);
+    const activeFilters = L.cats.length + L.places.length;
+
+    const filterPanel = !L.filterOpen ? '' :
+      `<div class="lg-filter">
+        <div class="lg-frow"><span class="fgl">금액</span>
+          <div class="lg-switch" role="group" aria-label="금액 기준">
+            <button type="button" data-lgmode="expense" class="${!L.net ? 'on' : ''}">총 지출</button>
+            <button type="button" data-lgmode="net" class="${L.net ? 'on' : ''}">순지출 <small>판매 차감</small></button>
+          </div>
+        </div>
+        <div class="lg-frow"><span class="fgl">묶어보기</span>
+          <div class="lg-switch" role="group" aria-label="묶어보기">
+            <button type="button" data-lgby="liver" class="${!L.byUnit ? 'on' : ''}">라이버별</button>
+            <button type="button" data-lgby="unit" class="${L.byUnit ? 'on' : ''}">유닛별</button>
+          </div>
+        </div>
+        <div class="lg-frow"><span class="fgl">카테고리</span>
+          <div class="lg-chips">${lgCats().map(c => `<button type="button" class="cpill ${L.cats.includes(c) ? 'on' : ''}" data-lgcat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+        </div>
+        <div class="lg-frow"><span class="fgl">구매처</span>
+          <div class="lg-chips">${lgPlaces().map(p => `<button type="button" class="cpill ${L.places.includes(p) ? 'on' : ''}" data-lgplace="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+        </div>
+      </div>`;
+
+    const donut = rows.length && total > 0
+      ? lgDonutSvg(rows, total, other)
+      : `<div class="lg-donut-empty">${ledgerEntries.length ? '이 기간에 쓴 기록이 없어요' : '아직 기록이 없어요.<br>＋ 로 첫 지출을 넣어 보세요'}</div>`;
+
+    const head = L.byUnit ? '유닛별 지출' : '최애별 지출';
+    const list = rows.length
+      ? rows.map(r => lgRowHtml(r, total, other)).join('')
+      : `<div class="lg-empty-row">${ledgerEntries.length ? '기간이나 필터를 바꿔 보세요' : '기록을 넣으면 최애별로 나눠 보여 드려요'}</div>`;
+
+    return `<div class="lg-toolbar">
+        <div class="lg-period" role="group" aria-label="기간">
+          <button type="button" data-lgperiod="month" class="${L.period === 'month' ? 'on' : ''}">이번 달</button>
+          <button type="button" data-lgperiod="year" class="${L.period === 'year' ? 'on' : ''}">올해</button>
+          <button type="button" data-lgperiod="all" class="${L.period === 'all' ? 'on' : ''}">전체</button>
+        </div>
+        <button type="button" class="lg-filter-btn${L.filterOpen ? ' on' : ''}" id="lgFilterBtn">필터${activeFilters ? `<i>${activeFilters}</i>` : ''}<span class="lg-far">▾</span></button>
+      </div>
+      ${filterPanel}
+      <div class="lg-card">
+        <div class="lg-card-top">
+          <span>${esc(lgPeriodLabel())} ${L.net ? '순지출' : '지출'}${L.byUnit ? ' · 유닛별' : ''}</span>
+          <button type="button" class="lg-cur" id="lgCurBtn" aria-label="통화 바꾸기">
+            <b class="${lgCur() === 'JPY' ? 'on' : ''}">¥</b><i>/</i><b class="${lgCur() === 'KRW' ? 'on' : ''}">₩</b>
+          </button>
+        </div>
+        <div class="lg-total">${esc(lgMoney(total))}</div>
+        <div class="lg-total-sub">약 ${esc(LC.money(lgOther(both), lgCur() === 'JPY' ? 'KRW' : 'JPY'))} · ${entries.length}건</div>
+        ${donut}
+      </div>
+      <div class="lg-list-sec">
+        <div class="lg-list-head"><h3>${esc(head)}</h3><span>${L.byUnit ? '라이버를 유닛으로 묶었어요' : '지출 큰 순서'}</span></div>
+        <div class="lg-rows">${list}</div>
+      </div>`;
+  }
+
+  function lgDonutSvg(rows, total, other){
+    const arcs = LC.donut(rows);
+    const C = 2 * Math.PI * 46;
+    let svg = '';
+    arcs.forEach(a => {
+      const len = (a.end - a.start) * C;
+      const gap = a.pct >= 4 ? Math.min(2.4, len * 0.14) : 0;
+      const dash = Math.max(0.6, len - gap);
+      svg += `<circle cx="60" cy="60" r="46" fill="none" stroke="${esc(lgLiverInfo(a.key).color)}" stroke-width="17"
+        stroke-dasharray="${dash.toFixed(2)} ${(C - dash).toFixed(2)}"
+        stroke-dashoffset="${(-a.start * C).toFixed(2)}" transform="rotate(-90 60 60)"/>`;
+    });
+    return `<div class="lg-donut">
+      <svg viewBox="0 0 120 120" role="img" aria-label="최애별 지출 비율">
+        <circle cx="60" cy="60" r="46" fill="none" stroke="var(--bg2)" stroke-width="17"/>
+        ${svg}
+      </svg>
+      <div class="lg-donut-mid">
+        <span>${arcs.length}명 합산</span>
+        <b>${esc(LC.shortAmount(total, lgCur()))}</b>
+      </div>
+    </div>`;
+  }
+
+  function lgRowHtml(r, total, otherTotal){
+    const info = lgLiverInfo(r.key);
+    const pct = total > 0 ? (Math.max(0, r.value) / total) * 100 : 0;
+    const open = S.ledger.openBucket === r.key;
+    const otherCur = lgCur() === 'JPY' ? 'KRW' : 'JPY';
+    const approx = total > 0 ? otherTotal * (Math.max(0, r.value) / total) : 0;
+    const av = `<i style="background:${esc(info.color)}">${esc((info.name || '?').slice(0, 1))}</i>` +
+      (info.avatar ? `<img src="${esc(info.avatar)}" alt="" loading="lazy" onerror="this.remove()">` : '');
+    const detail = open ? `<div class="lg-detail">${r.entries.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt || b.id || '').localeCompare(String(a.createdAt || a.id || ''))).map(e => `
+        <button type="button" class="lg-dline" data-lgedit="${esc(e.id)}">
+          <span class="d">${esc(e.date.slice(5).replace('-', '.'))}</span>
+          <span class="t">${esc(e.title || '이름 없는 기록')}${e.kind === 'sale' ? ' <b class="sale">판매</b>' : ''}</span>
+          <span class="a">${esc(LC.money(lgCur() === 'JPY' ? LC.yenOf(e) : LC.krwOf(e), lgCur()))}</span>
+        </button>`).join('')}
+        <div class="lg-dmore">${r.count}건${r.value > 0 && r.sale > 0 ? ` · 판매 ${esc(LC.money(r.sale, lgCur()))} 차감` : ''}</div>
+      </div>` : '';
+    return `<div class="lg-rblock${open ? ' open' : ''}">
+      <button type="button" class="lg-row" data-lgbucket="${esc(r.key)}" aria-expanded="${open}">
+        <span class="lg-av">${av}</span>
+        <span class="lg-rmain">
+          <span class="lg-rname">${esc(info.name)}</span>
+          <span class="lg-rsub">약 ${esc(LC.money(approx, otherCur))} · ${r.count}건</span>
+          <span class="lg-gauge"><i style="width:${Math.max(2, Math.min(100, pct)).toFixed(1)}%;background:${esc(info.color)}"></i></span>
+        </span>
+        <span class="lg-ramt">
+          <b>${esc(lgMoney(r.value))}</b>
+          <em>${pct > 0 && pct < 1 ? '&lt;1' : Math.round(pct)}%</em>
+        </span>
+      </button>
+      ${detail}
+    </div>`;
+  }
+
+  /* ② 달력 보기 */
+  function lgCalHtml(){
+    const L = S.ledger;
+    const ym = L.calMonth;
+    const grid = LC.monthGrid(ym);
+    const dm = LC.dayMap(ledgerEntries, lgValue);
+    const monthEntries = ledgerEntries.filter(e => e.date.slice(0, 7) === ym);
+    const monthTotal = LC.sums(monthEntries, lgValue, 'net').total;
+    const pending = LC.pendingShipments(ledgerEntries);
+    const day = L.day && L.day.slice(0, 7) === ym ? L.day : '';
+    const dayEntries = day ? dm[day] ? dm[day].entries.slice().sort((a, b) => String(b.createdAt || b.id).localeCompare(String(a.createdAt || a.id))) : [] : [];
+    const dow = ['일', '월', '화', '수', '목', '금', '토'];
+    const dayLabel = day ? `${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일 (${dow[new Date(day + 'T00:00:00').getDay()]})` : '';
+
+    const cells = grid.map(ds => {
+      if (!ds) return '<span class="lg-cell out"></span>';
+      const info = dm[ds];
+      const val = info ? info.value : 0;
+      const dots = info ? lgDayDots(info.entries) : '';
+      const cls = ['lg-cell'];
+      if (ds === TODAY) cls.push('today');
+      if (ds === day) cls.push('sel');
+      if (val) cls.push('has');
+      return `<button type="button" class="${cls.join(' ')}" data-lgdate="${ds}" aria-label="${ds}">
+        <span class="d">${Number(ds.slice(8, 10))}</span>
+        ${val ? `<span class="amt${val < 0 ? ' neg' : ''}">${esc(LC.shortAmount(val, lgCur()))}</span>` : ''}
+        ${dots ? `<span class="dots">${dots}</span>` : ''}
+      </button>`;
+    }).join('');
+
+    const cards = dayEntries.length ? dayEntries.map(e => lgEntryCardHtml(e)).join('') : '<div class="lg-empty-row">이 날은 기록이 없어요</div>';
+
+    return `<div class="lg-cal-head">
+        <div class="lg-mnav">
+          <button type="button" class="ym-btn" id="lgPrevM" aria-label="이전 달">‹</button>
+          <b class="lg-ym">${esc(ym.replace('-', '.'))}</b>
+          <button type="button" class="ym-btn" id="lgNextM" aria-label="다음 달">›</button>
+        </div>
+        <span class="lg-cal-total">${Number(ym.slice(5, 7))}월 합계 <b>${esc(lgMoney(monthTotal))}</b></span>
+      </div>
+      <button type="button" class="lg-ship${pending.length ? ' on' : ''}" id="lgShipBtn">배송 대기 ${pending.length}<span>발송 예정 굿즈</span></button>
+      <div class="lg-cal">
+        <div class="lg-dow">${dow.map((d, i) => `<span class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${d}</span>`).join('')}</div>
+        <div class="lg-grid">${cells}</div>
+      </div>
+      ${day ? `<div class="lg-day">
+        <div class="lg-day-head"><b>${esc(dayLabel)} 내역</b><span>${dayEntries.length}건 · ${esc(lgMoney(dayEntries.reduce((s, e) => s + (e.kind === 'sale' ? -1 : 1) * (lgCur() === 'JPY' ? LC.yenOf(e) : LC.krwOf(e)), 0)))}</span></div>
+        ${cards}
+        <button type="button" class="lg-add-date" data-lgadd="${esc(day)}">＋ 이 날짜에 지출 추가</button>
+      </div>` : `<div class="lg-day-hint">날짜를 누르면 그날 내역이 열려요</div>`}`;
+  }
+
+  function lgDayDots(entries){
+    const seen = [];
+    entries.forEach(e => {
+      (e.livers.length ? e.livers : ['']).forEach(k => {
+        if (seen.length >= 4 || seen.includes(k)) return;
+        seen.push(k);
+      });
+    });
+    return seen.map(k => `<i style="background:${esc(lgLiverInfo(k).color)}"></i>`).join('');
+  }
+
+  function lgEntryCardHtml(e){
+    const info = e.livers.map(k => lgLiverInfo(k).name).filter(Boolean).join(' · ');
+    const ship = e.shipMonth ? ` · ${e.shipMonth} 발송${e.arrived ? ' (도착)' : ''}` : '';
+    const sub = [info, ship].filter(Boolean).join('');
+    const amt = lgMoney(lgCur() === 'JPY' ? LC.yenOf(e) : LC.krwOf(e));
+    return `<div class="lg-entry${e.kind === 'sale' ? ' sale' : ''}">
+      <div class="lg-e-top">
+        ${e.place ? `<span class="lg-tag">${esc(e.place)}</span>` : ''}
+        ${e.category ? `<span class="lg-tag cat">${esc(e.category)}</span>` : ''}
+        ${e.kind === 'sale' ? '<span class="lg-tag sale">판매</span>' : ''}
+        ${e.orderNo ? `<span class="lg-oid">주문 ${esc(e.orderNo)}</span>` : ''}
+      </div>
+      <div class="lg-e-title">${esc(e.title || '이름 없는 기록')}</div>
+      ${sub ? `<div class="lg-e-sub">${esc(sub)}</div>` : ''}
+      <div class="lg-e-foot">
+        <span>${e.groupTotal ? `공구 총 ${esc(LC.money(lgConvert(e.groupTotal, e.cur), lgCur()))} 중 내 몫` : (e.note ? esc(e.note) : '')}</span>
+        <b>${esc(amt)}</b>
+      </div>
+      <div class="lg-e-act">
+        <button type="button" data-lgedit="${esc(e.id)}">수정</button>
+        <button type="button" data-lgdel="${esc(e.id)}" class="del">삭제</button>
+      </div>
+    </div>`;
+  }
+
+  /* ── 이벤트 연결 ─────────────────────────────────────── */
+  function bindLedgerPage(el){
+    el.onclick = e => {
+      const t = e.target.closest('button, [data-lgview]');
+      if (!t || !el.contains(t)) return;
+      if (t.dataset.lgview) { S.ledger.view = t.dataset.lgview; rerenderLedger(); return; }
+      if (t.dataset.lgperiod) { S.ledger.period = t.dataset.lgperiod; rerenderLedger(); return; }
+      if (t.id === 'lgFilterBtn') { S.ledger.filterOpen = !S.ledger.filterOpen; rerenderLedger(); return; }
+      if (t.dataset.lgmode) { S.ledger.net = t.dataset.lgmode === 'net'; rerenderLedger(); return; }
+      if (t.dataset.lgby) { S.ledger.byUnit = t.dataset.lgby === 'unit'; S.ledger.openBucket = ''; rerenderLedger(); return; }
+      if (t.dataset.lgcat !== undefined) {
+        const c = t.dataset.lgcat;
+        S.ledger.cats = S.ledger.cats.includes(c) ? S.ledger.cats.filter(x => x !== c) : S.ledger.cats.concat(c);
+        rerenderLedger(); return;
+      }
+      if (t.dataset.lgplace !== undefined) {
+        const p = t.dataset.lgplace;
+        S.ledger.places = S.ledger.places.includes(p) ? S.ledger.places.filter(x => x !== p) : S.ledger.places.concat(p);
+        rerenderLedger(); return;
+      }
+      if (t.id === 'lgCurBtn') { S.ledger.cur = lgCur() === 'JPY' ? 'KRW' : 'JPY'; rerenderLedger(); return; }
+      if (t.dataset.lgbucket !== undefined) {
+        const k = t.dataset.lgbucket;
+        S.ledger.openBucket = S.ledger.openBucket === k ? '' : k;
+        rerenderLedger(); return;
+      }
+      if (t.id === 'lgAddTop') { openLedgerSheet(null, S.ledger.view === 'calendar' ? (S.ledger.day || TODAY) : TODAY); return; }
+      if (t.dataset.lgdate) {
+        S.ledger.day = S.ledger.day === t.dataset.lgdate ? '' : t.dataset.lgdate;
+        rerenderLedger(); return;
+      }
+      if (t.id === 'lgPrevM' || t.id === 'lgNextM') {
+        const [y, m] = S.ledger.calMonth.split('-').map(Number);
+        const d = new Date(y, m - 1 + (t.id === 'lgNextM' ? 1 : -1), 1);
+        S.ledger.calMonth = `${d.getFullYear()}-${LC.pad2(d.getMonth() + 1)}`;
+        if (S.ledger.day && S.ledger.day.slice(0, 7) !== S.ledger.calMonth) S.ledger.day = '';
+        rerenderLedger(); return;
+      }
+      if (t.id === 'lgShipBtn') { openShipSheet(); return; }
+      if (t.dataset.lgadd) { openLedgerSheet(null, t.dataset.lgadd); return; }
+      if (t.dataset.lgedit) { const rec = ledgerEntries.find(x => x.id === t.dataset.lgedit); if (rec) openLedgerSheet(rec); return; }
+      if (t.dataset.lgdel) { removeLedgerEntry(t.dataset.lgdel, t); return; }
+    };
+  }
+
+  function removeLedgerEntry(id, btn){
+    if (!id) return;
+    if (btn && btn.dataset.armed !== '1') {
+      btn.dataset.armed = '1';
+      btn.textContent = '한 번 더';
+      btn.style.color = 'var(--sun)';
+      setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ''; btn.textContent = '삭제'; btn.style.color = ''; } }, 3200);
+      return;
+    }
+    ledgerEntries = ledgerEntries.filter(e => e.id !== id);
+    const gone = ledgerMeta.gone || (ledgerMeta.gone = {});
+    gone[id] = new Date().toISOString();                 // 다른 기기가 옛 사본으로 되살리지 않게
+    ledgerMeta.deletedLedgerIds = Object.keys(gone);
+    saveLedger();
+    if (S.ledger.openBucket) {
+      const still = ledgerEntries.some(e => (e.livers.includes(S.ledger.openBucket) || (!e.livers.length && S.ledger.openBucket === '')));
+      if (!still) S.ledger.openBucket = '';
+    }
+    renderLedgerPage();
+    toast('기록을 지웠어요');
+  }
+
+  /* ── 지출/판매 입력 시트 ─────────────────────────────── */
+  function openLedgerSheet(entry, presetDate){
+    if (!sheetBody) return;
+    const nowIso = new Date().toISOString();
+    const d = entry ? Object.assign({}, entry) : {
+      id: '', date: presetDate || TODAY, title: '', amount: '', cur: lgCur(),
+      rate: lgRateFor(presetDate || TODAY) || LC.DEFAULT_JPY_KRW,
+      kind: 'expense', livers: [], category: '굿즈', place: '니지스토어',
+      shipMonth: '', arrived: false, note: '', orderNo: '', groupTotal: 0,
+      createdAt: '', updatedAt: ''
+    };
+    d.livers = Array.isArray(d.livers) ? d.livers.slice() : [];
+    let rateTouched = !!entry;
+    let rateMsg = '';
+
+    const cur = d.cur === 'KRW' ? 'KRW' : 'JPY';
+    const catChips = lgCats();
+    const placeChips = lgPlaces();
+
+    sheetBody.innerHTML =
+      sheetHeadHtml(entry ? '지출 수정' : '지출 추가', '') +
+      `<div class="lg-form">
+        <div class="lg-switch wide" id="lgKind" role="group" aria-label="지출/판매">
+          <button type="button" data-kind="expense" class="${d.kind !== 'sale' ? 'on' : ''}">지출</button>
+          <button type="button" data-kind="sale" class="${d.kind === 'sale' ? 'on' : ''}">판매 <small>순지출에서 빼요</small></button>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="lgDate">날짜</label>
+            <input id="lgDate" class="f-in sm" type="date" value="${esc(d.date)}"></div>
+          <div class="form-group"><label for="lgAmount">금액</label>
+            <div class="lg-amt">
+              <div class="lg-cur-sw" id="lgCurSw">
+                <button type="button" data-cur="JPY" class="${cur === 'JPY' ? 'on' : ''}">¥</button>
+                <button type="button" data-cur="KRW" class="${cur === 'KRW' ? 'on' : ''}">₩</button>
+              </div>
+              <input id="lgAmount" class="f-in sm" type="number" inputmode="decimal" min="0" step="1" placeholder="0" value="${d.amount === '' ? '' : esc(String(d.amount))}">
+            </div>
+          </div>
+        </div>
+        <div class="lg-rate" id="lgRateRow">
+          <span id="lgRateMsg">1엔 =</span>
+          <input id="lgRate" class="f-in sm" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(String(d.rate || LC.DEFAULT_JPY_KRW))}">
+          <span>원</span>
+          <button type="button" id="lgRateRe">환율 다시</button>
+        </div>
+        <div class="form-group"><label for="lgTitle">품목</label>
+          <input id="lgTitle" class="f-in sm" type="text" value="${esc(d.title || '')}" placeholder="예: 니지타운 마스코트 3종" enterkeyhint="done"></div>
+
+        <div class="form-group"><label>라이버 <span class="fg-opt">여러 명 고르면 똑같이 나눠요</span></label>
+          <div class="cf-chips" id="lgLvSel"></div>
+          <div class="lg-lv-search">
+            <input id="lgLvSearch" class="f-in sm" type="text" placeholder="라이버 이름 검색 (아카이브에 없는 라이버도)" autocomplete="off">
+          </div>
+          <div class="lg-lv-list" id="lgLvList"></div>
+          <div class="lg-lv-new" id="lgLvNewBox" hidden>
+            <input id="lgLvNewName" class="f-in sm" type="text" placeholder="라이버 이름">
+            <input id="lgLvNewColor" type="color" value="${esc(paletteColor('new'))}" aria-label="라이버 색">
+            <button type="button" id="lgLvNewSave" class="cc-btn yes">추가</button>
+            <button type="button" id="lgLvNewCancel" class="cc-btn">✕</button>
+          </div>
+        </div>
+
+        <div class="form-group"><label>카테고리</label>
+          <div class="lg-chips" id="lgCatChips">
+            ${catChips.map(c => `<button type="button" class="cpill ${d.category === c ? 'on' : ''}" data-cat-v="${esc(c)}">${esc(c)}</button>`).join('')}
+            <button type="button" class="cpill lg-chip-plus" data-chip-add="cat">＋</button>
+          </div>
+          <div class="lg-chip-add" id="lgCatAdd" hidden><input class="f-in sm" id="lgCatAddIn" placeholder="카테고리 이름"><button type="button" class="cc-btn yes" data-chip-save="cat">추가</button></div>
+        </div>
+
+        <div class="form-group"><label>구매처</label>
+          <div class="lg-chips" id="lgPlaceChips">
+            ${placeChips.map(c => `<button type="button" class="cpill ${d.place === c ? 'on' : ''}" data-place-v="${esc(c)}">${esc(c)}</button>`).join('')}
+            <button type="button" class="cpill lg-chip-plus" data-chip-add="place">＋</button>
+          </div>
+          <div class="lg-chip-add" id="lgPlaceAdd" hidden><input class="f-in sm" id="lgPlaceAddIn" placeholder="구매처 이름"><button type="button" class="cc-btn yes" data-chip-save="place">추가</button></div>
+        </div>
+
+        <details class="memo-more" id="lgMore">
+          <summary>추가 옵션 <span class="mm-sub">공구 · 발송 예정월 · 메모</span></summary>
+          <div class="mm-body">
+            <div class="form-group"><label for="lgGroupTotal">공구 총액 <span class="fg-opt">내 몫만 위 금액에 넣어요</span></label>
+              <div class="lg-group">
+                <input id="lgGroupTotal" class="f-in sm" type="number" inputmode="decimal" min="0" placeholder="총액" value="${d.groupTotal ? esc(String(d.groupTotal)) : ''}">
+                <div class="lg-split" id="lgSplit">
+                  <button type="button" data-split="2">1/2</button>
+                  <button type="button" data-split="3">1/3</button>
+                  <button type="button" data-split="4">1/4</button>
+                </div>
+              </div>
+            </div>
+            <div class="form-group"><label>발송 예정월 <span class="fg-opt">수주 굿즈</span></label>
+              <div class="lg-ship-row">
+                <select id="lgShipMonth" class="f-in sm"></select>
+                <div class="lg-ship-parts" id="lgShipParts">
+                  ${LC.SHIP_PARTS.map((p, i) => `<button type="button" class="cpill" data-part="${i}">${p}</button>`).join('')}
+                  <button type="button" class="cpill" data-part="-1">지움</button>
+                </div>
+              </div>
+            </div>
+            <div class="form-group"><label for="lgOrder">주문번호</label>
+              <input id="lgOrder" class="f-in sm" type="text" value="${esc(d.orderNo || '')}" placeholder="예: SN000014090965" autocomplete="off"></div>
+            <div class="form-group"><label for="lgNote">메모</label>
+              <textarea id="lgNote" class="f-in sm" rows="2" placeholder="한 줄 메모">${esc(d.note || '')}</textarea></div>
+          </div>
+        </details>
+
+        <div class="cf-actions">
+          <button type="button" class="btn-primary" id="lgSave">${entry ? '저장' : '추가'}</button>
+          <button type="button" class="btn-sec" id="lgCancel" style="width:auto;padding:0 16px;display:inline-flex;align-items:center;margin-top:0">취소</button>
+        </div>
+        ${entry ? '<button type="button" class="ed-reset" id="lgDelBtn">이 기록 삭제</button>' : ''}
+      </div>`;
+
+    sheetBack.classList.add('open');
+    sheetEl.style.transform = '';
+    sheetEl.scrollTop = 0;
+    sheetBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeSheet; });
+
+    const dateIn = $('lgDate'), amtIn = $('lgAmount'), titleIn = $('lgTitle'), rateIn = $('lgRate');
+    const rateMsgEl = $('lgRateMsg');
+    const setRateMsg = text => { if (rateMsgEl) rateMsgEl.textContent = text; };
+
+    /* 발송 예정월 select — 이번 달부터 18개월 */
+    const shipSel = $('lgShipMonth');
+    (function fillShip(){
+      const parts = LC.parseShipMonth(d.shipMonth);
+      const base = new Date();
+      let opts = '<option value="">없음</option>';
+      for (let i = 0; i < 18; i++) {
+        const dd = new Date(base.getFullYear(), base.getMonth() + i, 1);
+        const ym = `${dd.getFullYear()}-${LC.pad2(dd.getMonth() + 1)}`;
+        opts += `<option value="${ym}"${parts && parts.ym === ym ? ' selected' : ''}>${ym.replace('-', '.')}</option>`;
+      }
+      shipSel.innerHTML = opts;
+      if (parts) {
+        if (!shipSel.value) shipSel.value = parts.ym;
+        $('lgShipParts').querySelectorAll('[data-part]').forEach(b => {
+          b.classList.toggle('on', Number(b.dataset.part) === parts.part);
+        });
+      }
+    })();
+
+    /* 라이버 선택 */
+    const selBox = $('lgLvSel'), listBox = $('lgLvList'), searchIn = $('lgLvSearch'), newBox = $('lgLvNewBox');
+    function renderLvSel(){
+      selBox.innerHTML = d.livers.length
+        ? d.livers.map(k => {
+            const info = lgLiverInfo(k);
+            return `<button type="button" class="cf-chip on" data-lv-off="${esc(k)}" style="--ch-c:${esc(info.color)}"><i class="dot" style="background:${esc(info.color)}"></i>${esc(info.name)}<span class="x">✕</span></button>`;
+          }).join('')
+        : '<span class="cf-hint">아직 고르지 않았어요 (기타로 들어갑니다)</span>';
+    }
+    function lvCandidates(q){
+      const nq = normName(q || '');
+      const out = [];
+      const seen = new Set();
+      const push = c => {
+        if (!c || seen.has(c.key)) return;
+        if (nq && !normName(c.name + ' ' + (c.ja || '') + ' ' + c.key).includes(nq)) return;
+        seen.add(c.key);
+        out.push(c);
+      };
+      S.channels.forEach(c => {
+        if (!c || c.id === 'collab' || isSubChannel(c)) return;
+        push({key: c.id, name: tabName(c) || shortName(c), ja: c.ja || '', color: normHex(c.color) || paletteColor(c.id), avatar: c.avatar || '', blurb: '내 채널'});
+      });
+      Object.keys(ledgerMeta.livers || {}).forEach(k => {
+        const m = ledgerMeta.livers[k];
+        push({key: k, name: m.name || k, ja: m.ja || '', color: normHex(m.color) || paletteColor(k), avatar: m.avatar || '', blurb: '내가 추가'});
+      });
+      if (nq) {
+        const chNames = new Set();
+        S.channels.forEach(c => {
+          if (!c) return;
+          [c.name, c.ja, SHORT_NAMES[c.id], c.alias].filter(Boolean).forEach(n => chNames.add(normName(n)));
+        });
+        Object.keys(OFFICIAL_COLORS).forEach(name => {
+          const nn = normName(name);
+          if (chNames.has(nn)) return;
+          const key = 'off:' + name;
+          push({key, name, ja: '', color: OFFICIAL_COLORS[name], avatar: '', blurb: '니지산지'});
+        });
+      }
+      return out.slice(0, 40);
+    }
+    function renderLvList(){
+      const q = searchIn.value;
+      const list = lvCandidates(q);
+      const rows = list.length
+        ? list.map(c => {
+            const on = d.livers.includes(c.key);
+            return `<button type="button" class="lg-lv${on ? ' on' : ''}" data-lv="${esc(c.key)}">
+              <span class="lg-lv-av"><i style="background:${esc(c.color)}"></i>${c.avatar ? `<img src="${esc(c.avatar)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
+              <span class="lg-lv-nm">${esc(c.name)}${c.ja ? `<small>${esc(c.ja)}</small>` : ''}</span>
+              <span class="lg-lv-ck">${on ? '✓' : ''}</span>
+            </button>`;
+          }).join('')
+        : `<div class="lg-lv-none">'${esc(q)}' 로 찾은 라이버가 없어요.<br>아래 <b>＋ 새 라이버</b>로 이름과 색을 직접 넣어 주세요.</div>`;
+      listBox.innerHTML = rows + '<button type="button" class="lg-lv-newbtn" id="lgLvNewToggle">＋ 새 라이버 이름·색으로 추가</button>';
+      const nbtn = $('lgLvNewToggle');
+      if (nbtn) nbtn.onclick = () => {
+        newBox.hidden = false;
+        const nm = $('lgLvNewName');
+        if (nm) { nm.value = searchIn.value.trim(); nm.focus(); }
+      };
+    }
+    renderLvSel();
+    renderLvList();
+    listBox.hidden = true;
+
+    selBox.onclick = e => {
+      const b = e.target.closest('[data-lv-off]');
+      if (!b) return;
+      d.livers = d.livers.filter(k => k !== b.dataset.lvOff);
+      renderLvSel(); renderLvList();
+    };
+    listBox.onclick = e => {
+      const b = e.target.closest('[data-lv]');
+      if (!b) return;
+      const k = b.dataset.lv;
+      d.livers = d.livers.includes(k) ? d.livers.filter(x => x !== k) : d.livers.concat(k);
+      renderLvSel(); renderLvList();
+    };
+    searchIn.addEventListener('focus', () => { listBox.hidden = false; });
+    searchIn.addEventListener('input', () => { listBox.hidden = false; renderLvList(); });
+    searchIn.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const first = lvCandidates(searchIn.value)[0];
+      if (first) { d.livers = d.livers.includes(first.key) ? d.livers : d.livers.concat(first.key); searchIn.value = ''; renderLvSel(); renderLvList(); }
+    });
+
+    if ($('lgLvNewCancel')) $('lgLvNewCancel').onclick = () => { newBox.hidden = true; };
+    if ($('lgLvNewSave')) $('lgLvNewSave').onclick = () => {
+      const nm = ($('lgLvNewName').value || '').trim();
+      if (!nm) { toast('이름을 적어 주세요'); return; }
+      const color = normHex($('lgLvNewColor').value) || paletteColor(nm);
+      const key = 'c:' + normName(nm);
+      ledgerMeta.livers = Object.assign({}, ledgerMeta.livers || {}, {
+        [key]: {name: nm, color, updatedAt: new Date().toISOString()}
+      });
+      saveLedgerMeta(true);
+      if (!d.livers.includes(key)) d.livers.push(key);
+      newBox.hidden = true;
+      searchIn.value = '';
+      renderLvSel(); renderLvList();
+      toast(`'${nm}' 라이버를 추가했어요`);
+    };
+
+    /* 종류·통화·카테고리·구매처 */
+    const kindBox = $('lgKind');
+    kindBox.onclick = e => {
+      const b = e.target.closest('[data-kind]');
+      if (!b) return;
+      d.kind = b.dataset.kind === 'sale' ? 'sale' : 'expense';
+      kindBox.querySelectorAll('[data-kind]').forEach(x => x.classList.toggle('on', x.dataset.kind === d.kind));
+    };
+    const curSw = $('lgCurSw');
+    curSw.onclick = e => {
+      const b = e.target.closest('[data-cur]');
+      if (!b) return;
+      const next = b.dataset.cur;
+      if (next === d.cur) return;
+      const rate = Number(rateIn.value) || LC.DEFAULT_JPY_KRW;
+      const amt = Number(amtIn.value) || 0;
+      if (amt > 0) {
+        const conv = next === 'KRW' ? amt * rate : amt / rate;
+        amtIn.value = String(next === 'KRW' ? Math.round(conv) : Math.round(conv * 100) / 100);
+      }
+      d.cur = next;
+      curSw.querySelectorAll('[data-cur]').forEach(x => x.classList.toggle('on', x.dataset.cur === d.cur));
+    };
+    const catChipBox = $('lgCatChips'), placeChipBox = $('lgPlaceChips');
+    catChipBox.onclick = e => {
+      const add = e.target.closest('[data-chip-add]');
+      if (add) { $('lgCatAdd').hidden = false; $('lgCatAddIn').focus(); return; }
+      const b = e.target.closest('[data-cat-v]');
+      if (!b) return;
+      d.category = b.dataset.catV;
+      catChipBox.querySelectorAll('[data-cat-v]').forEach(x => x.classList.toggle('on', x.dataset.catV === d.category));
+    };
+    placeChipBox.onclick = e => {
+      const add = e.target.closest('[data-chip-add]');
+      if (add) { $('lgPlaceAdd').hidden = false; $('lgPlaceAddIn').focus(); return; }
+      const b = e.target.closest('[data-place-v]');
+      if (!b) return;
+      d.place = b.dataset.placeV;
+      placeChipBox.querySelectorAll('[data-place-v]').forEach(x => x.classList.toggle('on', x.dataset.placeV === d.place));
+    };
+    function addCustomChip(kind, value){
+      const v = (value || '').trim();
+      if (!v) return;
+      if (kind === 'cat') {
+        ledgerMeta.categories = (ledgerMeta.categories || []).concat(v).filter((x, i, a) => a.indexOf(x) === i);
+        d.category = v;
+        saveLedgerMeta(true);
+        catChipBox.innerHTML = lgCats().map(c => `<button type="button" class="cpill ${d.category === c ? 'on' : ''}" data-cat-v="${esc(c)}">${esc(c)}</button>`).join('') + '<button type="button" class="cpill lg-chip-plus" data-chip-add="cat">＋</button>';
+        $('lgCatAdd').hidden = true;
+      } else {
+        ledgerMeta.places = (ledgerMeta.places || []).concat(v).filter((x, i, a) => a.indexOf(x) === i);
+        d.place = v;
+        saveLedgerMeta(true);
+        placeChipBox.innerHTML = lgPlaces().map(c => `<button type="button" class="cpill ${d.place === c ? 'on' : ''}" data-place-v="${esc(c)}">${esc(c)}</button>`).join('') + '<button type="button" class="cpill lg-chip-plus" data-chip-add="place">＋</button>';
+        $('lgPlaceAdd').hidden = true;
+      }
+    }
+    ['cat', 'place'].forEach(kind => {
+      const box = $(kind === 'cat' ? 'lgCatAdd' : 'lgPlaceAdd');
+      const btn = box && box.querySelector('[data-chip-save]');
+      if (btn) btn.onclick = () => addCustomChip(kind, $(kind === 'cat' ? 'lgCatAddIn' : 'lgPlaceAddIn').value);
+    });
+    ['lgCatAddIn', 'lgPlaceAddIn'].forEach(id => {
+      const inp = $(id);
+      if (!inp) return;
+      inp.addEventListener('keydown', e => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        addCustomChip(id === 'lgCatAddIn' ? 'cat' : 'place', inp.value);
+      });
+    });
+
+    /* 공구 분배·발송 예정월 */
+    $('lgSplit').onclick = e => {
+      const b = e.target.closest('[data-split]');
+      if (!b) return;
+      const n = Number(b.dataset.split);
+      const total = Number($('lgGroupTotal').value) || 0;
+      if (!(total > 0)) { toast('공구 총액을 먼저 넣어 주세요'); return; }
+      const share = d.cur === 'KRW' ? Math.round(total / n) : Math.round(total / n * 100) / 100;
+      amtIn.value = String(share);
+    };
+    $('lgShipParts').onclick = e => {
+      const b = e.target.closest('[data-part]');
+      if (!b) return;
+      const idx = Number(b.dataset.part);
+      if (idx < 0) { shipSel.value = ''; d.shipMonth = ''; }
+      $('lgShipParts').querySelectorAll('[data-part]').forEach(x => x.classList.toggle('on', Number(x.dataset.part) === idx && idx >= 0));
+    };
+
+    /* 환율 */
+    async function refreshRate(){
+      const date = dateIn.value || TODAY;
+      setRateMsg('환율 불러오는 중…');
+      const got = await lgFetchRate(date);
+      if (got.rate > 0 && !rateTouched) rateIn.value = String(Math.round(got.rate * 100) / 100);
+      setRateMsg(got.err ? '환율을 못 불러와 기본값 — 직접 고칠 수 있어요' : `${date} 환율 1엔 =`);
+    }
+    dateIn.addEventListener('change', () => { refreshRate(); });
+    rateIn.addEventListener('input', () => { rateTouched = true; });
+    $('lgRateRe').onclick = () => { rateTouched = false; refreshRate(); };
+    setRateMsg('1엔 =');
+    if (!entry) refreshRate();
+
+    /* 저장 */
+    $('lgSave').onclick = () => {
+      const date = dateIn.value || TODAY;
+      const title = (titleIn.value || '').trim();
+      const amount = Math.abs(Number(amtIn.value) || 0);
+      const rate = Number(rateIn.value) || LC.DEFAULT_JPY_KRW;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('날짜를 골라 주세요'); return; }
+      if (!(amount > 0)) { toast('금액을 넣어 주세요'); return; }
+      if (!title) { toast('품목을 적어 주세요'); return; }
+      const stamp = new Date().toISOString();
+      const rec = LC.normEntry({
+        id: d.id || LC.newId(),
+        date, title, amount, cur: d.cur, rate,
+        kind: d.kind, livers: d.livers,
+        category: d.category, place: d.place,
+        shipMonth: shipSel.value ? `${shipSel.value} ${(function(){
+          const on = $('lgShipParts').querySelector('[data-part].on');
+          return on && Number(on.dataset.part) >= 0 ? LC.SHIP_PARTS[Number(on.dataset.part)] : '상순';
+        })()}` : '',
+        arrived: !!d.arrived,
+        note: ($('lgNote').value || '').trim(),
+        orderNo: ($('lgOrder').value || '').trim(),
+        groupTotal: Number($('lgGroupTotal').value) || 0,
+        createdAt: d.createdAt || stamp,
+        updatedAt: stamp
+      });
+      if (!rec) { toast('기록을 만들지 못했어요'); return; }
+      const at = ledgerEntries.findIndex(x => x.id === rec.id);
+      if (at >= 0) ledgerEntries[at] = rec; else ledgerEntries.push(rec);
+      ledgerEntries = LC.sortEntries(ledgerEntries);
+      saveLedger();
+      closeSheet();
+      S.ledger.day = rec.date;
+      S.ledger.calMonth = rec.date.slice(0, 7);
+      saveLedgerView();
+      renderLedgerPage();
+      toast(entry ? '고쳤어요' : '기록했어요');
+    };
+    $('lgCancel').onclick = closeSheet;
+    if ($('lgDelBtn')) {
+      $('lgDelBtn').onclick = () => removeLedgerEntry(d.id, $('lgDelBtn'));
+    }
+  }
+
+  /* ── 배송 대기 시트 ─────────────────────────────────── */
+  function openShipSheet(){
+    if (!sheetBody) return;
+    const list = LC.pendingShipments(ledgerEntries);
+    const groups = [];
+    list.forEach(e => {
+      const key = e.shipMonth || '미정';
+      let g = groups.find(x => x.key === key);
+      if (!g) { g = {key, items: []}; groups.push(g); }
+      g.items.push(e);
+    });
+    sheetBody.innerHTML =
+      sheetHeadHtml('배송 대기', `${list.length}건`) +
+      `<div class="lg-ship-list">` +
+        (groups.length ? groups.map(g => `
+          <div class="lg-ship-g">
+            <div class="lg-ship-g-head"><b>${esc(g.key)}</b><span>${g.items.length}건</span></div>
+            ${g.items.map(e => {
+              const who = e.livers.map(k => lgLiverInfo(k).name).filter(Boolean).join(' · ');
+              return `<div class="lg-ship-item">
+                <div class="lg-ship-main">
+                  <b>${esc(e.title || '이름 없는 기록')}</b>
+                  <small>${esc([who, e.orderNo ? '주문 ' + e.orderNo : ''].filter(Boolean).join(' · '))}</small>
+                </div>
+                <button type="button" class="cc-btn yes${e.arrived ? ' on' : ''}" data-ship-done="${esc(e.id)}">${e.arrived ? '도착 ✓' : '도착'}</button>
+              </div>`;
+            }).join('')}
+          </div>`).join('') : '<div class="page-empty">발송 예정월이 적힌 <b>수주 굿즈</b>가 아직 없어요.</div>') +
+      `</div>`;
+    sheetBack.classList.add('open');
+    sheetEl.style.transform = '';
+    sheetEl.scrollTop = 0;
+    sheetBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeSheet; });
+    sheetBody.querySelectorAll('[data-ship-done]').forEach(b => {
+      b.onclick = () => {
+        const rec = ledgerEntries.find(x => x.id === b.dataset.shipDone);
+        if (!rec) return;
+        rec.arrived = !rec.arrived;
+        rec.updatedAt = new Date().toISOString();
+        saveLedger();
+        openShipSheet();
+        renderLedgerPage();
+      };
+    });
+  }
+
   /* ── 전체 렌더 ──────────────────────────────────────── */
   function renderAll(){
     document.querySelectorAll('.cpill[data-cat]').forEach(x => x.classList.toggle('on', x.dataset.cat === S.curCat));
@@ -6114,7 +7100,7 @@
     $('zoomMonth').setAttribute('aria-pressed', S.zoom === 'month' ? 'true' : 'false');
     $('zoomYear').setAttribute('aria-pressed', S.zoom === 'year' ? 'true' : 'false');
     const zoomPill = $('zoomPill');
-    if (zoomPill) zoomPill.hidden = (S.tab === 'series' || S.tab === 'inbox' || S.tab === 'settings');   // 시리즈·탭 화면에서는 月|年 숨김
+    if (zoomPill) zoomPill.hidden = (S.tab === 'series' || S.tab === 'inbox' || S.tab === 'settings' || S.tab === 'ledger');   // 시리즈·탭 화면에서는 月|年 숨김
     syncTimeEl.textContent = S.manifest ? fmtUpdated(S.manifest.updated) : '';
     const chN = $('monthChName');
     if (chN) {
@@ -6128,13 +7114,14 @@
 
     /* 탭 — 방송(月·年) · 시리즈 · 스크랩(月·年) · 보관함 · 설정 */
     const tab = S.tab, zoom = S.zoom;
-    const isPage = (tab === 'inbox' || tab === 'settings');
+    const isPage = (tab === 'inbox' || tab === 'settings' || tab === 'ledger');
     const chipsWrap = $('chipsWrap');
     if (chipsWrap) chipsWrap.hidden = isPage;
     const brandSub = $('brandSub');
     if (brandSub) {
       if (tab === 'inbox') brandSub.textContent = '보관함';
       else if (tab === 'settings') brandSub.textContent = '설정';
+      else if (tab === 'ledger') brandSub.textContent = '가계부';
       else {
         const c = S.chMap[S.curCh];
         brandSub.textContent = (S.curCh === 'all' || !c) ? '전체' : (isSubChannel(c) ? unitLabel(c) : shortName(c));
@@ -6145,6 +7132,9 @@
     if (calColEl) calColEl.style.display = isPage ? 'none' : '';
     if (inboxPageEl) inboxPageEl.hidden = (tab !== 'inbox');
     if (settingsPageEl) settingsPageEl.hidden = (tab !== 'settings');
+    if (ledgerPageEl) ledgerPageEl.hidden = (tab !== 'ledger');
+    const gearBtn = $('settingsBtn');
+    if (gearBtn) gearBtn.classList.toggle('on', tab === 'settings');
     if (isPage) {
       /* 탭 화면은 달력·목록 없이 그 화면만 */
       $('calBox').style.display = 'none';
@@ -6153,6 +7143,7 @@
       $('dayLives').style.display = 'none';
       if (sideColEl) sideColEl.style.display = 'none';
       if (tab === 'inbox') renderInbox();
+      if (tab === 'ledger') renderLedgerPage();
       /* 설정 화면은 renderSettingsPage()가 그린다 */
       return;
     }
@@ -6587,6 +7578,8 @@
     /* 요약만 보기 · 쇼츠 숨기기는 필터 드로어의 다중 선택 칩으로 옮겼다 */
 
     document.querySelectorAll('.tb-btn').forEach(b => { b.onclick = () => setTab(b.dataset.tab); });
+    const gearBtn = $('settingsBtn');
+    if (gearBtn) gearBtn.onclick = () => setTab('settings');
     $('zoomMonth').onclick = () => setZoom('month');
     $('zoomYear').onclick = () => setZoom('year');
 
@@ -6600,7 +7593,7 @@
   }
 
   async function setTab(t){
-    const TABS = ['cal', 'series', 'scrap', 'inbox', 'settings'];
+    const TABS = ['cal', 'series', 'scrap', 'inbox', 'ledger', 'settings'];
     S.tab = TABS.includes(t) ? t : 'cal';
     sessionStorage.setItem('bg_tab', S.tab);
     try { localStorage.setItem('bg_tab', S.tab); } catch (_) {}
@@ -6612,7 +7605,7 @@
       setLoading(false);
     }
     renderAll();
-    if (S.tab === 'inbox' || S.tab === 'settings') window.scrollTo({top: 0});
+    if (S.tab === 'inbox' || S.tab === 'settings' || S.tab === 'ledger') window.scrollTo({top: 0});
   }
   function setZoom(z){
     S.zoom = z === 'year' ? 'year' : 'month';
@@ -6633,7 +7626,7 @@
     try { localStorage.removeItem('custom_ev_wp_mechatu_overdrive_20261010'); } catch (_) {}
     const legacy = sessionStorage.getItem('bg_mode') || '';
     const tab = sessionStorage.getItem('bg_tab') || localStorage.getItem('bg_tab') || (legacy === 'series' ? 'series' : legacy === 'scrap' ? 'scrap' : 'cal');
-    S.tab = ['cal', 'series', 'scrap', 'inbox', 'settings'].includes(tab) ? tab : 'cal';
+    S.tab = ['cal', 'series', 'scrap', 'inbox', 'ledger', 'settings'].includes(tab) ? tab : 'cal';
     const zoom = sessionStorage.getItem('bg_zoom') || (legacy === 'year' ? 'year' : 'month');
     S.zoom = zoom === 'year' ? 'year' : 'month';
 
@@ -6696,6 +7689,9 @@
     loadSummaries();
     loadClips();
     loadCustomVideos();
+    loadLedger();
+    loadLedgerMeta();
+    loadLedgerView();
 
     /* 기본 접속은 빈 화면 — 내 최애가 친구에게 보이지 않는다.
        기본 카탈로그는 ?preset=jjoo 로 직접 열거나, 이미 기록이 있는 내 기기, 내 드라이브 백업으로만 켜진다. */
