@@ -2546,13 +2546,6 @@ nav.chips.reordering .avchip:not(.dragging){opacity:.5}
 .grass-head .seg.zoom-pill{margin:0 0 0 auto;padding:2px}
 .grass-head .mode-btn{padding:2px 8px;font-size:10.5px;line-height:1.35;letter-spacing:.01em}
 
-/* ── v120 · 스크랩 탭 연월 바 sticky 구간 ─────────────
-   좁은 화면의 스크랩 탭에서는 그 달 목록(#sideCol)을 달력 칸 안으로 옮겨,
-   연월 바가 달력뿐 아니라 그 달 스크랩 끝까지 따라오다 맨 아래에서 말려 올라간다.
-   (main.wrap 의 grid gap 이 사라지므로 위 여백만 직접 준다) */
-body.scrap-flow #sideCol{margin-top:22px}
-body.scrap-flow #sideCol .ep-list{min-height:0}
-
 /* 月 보기 이번 달 — 달력 아래 범례와 겹치지 않게 연월 바의 '오늘' 자리는 비워 두되,
    슬롯 폭(48px)은 그대로 두어 옆 `月 | 年` 알약이 밀리지 않는다. */
 .month-row .lg-today-slot{min-width:48px;min-height:24px}

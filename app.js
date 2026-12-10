@@ -8799,30 +8799,7 @@
   }
 
   /* ── 전체 렌더 ──────────────────────────────────────── */
-  /* ── 스크랩 탭 연월 바 sticky 구간 (v120) ─────────────
-     방송 탭은 달력 + 그날 방송 카드(.cal-col) 안에서 연월 바가 따라온다.
-     스크랩 탭은 달력이 거의 다 비어 있고 그 달 스크랩 목록이 본문이라,
-     목록이 달력 칸 밖(side-col)에 있으면 바가 달력 끝에서 바로 말려 올라가
-     "스크롤하면 연월 바가 따라온다"가 눈에 안 보인다.
-     → 좁은 화면의 스크랩 탭에서만 목록 칸을 달력 칸 맨 끝으로 옮겨
-       연월 바가 그 달 내용 끝까지 따라오고 맨 아래에서 말려 올라가게 한다.
-     (넓은 화면 2열·다른 탭에서는 원래 자리로 되돌린다) */
-  function syncScrapFlow(){
-    const col = calColEl, side = $('sideCol'), main = document.querySelector('main.wrap');
-    const inboxPage = $('inboxPage');
-    if (!col || !side || !main) return;
-    const narrow = !window.matchMedia('(min-width: 860px)').matches;
-    const want = (S.tab === 'scrap' && narrow);
-    const inside = (side.parentElement === col);
-    if (want && !inside) {
-      col.appendChild(side);
-      document.body.classList.add('scrap-flow');
-    } else if (!want && inside) {
-      if (inboxPage && inboxPage.parentElement === main) main.insertBefore(side, inboxPage);
-      else main.appendChild(side);
-      document.body.classList.remove('scrap-flow');
-    }
-  }
+
 
   function renderAll(){
     document.querySelectorAll('.cpill[data-cat]').forEach(x => x.classList.toggle('on', x.dataset.cat === S.curCat));
@@ -8882,8 +8859,6 @@
       }
     }
     const hasCh = !!S.channels.length;
-    /* 스크랩 탭 — 연월 바가 그 달 목록 끝까지 따라오도록 목록 칸을 달력 칸 안으로 (v120) */
-    syncScrapFlow();
     /* 우측 하단 ＋ · 방송 달력 '오늘' 자리 — 화면이 바뀔 때마다 같이 맞춘다 */
     syncPageFab(tab, hasCh);
     syncMonthToday(tab);
@@ -9357,8 +9332,8 @@
   function bindEvents(){
     bindChipReorder();
     /* 상단 라이버 바 높이가 바뀌면(회전·폰트·칩 줄) 연월 바 sticky 기준도 다시 젠다 */
-    window.addEventListener('resize', () => { syncHeaderVar(); syncScrapFlow(); });
-    window.addEventListener('orientationchange', () => setTimeout(() => { syncHeaderVar(); syncScrapFlow(); }, 160));
+    window.addEventListener('resize', () => { syncHeaderVar(); });
+    window.addEventListener('orientationchange', () => setTimeout(() => { syncHeaderVar(); }, 160));
     watchHeaderSize();
     bindBackdropClose(sheetBack, closeSheet);
     bindBackdropClose(ymBack, closeYearMonthPicker);

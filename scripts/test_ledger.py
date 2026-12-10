@@ -298,11 +298,8 @@ ok2(__ids() === '', '메타만 있어도 기록은 안 생김');
         fail("app.js: v119 스크랩 탭 ●/↺ 오늘 자리 없음")
     print("[app] v119 보관함 플로팅 ＋·링크 저장 버튼 제거·스크랩 오늘 자리 OK")
 
-    # ── 9. v120 스크랩 sticky · 바텀시트 바깥 터치/스와이프 닫기 · 오늘 중복 제거 ──
+    # ── 9. v120 바텀시트 바깥 터치/스와이프 닫기 · 오늘 중복 제거 ──
     for piece, label in (
-        ('function syncScrapFlow', '스크랩 탭 연월 바 sticky 구간'),
-        ("const want = (S.tab === 'scrap' && narrow);", '스크랩 탭에서만 목록을 달력 칸으로'),
-        ('syncScrapFlow();', '탭을 그릴 때마다 구간 맞춤'),
         ("const NO_DRAG =", '스와이프 제외 컨트롤'),
         ('function atSheetTop', '스크롤 맨 위에서만 내려오기'),
         ('const CLOSE_PX = 84;', '아래로 밀어 닫기 기준'),
@@ -314,7 +311,6 @@ ok2(__ids() === '', '메타만 있어도 기록은 안 생김');
         if piece not in app_src:
             fail(f"app.js: v120({label}) 배선 없음")
     for piece, label in (
-        ('body.scrap-flow #sideCol', '스크랩 흐름 여백'),
         ('.month-row .lg-today-slot{min-width:48px;min-height:24px}', '오늘 자리 빈 슬롯 폭 유지'),
         ('.sheet.dragging{transition:none}', '드래그 중 전환 끔'),
     ):
