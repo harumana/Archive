@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v103';
+  const APP_VERSION = 'v104';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -4226,6 +4226,7 @@
       $('cvSave').onclick = save;
       renderPrev();
       if (!edit && st.url) lookup(false);
+      if (!edit && urlIn) setTimeout(() => { try { urlIn.focus(); } catch (e) {} }, 160);
     }
 
     /* 링크 → 제목·채널·날짜 자동 채움 (내가 고친 칸은 덮어쓰지 않는다) */
@@ -4237,7 +4238,7 @@
       if (!p || p.kind !== 'youtube' || !p.videoId) {
         st.vid = '';
         st.state = 'fail';
-        setMsg('유튜브 주소만 넣을 수 있어요 (youtu.be · /watch · /live · /shorts)');
+        if (manual) setMsg('유튜브 주소만 넣을 수 있어요 (youtu.be · /watch · /live · /shorts)');
         renderPrev();
         return;
       }
