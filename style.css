@@ -2039,8 +2039,9 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
 .lg-day-head span{font-size:11px;font-weight:700;color:var(--ink3)}
 .lg-day-hint{padding:20px 8px;text-align:center;font-size:11.5px;color:var(--ink3)}
 /* v111 — 가계부 달력: 고정 래퍼(#lgCalInner)만 움직여 스와이프가 중간에 멈추지 않게 */
-.lg-cal-head{flex-wrap:wrap;row-gap:6px}
-.lg-mnav{flex-wrap:wrap;row-gap:4px}
+/* v116 — 헤더 두 줄 고정: 1줄은 네비 전용(줄바꿈 없음), 2줄은 합계·칩 */
+.lg-cal-head{flex-direction:column;align-items:stretch;flex-wrap:nowrap;row-gap:6px}
+.lg-mnav{flex-wrap:nowrap;width:100%;min-width:0;margin-right:0}
 .lg-ym{
   display:inline-flex;align-items:center;justify-content:center;
   width:70px;padding:0 2px;background:none;border:0;color:var(--ink);line-height:1.2;border-radius:8px;
@@ -2429,3 +2430,26 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
 }
 .lg-fab:active{box-shadow:0 4px 10px rgba(0,0,0,.26), 0 1px 3px rgba(0,0,0,.16)}
 #lgMore .lg-rate{margin:0}
+
+/* ─────────────────────────────────────────────────────────
+   v116 — 月 | 年 알약 크기·위치 완전 고정
+   가계부 달력 헤더: 1줄 네비 전용 / 2줄 합계·칩. 알약은 어떤 금액 길이에도
+   줄어들지 않고 밀리지 않게(flex:none + nowrap). 방송 달력 연·월 라벨도 폭 고정.
+   ───────────────────────────────────────────────────────── */
+.lg-mnav .ym-btn,.lg-mnav .lg-ym,.lg-mnav .lg-today-slot,
+.lg-zoom,.lg-zoom .mode-btn,.zoom-pill .mode-btn{
+  flex:none;white-space:nowrap;
+}
+.lg-mnav .lg-today-slot{margin-left:auto}      /* '오늘'은 1줄 오른쪽 끝 고정 */
+.lg-cal-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;min-width:0}
+.lg-cal-sub .lg-cal-total{flex:none}
+.lg-cal-sub .lg-cpill{margin:0}
+.lg-ship{margin:0}
+.lg-ship[hidden]{display:none}
+/* 방송 달력 — 2026.12 ↔ 2026년 라벨 폭 고정(가운데 정렬, 자릿수 고정폭) */
+.month-row .mlabel{
+  flex:none;width:74px;padding:2px 0;text-align:center;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1;
+}
+.month-row .zoom-pill,.month-row .zoom-pill .mode-btn{flex:none;white-space:nowrap}

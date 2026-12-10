@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v115';
+  const APP_VERSION = 'v116';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -1998,6 +1998,14 @@
     const p = (it.duration || '').split(':').map(Number);
     return p.length === 2 && !isNaN(p[0]) && !isNaN(p[1]) && (p[0] * 60 + p[1]) <= 65;
   }
+  /* 클립 — 공식 채널이 올린 切り抜き(키리누키) 영상·kind:'clip' 짧은 하이라이트.
+     '쇼츠 숨김' 스위치 하나로 쇼츠와 같이 접힌다 (v116). */
+  function isClip(it){
+    if (it.kind === 'clip' || it.manualClip) return true;
+    return /切り抜き|きりぬき|切りぬき/.test(it.title || '');
+  }
+  /* 쇼츠·클립을 함께 접는 판별 — 방송 달력·연 달력·시리즈 공통 */
+  function isShortOrClip(it){ return isShort(it) || isClip(it); }
   function isUpcoming(it){
     if (it.manual) return !it.isCustom && !it.duration && it.date && it.date > TODAY;   // 직접 추가한 영상은 지난 날짜를 '예정'으로 두지 않는다
     return !it.isCustom && !it.duration && it.date && it.date >= TODAY;
@@ -2399,7 +2407,7 @@
   function passCommonFilter(it, q){
     if (it.isCustom && it.kind === 'memo') return false;   /* 스크랩은 스크랩 탭에서만 */
     if (!matchItem(it)) return false;
-    if (!S.showShorts && isShort(it)) return false;
+    if (!S.showShorts && isShortOrClip(it)) return false;
     if (S.doneOnly && !(summaryText(it) || it.status === 'done')) return false;
     if (S.curFilter === 'watched' && !isWatched(it.id)) return false;
     if (S.curFilter === 'unwatched' && (isWatched(it.id) || isUpcoming(it))) return false;
@@ -3174,7 +3182,7 @@
     const pool = allItems().filter(it => {
       if (it.isCustom && it.kind === 'memo') return false;   /* 스크랩은 스크랩 탭에서만 */
       if (!matchItem(it)) return false;
-      if (!S.showShorts && isShort(it)) return false;
+      if (!S.showShorts && isShortOrClip(it)) return false;
       return true;
     });
     const groups = {};
@@ -5846,7 +5854,7 @@
     if (S.fTodo) chips.push(['보관함', 'todo']);
     if (S.fStar) chips.push(['★', 'star']);
     if (S.doneOnly) chips.push(['요약만', 'done']);
-    if (!S.showShorts) chips.push(['쇼츠 숨김', 'shorts']);
+    if (!S.showShorts) chips.push(['쇼츠·클립 숨김', 'shorts']);
     if (S.curCat !== 'all') chips.push([CAT_LABEL[S.curCat] || S.curCat, 'cat']);
     if (S.curHash) chips.push([S.curHash, 'hash']);
     if (S.query.trim()) chips.push([`“${S.query.trim().slice(0, 12)}”`, 'query']);
@@ -7313,9 +7321,11 @@
           </div>
           <span class="lg-today-slot" id="lgTodaySlot"></span>
         </div>
-        <span class="lg-cal-total" id="lgCalTotal"></span>
-        <button type="button" class="lg-cpill" id="lgCommonPill" aria-label="미분류 공통 굿즈" hidden></button>
-        <button type="button" class="lg-ship" id="lgShipBtn" aria-label="배송 대기" hidden></button>
+        <div class="lg-cal-sub">
+          <span class="lg-cal-total" id="lgCalTotal"></span>
+          <button type="button" class="lg-cpill" id="lgCommonPill" aria-label="미분류 공통 굿즈" hidden></button>
+          <button type="button" class="lg-ship" id="lgShipBtn" aria-label="배송 대기" hidden></button>
+        </div>
       </div>
       <div class="lg-calbox" id="lgCalBox"><div id="lgCalInner" class="lg-cal"></div></div>
       <div id="lgDayBox"></div>`;
