@@ -6275,7 +6275,6 @@
     }
     return '';
   }
-  function lgGroupKeyFn(){ return S.ledger.byUnit ? (k => lgUnitKey(k)) : null; }
   function lgGroups(entries){
     const mode = lgMode();
     return S.ledger.byUnit
