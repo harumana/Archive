@@ -1,0 +1,522 @@
+#!/usr/bin/env python3
+"""Holodex collabs API 로 '등록되지 않은 외부 채널'에 출연한 게스트 방송을 모아 data/channels/collab.json 에 병합한다.
+
+── 안전 원칙 (기존 캘린더를 절대 건드리지 않는다) ─────────────────────────
+1. 기존 채널 파일(data/channels/*.json)은 '읽기'만 한다. 쓰기는 collab.json 하나뿐이다.
+2. channels.json 에 등록된 채널(개인·유닛 17개)과 니지산지 공식 채널의 영상은
+   fetch_rss.py 가 이미 다루므로 절대 넣지 않는다. → 외부(미등록) 채널만 대상.
+3. 다음은 넣지 않는다.
+   · type != 'stream' (클립·placeholder 등)
+   · status 'missing'/'placeholder', 또는 시작 시각이 없거나 이미 지난 'upcoming' (유령 대기실)
+   · 2026년 이전, 지난 60일보다 오래된 과거, 45일보다 먼 미래
+   · 쇼츠(#shorts, 65초 이하 영상)
+   · 참가자 10명 이상 대규모 합방(단순 태그 걸린 단체 방송)
+   · 같은 합방(같은 날·같은 참가자·45분 이내)의 다른 시점(POV)들 → 대표 1건만
+4. 그 라이버가 같은 시각(±2시간)에 자기 채널 방송을 이미 켜고 있으면, 그 합방의 외부 시점은
+   넣지 않는다 (마나가 직접 켠 파스모포비아에 다른 사람 시점 4개가 겹쳐 들어오는 것 방지).
+   여러 명이 걸린 항목이면 자기 방송을 켠 사람만 guests 에서 빼고 남은 사람으로 넣는다.
+5. 이미 collab.json 에 있는 항목의 koTitle·summary·bullets·quotes·status 등은 절대 덮지 않고,
+   같은 영상일 때 guests 만 병합한다. 손으로 채운 값은 그대로 남는다.
+
+사용법
+  HOLODEX_API_KEY=... python3 scripts/fetch_holodex.py [--dry-run] [--verbose] [--no-cache]
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import Counter, OrderedDict
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+KST = timezone(timedelta(hours=9))
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / 'data'
+CACHE = DATA / 'holodex_cache.json'
+
+API = 'https://holodex.net/api/v2'
+OFFICIAL_CHANNEL = 'UCX7YkU9nEeaoZbkVLVajcMg'   # 니지산지 공식 (fetch_rss.py 담당)
+OFFICIAL_CATEGORY = 'collab'
+
+PERSONAL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs']
+
+PAST_DAYS = 60          # 지난 60일까지만
+FUTURE_DAYS = 45        # 예정 방송은 45일 앞까지만
+MIN_YEAR = 2026         # 2026년 이전은 무조건 제외
+MAX_PARTICIPANTS = 10   # 이 수 이상이면 대규모 합방으로 보고 제외
+SESSION_GAP_MIN = 45    # 같은 참가자 세션을 이 간격 안에서 하나로 본다
+MIN_RPS_INTERVAL = 0.45  # 초당 요청 간격
+
+_last_call = [0.0]
+
+
+def now_kst():
+    return datetime.now(KST).replace(microsecond=0)
+
+
+def load_json(path, default=None):
+    if not path.exists():
+        return default
+    with open(path, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def save_json(path, obj, compact=False):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        if compact:
+            json.dump(obj, f, ensure_ascii=False, separators=(',', ':'))
+        else:
+            json.dump(obj, f, ensure_ascii=False, indent=1)
+
+
+def parse_dt(s):
+    if not s:
+        return None
+    try:
+        return datetime.fromisoformat(str(s).replace('Z', '+00:00')).astimezone(KST)
+    except ValueError:
+        return None
+
+
+def api_get(path, params=None):
+    """Holodex GET. 429 는 백오프 후 재시도. 실패하면 None."""
+    key = os.environ.get('HOLODEX_API_KEY', '')
+    url = API + path
+    if params:
+        url += '?' + urllib.parse.urlencode(params)
+    for attempt in range(4):
+        wait = MIN_RPS_INTERVAL - (time.time() - _last_call[0])
+        if wait > 0:
+            time.sleep(wait)
+        _last_call[0] = time.time()
+        req = urllib.request.Request(url, headers={
+            'X-APIKEY': key,
+            'User-Agent': 'archive-holodex/1.0',
+            'Accept': 'application/json',
+        })
+        try:
+            with urllib.request.urlopen(req, timeout=30) as res:
+                return json.loads(res.read().decode('utf-8'))
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                time.sleep(10 + attempt * 10)
+                continue
+            if e.code in (404, 400):
+                return None
+            if attempt == 3:
+                print(f'  ! HTTP {e.code} {path}', file=sys.stderr)
+                return None
+            time.sleep(2)
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+            if attempt == 3:
+                print(f'  ! 요청 실패 {path}: {e}', file=sys.stderr)
+                return None
+            time.sleep(2)
+    return None
+
+
+def fmt_duration(sec):
+    """초 → 기존 데이터와 같은 표기 (m:ss / h:mm:ss)."""
+    try:
+        sec = int(sec)
+    except (TypeError, ValueError):
+        return ''
+    if sec <= 0:
+        return ''
+    h, rem = divmod(sec, 3600)
+    m, s = divmod(rem, 60)
+    if h:
+        return f'{h}:{m:02d}:{s:02d}'
+    return f'{m}:{s:02d}'
+
+
+def clean_channel_name(name):
+    s = str(name or '').split('/')[0]
+    s = re.sub(r'【[^】]*】', '', s)
+    s = re.sub(r'[\[［][^\]］]*[\]］]', '', s)
+    s = re.sub(r'[（(]\s*[)）]', '', s)
+    return s.strip(' -·|')
+
+
+def is_short(title, dur_sec):
+    low = str(title or '').lower()
+    if '#shorts' in low or '#short ' in low or 'shorts' in low:
+        return True
+    if dur_sec is not None and 0 < int(dur_sec) <= 65:
+        return True
+    # 짧은 클립·하이라이트 (방송이 아니라 잘라낸 영상)
+    if dur_sec and 0 < int(dur_sec) <= 120 and ('切り抜き' in low or '切り抜' in low or 'clip' in low):
+        return True
+    return False
+
+
+def sort_items(items):
+    return sorted(items, key=lambda it: (it.get('date') or '', it.get('time') or it.get('pub') or '',
+                                         it.get('id') or ''), reverse=True)
+
+
+def minutes_of(t):
+    if not t or ':' not in str(t):
+        return None
+    try:
+        h, m = str(t).split(':')[:2]
+        return int(h) * 60 + int(m)
+    except ValueError:
+        return None
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--verbose', action='store_true')
+    ap.add_argument('--no-cache', action='store_true', help='영상 상세 캐시를 쓰지 않고 전부 새로 조회')
+    args = ap.parse_args()
+
+    if not os.environ.get('HOLODEX_API_KEY'):
+        print('[holodex] HOLODEX_API_KEY 가 없습니다 — 아무것도 바꾸지 않고 종료합니다.')
+        return 0
+
+    meta = load_json(DATA / 'channels.json')
+    if not meta:
+        print('data/channels.json 이 없습니다.', file=sys.stderr)
+        return 1
+    channels = meta.get('channels', [])
+    yt_by_pid = {}
+    registered = {}   # ytChannelId -> 채널 id
+    for c in channels:
+        yt = c.get('ytChannelId')
+        if yt:
+            registered[yt] = c['id']
+            if c['id'] in PERSONAL_IDS:
+                yt_by_pid[c['id']] = yt
+    missing = [p for p in PERSONAL_IDS if p not in yt_by_pid]
+    if missing:
+        print(f'! ytChannelId 없는 개인 라이버: {missing}', file=sys.stderr)
+
+    collab_path = DATA / 'channels' / (OFFICIAL_CATEGORY + '.json')
+    collab_doc = load_json(collab_path) or {'id': OFFICIAL_CATEGORY, 'items': []}
+    existing_items = list(collab_doc.get('items') or [])
+    existing_by_id = {it['id']: it for it in existing_items if it.get('id')}
+    print(f'collab.json 현재 {len(existing_items)}건')
+
+    now = now_kst()
+    past_cut = now - timedelta(days=PAST_DAYS)
+    future_cut = now + timedelta(days=FUTURE_DAYS)
+
+    # 각 개인 라이버의 '본인 채널 방송' 시각 — 같은 시각대면 외부 시점은 넣지 않는다
+    self_dt = {}
+    self_dates = {}
+    for pid in PERSONAL_IDS:
+        doc = load_json(DATA / 'channels' / (pid + '.json')) or {}
+        dts, dates = [], set()
+        for it in (doc.get('items') or []):
+            d = it.get('date') or ''
+            if not d:
+                continue
+            mm = minutes_of(it.get('time'))
+            if mm is None:
+                dates.add(d)
+                continue
+            try:
+                dts.append(datetime.strptime(d, '%Y-%m-%d').replace(
+                    hour=mm // 60, minute=mm % 60, tzinfo=KST))
+            except ValueError:
+                dates.add(d)
+        self_dt[pid] = dts
+        self_dates[pid] = dates
+
+    def self_on_air(pid, start):
+        """그 시각(±2시간, 또는 시각 없는 같은 날짜)에 본인 채널 방송이 있었나."""
+        if start.strftime('%Y-%m-%d') in self_dates.get(pid, set()):
+            return True
+        limit = timedelta(hours=2)
+        for dt in self_dt.get(pid, []):
+            if abs(dt - start) <= limit:
+                return True
+        return False
+
+    # ── 1) 각 개인 라이버의 collabs 수집 ──────────────────────────────
+    candidates = OrderedDict()   # video id -> {'v': 원본, 'pids': set()}
+    fetch_errors = []
+    for pid in PERSONAL_IDS:
+        yt = yt_by_pid.get(pid)
+        if not yt:
+            continue
+        rows = api_get(f'/channels/{yt}/collabs', {'limit': 50})
+        if rows is None:
+            fetch_errors.append(pid)
+            print(f'  ! {pid} collabs 조회 실패', file=sys.stderr)
+            continue
+        if args.verbose:
+            print(f'  · {pid}: {len(rows)}건')
+        for v in rows:
+            if not isinstance(v, dict) or not v.get('id'):
+                continue
+            ch = v.get('channel') or {}
+            vid = v['id']
+            if ch.get('id') in registered or ch.get('id') == OFFICIAL_CHANNEL:
+                continue                       # 등록 채널·공식 채널은 fetch_rss.py 담당
+            slot = candidates.get(vid)
+            if slot is None:
+                candidates[vid] = {'v': v, 'pids': {pid}}
+            else:
+                slot['pids'].add(pid)
+    print(f'외부 채널 후보 영상 {len(candidates)}건 (등록 채널 제외)')
+
+    # ── 2) 영상 상세(참가자 mentions · 시작 시각 · 길이) ──────────────
+    cache = {} if args.no_cache else (load_json(CACHE, {}) or {})
+    details = {}
+    api_calls = 0
+    for vid in candidates:
+        d = cache.get(vid)
+        if not isinstance(d, dict) or 'm' not in d:
+            d = None
+        # 대기실→본방송처럼 상태가 바뀌었을 수 있으니 예정·라이뷔 캐시는 지난 뒤 다시 조회한다
+        if d and str(d.get('st') or '').lower() in ('upcoming', 'live'):
+            s = parse_dt(d.get('s'))
+            if s and s < now - timedelta(hours=1):
+                d = None
+        if d is None:
+            api_calls += 1
+            raw = api_get(f'/videos/{vid}')
+            if not raw:
+                details[vid] = None
+                continue
+            d = {
+                's': raw.get('start_scheduled') or raw.get('start_actual') or raw.get('available_at') or '',
+                'm': [m.get('id') for m in (raw.get('mentions') or []) if isinstance(m, dict) and m.get('id')],
+                'd': raw.get('duration') or 0,
+                'st': raw.get('status') or '',
+                'a': raw.get('start_actual') or '',
+            }
+        details[vid] = d
+    if args.verbose or api_calls:
+        print(f'영상 상세 조회 {api_calls}건 (캐시 {len(candidates) - api_calls}건)')
+
+    # ── 3) 엄격한 필터 ────────────────────────────────────────────────
+    skip = Counter()
+    kept = []
+    for vid, slot in candidates.items():
+        v = slot['v']
+        d = details.get(vid)
+        if not d:
+            skip['상세 조회 실패'] += 1
+            continue
+        if v.get('type') != 'stream':
+            skip['stream 아님'] += 1
+            continue
+        status = (d.get('st') or v.get('status') or '').lower()
+        if status in ('missing', 'placeholder'):
+            skip['유령·빈 방송'] += 1
+            continue
+        start = parse_dt(d.get('s')) or parse_dt(v.get('available_at')) or parse_dt(v.get('published_at'))
+        if not start:
+            skip['시작 시각 없음'] += 1
+            continue
+        if start.year < MIN_YEAR:
+            skip['2026년 이전'] += 1
+            continue
+        if status == 'upcoming' and start < now - timedelta(hours=3):
+            skip['지난 대기실'] += 1
+            continue
+        if start < past_cut or start > future_cut:
+            skip['기간 밖'] += 1
+            continue
+        dur = d.get('d')
+        if is_short(v.get('title'), dur):
+            skip['쇼츠'] += 1
+            continue
+        if dur and int(dur) <= 120:
+            skip['짧은 영상(클립)'] += 1
+            continue
+        if not dur and status == 'past':
+            skip['길이 없음(과거)'] += 1
+            continue
+        parts = {v.get('channel', {}).get('id')} | set(d.get('m') or [])
+        parts.discard(None)
+        if len(parts) >= MAX_PARTICIPANTS:
+            skip['대규모 합방'] += 1
+            continue
+        guests = [p for p in PERSONAL_IDS if yt_by_pid.get(p) in parts]
+        if not guests:
+            skip['개인 라이버 없음'] += 1
+            continue
+        kept.append({
+            'id': vid,
+            'title': v.get('title') or '',
+            'start': start,
+            'status': status,
+            'dur': dur,
+            'parts': frozenset(parts),
+            'guests': guests,
+            'chId': v.get('channel', {}).get('id'),
+            'chName': clean_channel_name(v.get('channel', {}).get('name')),
+            'pub': parse_dt(v.get('published_at')),
+        })
+    print(f'필터 통과 {len(kept)}건 / 제외 {sum(skip.values())}건 :: '
+          + ', '.join(f'{k} {n}' for k, n in skip.most_common()))
+
+    # ── 4) 같은 합방(같은 날·같은 참가자·45분 이내) → 대표 1건 ─────────
+    by_session = {}
+    for it in kept:
+        key = (it['start'].strftime('%Y-%m-%d'), it['parts'])
+        by_session.setdefault(key, []).append(it)
+    sessions = []
+    for key, group in by_session.items():
+        group.sort(key=lambda x: x['start'])
+        cur = [group[0]]
+        for it in group[1:]:
+            if (it['start'] - cur[-1]['start']).total_seconds() <= SESSION_GAP_MIN * 60:
+                cur.append(it)
+            else:
+                sessions.append(cur)
+                cur = [it]
+        sessions.append(cur)
+    print(f'합방 세션 {len(sessions)}개 (POV 중복 {len(kept) - len(sessions)}건 접음)')
+
+    # 이미 collab.json 에 있는 세션/항목
+    existing_slots = []
+    for it in existing_items:
+        mm = minutes_of(it.get('time'))
+        existing_slots.append({
+            'id': it.get('id'),
+            'item': it,
+            'date': it.get('date') or '',
+            'min': mm,
+            'guests': set(it.get('guests') or []),
+        })
+
+    added = []
+    merged = []
+    for group in sessions:
+        rep = sorted(group, key=lambda x: (x['start'], -(int(x['dur'] or 0)), x['id']))[0]
+        # 4-1) 이 영상이 이미 collab.json 에 있으면 guests 만 병합 (다른 필드는 보존)
+        hit = None
+        for it in group:
+            if it['id'] in existing_by_id:
+                hit = it
+                break
+        if hit:
+            cur = existing_by_id[hit['id']]
+            guests = list(cur.get('guests') or [])
+            before = len(guests)
+            for pid in PERSONAL_IDS:
+                if pid in hit['guests'] and pid not in guests and not self_on_air(pid, hit['start']):
+                    guests.append(pid)
+            if len(guests) != before and not args.dry_run:
+                cur['guests'] = guests
+            if len(guests) != before:
+                merged.append((cur.get('id'), cur.get('title', ''), len(guests) - before))
+            skip['이미 있음'] += len(group) - 1
+            continue
+        # 4-2) 같은 날 45분 안에 같은 라이버가 걸린 기존 항목이 있으면 중복으로 보고 건너뜀
+        dup = False
+        for slot in existing_slots:
+            if slot['date'] != rep['start'].strftime('%Y-%m-%d') or slot['min'] is None:
+                continue
+            if abs(slot['min'] - (rep['start'].hour * 60 + rep['start'].minute)) > SESSION_GAP_MIN:
+                continue
+            if slot['guests'] and not (slot['guests'] & set(rep['guests'])):
+                continue
+            dup = True
+            break
+        if dup:
+            skip['기존 항목과 중복'] += len(group)
+            continue
+        # 4-3) 본인 채널에서 같은 시각대에 방송 중이면 그 사람은 외부 시점을 넣지 않는다
+        guests = [p for p in rep['guests'] if not self_on_air(p, rep['start'])]
+        dropped = [p for p in rep['guests'] if p not in guests]
+        if dropped:
+            skip['본인 방송과 동시 시점'] += len(dropped)
+            if args.verbose:
+                print(f"  − 본인 방송 중이라 제외: {','.join(dropped)} @ {rep['start']:%m-%d %H:%M} {rep['chName']}")
+        if not guests:
+            continue
+
+        item = {
+            'id': rep['id'],
+            'ch': OFFICIAL_CATEGORY,
+            'chName': rep['chName'],
+            'guests': guests,
+            'date': rep['start'].strftime('%Y-%m-%d'),
+            'time': rep['start'].strftime('%H:%M'),
+            'title': rep['title'],
+            'duration': fmt_duration(rep['dur']),
+            'status': 'raw',
+            'src': 'holodex',
+        }
+        if rep['pub']:
+            item['pub'] = rep['pub'].isoformat()
+        added.append(item)
+        skip['합방 POV 접음'] += len(group) - 1
+
+    print(f'새로 추가 {len(added)}건 / guests 병합 {len(merged)}건')
+    print('제외 집계 :: ' + ', '.join(f'{k} {n}' for k, n in skip.most_common()))
+
+    if args.verbose or added:
+        print('\n── 새로 추가되는 항목 전체 ──')
+        for it in sorted(added, key=lambda x: (x['date'], x['time']), reverse=True):
+            print(f"  {it['date']} {it['time']}  [{','.join(it['guests'])}]  {it['chName']} | {it['title'][:80]}")
+
+    if args.dry_run:
+        print('\n--dry-run: 파일을 쓰지 않았습니다.')
+        return 0
+
+    if not added and not merged:
+        print('변경 없음.')
+        # 그래도 캐시는 최신 후보로 정리해 둔다
+        new_cache = {vid: details[vid] for vid in candidates if details.get(vid)}
+        save_json(CACHE, new_cache, compact=True)
+        return 0
+
+    # ── 5) collab.json 쓰기 (기존 항목 보존, 새 항목만 더함) ──────────
+    items = existing_items + added
+    items = sort_items(items)
+    save_json(collab_path, {'id': OFFICIAL_CATEGORY, 'items': items}, compact=True)
+
+    # ── 6) guests 인덱스 재계산 (fetch_rss.py 와 같은 규칙) ────────────
+    store = {}
+    for c in channels:
+        cid = c['id']
+        if cid == OFFICIAL_CATEGORY:
+            continue
+        doc = load_json(DATA / 'channels' / (cid + '.json')) or {}
+        store[cid] = list(doc.get('items') or [])
+    store[OFFICIAL_CATEGORY] = items
+    all_items = [it for lst in store.values() for it in lst]
+    guest_counts = {}
+    for pid in PERSONAL_IDS:
+        picked = sort_items([it for it in all_items
+                             if it.get('ch') != pid
+                             and isinstance(it.get('guests'), list) and pid in it['guests']])
+        save_json(DATA / 'guests' / (pid + '.json'), {'id': pid, 'items': picked}, compact=True)
+        guest_counts[pid] = len(picked)
+
+    # ── 7) manifest 갱신 ──────────────────────────────────────────────
+    stamp = now_kst().isoformat()
+    channel_counts = {c['id']: len(store.get(c['id'], [])) for c in channels}
+    manifest = {
+        'updated': stamp,
+        'generated': stamp,
+        'total': len(all_items),
+        'channels': {c['id']: {'name': c['name'], 'count': channel_counts[c['id']]} for c in channels},
+        'guests': guest_counts,
+    }
+    save_json(DATA / 'manifest.json', manifest)
+    save_json(CACHE, {vid: details[vid] for vid in candidates if details.get(vid)}, compact=True)
+
+    print(f"manifest 갱신: total {manifest['total']} / guests " +
+          ', '.join(f'{k} {v}' for k, v in guest_counts.items()))
+    if fetch_errors:
+        print(f'! collabs 조회 실패: {fetch_errors}', file=sys.stderr)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
