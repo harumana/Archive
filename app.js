@@ -5,7 +5,9 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v99';
+  const APP_VERSION = 'v100';
+  // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
+  const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -641,7 +643,7 @@
   const TOKEN_KEY = 'bg_g_session';
   const DRIVE_ON_KEY = 'bg_drive_on';
   const SYNC_KEY_RE = /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|bg_)/;
-  const syncState = { token: '', exp: 0, fileId: '', scopeIdx: 0, lastSaved: 0, busy: false, err: '', gis: null };
+  const syncState = { token: '', exp: 0, fileId: '', scopeIdx: 0, lastSaved: 0, busy: false, err: '', note: '', remoteVer: 0, gis: null };
 
   function hasValidToken(){ return !!syncState.token && Date.now() < syncState.exp - 30000; }
   function driveConnected(){
@@ -683,9 +685,18 @@
     } catch (e) {}
   }
 
+  /* 'v100' · '100' · 100 어느 쪽이 와도 숫자로 읽는다 — 드라이브 백업의 appVer 비교용 */
+  function appVerNumOf(v){
+    if (v == null) return 0;
+    if (typeof v === 'number') return isFinite(v) ? Math.floor(v) : 0;
+    const m = String(v).match(/(\d+)/);
+    return m ? Number(m[1]) : 0;
+  }
+
   function savePayload(){
     const out = {
       version: 1,
+      appVer: APP_VER,                 /* 이 백업을 쓴 앱 버전(숫자) — 옛 앱이 새 백업을 덮어쓰지 않게 */
       updatedAt: new Date().toISOString(),
       preset: activePreset(),
       customChannels: customChannels(),
@@ -814,13 +825,16 @@
       const local = sumMap[id];
       const newer = !local || (rec.updatedAt && (!local.updatedAt || rec.updatedAt > local.updatedAt));
       const gainKo = !!(rec.koTitle && (!local || !local.koTitle));   /* 원격이 더 새롭지 않아도 비어 있던 koTitle 은 받아 둔다 */
-      if (!newer && !gainKo) return;
+      /* 원격에만 있는 모르는 필드(새 버전이 붙인 값)도 빈자리면 받아 둔다 */
+      const gainExtra = !!(local && Object.keys(sumExtras(rec)).some(k => local[k] === undefined));
+      if (!newer && !gainKo && !gainExtra) return;
+      /* 이 앱이 모르는 필드(새 버전이 실어 보낸 값)도 양쪽 것을 합쳐 들고 다닌다 */
       const merged = newer
-        ? Object.assign({}, rec, {
+        ? Object.assign({}, sumExtras(local), rec, {
             title: rec.title || (S.items.get(id) ? (S.items.get(id).koTitle || S.items.get(id).title) : ''),
             koTitle: rec.koTitle || (local && local.koTitle) || ''
           })
-        : Object.assign({}, local, {koTitle: rec.koTitle});
+        : Object.assign({}, sumExtras(rec), local, {koTitle: rec.koTitle || (local && local.koTitle) || ''});
       try {
         localStorage.setItem(SUM_PREFIX + id, JSON.stringify(merged));
         sumMap[id] = merged;
@@ -922,14 +936,29 @@
     if (!driveConnected()) return false;
     await ensureToken(!!interactive);
     const remote = await downloadDrive();
+    const remoteVer = appVerNumOf(remote && remote.appVer);
+    if (remoteVer) syncState.remoteVer = remoteVer;   /* 이 기기가 마지막으로 본 드라이브 백업 버전 */
     mergeRemote(remote);
+    /* 더 새 앱이 쓴 백업이면 올리지 않고 받아오기만 한다 — 옛 화면이 새 기록을 덮어쓰지 않게 */
+    if (remoteVer > APP_VER) {
+      syncState.note = `드라이브에 더 새 버전(${remoteVer})의 기록이 있어요. 이 기기(${APP_VERSION})는 받아오기만 하고 덮어쓰지 않았어요.`;
+      syncState.err = '';
+      try { console.info('[archive] newer remote appVer', remoteVer, '> local', APP_VER, '- pull only'); } catch (e) {}
+      return true;
+    }
     await uploadDrive(savePayload());
     syncState.err = '';
+    syncState.note = '';
     return true;
   }
 
   async function drivePush(){
     if (!driveConnected() || syncState.busy) return false;
+    /* 이 기기가 더 새 버전의 드라이브 백업을 봤다면 올리지 않는다(받아오기 전까지) */
+    if (syncState.remoteVer > APP_VER) {
+      syncState.note = `드라이브에 더 새 버전(${syncState.remoteVer})의 기록이 있어요. 이 기기(${APP_VERSION})는 올리지 않고 기기에만 저장했어요.`;
+      return false;
+    }
     syncState.busy = true;
     try {
       await ensureToken(false);
@@ -1185,6 +1214,18 @@
      드라이브 백업의 top-level summaries 에도 같이 담아 피클과 주고받는다. */
   const SUM_PREFIX = 'summary_';
   let sumMap = {};
+  /* 이 앱이 직접 다루는 요약 필드 — 나머지 키는 새 버전이 실어 보낸 값으로 보고 그대로 들고 다닌다 */
+  const SUM_KNOWN_KEYS = {text: 1, summary: 1, body: 1, updatedAt: 1, updated_at: 1, savedAt: 1, source: 1, title: 1, koTitle: 1};
+  function sumExtras(v){
+    const out = {};
+    if (!v || typeof v !== 'object') return out;
+    Object.keys(v).forEach(k => {
+      if (SUM_KNOWN_KEYS[k]) return;
+      if (v[k] === undefined) return;
+      out[k] = v[k];
+    });
+    return out;
+  }
   function normSummaryRec(v){
     if (v == null) return null;
     if (typeof v === 'string') {
@@ -1197,13 +1238,14 @@
     /* 드라이브 요약에 선택적으로 실어 오는 한국어 제목(koTitle) — 없던 기록은 그대로 빈 값 */
     const koTitle = String(v.koTitle != null ? v.koTitle : '').trim();
     if (!text && !koTitle) return null;
-    return {
+    /* 모르는 필드(tags·rating·새 버전이 붙인 값 등)는 버리지 않고 그대로 살려 둔다 */
+    return Object.assign(sumExtras(v), {
       text,
       updatedAt: String(v.updatedAt || v.updated_at || v.savedAt || ''),
       source: String(v.source || ''),
       title: String(v.title || ''),
       koTitle
-    };
+    });
   }
   function parseSummaryRaw(raw){
     if (!raw) return null;
@@ -1237,14 +1279,14 @@
   }
   function setSummary(id, text, source){
     const prev = sumMap[id] || null;
-    /* 요약을 다시 저장해도 그 기록에 실려 온 koTitle·title 은 그대로 둔다 */
-    const rec = normSummaryRec({
+    /* 요약을 다시 저장해도 그 기록에 실려 온 koTitle·title·모르는 필드는 그대로 둔다 */
+    const rec = normSummaryRec(Object.assign(sumExtras(prev), {
       text: text,
       updatedAt: new Date().toISOString(),
       source: source || 'paste',
       title: (prev && prev.title) || '',
       koTitle: (prev && prev.koTitle) || ''
-    });
+    }));
     if (!rec) return false;
     try { localStorage.setItem(SUM_PREFIX + id, JSON.stringify(rec)); } catch (e) { return false; }
     sumMap[id] = rec;
@@ -1262,14 +1304,14 @@
       const rec = sumMap[id];
       if (!rec || (!rec.text && !rec.koTitle)) return;
       const it = S.items.get(id);
-      const row = {
+      const row = Object.assign(sumExtras(rec), {
         text: rec.text || '',
         updatedAt: rec.updatedAt || '',
         source: rec.source || '',
         title: (it && (it.koTitle || it.title)) || rec.title || '',
-        ch: (it && it.ch) || '',
-        date: (it && it.date) || ''
-      };
+        ch: (it && it.ch) || rec.ch || '',
+        date: (it && it.date) || rec.date || ''
+      });
       if (rec.koTitle) row.koTitle = rec.koTitle;   /* 없던 기록엔 키를 만들지 않는다 */
       out[id] = row;
     });
@@ -2975,8 +3017,9 @@
     ];
     if (url) lines.push(`링크: ${url}`);
     lines.push('');
-    lines.push("내용 빠짐없이 정리해주고, 앱 '요약 붙여넣기' 칸에 넣기 좋게 써줘.");
-    lines.push(`내 드라이브 archive-backup.json 의 summaries["${it.id}"] 에도 같이 넣어줘.`);
+    lines.push('내용 빠짐없이 정리해줘.');
+    lines.push(`그리고 내 드라이브 archive-backup.json 의 summaries["${it.id}"] 에 바로 넣어줘.`);
+    lines.push("koTitle 에는 한국어 제목, text 에는 정리한 본문(어록 줄은 '│ ' 로 시작)을 넣고 updatedAt 은 지금 시각으로 맞춰줘.");
     return lines.join('\n');
   }
 
@@ -4569,7 +4612,7 @@
         ? `<div class="drive-state"><b>● 연결됨</b><small>${syncState.lastSaved ? esc(fmtUpdated(new Date(syncState.lastSaved).toISOString())) + ' 저장' : '곧 첫 저장'}</small></div>` +
           `<div class="cc-ask" style="margin-top:8px"><button type="button" class="cc-btn yes" id="driveNow">지금 동기화</button><button type="button" class="cc-btn no" id="driveOff">연결 해제</button></div>`
         : `<button type="button" class="btn-primary" id="driveOn" style="display:block;width:100%;text-align:center">구글 계정으로 연결</button>`) +
-      `<div class="cc-msg" id="driveMsg">${esc(syncState.err || '')}</div>`;
+      `<div class="cc-msg" id="driveMsg">${esc(syncState.err || syncState.note || '')}</div>`;
 
     const backupBody =
       `<p class="set-desc">지금 내 최애 조합으로 열리는 링크예요.</p>` +
