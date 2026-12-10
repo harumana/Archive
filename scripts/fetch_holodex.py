@@ -20,8 +20,15 @@
 
 사용법
   HOLODEX_API_KEY=... python3 scripts/fetch_holodex.py [--dry-run] [--verbose] [--no-cache]
+  HOLODEX_API_KEY=... python3 scripts/fetch_holodex.py --backfill   # 과거 전체 기간 1회 백필
+
+--backfill 은 평상시(60일) 동작을 바꾸지 않는다. 켠 실행에서만
+  · /channels/{yt}/collabs 를 offset 페이지네이션으로 채널당 최대 1000건까지 끝까지 조회하고
+  · 과거 하한(PAST_DAYS)을 없애고 MIN_YEAR 를 2018년(니지산지 데뷔)으로 낮춘다.
+안전 필터·본인 방송 동시 시점 차단·기존 항목 보존 규칙은 백필에서도 그대로다.
 """
 import argparse
+import bisect
 import json
 import os
 import re
@@ -44,10 +51,14 @@ OFFICIAL_CHANNEL = 'UCX7YkU9nEeaoZbkVLVajcMg'   # 니지산지 공식 (fetch_rss
 OFFICIAL_CATEGORY = 'collab'
 
 PERSONAL_IDS = []   # data/channels.json 에서 동적으로 채운다 (personal_channel_ids)
+INCOMPLETE = []     # --backfill 중 페이지 조회가 실패해 잘린 (ytChannelId, offset)
 
-PAST_DAYS = 60          # 지난 60일까지만
+PAST_DAYS = 60          # 지난 60일까지만 (평상시)
 FUTURE_DAYS = 45        # 예정 방송은 45일 앞까지만
-MIN_YEAR = 2026         # 2026년 이전은 무조건 제외
+MIN_YEAR = 2026         # 2026년 이전은 무조건 제외 (평상시)
+BACKFILL_MIN_YEAR = 2018        # --backfill: 니지산지 데뷔(2018)부터
+BACKFILL_MAX_PER_CHANNEL = 1000  # --backfill: 채널당 collabs 최대 조회 건수
+BACKFILL_PAGE = 50               # --backfill: 페이지 크기
 MAX_PARTICIPANTS = 10   # 이 수 이상이면 대규모 합방으로 보고 제외
 SESSION_GAP_MIN = 45    # 같은 참가자 세션을 이 간격 안에서 하나로 본다
 MIN_RPS_INTERVAL = 0.45  # 초당 요청 간격
@@ -121,6 +132,39 @@ def api_get(path, params=None):
     return None
 
 
+def fetch_collabs(yt_channel_id, backfill=False):
+    """한 라이버의 collabs 목록. 평상시는 1페이지, --backfill 은 offset 페이지네이션으로 끝까지.
+
+    include=mentions 로 참가자 목록까지 같이 받는다 — 이러면 영상별 /videos 상세 조회를
+    거의 하지 않아도 된다(참가자·길이·시작 시각이 목록 응답에 그대로 들어 있다).
+    한 페이지라도 실패하면 조용히 잘리지 않도록 재시도하고, 끝내 실패하면 incomplete 에 남긴다.
+    """
+    if not backfill:
+        return api_get(f'/channels/{yt_channel_id}/collabs', {'limit': 50, 'include': 'mentions'})
+    rows, off = [], 0
+    while off < BACKFILL_MAX_PER_CHANNEL:
+        page = None
+        for attempt in range(4):
+            page = api_get(f'/channels/{yt_channel_id}/collabs',
+                           {'limit': BACKFILL_PAGE, 'offset': off, 'include': 'mentions'})
+            if page is not None:
+                break
+            print(f'  ! collabs offset {off} 재시도 {attempt + 1}/4', file=sys.stderr, flush=True)
+            time.sleep(5 + attempt * 5)
+        if page is None:
+            INCOMPLETE.append((yt_channel_id, off))
+            print(f'  ! {yt_channel_id} collabs offset {off} 조회 실패 — 이 채널은 {len(rows)}건에서 멈춤',
+                  file=sys.stderr, flush=True)
+            return rows or None
+        if not page:
+            break
+        rows.extend(page)
+        if len(page) < BACKFILL_PAGE:
+            break
+        off += BACKFILL_PAGE
+    return rows
+
+
 def fmt_duration(sec):
     """초 → 기존 데이터와 같은 표기 (m:ss / h:mm:ss)."""
     try:
@@ -142,6 +186,12 @@ def clean_channel_name(name):
     s = re.sub(r'[\[［][^\]］]*[\]］]', '', s)
     s = re.sub(r'[（(]\s*[)）]', '', s)
     return s.strip(' -·|')
+
+
+def is_clip_title(title):
+    """잘라낸 클립·모음 영상인가 (길이와 상관없이 방송이 아님)."""
+    low = str(title or '').lower()
+    return any(w in low for w in ('切り抜き', '切り抜', 'clips', '#clip'))
 
 
 def is_short(title, dur_sec):
@@ -235,7 +285,12 @@ def main():
     ap.add_argument('--no-cache', action='store_true', help='영상 상세 캐시를 쓰지 않고 전부 새로 조회')
     ap.add_argument('--rebuild', action='store_true', help='추가 없이 guests 인덱스·manifest 만 다시 만든다')
     ap.add_argument('--prune', action='store_true', help='이미 있는 Holodex 항목 중 본인 방송과 겹치는 시점을 제거')
+    ap.add_argument('--backfill', action='store_true',
+                    help='과거 전체 기간 백필 — collabs 페이지네이션(채널당 최대 1000건) + 2018년부터')
     args = ap.parse_args()
+
+    min_year = BACKFILL_MIN_YEAR if args.backfill else MIN_YEAR
+    past_days = None if args.backfill else PAST_DAYS
 
     if not os.environ.get('HOLODEX_API_KEY'):
         print('[holodex] HOLODEX_API_KEY 가 없습니다 — 아무것도 바꾸지 않고 종료합니다.')
@@ -249,6 +304,13 @@ def main():
     global PERSONAL_IDS
     PERSONAL_IDS = personal_channel_ids(channels)
     print(f'개인 라이버 {len(PERSONAL_IDS)}명: ' + ', '.join(PERSONAL_IDS))
+
+    # 신규로 channels.json 에 추가된 개인 라이버(guests/{pid}.json 이 아직 없는 사람)는
+    # 그 채널만 첫 1회 전체 기간 백필한다. 인덱스 파일이 생기면 다음부터는 평상시 60일 모드.
+    new_pids = {p for p in PERSONAL_IDS if not (DATA / 'guests' / (p + '.json')).exists()}
+    backfill_pids = set(PERSONAL_IDS) if args.backfill else new_pids
+    if new_pids and not args.backfill:
+        print(f'신규 라이버 첫 1회 전체 기간 백필: {", ".join(sorted(new_pids))}')
     yt_by_pid = {}
     registered = {}   # ytChannelId -> 채널 id
     for c in channels:
@@ -268,8 +330,10 @@ def main():
     print(f'collab.json 현재 {len(existing_items)}건')
 
     now = now_kst()
-    past_cut = now - timedelta(days=PAST_DAYS)
+    past_cut = (now - timedelta(days=past_days)) if past_days else None
     future_cut = now + timedelta(days=FUTURE_DAYS)
+    if args.backfill:
+        print(f"[backfill] 과거 전체 기간 · {min_year}년~현재 · 채널당 collabs 최대 {BACKFILL_MAX_PER_CHANNEL}건")
 
     # 각 개인 라이버의 '본인 채널 방송' 시각 — 같은 시각대면 외부 시점은 넣지 않는다
     self_dt = {}
@@ -286,11 +350,10 @@ def main():
                 dates.add(d)
                 continue
             try:
-                dts.append(datetime.strptime(d, '%Y-%m-%d').replace(
-                    hour=mm // 60, minute=mm % 60, tzinfo=KST))
+                dts.append(datetime.strptime(d, '%Y-%m-%d').replace(tzinfo=KST) + timedelta(minutes=mm))
             except ValueError:
                 dates.add(d)
-        self_dt[pid] = dts
+        self_dt[pid] = sorted(dts)
         self_dates[pid] = dates
 
     def self_on_air(pid, start):
@@ -301,9 +364,11 @@ def main():
         """
         if start.strftime('%Y-%m-%d') in self_dates.get(pid, set()):
             return True
+        arr = self_dt.get(pid) or []
         limit = timedelta(hours=2)
-        for dt in self_dt.get(pid, []):
-            if abs(dt - start) <= limit:
+        i = bisect.bisect_left(arr, start)
+        for j in (i - 1, i):
+            if 0 <= j < len(arr) and abs(arr[j] - start) <= limit:
                 return True
         return False
 
@@ -329,13 +394,14 @@ def main():
         yt = yt_by_pid.get(pid)
         if not yt:
             continue
-        rows = api_get(f'/channels/{yt}/collabs', {'limit': 50})
+        rows = fetch_collabs(yt, backfill=(pid in backfill_pids))
         if rows is None:
             fetch_errors.append(pid)
             print(f'  ! {pid} collabs 조회 실패', file=sys.stderr)
             continue
-        if args.verbose:
-            print(f'  · {pid}: {len(rows)}건')
+        if args.verbose or args.backfill or pid in new_pids:
+            capped = (pid in backfill_pids and len(rows) >= BACKFILL_MAX_PER_CHANNEL)
+            print(f'  · {pid}: {len(rows)}건' + (' (상한 도달 — 그 이전 과거는 잘림)' if capped else ''))
         for v in rows:
             if not isinstance(v, dict) or not v.get('id'):
                 continue
@@ -354,7 +420,7 @@ def main():
     cache = {} if args.no_cache else (load_json(CACHE, {}) or {})
     details = {}
     api_calls = 0
-    for vid in candidates:
+    for vid, slot in candidates.items():
         d = cache.get(vid)
         if not isinstance(d, dict) or 'm' not in d:
             d = None
@@ -364,7 +430,21 @@ def main():
             if s and s < now - timedelta(hours=1):
                 d = None
         if d is None:
+            # 1순위: collabs 목록 응답(include=mentions)에 들어 있는 참가자·길이·시각그대로
+            v = slot['v']
+            m = v.get('mentions')
+            if isinstance(m, list):
+                details[vid] = {
+                    's': v.get('available_at') or v.get('published_at') or '',
+                    'm': [x.get('id') for x in m if isinstance(x, dict) and x.get('id')],
+                    'd': v.get('duration') or 0,
+                    'st': v.get('status') or '',
+                    'a': v.get('available_at') or '',
+                }
+                continue
             api_calls += 1
+            if args.backfill and api_calls % 200 == 0:
+                print(f'  · 상세 조회 {api_calls}/{len(candidates)} …', flush=True)
             raw = api_get(f'/videos/{vid}')
             if not raw:
                 details[vid] = None
@@ -400,18 +480,22 @@ def main():
         if not start:
             skip['시작 시각 없음'] += 1
             continue
-        if start.year < MIN_YEAR:
-            skip['2026년 이전'] += 1
+        bf = bool(slot['pids'] & backfill_pids)      # 신규 채널·백필 대상이 걸린 영상이면 과거 전체 허용
+        if start.year < (BACKFILL_MIN_YEAR if bf else min_year):
+            skip[f'{BACKFILL_MIN_YEAR if bf else min_year}년 이전'] += 1
             continue
         if status == 'upcoming' and start < now - timedelta(hours=3):
             skip['지난 대기실'] += 1
             continue
-        if start < past_cut or start > future_cut:
+        if start > future_cut or (past_cut and start < past_cut and not bf):
             skip['기간 밖'] += 1
             continue
         dur = d.get('d')
         if is_short(v.get('title'), dur):
             skip['쇼츠'] += 1
+            continue
+        if is_clip_title(v.get('title')):
+            skip['클립(잘라내기)'] += 1
             continue
         if dur and int(dur) <= 120:
             skip['짧은 영상(클립)'] += 1
@@ -570,6 +654,9 @@ def main():
             if it.get('src') != 'holodex' or not isinstance(it.get('guests'), list):
                 kept_existing.append(it)
                 continue
+            if is_clip_title(it.get('title')):
+                removed.append(it)
+                continue
             mm = minutes_of(it.get('time'))
             if not it.get('date') or mm is None:
                 kept_existing.append(it)
@@ -589,24 +676,32 @@ def main():
                 trimmed += 1
             kept_existing.append(it)
         if removed:
-            print(f'\n--prune: 본인 방송과 겹쳐 제거 {len(removed)}건')
+            print(f'\n--prune: 제거 {len(removed)}건 (본인 방송 동시 시점·클립 영상)')
             for it in removed:
                 print(f"  − {it['date']} {it.get('time') or '     '} [{','.join(it['guests'])}] {it.get('chName', '')} | {it['title'][:70]}")
         existing_items = kept_existing
         existing_by_id = {it['id']: it for it in existing_items if it.get('id')}
 
     if args.verbose or added:
-        print('\n── 새로 추가되는 항목 전체 ──')
-        for it in sorted(added, key=lambda x: (x['date'], x['time']), reverse=True):
+        ordered = sorted(added, key=lambda x: (x['date'], x['time']), reverse=True)
+        show = ordered if len(ordered) <= 150 else ordered[:120]
+        print(f'\n── 새로 추가되는 항목 {"전체" if show is ordered else f"최신 120건 / 전체 {len(ordered)}건"} ──')
+        for it in show:
             print(f"  {it['date']} {it['time']}  [{','.join(it['guests'])}]  {it['chName']} | {it['title'][:80]}")
+        if show is not ordered:
+            print(f"  … 외 {len(ordered) - len(show)}건 (오래된 순)")
 
     if args.dry_run:
-        print('\n--dry-run: 파일을 쓰지 않았습니다.')
+        if args.backfill:
+            # 긴 백필을 두 번 조회하지 않도록, 확인용 실행에서도 API 응답 캐시만은 저장한다
+            save_json(CACHE, {vid: details[vid] for vid in candidates if details.get(vid)}, compact=True)
+        print('\n--dry-run: 데이터는 쓰지 않았습니다.')
         return 0
 
     if not added and not merged and not removed and not trimmed:
         print('변경 없음.')
-        if args.rebuild:
+        missing_idx = [p for p in PERSONAL_IDS if not (DATA / 'guests' / (p + '.json')).exists()]
+        if args.rebuild or missing_idx:
             rebuild_indexes(channels, existing_items)
         # 그래도 캐시는 최신 후보로 정리해 둔다
         new_cache = {vid: details[vid] for vid in candidates if details.get(vid)}
