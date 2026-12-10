@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v112';
+  const APP_VERSION = 'v113';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -709,11 +709,13 @@
     LIVER_DICT.updated = String((doc && doc.updated) || '');
     LIVER_DICT.liverByKey = new Map();
     LIVER_DICT.liverByName = new Map();
+    LIVER_DICT.liverByYt = new Map();
     LIVER_DICT.unitByKey = new Map();
     LIVER_DICT.unitByName = new Map();
     livers.forEach(it => {
       it._names = dictRowNames(it);
       LIVER_DICT.liverByKey.set(it.key, it);
+      if (it.yt && !LIVER_DICT.liverByYt.has(it.yt)) LIVER_DICT.liverByYt.set(it.yt, it);
       it._names.forEach(n => { if (!LIVER_DICT.liverByName.has(n)) LIVER_DICT.liverByName.set(n, it); });
       if (!it.units) it.units = [];
     });
@@ -2529,7 +2531,7 @@
   }
   function avHtml(c){
     const col = (c && c.color) || '#64C8F0';
-    if (c && c.avatar) return `<span class="av has-img" style="--c:${esc(col)}"><i class="av-fb">${esc(avatarText(c))}</i><img src="${esc(c.avatar)}" alt="" loading="lazy"></span>`;
+    if (c && c.avatar) return `<span class="av has-img" style="--c:${esc(col)}"><i class="av-fb">${esc(avatarText(c))}</i><img src="${esc(c.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`;
     return `<span class="av" style="--c:${esc(col)}">${esc(avatarText(c))}</span>`;
   }
   function renderChips(){
@@ -4970,7 +4972,7 @@
         `<button type="button" class="cchip on" data-add-kind="liver">라이버</button>` +
         `<button type="button" class="cchip" data-add-kind="unit">유닛</button>` +
       `</div>` +
-      `<div class="share-row"><input id="ccDict" placeholder="이름 검색 (히바리 · 멧차츠에)" autocomplete="off" autocapitalize="off" spellcheck="false"></div>` +
+      `<div class="share-row"><input id="ccDict" placeholder="라이버 · 유닛 이름 검색" autocomplete="off" autocapitalize="off" spellcheck="false"></div>` +
       `<div class="lg-lv-list cc-dict" id="ccDictList"></div>` +
       `<details class="cc-manual" id="ccManual"><summary>채널 주소·핸들로 직접 추가</summary>` +
         `<div class="share-row"><input id="ccInput" placeholder="@handle 또는 채널 주소" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="ccAdd">추가</button></div>` +
@@ -5108,7 +5110,7 @@
         const label = dictLabel(it, isUnit);
         const sub = normName(subRaw) === normName(label) ? '' : subRaw;
         return `<button type="button" class="lg-lv cc-dict-row${st.cls === 'have' ? ' on' : ''}" data-dict-add="${esc(it.key)}" data-dict-kind="${isUnit ? 'unit' : 'liver'}"${st.cls === 'have' || st.cls === 'none' ? ' aria-disabled="true"' : ''}>
-          <span class="lg-lv-av"><i style="background:${esc(normHex(it.color) || paletteColor(it.key))}"></i>${it.avatar ? `<img src="${esc(it.avatar)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
+          <span class="lg-lv-av"><i style="background:${esc(normHex(it.color) || paletteColor(it.key))}"></i>${it.avatar ? `<img src="${esc(it.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
           <span class="lg-lv-nm">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>
           <span class="lg-lv-ck${st.cls ? ' ' + st.cls : ''}">${esc(st.text)}</span>
         </button>`;
@@ -5169,7 +5171,7 @@
       btn.onclick = () => {
         if (prev) prev();
         dictKind = btn.dataset.addKind === 'unit' ? 'unit' : 'liver';
-        if (dictIn) dictIn.placeholder = dictKind === 'unit' ? '유닛 이름 검색 (볼택션 · 로후마오)' : '라이버 이름 검색 (히바리 · 멧차츠에)';
+        if (dictIn) dictIn.placeholder = dictKind === 'unit' ? '유닛 이름 검색 (예: 볼택션 · 로후마오)' : '라이버 이름 검색 (예: 마나 · 히바리)';
         renderDictList();
       };
     });
@@ -5255,7 +5257,7 @@
     const curColor = /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#64C8F0';
     const unitToggle = {t: '유닛 · 그룹 달력으로 보여주기', e: '켜면 유닛 달력에도 이 채널이 함께 떠요.'};
     editBody.innerHTML = sheetHeadHtml('채널 편집', '') +
-      `<div class="ed-hero"><span class="ed-av${c.avatar ? ' has-img' : ''}" id="edAv" style="--c:${esc(curColor)}">${c.avatar ? `<i class="av-fb">${esc(avatarText(c))}</i><img src="${esc(c.avatar)}" alt="">` : esc(avatarText(c))}</span>` +
+      `<div class="ed-hero"><span class="ed-av${c.avatar ? ' has-img' : ''}" id="edAv" style="--c:${esc(curColor)}">${c.avatar ? `<i class="av-fb">${esc(avatarText(c))}</i><img src="${esc(c.avatar)}" alt="" referrerpolicy="no-referrer">` : esc(avatarText(c))}</span>` +
         `<div class="ed-hero-t"><b id="edNameShown">${esc(shortName(c))}</b>` +
         `<small>${esc(c.ytName || c.handle || baseName)}</small></div></div>` +
       `<label class="ed-label" for="edName">이름(별칭) <span>비우면 기본 이름</span></label>` +
@@ -6501,6 +6503,7 @@
   const LEDGER_VIEW_KEY = 'lg_view';        // 화면 설정은 이 기기에만 (동기화 안 함)
   let ledgerEntries = [];
   let ledgerMeta = {version: 1, categories: [], places: [], livers: {}, gone: {}, rates: {}};
+  let lgLvOutside = null;   /* 라이버 검색 드롭다운 바깥 누름 감시 */
 
   function loadLedger(){
     if (!LC) return ledgerEntries;
@@ -6520,6 +6523,13 @@
     let raw = null;
     try { raw = JSON.parse(localStorage.getItem(LEDGER_META_KEY) || 'null'); } catch (e) { raw = null; }
     ledgerMeta = LC.normMeta(raw);
+    /* 예전 '기간합계' 카테고리 칩은 기기 메타와 드라이브 병합에서 남은 잔재 — 읽을 때 걷어낸다 */
+    const cats = ledgerMeta.categories || [];
+    const kept = cats.filter(x => String(x).replace(/\s+/g, '') !== '기간합계');
+    if (kept.length !== cats.length) {
+      ledgerMeta.categories = kept;
+      try { localStorage.setItem(LEDGER_META_KEY, JSON.stringify(ledgerMeta)); } catch (e) {}
+    }
     return ledgerMeta;
   }
   function saveLedger(silent){
@@ -6553,6 +6563,10 @@
     const mergedMeta = LC.mergeMeta(ledgerMeta, meta);
     ledgerEntries = LC.mergeEntries(ledgerEntries, back.entries, mergedMeta.gone);
     ledgerMeta = mergedMeta;
+    /* 구 '기간합계' 칩이 드라이브 사본에서 되살아나도 다시 걷어낸다 */
+    const oldCats = ledgerMeta.categories || [];
+    const keepCats = oldCats.filter(x => String(x).replace(/\s+/g, '') !== '기간합계');
+    if (keepCats.length !== oldCats.length) ledgerMeta.categories = keepCats;
     const changed = JSON.stringify(ledgerEntries) !== before || JSON.stringify(ledgerMeta) !== beforeMeta;
     if (changed) {
       try {
@@ -6625,6 +6639,16 @@
 
   /* 라이버 키 → 이름·색·프사. ① 아카이브 채널 ② ledgerMeta.livers(내가 추가) ③ 사전(니지산지 269명)
      'c:히바리' 처럼 예전에 커스텀 키로 저장한 것도 사전에서 같은 사람(渡会雲雀)을 찾아 이어 준다. */
+  /* 가계부에서는 애칭 대신 풀네임 — 사전의 ko 이름(히바치 마나 · 시로세 이스미), 없으면 채널 이름.
+     방송 달력 상단 칩은 그대로 shortName·tabName 을 쓴다. */
+  function lgFullName(c){
+    if (!c) return '';
+    if (isSubChannel(c)) return unitLabel(c);
+    const byYt = (LIVER_DICT.loaded && LIVER_DICT.liverByYt)
+      ? (LIVER_DICT.liverByYt.get(c.ytChannelId) || LIVER_DICT.liverByYt.get(c.channelId)) : null;
+    const d = byYt || dictLiverFor(c.ja, c.name, tabName(c), c.alias, shortName(c));
+    return (d && (d.ko || d.en || d.ja)) || c.name || tabName(c) || shortName(c);
+  }
   function lgLiverInfo(key){
     if (!key) return {key: '', name: '기타', ja: '', color: 'var(--ink3)', avatar: '', unit: ''};
     const c = S.chMap[key];
@@ -6632,7 +6656,7 @@
       const off = c.avatar ? null : officialAvatarOf(c.name, c.ja, tabName(c));
       return {
         key,
-        name: isSubChannel(c) ? unitLabel(c) : (tabName(c) || shortName(c)),
+        name: lgFullName(c),
         ja: c.ja || '',
         color: normHex(c.color) || paletteColor(key),
         avatar: c.avatar || (off ? off.avatar : ''),
@@ -6658,16 +6682,16 @@
       const off = m.avatar ? null : officialAvatarOf(m.name, m.ja, bare);
       return {
         key,
-        name: d ? getLiverLabel(key, m.name) : (m.name || key),
+        name: d ? (d.ko || d.en || d.ja) : (m.name || key),
         ja: m.ja || (d ? d.ja : '') || (off ? off.ja : ''),
         color: normHex(m.color) || getLiverColor(key, m.name) || (off ? (OFFICIAL_COLORS[off.ja] || '') : '') || paletteColor(key),
-        avatar: m.avatar || getLiverAvatar(key, m.name) || (off ? off.avatar : ''),
+        avatar: m.avatar || (d ? d.avatar : '') || getLiverAvatar(key, bare) || (off ? off.avatar : ''),
         unit: d && d.units && d.units.length ? d.units[0] : ''
       };
     }
     const d = dictLiverFor(key, bare);
     if (d) return {
-      key, name: dictLabel(d), ja: d.ja || '',
+      key, name: d.ko || d.en || d.ja || d.key, ja: d.ja || '',
       color: normHex(d.color) || paletteColor(key),
       avatar: d.avatar || '',
       unit: d.units && d.units.length ? d.units[0] : ''
@@ -6720,7 +6744,9 @@
     return LC.groupItems(items, mode);
   }
   function lgCats(){
-    return LC.CATS.concat(ledgerMeta.categories || []).filter((x, i, a) => a.indexOf(x) === i);
+    return LC.CATS.concat(ledgerMeta.categories || [])
+      .filter(x => String(x).replace(/\s+/g, '') !== '기간합계')
+      .filter((x, i, a) => a.indexOf(x) === i);
   }
   function lgPlaces(){
     return LC.PLACES.concat(ledgerMeta.places || []).filter((x, i, a) => a.indexOf(x) === i);
@@ -6801,15 +6827,13 @@
   const TRUCK_ICON =
     '<svg class="truck" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.6 6.4h9.2c.4 0 .7.3.7.7v6.6H2.6a.7.7 0 0 1-.7-.7V7.1c0-.4.3-.7.7-.7Z" fill="currentColor"/><path d="M12.9 9.3h3.5c.2 0 .5.1.6.3l2.9 2.9c.2.2.3.4.3.6v.6c0 .3-.3.6-.6.6h-6.7V9.3Z" fill="currentColor" opacity=".68"/><circle cx="6.4" cy="16.3" r="1.75" fill="currentColor"/><circle cx="17" cy="16.3" r="1.75" fill="currentColor"/></svg>';
   function lgDockHtml(v){
+    /* 알약은 화면 가로 정중앙, ＋는 오른쪽 끝 — 둘을 따로 띄운다 (390px에서 좌우 대칭) */
     return `<div class="lg-dock" role="group" aria-label="가계부 보기 전환·지출 추가">
-      <div class="lg-dock-in">
-        <span class="lg-dock-sp" aria-hidden="true"></span>
-        <div class="lg-seg lg-dock-seg" role="group" aria-label="가계부 보기">
-          <button type="button" data-lgview="chart" class="${v === 'chart' ? 'on' : ''}" aria-pressed="${v === 'chart'}" aria-label="통계 차트" title="통계 차트">${LG_ICON_CHART}</button>
-          <button type="button" data-lgview="calendar" class="${v === 'calendar' ? 'on' : ''}" aria-pressed="${v === 'calendar'}" aria-label="달력 보기" title="달력 보기">${LG_ICON_CAL}</button>
-        </div>
-        <button type="button" class="lg-fab" id="lgAddTop" aria-label="지출 추가" title="지출 추가">＋</button>
+      <div class="lg-seg lg-dock-seg" role="group" aria-label="가계부 보기">
+        <button type="button" data-lgview="chart" class="${v === 'chart' ? 'on' : ''}" aria-pressed="${v === 'chart'}" aria-label="통계 차트" title="통계 차트">${LG_ICON_CHART}</button>
+        <button type="button" data-lgview="calendar" class="${v === 'calendar' ? 'on' : ''}" aria-pressed="${v === 'calendar'}" aria-label="달력 보기" title="달력 보기">${LG_ICON_CAL}</button>
       </div>
+      <button type="button" class="lg-fab" id="lgAddTop" aria-label="지출 추가" title="지출 추가">＋</button>
     </div>`;
   }
 
@@ -6918,7 +6942,7 @@
     const otherCur = lgOtherCur();
     const approx = total > 0 ? otherTotal * (Math.max(0, r.value) / total) : 0;
     const av = `<i style="background:${esc(info.color)}">${esc((info.name || '?').slice(0, 1))}</i>` +
-      (info.avatar ? `<img src="${esc(info.avatar)}" alt="" loading="lazy" onerror="this.remove()">` : '');
+      (info.avatar ? `<img src="${esc(info.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '');
     /* 상세 내역은 이 행(라이버·유닛)의 몫만 보여 준다 — 예전에는 기록 총액이 그대로 찍혔다.
        라이버별이면 그 라이버의 몫(직접 입력했으면 직접 넣은 금액), 유닛별이면 유닛에 든 라이버 몫의 합.
        칸을 누르면 여는 수정 시트는 원래 입력한 총액을 그대로 연다(data-lgedit). */
@@ -7312,7 +7336,7 @@
       id: '', date: presetDate || TODAY, title: '', amount: '', cur: lgCur(),
       rate: lgRateFor(presetDate || TODAY) || LC.DEFAULT_JPY_KRW,
       usdRate: lgUsdRateFor(presetDate || TODAY) || LC.DEFAULT_USD_KRW,
-      kind: 'expense', livers: [], category: '굿즈', place: '니지스토어',
+      kind: 'expense', livers: [], category: '굿즈', place: '',
       shipMonth: '', arrived: false, note: '', orderNo: '', groupTotal: 0,
       createdAt: '', updatedAt: ''
     };
@@ -7322,7 +7346,10 @@
     let rateMsg = '';
 
     const cur = LC.CUR.includes(d.cur) ? d.cur : 'JPY';
-    const catChips = lgCats();
+    /* 기본 카테고리 칩은 굿즈·보이스·음반·티켓·멤버십 5개 — 배송비류는 위 부대비용 칸과 겹쳐 뺐다.
+       예전 기록(현지배송비·해외배송비)을 수정할 때는 그 칩을 하나 더 보여 준다. */
+    const catChips = lgCats().filter(c => !LC.SHIP_CATS.includes(c));
+    if (d.category && LC.SHIP_CATS.includes(d.category) && !catChips.includes(d.category)) catChips.push(d.category);
     const placeChips = lgPlaces();
 
     sheetBody.innerHTML =
@@ -7364,23 +7391,29 @@
           <input id="lgTitle" class="f-in sm" type="text" value="${esc(d.title || '')}" placeholder="예: 니지타운 마스코트 3종" enterkeyhint="done"></div>
 
         <div class="lg-shipfee" id="lgShipFee" aria-label="부대비용 (선택)">
-          <div class="row">
-            <span class="lbl">현지배송</span>
-            <input id="lgShipFeeLocal" class="f-in sm" type="number" inputmode="decimal" min="0" step="1" placeholder="0" aria-label="현지배송비"
-              value="${d.localShipping ? esc(String(d.localShipping.amount)) : ''}">
-            <button type="button" class="curbtn" data-feecur="local" aria-label="현지배송비 통화">${LC.SYMBOL[(d.localShipping && d.localShipping.currency) || 'JPY'] || '¥'}</button>
+          <div class="fee">
+            <span class="fee-lbl">현지배송</span>
+            <div class="fee-in">
+              <input id="lgShipFeeLocal" class="f-in sm" type="number" inputmode="decimal" min="0" step="1" placeholder="0" aria-label="현지배송비"
+                value="${d.localShipping ? esc(String(d.localShipping.amount)) : ''}">
+              <button type="button" class="curbtn" data-feecur="local" aria-label="현지배송비 통화">${LC.SYMBOL[(d.localShipping && d.localShipping.currency) || 'JPY'] || '¥'}</button>
+            </div>
           </div>
-          <div class="row">
-            <span class="lbl">해외배송</span>
-            <input id="lgShipFeeIntl" class="f-in sm" type="number" inputmode="decimal" min="0" step="1" placeholder="0" aria-label="해외배송비"
-              value="${d.intlShipping ? esc(String(d.intlShipping.amount)) : ''}">
-            <button type="button" class="curbtn" data-feecur="intl" aria-label="해외배송비 통화">${LC.SYMBOL[(d.intlShipping && d.intlShipping.currency) || 'USD'] || '$'}</button>
+          <div class="fee">
+            <span class="fee-lbl">해외배송</span>
+            <div class="fee-in">
+              <input id="lgShipFeeIntl" class="f-in sm" type="number" inputmode="decimal" min="0" step="1" placeholder="0" aria-label="해외배송비"
+                value="${d.intlShipping ? esc(String(d.intlShipping.amount)) : ''}">
+              <button type="button" class="curbtn" data-feecur="intl" aria-label="해외배송비 통화">${LC.SYMBOL[(d.intlShipping && d.intlShipping.currency) || 'USD'] || '$'}</button>
+            </div>
           </div>
-          <div class="row">
-            <span class="lbl">수수료</span>
-            <input id="lgShipFeeFee" class="f-in sm" type="number" inputmode="decimal" min="0" step="1" placeholder="0" aria-label="수수료"
-              value="${d.fee ? esc(String(d.fee.amount)) : ''}">
-            <button type="button" class="curbtn" data-feecur="fee" aria-label="수수료 통화">${LC.SYMBOL[(d.fee && d.fee.currency) || cur] || '¥'}</button>
+          <div class="fee">
+            <span class="fee-lbl">수수료</span>
+            <div class="fee-in">
+              <input id="lgShipFeeFee" class="f-in sm" type="number" inputmode="decimal" min="0" step="1" placeholder="0" aria-label="수수료"
+                value="${d.fee ? esc(String(d.fee.amount)) : ''}">
+              <button type="button" class="curbtn" data-feecur="fee" aria-label="수수료 통화">${LC.SYMBOL[(d.fee && d.fee.currency) || cur] || '¥'}</button>
+            </div>
           </div>
         </div>
 
@@ -7394,9 +7427,9 @@
           <div class="cf-chips" id="lgLvSel"></div>
           <div class="lg-splitbox" id="lgSplitBox" hidden></div>
           <div class="lg-lv-search">
-            <input id="lgLvSearch" class="f-in sm" type="text" placeholder="라이버 이름 검색 (히바리 · 멧차츠에)" autocomplete="off">
+            <input id="lgLvSearch" class="f-in sm" type="text" placeholder="라이버 이름 검색 (예: 마나 · 히바리)" autocomplete="off">
+            <div class="lg-lv-list" id="lgLvList"></div>
           </div>
-          <div class="lg-lv-list" id="lgLvList"></div>
           <div class="lg-lv-new" id="lgLvNewBox" hidden>
             <input id="lgLvNewName" class="f-in sm" type="text" placeholder="라이버 이름">
             <input id="lgLvNewColor" type="color" value="${esc(paletteColor('new'))}" aria-label="라이버 색">
@@ -7413,20 +7446,19 @@
           <div class="lg-chip-add" id="lgCatAdd" hidden><input class="f-in sm" id="lgCatAddIn" placeholder="카테고리 이름"><button type="button" class="cc-btn yes" data-chip-save="cat">추가</button></div>
         </div>
 
-        <div class="form-group"><label>구매처 <span class="fg-opt">비워도 돼요</span></label>
-          <div class="lg-chips" id="lgPlaceChips">
-            ${placeChips.map(c => `<button type="button" class="cpill ${d.place === c ? 'on' : ''}" data-place-v="${esc(c)}">${esc(c)}</button>`).join('')}
-            <button type="button" class="cpill lg-chip-plus" data-chip-add="place">＋</button>
-          </div>
-          <input id="lgPlaceFree" class="f-in sm lg-place-free" type="text" list="lgPlaceList" autocomplete="off"
-            placeholder="직접 입력 (라쿠텐 · 메루카리 · 훗타운 …)" value="${placeChips.includes(d.place) ? '' : esc(d.place || '')}">
-          <datalist id="lgPlaceList">${placeChips.map(c => `<option value="${esc(c)}"></option>`).join('')}</datalist>
-          <div class="lg-chip-add" id="lgPlaceAdd" hidden><input class="f-in sm" id="lgPlaceAddIn" placeholder="구매처 이름"><button type="button" class="cc-btn yes" data-chip-save="place">추가</button></div>
-        </div>
-
-        <details class="memo-more" id="lgMore">
-          <summary>추가 옵션 <span class="mm-sub">공구 · 발송 예정월 · 메모</span></summary>
+        <details class="memo-more" id="lgMore"${d.place ? ' open' : ''}>
+          <summary>추가 옵션 <span class="mm-sub">구매처 · 공구 · 발송 예정월 · 메모</span></summary>
           <div class="mm-body">
+            <div class="form-group"><label>구매처 <span class="fg-opt">비워도 돼요</span></label>
+              <div class="lg-chips" id="lgPlaceChips">
+                ${placeChips.map(c => `<button type="button" class="cpill ${d.place === c ? 'on' : ''}" data-place-v="${esc(c)}">${esc(c)}</button>`).join('')}
+                <button type="button" class="cpill lg-chip-plus" data-chip-add="place">＋</button>
+              </div>
+              <input id="lgPlaceFree" class="f-in sm lg-place-free" type="text" list="lgPlaceList" autocomplete="off"
+                placeholder="직접 입력 (라쿠텐 · 메루카리 · 훗타운 …)" value="${placeChips.includes(d.place) ? '' : esc(d.place || '')}">
+              <datalist id="lgPlaceList">${placeChips.map(c => `<option value="${esc(c)}"></option>`).join('')}</datalist>
+              <div class="lg-chip-add" id="lgPlaceAdd" hidden><input class="f-in sm" id="lgPlaceAddIn" placeholder="구매처 이름"><button type="button" class="cc-btn yes" data-chip-save="place">추가</button></div>
+            </div>
             <div class="form-group"><label for="lgGroupTotal">공구 총액 <span class="fg-opt">내 몫만 위 금액에 넣어요</span></label>
               <div class="lg-group">
                 <input id="lgGroupTotal" class="f-in sm" type="number" inputmode="decimal" min="0" placeholder="총액" value="${d.groupTotal ? esc(String(d.groupTotal)) : ''}">
@@ -7510,6 +7542,8 @@
         else { d.place = ''; if (free) free.value = parsed.place; }
         const box = $('lgPlaceChips');
         if (box) box.querySelectorAll('[data-place-v]').forEach(x => x.classList.toggle('on', x.dataset.placeV === d.place));
+        const more = $('lgMore');
+        if (more) more.open = true;   /* 접혀 있으면 펼쳐서 채운 구매처를 보여 준다 */
         done.push('구매처');
       }
       const feeLocal = $('lgShipFeeLocal'), feeIntl = $('lgShipFeeIntl');
@@ -7659,21 +7693,49 @@
       const nq = normName(q || '');
       const out = [];
       const seen = new Set();
+      /* 사전(dictSearch)에서 이미 이름·별칭으로 걸린 후보는 matched 로 넘어와 필터를 건너뛴다.
+         ('메챠'로 찾은 히바치 마나처럼 멤버 객체의 이름에는 그 글자가 없어서, 다시 이름으로
+          검사하면 100% 탈락하던 버그) */
       const push = c => {
         if (!c || seen.has(c.key)) return;
-        if (nq && !normName(c.name + ' ' + (c.ja || '') + ' ' + c.key + ' ' + (c.alias || '')).includes(nq)) return;
+        const matched = !!c.matched;
+        if (!matched && nq && !normName(c.name + ' ' + (c.ja || '') + ' ' + c.key + ' ' + (c.alias || '')).includes(nq)) return;
         seen.add(c.key);
-        out.push(c);
+        out.push({key: c.key, name: c.name, ja: c.ja || '', color: c.color, avatar: c.avatar || '',
+          blurb: c.blurb || '', sub: c.sub || ''});
       };
-      S.channels.forEach(c => {
-        if (!c || c.id === 'collab' || isSubChannel(c)) return;
-        push({key: c.id, name: tabName(c) || shortName(c), ja: c.ja || '', color: normHex(c.color) || paletteColor(c.id), avatar: c.avatar || '', blurb: '내 채널'});
+      const addChannel = (c, sub, matched) => push({
+        key: c.id, name: lgFullName(c), ja: c.ja || '',
+        color: normHex(c.color) || paletteColor(c.id), avatar: c.avatar || '',
+        blurb: '내 채널', sub: sub || '', alias: tabName(c) + ' ' + shortName(c), matched: !!matched
       });
-      Object.keys(ledgerMeta.livers || {}).forEach(k => {
-        const m = ledgerMeta.livers[k];
-        push({key: k, name: m.name || k, ja: m.ja || '', color: normHex(m.color) || paletteColor(k), avatar: m.avatar || '', blurb: '내가 추가'});
-      });
+      /* 사전 라이버 → 이미 켜 둔 내 채널(같은 유튜브 채널이거나 이름이 같다) */
+      const myChannelOf = l => {
+        if (!l) return null;
+        const names = [l.ja, l.ko, l.en].filter(Boolean).map(normName);
+        return S.channels.find(c => {
+          if (!c || c.id === 'collab' || isSubChannel(c)) return false;
+          if (l.yt && (c.ytChannelId === l.yt || c.channelId === l.yt)) return true;
+          return [c.name, c.ja, c.alias].filter(Boolean).map(normName).some(n => names.includes(n));
+        }) || null;
+      };
+      const unitOf = l => (l && l.units && l.units.length ? LIVER_DICT.unitByKey.get(l.units[0]) : null);
       if (nq) {
+        /* 유닛 이름(메챠·멧차츠에·로후마오)으로 찾으면 그 유닛 멤버를 맨 위에 — 내 채널 멤버도 함께 */
+        dictSearch(q, 'unit').slice(0, 2).forEach(u => {
+          const sub = dictLabel(u, true);
+          (u.members || []).forEach(k => {
+            const l = LIVER_DICT.liverByKey.get(k);
+            if (!l) return;
+            const mine = myChannelOf(l);
+            if (mine) addChannel(mine, sub, true);
+            else push({
+              key: 'off:' + l.ja, name: l.ko || l.ja, ja: l.ja,
+              color: normHex(l.color) || paletteColor(l.key), avatar: l.avatar || '',
+              blurb: '니지산지', sub, matched: true
+            });
+          });
+        });
         const chNames = new Set();
         const chYt = new Set();
         S.channels.forEach(c => {
@@ -7682,29 +7744,29 @@
           if (c.ytChannelId) chYt.add(c.ytChannelId);
           if (c.channelId) chYt.add(c.channelId);
         });
-        /* 내 채널에 이미 있는 사람은 제외하고, 사전(269명)에서 별칭까지 보고 찾는다 */
+        /* 사전(269명)에서 별칭까지 보고 찾는다 — 별칭으로만 걸린 라이버도 빠지지 않게,
+           내 채널에 있는 사람은 그 채널로 보여 준다 */
         dictSearch(q, 'liver').forEach(l => {
+          const mine = myChannelOf(l);
+          if (mine) { addChannel(mine, unitOf(l) ? dictLabel(unitOf(l), true) : '', true); return; }
           if (chYt.has(l.yt) || chNames.has(normName(l.ja)) || chNames.has(normName(l.ko))) return;
-          const unit = l.units && l.units.length ? LIVER_DICT.unitByKey.get(l.units[0]) : null;
+          const unit = unitOf(l);
           push({
             key: 'off:' + l.ja, name: l.ko || l.ja, ja: l.ja,
             color: normHex(l.color) || paletteColor(l.key), avatar: l.avatar || '',
-            blurb: '니지산지', sub: unit ? dictLabel(unit, true) : ''
+            blurb: '니지산지', sub: unit ? dictLabel(unit, true) : '', matched: true
           });
         });
-        /* 사전에서 유닛 이름(멧차츠에·로후마오·쿠로노와)으로 찾으면 그 멤버들을 보여 준다 */
-        dictSearch(q, 'unit').slice(0, 2).forEach(u => {
-          (u.members || []).forEach(k => {
-            const l = LIVER_DICT.liverByKey.get(k);
-            if (!l) return;
-            if (chYt.has(l.yt) || chNames.has(normName(l.ja)) || chNames.has(normName(l.ko))) return;
-            push({
-              key: 'off:' + l.ja, name: l.ko || l.ja, ja: l.ja,
-              color: normHex(l.color) || paletteColor(l.key), avatar: l.avatar || '',
-              blurb: '니지산지', sub: dictLabel(u, true)
-            });
-          });
-        });
+      }
+      S.channels.forEach(c => {
+        if (!c || c.id === 'collab' || isSubChannel(c)) return;
+        addChannel(c, '');
+      });
+      Object.keys(ledgerMeta.livers || {}).forEach(k => {
+        const m = ledgerMeta.livers[k];
+        push({key: k, name: m.name || k, ja: m.ja || '', color: normHex(m.color) || paletteColor(k), avatar: m.avatar || '', blurb: '내가 추가'});
+      });
+      if (nq) {
         /* 사전에 없는 이름은 기존 공식색 표로 한 번 더 */
         if (!LIVER_DICT.loaded) Object.keys(OFFICIAL_COLORS).forEach(name => {
           const nn = normName(name);
@@ -7723,7 +7785,7 @@
         ? list.map(c => {
             const on = d.livers.includes(c.key);
             return `<button type="button" class="lg-lv${on ? ' on' : ''}" data-lv="${esc(c.key)}">
-              <span class="lg-lv-av"><i style="background:${esc(c.color)}"></i>${c.avatar ? `<img src="${esc(c.avatar)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>
+              <span class="lg-lv-av"><i style="background:${esc(c.color)}"></i>${c.avatar ? `<img src="${esc(c.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
               <span class="lg-lv-nm">${esc(c.name)}${c.ja || c.sub ? `<small>${esc([c.ja, c.sub].filter(Boolean).join(' · '))}</small>` : ''}</span>
               <span class="lg-lv-ck">${on ? '✓' : ''}</span>
             </button>`;
@@ -7740,6 +7802,15 @@
     renderLvSel();
     renderLvList();
     listBox.hidden = true;
+    /* 검색 결과는 검색창 바로 아래 드롭다운 — 바깥을 누르면 닫힌다 */
+    if (lgLvOutside) document.removeEventListener('pointerdown', lgLvOutside, true);
+    lgLvOutside = e => {
+      if (!searchIn.isConnected) { document.removeEventListener('pointerdown', lgLvOutside, true); return; }
+      const t = e.target;
+      if (t && t.closest && t.closest('.lg-lv-search')) return;
+      listBox.hidden = true;
+    };
+    document.addEventListener('pointerdown', lgLvOutside, true);
 
     selBox.onclick = e => {
       const b = e.target.closest('[data-lv-off]');
@@ -7751,8 +7822,12 @@
       const b = e.target.closest('[data-lv]');
       if (!b) return;
       const k = b.dataset.lv;
-      d.livers = d.livers.includes(k) ? d.livers.filter(x => x !== k) : d.livers.concat(k);
-      renderLvSel(); renderLvList();
+      const adding = !d.livers.includes(k);
+      d.livers = adding ? d.livers.concat(k) : d.livers.filter(x => x !== k);
+      renderLvSel();
+      /* 고른 뒤에는 검색어를 비우고 드롭다운을 닫는다 — 아래 칸이 밀리지 않고 칩만 는다 */
+      if (adding) { searchIn.value = ''; listBox.hidden = true; }
+      renderLvList();
     };
     searchIn.addEventListener('focus', () => { listBox.hidden = false; });
     searchIn.addEventListener('input', () => { listBox.hidden = false; renderLvList(); });
@@ -7971,11 +8046,13 @@
       const rate = Number(rateIn.value) || LC.DEFAULT_JPY_KRW;
       const usdRate = Number(usdRateIn.value) || LC.DEFAULT_USD_KRW;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('날짜를 골라 주세요'); return; }
-      if (!(amount > 0)) { toast('금액을 넣어 주세요'); return; }
+      /* 부대비용(현지·해외배송·수수료)만 있는 기록도 저장 — 본품 + 부대비용 합 > 0 이면 된다 */
+      const costs = readCosts();
+      if (!(amount > 0) && !Object.keys(costs).length) { toast('금액이나 배송비를 넣어 주세요'); return; }
       if (!title) { toast('품목을 적어 주세요'); return; }
       /* 라이버별 직접 입력 — 합계가 총액과 다르면 총액에 맞춰 바로잡고 알린다 */
       let splits = null;
-      if (splitMode === 'manual' && d.livers.length >= 2) {
+      if (splitMode === 'manual' && d.livers.length >= 2 && amount > 0) {
         const {vals, sum} = readSplitValues();
         if (!(sum > 0)) { toast('라이버별 금액을 넣어 주세요'); return; }
         splits = LC.fitSplits(vals, d.livers, amount);
@@ -7987,7 +8064,6 @@
         ledgerMeta.places = (ledgerMeta.places || []).concat(freePlace);
         saveLedgerMeta(true);
       }
-      const costs = readCosts();
       const stamp = new Date().toISOString();
       const rec = LC.normEntry({
         id: d.id || LC.newId(),
