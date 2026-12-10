@@ -1013,6 +1013,7 @@
     const goneSet = goneKeys();
     Object.keys(keys).forEach(k => {
       if (!SYNC_KEY_RE.test(k) || k === 'bg_custom_ch' || k === 'bg_preset' || k === CUSTOM_VID_KEY) return;
+      if (k === LEDGER_KEY || k === LEDGER_META_KEY) return;   /* 가계부는 위 mergeLedgerRemote 가 id 로 합친다 */
       if (k === GONE_KEY) return;                    /* bg_gone 은 위에서 합침 */
       if (goneSet.has(k)) return;                    /* 지운 스크랩은 되살리지 않는다 */
       if (localStorage.getItem(k) === null) {
