@@ -12,6 +12,10 @@
      대신 들고 있는 예고 카드다. 미래·시작 3시간 이내만 달력에 올리고, 넣었던 예고는
      시작 3시간이 지나거나 홀로덱스가 더 이상 주지 않으면 다음 실행에서 자동으로 지운다.
      같은 방송의 실제 대기실(stream)이 열리면 예고 대신 실제 영상을 남긴다.
+   · **오프라인 현장 행사 예고**(placeholderType 'event' — 카드게임 발표회·전시 같은 현장 일정,
+     예: 레오 2027-01-16 카드게임 START CEREMONY) — 방송이 아니므로 넣지 않는다.
+     달력에 이미 들어 있던 행사 예고도 다음 실행에서 지운다. 방송 예고(scheduled-yt-stream·
+     external-stream 등)만 남긴다.
    · 2026년 이전, 지난 60일보다 오래된 과거, 45일보다 먼 미래
    · 쇼츠(#shorts, 65초 이하 영상)
    · 방송이 아니라 잘라낸 하이라이트·편집본: 15분 미만이면서 커버곡·MV·오리지널 곡이 아닌 영상,
@@ -197,6 +201,19 @@ def save_json(path, obj, compact=False):
             json.dump(obj, f, ensure_ascii=False, separators=(',', ':'))
         else:
             json.dump(obj, f, ensure_ascii=False, indent=1)
+
+
+def is_event_placeholder(v):
+    """오프라인 현장 행사 예고인지 (type 'placeholder' + placeholderType 'event').
+
+    홀로덱스는 방송 예고(scheduled-yt-stream·external-stream 등)뿐 아니라 오프라인 행사 일정도
+    placeholder 로 준다. 행사는 방송이 아니라 달력에 올릴 것이 아니므로 event 만 걸러낸다.
+    """
+    if not isinstance(v, dict):
+        return False
+    if str(v.get('type') or '').strip().lower() != 'placeholder':
+        return False
+    return str(v.get('placeholderType') or '').strip().lower() == 'event'
 
 
 def parse_dt(s):
@@ -711,6 +728,7 @@ def main():
     reg_guest = OrderedDict()    # video id -> {'host': 채널 id, 'row': 원본, 'pids': set(), 'ment': set()}
     fetch_errors = []
     ph_seen = set()      # 이번 실행에서 홀로덱스가 아직 주고 있는 예고(placeholder) id
+    event_ph_ids = set()  # 오프라인 현장 행사 예고(event) id — 달력에서 지울 대상
     for pid in PERSONAL_IDS:
         yt = yt_by_pid.get(pid)
         if not yt:
@@ -727,7 +745,10 @@ def main():
             if not isinstance(v, dict) or not v.get('id'):
                 continue
             if v.get('type') == 'placeholder':
-                ph_seen.add(v['id'])   # 필터에서 빠져도 '아직 살아 있는 예고'로 기록
+                if is_event_placeholder(v):
+                    event_ph_ids.add(v['id'])   # 오프라인 현장 행사 — 달력에 올리지 않고 기존 항목도 지운다
+                else:
+                    ph_seen.add(v['id'])   # 필터에서 빠져도 '아직 살아 있는 예고'로 기록
             ch = v.get('channel') or {}
             vid = v['id']
             if ch.get('id') in registered or vid in known_channel_ids:
@@ -769,6 +790,9 @@ def main():
             if not isinstance(v, dict) or not v.get('id'):
                 continue
             vid = v['id']
+            if is_event_placeholder(v):
+                event_ph_ids.add(vid)   # 공식 채널 쪽으로 들어온 행사 예고도 기존 달력에서 지운다
+                continue
             if vid in known_ids or vid in candidates:
                 continue
             if (v.get('channel') or {}).get('id') not in OFFICIAL_CHANNELS:
@@ -865,6 +889,10 @@ def main():
         is_ph = vtype == 'placeholder'      # 아직 유튜브 대기실이 없는 예고 카드
         if vtype not in ('stream', 'placeholder'):
             skip['stream 아님'] += 1
+            continue
+        if is_event_placeholder(v):
+            # 오프라인 현장 행사(placeholderType 'event')는 방송이 아니다 — 방송 예고만 남긴다
+            skip['오프라인 행사(event)'] += 1
             continue
         status = (d.get('st') or v.get('status') or '').lower()
         if status in ('missing', 'placeholder'):
@@ -1119,6 +1147,9 @@ def main():
         for it in existing_items:
             if not it.get('ph'):
                 kept_ph.append(it)
+                continue
+            if it.get('id') in event_ph_ids or str(it.get('phType') or '').strip().lower() == 'event':
+                ph_removed.append((it, '오프라인 행사(event)'))
                 continue
             mm = minutes_of(it.get('time'))
             st = None
