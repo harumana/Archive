@@ -6,8 +6,12 @@
 2. channels.json 에 등록된 채널(개인·유닛 17개)과 니지산지 공식 채널의 영상은
    fetch_rss.py 가 이미 다루므로 절대 넣지 않는다. → 외부(미등록) 채널만 대상.
 3. 다음은 넣지 않는다.
-   · type != 'stream' (클립·placeholder 등)
+   · type 이 'stream'·'placeholder' 가 아닌 것 (클립 등)
    · status 'missing'/'placeholder', 또는 시작 시각이 없거나 이미 지난 'upcoming' (유령 대기실)
+   · **예고(placeholder)** 중 시작이 3시간 넘게 지난 것 — 유튜브 대기실이 열리기 전 홀로덱스가
+     대신 들고 있는 예고 카드다. 미래·시작 3시간 이내만 달력에 올리고, 넣었던 예고는
+     시작 3시간이 지나거나 홀로덱스가 더 이상 주지 않으면 다음 실행에서 자동으로 지운다.
+     같은 방송의 실제 대기실(stream)이 열리면 예고 대신 실제 영상을 남긴다.
    · 2026년 이전, 지난 60일보다 오래된 과거, 45일보다 먼 미래
    · 쇼츠(#shorts, 65초 이하 영상)
    · 방송이 아니라 잘라낸 하이라이트·편집본: 15분 미만이면서 커버곡·MV·오리지널 곡이 아닌 영상,
@@ -79,6 +83,7 @@ INCOMPLETE = []     # --backfill 중 페이지 조회가 실패해 잘린 (ytCha
 PAST_DAYS = 60          # 지난 60일까지만 (평상시)
 OFFICIAL_PAST_DAYS = 60  # 공식 채널 훑기도 평상시엔 60일까지만
 FUTURE_DAYS = 45        # 예정 방송은 45일 앞까지만
+PLACEHOLDER_GRACE_HOURS = 3  # 예고(placeholder)는 시작 3시간까지만 남긴다 — 그 뒤엔 유령 일정
 MIN_YEAR = 2026         # 2026년 이전은 무조건 제외 (평상시)
 BACKFILL_MIN_YEAR = 2018        # --backfill: 니지산지 데뷔(2018)부터
 BACKFILL_MAX_PER_CHANNEL = 20000  # --backfill: 채널당 collabs 안전 상한 (실제로는 빈 페이지에서 끝난다)
@@ -324,6 +329,20 @@ def clean_channel_name(name):
     s = re.sub(r'[\[［][^\]］]*[\]］]', '', s)
     s = re.sub(r'[（(]\s*[)）]', '', s)
     return s.strip(' -·|')
+
+
+def _title_tokens(text):
+    """제목 비교용 낱말 묶음 — 주소·기호를 빼고 2글자 이상만."""
+    s = re.sub(r'https?://\S+', ' ', str(text or '').lower())
+    return set(re.findall(r'[0-9a-z\u3040-\u30ff\u3400-\u9fff]{2,}', s))
+
+
+def similar_title(a, b):
+    """예고와 실제 대기실이 같은 방송인지 볼 때 쓰는 느슨한 제목 비교."""
+    ta, tb = _title_tokens(a), _title_tokens(b)
+    if not ta or not tb:
+        return False
+    return len(ta & tb) >= max(2, min(len(ta), len(tb)) // 3)
 
 
 def is_clip_title(title):
@@ -691,6 +710,7 @@ def main():
     kw_guests = {}               # video id -> 제목으로 찾은 출연자 yt id (공식 영상용)
     reg_guest = OrderedDict()    # video id -> {'host': 채널 id, 'row': 원본, 'pids': set(), 'ment': set()}
     fetch_errors = []
+    ph_seen = set()      # 이번 실행에서 홀로덱스가 아직 주고 있는 예고(placeholder) id
     for pid in PERSONAL_IDS:
         yt = yt_by_pid.get(pid)
         if not yt:
@@ -706,6 +726,8 @@ def main():
         for v in rows:
             if not isinstance(v, dict) or not v.get('id'):
                 continue
+            if v.get('type') == 'placeholder':
+                ph_seen.add(v['id'])   # 필터에서 빠져도 '아직 살아 있는 예고'로 기록
             ch = v.get('channel') or {}
             vid = v['id']
             if ch.get('id') in registered or vid in known_channel_ids:
@@ -839,7 +861,9 @@ def main():
         if not d:
             skip['상세 조회 실패'] += 1
             continue
-        if v.get('type') != 'stream':
+        vtype = v.get('type')
+        is_ph = vtype == 'placeholder'      # 아직 유튜브 대기실이 없는 예고 카드
+        if vtype not in ('stream', 'placeholder'):
             skip['stream 아님'] += 1
             continue
         status = (d.get('st') or v.get('status') or '').lower()
@@ -849,6 +873,9 @@ def main():
         start = parse_dt(d.get('s')) or parse_dt(v.get('available_at')) or parse_dt(v.get('published_at'))
         if not start:
             skip['시작 시각 없음'] += 1
+            continue
+        if is_ph and start < now - timedelta(hours=PLACEHOLDER_GRACE_HOURS):
+            skip['지난 예고'] += 1
             continue
         bf = bool(slot['pids'] & backfill_pids)      # 신규 채널·백필 대상이 걸린 영상이면 과거 전체 허용
         official = (v.get('channel') or {}).get('id') in OFFICIAL_CHANNELS
@@ -915,6 +942,10 @@ def main():
             'pub': parse_dt(v.get('published_at')),
             'official': official,
             'units': [u for u in (d.get('u') or []) if u],
+            'ph': is_ph,
+            'thumb': v.get('thumbnail') or '',
+            'url': v.get('link') or '',
+            'phType': v.get('placeholderType') or '',
         })
     print(f'필터 통과 {len(kept)}건 / 제외 {sum(skip.values())}건 :: '
           + ', '.join(f'{k} {n}' for k, n in skip.most_common()))
@@ -1050,6 +1081,76 @@ def main():
     sessions = merged_sessions
 
     # 이미 collab.json 에 있는 세션/항목
+    # ── 3-2) 예고(placeholder) 정리 ───────
+    # 홀로덱스 예고는 유튜브 대기실이 열리기 전까지 대신 들고 있는 카드다. 시작 3시간이 지났거나
+    # 홀로덱스가 더 이상 주지 않는(취소·실제 대기실로 바뀐) 예고는 매 실행마다 지운다.
+    ph_removed = []
+    if any(it.get('ph') for it in existing_items):
+        # 같은 시간대의 '실제 영상' 목록 — 실제 대기실이 열렸으면 그 예고는 지운다
+        real_slots = []
+
+        def _add_real_slot(it):
+            mm = minutes_of(it.get('time'))
+            if not it.get('date') or mm is None:
+                return
+            real_slots.append((it.get('date'), mm, set(it.get('guests') or []),
+                               str(it.get('title') or ''), str(it.get('chName') or '')))
+
+        for it in existing_items:
+            if not it.get('ph'):
+                _add_real_slot(it)
+        for its in host_items.values():
+            for it in its.values():
+                _add_real_slot(it)
+
+        def _real_twin(date, min_of_day, guests, title, ch_name):
+            for d, m, g, t, cn in real_slots:
+                if d != date or abs(m - min_of_day) > 60:
+                    continue
+                if not (g & guests):
+                    continue
+                if cn and ch_name and cn == ch_name:
+                    return True
+                if similar_title(title, t):
+                    return True
+            return False
+
+        kept_ph = []
+        for it in existing_items:
+            if not it.get('ph'):
+                kept_ph.append(it)
+                continue
+            mm = minutes_of(it.get('time'))
+            st = None
+            if it.get('date') and mm is not None:
+                try:
+                    st = datetime.strptime(it['date'], '%Y-%m-%d').replace(
+                        hour=mm // 60, minute=mm % 60, tzinfo=KST)
+                except ValueError:
+                    st = None
+            if st and st < now - timedelta(hours=PLACEHOLDER_GRACE_HOURS):
+                ph_removed.append((it, '지난 예고'))
+                continue
+            if st and st > future_cut:
+                ph_removed.append((it, '기간 밖'))
+                continue
+            if not args.backfill and not fetch_errors and it.get('id') not in ph_seen:
+                ph_removed.append((it, '홀로덱스에서 사라짐'))
+                continue
+            if st and _real_twin(it.get('date'), mm, set(it.get('guests') or []),
+                                 str(it.get('title') or ''), str(it.get('chName') or '')):
+                ph_removed.append((it, '실제 대기실 열림'))
+                continue
+            kept_ph.append(it)
+        if ph_removed:
+            existing_items = kept_ph
+            existing_by_id = {it['id']: it for it in existing_items if it.get('id')}
+            print(f'예고 정리 {len(ph_removed)}건 :: ' +
+                  ', '.join(f'{k} {n}' for k, n in Counter(w for _, w in ph_removed).most_common()))
+            for it, why in ph_removed:
+                print(f"  − [{why}] {it.get('date')} {it.get('time') or '     '} "
+                      f"[{','.join(it.get('guests') or [])}] {it.get('chName', '')} | {str(it.get('title', ''))[:70]}")
+
     existing_slots = []
     for it in existing_items:
         mm = minutes_of(it.get('time'))
@@ -1064,6 +1165,7 @@ def main():
     added = []
     unit_added = {}   # 유닛 채널 id -> [item]  (공식 채널의 유닛 특방·데뷔·티저 영상)
     merged = []
+    refreshed = []    # 예고 항목의 예정 시각만 새로 맞췄을 때
     # 같은 날 같은 제목의 공식 영상이 두 번 올라온 경우(아카이브 재업로드 등)는 한 번만 넣는다
     added_titles = {(it.get('date'), str(it.get('title') or '').strip()) for it in existing_items if it.get('id')}
     unit_slots = []
@@ -1072,17 +1174,33 @@ def main():
             unit_slots.append({'ch': cid, 'date': it.get('date') or '', 'min': minutes_of(it.get('time')),
                                'guests': set(it.get('guests') or [])})
     for group in sessions:
-        rep = sorted(group, key=lambda x: (x['start'], -(int(x['dur'] or 0)), x['id']))[0]
+        # 같은 방송의 예고(placeholder)와 실제 대기실이 같이 잡히면 실제 대기실을 대표로 쓴다
+        real = [x for x in group if not x['ph']]
+        rep = sorted(real or group, key=lambda x: (x['start'], -(int(x['dur'] or 0)), x['id']))[0]
         # 합쳐진 세션은 참가한 개인 라이버를 모두 모은다
         union_guests = [p for p in PERSONAL_IDS if any(p in x['guests'] for x in group)]
         # 4-1) 이 영상이 이미 collab.json 에 있으면 guests 만 병합 (다른 필드는 보존)
         hit = None
-        for it in group:
+        for it in (group if rep['ph'] else real):
             if it['id'] in existing_by_id:
                 hit = it
                 break
         if hit:
             cur = existing_by_id[hit['id']]
+            if cur.get('ph'):
+                # 예고가 아직 달력에 있으면 예정 시각·링크·썸네일만 최신으로 맞춘다
+                new_date = hit['start'].strftime('%Y-%m-%d')
+                new_time = hit['start'].strftime('%H:%M')
+                if (cur.get('date'), cur.get('time')) != (new_date, new_time) and not args.dry_run:
+                    cur['date'], cur['time'] = new_date, new_time
+                    refreshed.append((cur, f'{new_date} {new_time}'))
+                if not args.dry_run:
+                    if hit.get('url') and cur.get('url') != hit['url']:
+                        cur['url'] = hit['url']
+                    if hit.get('thumb') and cur.get('thumb') != hit['thumb']:
+                        cur['thumb'] = hit['thumb']
+                    if hit.get('title') and cur.get('title') != hit['title']:
+                        cur['title'] = hit['title']
             guests = list(cur.get('guests') or [])
             before = len(guests)
             for pid in PERSONAL_IDS:
@@ -1095,7 +1213,9 @@ def main():
             skip['이미 있음'] += len(group) - 1
             continue
         # 4-2) 같은 날 45분 안에 같은 라이버가 걸린 기존 항목이 있으면 중복으로 보고 건너뜀
+        #      단 그 기존 항목이 예고(placeholder)이고 지금 실제 대기실이 왔으면 예고를 지우고 실제 영상을 넣는다
         dup = False
+        dup_slot = None
         for slot in existing_slots:
             if slot['date'] != rep['start'].strftime('%Y-%m-%d') or slot['min'] is None:
                 continue
@@ -1104,17 +1224,27 @@ def main():
             if slot['guests'] and not (slot['guests'] & set(rep['guests'])):
                 continue
             dup = True
+            dup_slot = slot
             break
         if dup:
-            skip['기존 항목과 중복'] += len(group)
-            continue
+            old = dup_slot['item'] if dup_slot else None
+            if old is not None and old.get('ph') and not rep['ph']:
+                existing_items = [x for x in existing_items if x is not old]
+                existing_by_id.pop(old.get('id'), None)
+                existing_slots = [s for s in existing_slots if s is not dup_slot]
+                ph_removed.append((old, '실제 대기실 열림'))
+                print(f"  − [예고→실제] {old.get('date')} {old.get('time') or ''} "
+                      f"{str(old.get('title', ''))[:60]} → {rep['id']}")
+            else:
+                skip['기존 항목과 중복'] += len(group)
+                continue
         # 4-3) 본인 채널에서 같은 시각대에 방송 중이면 그 사람은 외부 시점을 넣지 않는다
         #      (공식 채널 특방·티저는 mentions 가 사실이므로 본인 방송 여부로 빼지 않는다)
         if rep['official']:
             guests = list(union_guests)
             dropped = []
         else:
-            guests = [p for p in union_guests if not self_on_air(p, rep['start'])]
+            guests = [p for p in union_guests if not self_on_air(p, rep['start'], exact=rep['ph'])]
             dropped = [p for p in union_guests if p not in guests]
         if dropped:
             skip['본인 방송과 동시 시점'] += len(dropped)
@@ -1123,7 +1253,7 @@ def main():
         if not guests:
             continue
         title_key = (rep['start'].strftime('%Y-%m-%d'), (rep['title'] or '').strip())
-        if rep['official'] and title_key in added_titles:
+        if (rep['official'] or rep['ph']) and title_key in added_titles:
             skip['같은 제목 중복'] += len(group)
             continue
         added_titles.add(title_key)
@@ -1136,16 +1266,26 @@ def main():
             'date': rep['start'].strftime('%Y-%m-%d'),
             'time': rep['start'].strftime('%H:%M'),
             'title': rep['title'],
-            'duration': fmt_duration(rep['dur']),
+            # 예고는 아직 영상이 없다 — 길이를 비워 두어야 앱이 '예정'으로 보여준다
+            'duration': '' if rep['ph'] else fmt_duration(rep['dur']),
             'status': 'raw',
             'src': 'holodex',
         }
+        if rep['ph']:
+            item['ph'] = True
+            if rep.get('thumb'):
+                item['thumb'] = rep['thumb']       # 홀로덱스가 준 예고 썸네일(트위터·공식 페이지)
+            if rep.get('url'):
+                item['url'] = rep['url']           # 예고 출처 링크 — 앱이 영상 대신 이 링크를 연다
+            if rep.get('phType'):
+                item['phType'] = rep['phType']
         if rep['pub']:
             item['pub'] = rep['pub'].isoformat()
         # 공식 채널 영상이 유닛 하나에만 걸리면 그 유닛 달력에 넣는다
         # (앱이 유닛 달력을 소속 라이버 달력에 합쳐 보여줌) — 아니면 collab
+        # 예고는 collab.json 에만 둔다(정리·중복 확인을 한 곳에서 하려고)
         target = OFFICIAL_CATEGORY
-        if rep['official']:
+        if rep['official'] and not rep['ph']:
             units = set(rep['units'])
             if len(units) == 1:
                 target = units.pop()
@@ -1178,6 +1318,14 @@ def main():
     print(f'새로 추가 {len(added)}건 / 유닛 달력 {sum(len(v) for v in unit_added.values())}건 / '
           f'guests 병합 {len(merged)}건')
     print('제외 집계 :: ' + ', '.join(f'{k} {n}' for k, n in skip.most_common()))
+    ph_added = [it for it in added if it.get('ph')]
+    if ph_added:
+        print(f'예고(placeholder) 추가 {len(ph_added)}건')
+        for it in sorted(ph_added, key=lambda x: (x['date'], x['time'])):
+            print(f"  + {it['date']} {it['time']} [{','.join(it['guests'])}] {it['chName']} | {it['title'][:70]}")
+    if refreshed:
+        print(f'예고 시각 갱신 {len(refreshed)}건' +
+              ('' if args.verbose else ' :: ' + ', '.join(t for _, t in refreshed)))
 
     # 4-4) --prune: 이미 들어 있던 Holodex 항목 중 클립·편집본, 본인 방송과 겹치는 시점은 정리한다
     removed = []
@@ -1188,6 +1336,9 @@ def main():
         for it in existing_items:
             if it.get('src') != 'holodex' or not isinstance(it.get('guests'), list):
                 kept_existing.append(it)
+                continue
+            if it.get('ph'):
+                kept_existing.append(it)   # 예고는 3-2 에서 따로 정리한다
                 continue
             if is_clip_title(it.get('title')) or is_short_clip(it.get('title'), parse_duration(it.get('duration'))):
                 reason_counts['짧은 클립·편집본'] += 1
@@ -1238,7 +1389,8 @@ def main():
         print('\n--dry-run: 데이터는 쓰지 않았습니다.')
         return 0
 
-    if not added and not merged and not removed and not trimmed and not unit_added and not reg_touched:
+    if (not added and not merged and not removed and not trimmed and not unit_added
+            and not reg_touched and not ph_removed and not refreshed):
         print('변경 없음.')
         missing_idx = [p for p in PERSONAL_IDS if not (DATA / 'guests' / (p + '.json')).exists()]
         if args.rebuild or missing_idx:

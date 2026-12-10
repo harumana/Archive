@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v106';
+  const APP_VERSION = 'v107';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -1322,11 +1322,13 @@
     if (it && it.customImg) return it.customImg;
     if (it && it.isCustom) return customFallbackThumb(it);
     if (it && it.manual && it.manualThumb) return it.manualThumb;
+    if (it && it.thumb) return it.thumb;   /* 예고(placeholder) — 홀로덱스가 준 공식·트위터 이미지 */
     return `https://i.ytimg.com/vi/${encodeURIComponent(it.id)}/mqdefault.jpg`;
   }
   function ytUrlOf(it){
     if (it.isCustom) return it.url || '';
     if (it.manual && it.manualUrl) return it.manualUrl;
+    if (it.url) return it.url;             /* 예고는 영상 대신 출처(공지·트윗) 링크를 연다 */
     return `https://www.youtube.com/watch?v=${encodeURIComponent(it.id)}`;
   }
 
@@ -3060,7 +3062,7 @@
     const catHtml = tagBadgesHtml(tags.slice(0, 3));
     const dateTxt = o.fullDate ? (it.date || '') : (it.date || '').slice(5).replace('-', '/');
     return `<div class="ep-card" data-vid="${esc(it.id)}">` +
-      `<div class="ep-thumb"><img src="${thumbSrc(it)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
+      `<div class="ep-thumb"><img src="${thumbSrc(it)}"${isTweetImg(thumbSrc(it)) ? ' referrerpolicy="no-referrer"' : ''} data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
       (dStr ? `<span class="dur">${esc(dStr)}</span>` : '') +
       `</div>` +
       `<div class="ep-meta">` +
@@ -3472,7 +3474,7 @@
     const reqSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
     const topLink = it.isCustom
       ? (ytUrl ? `<a class="btn-link" href="${esc(ytUrl)}" target="_blank" rel="noopener">링크 열기</a>` : '')
-      : `<a class="btn-yt" href="${esc(ytUrl)}" target="_blank" rel="noopener"><span class="yt-tri">▶</span> 방송 보러가기</a>`;
+      : `<a class="btn-yt" href="${esc(ytUrl)}" target="_blank" rel="noopener"><span class="yt-tri">▶</span> ${it.ph ? '예고 보기' : '방송 보러가기'}</a>`;
     topParts += topLink;
     if (canCopy) topParts += `<button type="button" class="btn-copy" id="copyBtn">${copySvg}<span>복사</span></button>`;
     if (it.isCustom) {
@@ -3491,7 +3493,8 @@
       `</div>`;
     bottomParts += `<button type="button" class="btn-watch state bm${todo ? ' todo-on' : ''}" id="todoBtn" title="보관함 담기 · 볼 예정" aria-label="보관함 담기" aria-pressed="${todo ? 'true' : 'false'}">${BM_SVG}</button>`;
     bottomParts += `<button type="button" class="btn-watch state${star ? ' star-on' : ''}" id="starBtn" title="★ · 즐겨찾기" aria-label="즐겨찾기 별" aria-pressed="${star ? 'true' : 'false'}">★</button>`;
-    if (canCopy) bottomParts += `<button type="button" class="btn-copy pickle" id="pickleBtn">${reqSvg}<span>요약 요청 복사</span></button>`;
+    /* 예고는 아직 영상이 없어 요약 요청은 두지 않는다 */
+    if (canCopy && !it.ph) bottomParts += `<button type="button" class="btn-copy pickle" id="pickleBtn">${reqSvg}<span>요약 요청 복사</span></button>`;
 
     h += `<div class="sheet-actions">` +
       (topParts ? `<div class="act-row top${topLink ? '' : ' end'}">${topParts}</div>` : '') +
