@@ -27,6 +27,16 @@
    (앱이 유닛 달력을 소속 라이버 달력에 합쳐 보여주므로 라이버 달력에도 같이 뜬다.)
 5. 이미 collab.json 에 있는 항목의 koTitle·summary·bullets·quotes·status 등은 절대 덮지 않고,
    같은 영상일 때 guests 만 병합한다. 손으로 채운 값은 그대로 남는다.
+6. **등록된 채널끼리의 게스트 출연** — 우리 개인·유닛 채널(data/channels/*.json)에 올라온 영상은
+   collab.json 에 또 넣지 않는다(그 채널 파일에 이미 있다). 대신 그 채널 항목의 guests 에
+   '게스트로 참여한 다른 개인 라이버'만 적어 두고, rebuild_indexes 가 guests/{pid}.json 에
+   그 항목을 통째로 담게 한다. → 누나가 그 채널(isumi 등)을 꺼 두고 mana 만 켜도,
+   앱이 guests/mana.json 만 읽어서 마나 달력에 그 게스트 방송을 띄운다.
+   · 출연 확인: Holodex collabs 의 mentions, 없으면 제목의 라이버·유닛 이름
+   · 자기 채널(host == 본인) 제외, 유닛 채널의 자기 유닛 동료는 게스트로 보지 않음
+   · 기존 안전 필터를 그대로 적용: 10명 이상 대규모 합방 제외, 쇼츠·15분 미만 비음악 클립 제외,
+     본인 채널 ±2시간 동시 방송 제외(단 커버곡·MV 발매는 동시 방송이 아니므로 예외)
+   · 지난 방송(past)이면서 이미 그 채널 파일에 들어 있는 영상만 연결한다(새 항목은 만들지 않음)
 
 사용법
   HOLODEX_API_KEY=... python3 scripts/fetch_holodex.py [--dry-run] [--verbose] [--no-cache]
@@ -97,6 +107,19 @@ TITLE_NAME_KEYWORDS = {
     'reo': ['皇れお', '皇レオ'],
     'yuno': ['篠宮ゆの', '篠宮'],
     'kuzuha': ['葛葉'],
+}
+
+# 유닛 채널 → 소속 개인 라이버 (app.js 의 UNIT_MEMBERS 와 같은 구성)
+# channels.json 의 unit 글자가 유닛 이름과 다르게 적힌 경우(예: kanae '게이머즈 · 학생회')를 메우는 표.
+UNIT_MEMBER_IDS = {
+    'oriens': ['mana'],
+    'rofmao': ['haru'],
+    'vdlz': ['haru'],
+    'rhyzygy': ['taiga', 'ryuichiro'],
+    'chronoir': ['kanae', 'kuzuha'],
+    'seitokai': ['kanae'],
+    'voltaction': ['kanato', 'seraph'],
+    'splare': ['isumi', 'reo', 'yuno'],
 }
 
 # 유닛 이름 → 소속 개인 라이버 (channels.json 의 unit 표기 기준)
@@ -549,6 +572,14 @@ def main():
         print(f'! ytChannelId 없는 개인 라이버: {missing}', file=sys.stderr)
     members_by_unit = unit_members(channels)
     pid_unit_channels, yt_to_unit = unit_channels(channels, set(PERSONAL_IDS))
+    # unit 글자가 유닛 이름과 다른 경우까지 채워 넣는다 (유닛 동료를 게스트로 세지 않게)
+    for unit_id, pids in UNIT_MEMBER_IDS.items():
+        if unit_id not in registered.values():
+            continue
+        for p in pids:
+            lst = pid_unit_channels.setdefault(p, [])
+            if unit_id not in lst:
+                lst.append(unit_id)
 
     collab_path = DATA / 'channels' / (OFFICIAL_CATEGORY + '.json')
     collab_doc = load_json(collab_path) or {'id': OFFICIAL_CATEGORY, 'items': []}
@@ -559,13 +590,18 @@ def main():
     # 이미 채널 파일에 들어 있는 영상 ID (공식 채널 훑기에서 중복 제외)
     known_channel_ids = set()
     unit_docs = {}          # 유닛 채널 id -> 기존 항목
+    host_docs = {}          # 등록 채널 id -> 그 채널 파일 문서 (등록 채널끼리 게스트 연결용)
+    host_items = {}         # 등록 채널 id -> {영상 id: 항목}
     for c in channels:
         if c['id'] == OFFICIAL_CATEGORY:
             continue
-        its = list((load_json(DATA / 'channels' / (c['id'] + '.json')) or {}).get('items') or [])
+        doc = load_json(DATA / 'channels' / (c['id'] + '.json')) or {'id': c['id'], 'items': []}
+        its = list(doc.get('items') or [])
         for it in its:
             if it.get('id'):
                 known_channel_ids.add(it['id'])
+        host_docs[c['id']] = doc
+        host_items[c['id']] = {it['id']: it for it in its if it.get('id')}
         if c['id'] not in PERSONAL_IDS:
             unit_docs[c['id']] = its
     known_ids = set(existing_by_id) | known_channel_ids
@@ -647,6 +683,7 @@ def main():
 
     candidates = OrderedDict()   # video id -> {'v': 원본, 'pids': set()}
     kw_guests = {}               # video id -> 제목으로 찾은 출연자 yt id (공식 영상용)
+    reg_guest = OrderedDict()    # video id -> {'host': 채널 id, 'row': 원본, 'pids': set(), 'ment': set()}
     fetch_errors = []
     for pid in PERSONAL_IDS:
         yt = yt_by_pid.get(pid)
@@ -666,7 +703,19 @@ def main():
             ch = v.get('channel') or {}
             vid = v['id']
             if ch.get('id') in registered or vid in known_channel_ids:
-                continue                       # 등록 채널·유닛 채널 영상은 fetch_rss.py 담당
+                # 등록 채널·유닛 채널 영상은 collab 에 넣지 않는다(fetch_rss.py 담당).
+                # 다만 '다른 등록 채널에 게스트로 나온' 건이면 모아 두었다가 그 채널 항목의
+                # guests 에만 이어 준다(아래 3-1).
+                host = registered.get(ch.get('id'))
+                if host and host != pid:
+                    ment = {m.get('id') for m in (v.get('mentions') or [])
+                            if isinstance(m, dict) and m.get('id')}
+                    rec = reg_guest.get(vid)
+                    if rec is None:
+                        rec = reg_guest[vid] = {'host': host, 'row': v, 'pids': set(), 'ment': set()}
+                    rec['pids'].add(pid)
+                    rec['ment'] |= ment
+                continue
             if ch.get('id') in OFFICIAL_CHANNELS and not (v.get('mentions') or []):
                 pids = detect_guest_pids(v.get('title'), members_by_unit)
                 if not pids:
@@ -863,6 +912,89 @@ def main():
         })
     print(f'필터 통과 {len(kept)}건 / 제외 {sum(skip.values())}건 :: '
           + ', '.join(f'{k} {n}' for k, n in skip.most_common()))
+
+    # ── 3-1) 등록 채널끼리의 게스트 출연 → 그 채널 항목의 guests 에만 연결 ─────
+    # collab.json 에는 넣지 않는다(중복). 채널 파일의 항목에 guests 만 적으면
+    # rebuild_indexes 가 guests/{pid}.json 에 그 항목을 통째로 담아 주고, 앱은
+    # 게스트 파일만 읽어서 그 채널을 꺼 둔 상태에서도 라이버 달력에 띄운다.
+    reg_touched = {}      # host 채널 id -> [영상 id]
+    reg_skip = Counter()
+    reg_guest_rows = []   # (vid, host, [pid]) — 보고용
+    for vid, rec in reg_guest.items():
+        host = rec['host']
+        v = rec['row']
+        item = (host_items.get(host) or {}).get(vid)
+        if item is None:
+            reg_skip['채널 데이터에 없음'] += 1
+            continue
+        status = str(v.get('status') or item.get('status') or '').lower()
+        if status != 'past':
+            reg_skip['지난 방송 아님'] += 1
+            continue
+        start = parse_dt(v.get('available_at') or v.get('published_at') or '')
+        if not start:
+            reg_skip['시작 시각 없음'] += 1
+            continue
+        if start.year < min_year or start > future_cut or (past_cut and start < past_cut):
+            reg_skip['기간 밖'] += 1
+            continue
+        title = v.get('title') or item.get('title') or ''
+        if v.get('type') not in (None, 'stream'):
+            reg_skip['stream 아님'] += 1
+            continue
+        dur = v.get('duration') or parse_duration(item.get('duration'))
+        if is_clip_title(title):
+            reg_skip['클립(잘라내기)'] += 1
+            continue
+        if is_short(title, dur) or is_short_clip(title, dur):
+            reg_skip['쇼츠·짧은 클립'] += 1
+            continue
+        parts = set(rec['ment'])
+        parts.add((v.get('channel') or {}).get('id'))
+        parts.discard(None)
+        if len(parts) >= MAX_PARTICIPANTS:
+            reg_skip['대규모 합방'] += 1
+            continue
+        song = is_song_or_mv(title)
+        guests = []
+        for pid in sorted(rec['pids']):
+            yt = yt_by_pid.get(pid)
+            if not yt:
+                continue
+            # 유닛 채널에 나온 그 유닛 멤버는 게스트가 아니다 (유닛 달력이 이미 그 라이버 달력에 합쳐진다)
+            if host in pid_unit_channels.get(pid, []):
+                reg_skip['유닛 동료'] += 1
+                continue
+            if not (yt in rec['ment'] or pid in detect_guest_pids(title, members_by_unit)):
+                reg_skip['출연 확인 안 됨'] += 1
+                continue
+            # 커버곡·MV 는 '동시 방송'이 아니라 발매다 — 그 시각에 본인 방송이 있어도 남긴다
+            if not song and self_on_air(pid, start):
+                reg_skip['본인 방송과 동시 시점'] += 1
+                continue
+            guests.append(pid)
+        if not guests:
+            continue
+        cur = item.get('guests') if isinstance(item.get('guests'), list) else []
+        add = [p for p in guests if p not in cur]
+        if not add:
+            reg_skip['이미 연결됨'] += 1
+            continue
+        if args.dry_run:
+            reg_touched.setdefault(host, []).append(vid)
+            reg_guest_rows.append((vid, host, cur + add))
+            continue
+        item['guests'] = cur + add
+        doc = host_docs[host]
+        doc['items'] = sort_items(doc.get('items') or [])
+        reg_touched.setdefault(host, []).append(vid)
+        reg_guest_rows.append((vid, host, item['guests']))
+    if reg_guest_rows or reg_skip:
+        print(f'등록 채널 간 게스트 연결 {len(reg_guest_rows)}건 :: '
+              + ', '.join(f'{k} {n}' for k, n in reg_skip.most_common()))
+    if args.verbose and reg_guest_rows:
+        for vid, host, pids in sorted(reg_guest_rows, key=lambda r: r[0]):
+            print(f"  + [{host}] [{','.join(pids)}] {vid} {(host_items.get(host, {}).get(vid) or {}).get('title', '')[:70]}")
 
     # ── 4) 같은 합방(같은 날·같은 참가자·45분 이내) → 대표 1건 ─────────
     by_session = {}
@@ -1090,7 +1222,7 @@ def main():
         print('\n--dry-run: 데이터는 쓰지 않았습니다.')
         return 0
 
-    if not added and not merged and not removed and not trimmed and not unit_added:
+    if not added and not merged and not removed and not trimmed and not unit_added and not reg_touched:
         print('변경 없음.')
         missing_idx = [p for p in PERSONAL_IDS if not (DATA / 'guests' / (p + '.json')).exists()]
         if args.rebuild or missing_idx:
@@ -1099,6 +1231,11 @@ def main():
         new_cache = {vid: details[vid] for vid in candidates if details.get(vid)}
         save_json(CACHE, new_cache, compact=True)
         return 0
+
+    # ── 4-5) 등록 채널 파일 쓰기 (guests 만 더한 항목) ─────────────────
+    for host in reg_touched:
+        save_json(DATA / 'channels' / (host + '.json'), host_docs[host], compact=True)
+        print(f"  · {host} 달력에 게스트 출연 {len(reg_touched[host])}건 연결")
 
     # ── 5) collab.json 쓰기 (기존 항목 보존, 새 항목만 더함) ──────────
     items = existing_items + added

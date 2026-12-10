@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-10T17:38:29+09:00",
- "generated": "2026-12-10T17:38:29+09:00",
+ "updated": "2026-12-10T17:53:55+09:00",
+ "generated": "2026-12-10T17:53:55+09:00",
  "total": 21370,
  "channels": {
   "mana": {
@@ -101,7 +101,7 @@
   }
  },
  "guests": {
-  "mana": 120,
+  "mana": 122,
   "haru": 140,
   "taiga": 31,
   "sunny": 266,
@@ -109,10 +109,10 @@
   "kanato": 165,
   "seraph": 210,
   "facs": 1,
-  "isumi": 22,
+  "isumi": 23,
   "ryuichiro": 2,
-  "reo": 13,
-  "yuno": 19,
-  "kuzuha": 976
+  "reo": 14,
+  "yuno": 21,
+  "kuzuha": 977
  }
 }
