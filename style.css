@@ -2554,6 +2554,7 @@ nav.chips.reordering .avchip:not(.dragging){opacity:.5}
    달력(.cal-col) 안을 내려가는 동안에는 상단 라이버 바 바로 아래에 붙어 따라오고,
    달력 영역을 벗어나 아래쪽 월 목록으로 넘어가면 부모(.cal-col) 끝에서 자연스럽게 말려 올라간다.
    --hdr-h 는 상단 헤더(라이버 줄) 실제 높이 — app.js 가 재서 넣는다. */
+.cal-sticky-scope{min-width:0}
 .month-row{
   position:sticky;top:var(--hdr-h,0px);z-index:25;
   background:var(--bg);
