@@ -205,7 +205,7 @@ def _norm_name(s):
 def personal_channel_ids(channels):
     """channels.json 에서 '개인 라이버' 채널을 동적으로 고른다.
 
-    - collab(공식·타 채널 합방)과 ytChannelId 없는 채널은 뺀다.
+    - collab(공식·타 채널 콜라보)과 ytChannelId 없는 채널은 뺀다.
     - 유닛 채널(isUnit, 또는 자기 이름이 곧 유닛 이름인 채널: VOLTACTION·ChroNoiR·3SKM 등)은 뺀다.
     """
     out = []

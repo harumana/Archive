@@ -56,7 +56,7 @@
     isumi:'白瀬いすみ', ryuichiro:'山田龍一郎', reo:'皇れお', yuno:'篠宮ゆの', kuzuha:'葛葉',
     voltaction:'VOLTACTION', chronoir:'ChroNoiR', rofmao:'ROF-MAO',
     oriens:'Oriens', rhyzygy:'RhyZyGy', vdlz:'VΔLZ',
-    speciale:'Speciale', skm:'3SKM', splare:'すぷれあ', collab:'합방'
+    speciale:'Speciale', skm:'3SKM', splare:'すぷれあ', collab:'콜라보'
   };
   const TAB_NAMES = {
     mana:'마나', haru:'하루', taiga:'타이가', sunny:'써니',
@@ -1992,7 +1992,7 @@
   }
   function chLabel(it){
     if (it.ch === 'collab' && Array.isArray(it.guests) && it.guests.length) {
-      return '합방 · ' + it.guests.map(g => SHORT_NAMES[g] || TAB_NAMES[g] || g).slice(0, 2).join(', ');
+      return '콜라보 · ' + it.guests.map(g => SHORT_NAMES[g] || TAB_NAMES[g] || g).slice(0, 2).join(', ');
     }
     return it.chName || shortName(chObj(it));
   }

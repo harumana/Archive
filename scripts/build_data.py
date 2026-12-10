@@ -22,7 +22,7 @@ PERSONAL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', '
 CORE_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae']
 
 COLLAB_META = {
-    'id': 'collab', 'name': '공식·타 채널 합방', 'ja': '公式・他チャンネル',
+    'id': 'collab', 'name': '공식·타 채널 콜라보', 'ja': '公式・他チャンネル',
     'emoji': '🤝', 'color': '#a78bfa', 'unit': '외부 출연',
     'ytChannelId': None, 'core': False, 'virtual': True,
 }
