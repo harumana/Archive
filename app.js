@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v98';
+  const APP_VERSION = 'v99';
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
   const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6', event:'#10b981', memo:'#9aa3b2', etc:'#64C8F0'};
   const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
@@ -813,8 +813,14 @@
       if (!rec) return;
       const local = sumMap[id];
       const newer = !local || (rec.updatedAt && (!local.updatedAt || rec.updatedAt > local.updatedAt));
-      if (!newer) return;
-      const merged = Object.assign({}, rec, {title: rec.title || (S.items.get(id) ? (S.items.get(id).koTitle || S.items.get(id).title) : '')});
+      const gainKo = !!(rec.koTitle && (!local || !local.koTitle));   /* 원격이 더 새롭지 않아도 비어 있던 koTitle 은 받아 둔다 */
+      if (!newer && !gainKo) return;
+      const merged = newer
+        ? Object.assign({}, rec, {
+            title: rec.title || (S.items.get(id) ? (S.items.get(id).koTitle || S.items.get(id).title) : ''),
+            koTitle: rec.koTitle || (local && local.koTitle) || ''
+          })
+        : Object.assign({}, local, {koTitle: rec.koTitle});
       try {
         localStorage.setItem(SUM_PREFIX + id, JSON.stringify(merged));
         sumMap[id] = merged;
@@ -1183,17 +1189,20 @@
     if (v == null) return null;
     if (typeof v === 'string') {
       const t = v.trim();
-      return t ? {text: t, updatedAt: '', source: '', title: ''} : null;
+      return t ? {text: t, updatedAt: '', source: '', title: '', koTitle: ''} : null;
     }
     if (typeof v !== 'object') return null;
     const raw = v.text != null ? v.text : (v.summary != null ? v.summary : (v.body != null ? v.body : ''));
     const text = String(raw || '').trim();
-    if (!text) return null;
+    /* 드라이브 요약에 선택적으로 실어 오는 한국어 제목(koTitle) — 없던 기록은 그대로 빈 값 */
+    const koTitle = String(v.koTitle != null ? v.koTitle : '').trim();
+    if (!text && !koTitle) return null;
     return {
       text,
       updatedAt: String(v.updatedAt || v.updated_at || v.savedAt || ''),
       source: String(v.source || ''),
-      title: String(v.title || '')
+      title: String(v.title || ''),
+      koTitle
     };
   }
   function parseSummaryRaw(raw){
@@ -1220,8 +1229,22 @@
     if (rec && rec.text) return rec.text;
     return it.summary || '';
   }
+  /* 화면에 보여줄 제목 — 내 드라이브 요약의 koTitle → 기본 데이터 koTitle → 원제목 */
+  function itemTitle(it){
+    if (!it) return '';
+    const rec = sumMap[it.id];
+    return (rec && rec.koTitle) || it.koTitle || it.title || '';
+  }
   function setSummary(id, text, source){
-    const rec = normSummaryRec({text: text, updatedAt: new Date().toISOString(), source: source || 'paste'});
+    const prev = sumMap[id] || null;
+    /* 요약을 다시 저장해도 그 기록에 실려 온 koTitle·title 은 그대로 둔다 */
+    const rec = normSummaryRec({
+      text: text,
+      updatedAt: new Date().toISOString(),
+      source: source || 'paste',
+      title: (prev && prev.title) || '',
+      koTitle: (prev && prev.koTitle) || ''
+    });
     if (!rec) return false;
     try { localStorage.setItem(SUM_PREFIX + id, JSON.stringify(rec)); } catch (e) { return false; }
     sumMap[id] = rec;
@@ -1237,16 +1260,18 @@
     const out = {};
     Object.keys(sumMap).forEach(id => {
       const rec = sumMap[id];
-      if (!rec || !rec.text) return;
+      if (!rec || (!rec.text && !rec.koTitle)) return;
       const it = S.items.get(id);
-      out[id] = {
-        text: rec.text,
+      const row = {
+        text: rec.text || '',
         updatedAt: rec.updatedAt || '',
         source: rec.source || '',
         title: (it && (it.koTitle || it.title)) || rec.title || '',
         ch: (it && it.ch) || '',
         date: (it && it.date) || ''
       };
+      if (rec.koTitle) row.koTitle = rec.koTitle;   /* 없던 기록엔 키를 만들지 않는다 */
+      out[id] = row;
     });
     return out;
   }
@@ -1884,7 +1909,7 @@
     if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
     if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
     if (q) {
-      const hay = [it.title, it.koTitle, it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' ')].join(' ').toLowerCase();
+      const hay = [it.title, it.koTitle, itemTitle(it), it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' ')].join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -2440,7 +2465,7 @@
       html += `<button type="button" class="dl-chk${w ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="체크">✓</button>`;
       html += `</div>`;
       if (S.curCh === 'all' || watchUnitIds(S.curCh).length) html += `<div class="dl-name">${esc(chLabel(it))}</div>`;
-      html += `<div class="dl-title">${it.isCustom ? '[' + esc(KIND_LABEL[it.kind] || '일정') + '] ' : ''}${esc(it.koTitle || it.title)}</div>`;
+      html += `<div class="dl-title">${it.isCustom ? '[' + esc(KIND_LABEL[it.kind] || '일정') + '] ' : ''}${esc(itemTitle(it))}</div>`;
       html += `</div>`;
     });
     html += '</div>';
@@ -2664,7 +2689,7 @@
       if (!q) return true;
       // 시리즈 이름이나 그 안의 방송 제목에 검색어가 걸리면 남긴다
       if (String(g.title || '').toLowerCase().includes(q)) return true;
-      return g.items.some(it => String(it.title || '').toLowerCase().includes(q) || String(it.koTitle || '').toLowerCase().includes(q));
+      return g.items.some(it => String(it.title || '').toLowerCase().includes(q) || String(it.koTitle || '').toLowerCase().includes(q) || String(itemTitle(it)).toLowerCase().includes(q));
     }).sort((a, b) => {
       const fa = favs.has(a.key) ? 1 : 0, fb = favs.has(b.key) ? 1 : 0;
       if (fa !== fb) return fb - fa;   // ★ 즐겨찾기 시리즈는 항상 맨 위
@@ -2704,7 +2729,7 @@
         html += `<div class="sr-eps">` + eps.map(ep => {
           const w = isWatched(ep.id);
           return `<div class="sr-ep" data-vid="${esc(ep.id)}">` +
-            `<span class="sr-ep-t">${w ? '✓ ' : '○ '}${esc(ep.koTitle || ep.title)}</span>` +
+            `<span class="sr-ep-t">${w ? '✓ ' : '○ '}${esc(itemTitle(ep))}</span>` +
             `<span class="sr-ep-d">${esc((ep.date || '').replace(/-/g, '.'))}</span>` +
             `</div>`;
         }).join('') + `</div>`;
@@ -2745,7 +2770,7 @@
      카드 한 장은 달력 목록과 보관함 '볼 예정 방송'이 같이 쓴다. */
   function epCardHtml(it, opt){
     const o = opt || {};
-    const title = it.koTitle || it.title;
+    const title = itemTitle(it);
     const watched = isWatched(it.id);
     const todo = isTodo(it.id);
     const star = isStar(it.id);
@@ -2944,7 +2969,7 @@
     const lines = [
       '이 방송 요약해줘.',
       '',
-      `제목: ${it.koTitle || it.title}`,
+      `제목: ${itemTitle(it)}`,
       `채널: ${chLabel(it)}`,
       `날짜: ${it.date}${tStr ? ' ' + tStr : ''}${dStr ? ' (' + dStr + ')' : ''}`
     ];
@@ -3129,7 +3154,7 @@
     const memo = getMemo(it.id);
     const tsVal = getTs(it.id);
     const ytUrl = ytUrlOf(it);
-    const mainTitle = it.koTitle || it.title;
+    const mainTitle = itemTitle(it);
     const tStr = fmtTime(it.time);
     const dStr = fmtDur(it.duration);
     const catBadges = tagBadgesHtml(getTags(it));
@@ -3162,7 +3187,7 @@
       h += `<div class="dt-quote">↪ <b>@${esc(it.tweet.quote.handle || '')}</b> ${esc(tweetFirstLine(it.tweet.quote.text, 120))}</div>`;
     }
     h += `<h3 class="sheet-title">${esc(mainTitle)}</h3>`;
-    if (it.koTitle && it.title && it.koTitle !== it.title) h += `<p class="sheet-rawtitle">${esc(it.title)}</p>`;
+    if (it.title && mainTitle && mainTitle !== it.title) h += `<p class="sheet-rawtitle">${esc(it.title)}</p>`;
     else h += `<div style="height:6px"></div>`;
 
     /* 액션 두 줄: 윗줄은 [방송 보러가기][복사], 아랫줄은 [未|完][보관함][★][피클에게 보내기] */
