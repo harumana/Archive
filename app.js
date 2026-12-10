@@ -7311,7 +7311,7 @@
             <button type="button" class="mode-btn" data-lgzoom="month" aria-pressed="true">月</button>
             <button type="button" class="mode-btn" data-lgzoom="year" aria-pressed="false">年</button>
           </div>
-          <button type="button" class="lg-today" id="lgTodayBtn" aria-label="오늘로 돌아오기" hidden>오늘</button>
+          <span class="lg-today-slot" id="lgTodaySlot"></span>
         </div>
         <span class="lg-cal-total" id="lgCalTotal"></span>
         <button type="button" class="lg-cpill" id="lgCommonPill" aria-label="미분류 공통 굿즈" hidden></button>
@@ -7349,15 +7349,14 @@
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
 
-    /* '오늘' — 지금 보는 달(연 보기면 해)이 오늘이 속한 곳이면 숨긴다.
-       오늘 칸의 하늘색 표시와 겹쳐 보이지 않게, 다른 달·해로 넘어갔을 때만 나타난다. */
-    const todayBtn = $('lgTodayBtn');
-    if (todayBtn) {
+    /* '오늘' 자리 — 이번 달(연 보기면 올해)을 보고 있으면 조용한 `● 오늘` 표시,
+       다른 달·해로 넘어가면 같은 자리가 `↺ 오늘` 돌아가기 버튼으로 바뀐다. */
+    const todaySlot = $('lgTodaySlot');
+    if (todaySlot) {
       const atNow = yearView ? year === TODAY.slice(0, 4) : ym === TODAY.slice(0, 7);
-      todayBtn.hidden = atNow;
-      todayBtn.classList.toggle('on', !atNow);
-      todayBtn.setAttribute('aria-label', '오늘로 돌아오기');
-      todayBtn.title = '오늘로 돌아오기';
+      todaySlot.innerHTML = atNow
+        ? `<span class="lg-today-now" aria-hidden="true"><i></i>오늘</span>`
+        : `<button type="button" class="lg-today on" id="lgTodayBtn" aria-label="오늘로 돌아오기" title="오늘로 돌아오기"><span class="lg-today-ico" aria-hidden="true">↺</span>오늘</button>`;
     }
 
     const totalEl = $('lgCalTotal');

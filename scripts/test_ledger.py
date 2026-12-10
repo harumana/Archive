@@ -235,20 +235,27 @@ ok2(__ids() === '', '메타만 있어도 기록은 안 생김');
     print("[app] 공통 굿즈 분류하기(차트 바·달력 알약·분류 시트·입력 시트) OK")
 
     # ── 6. v115 가계부 달력 '오늘' 버튼 배선 ──
-    #   다른 달·해를 보고 있을 때만 나타나고(이번 달엔 숨김), 누르면 오늘 연·월 + 오늘 날짜 선택.
+    #   이번 달·해엔 자리에 `● 오늘` 표시, 다른 달·해엔 같은 자리가 `↺ 오늘` 버튼.
+    #   누르면 오늘 연·월 + 오늘 날짜 선택. 연·월 라벨은 폭을 고정해 옆 月|年 토글이 움직이지 않는다.
     for piece, label in (
+        ('id="lgTodaySlot"', "오늘 자리 slot"),
         ('id="lgTodayBtn"', "오늘 버튼 markup"),
         ("t.id === 'lgTodayBtn'", "오늘 버튼 클릭 처리"),
-        ("todayBtn.hidden = atNow", "이번 달이면 숨김"),
-        ("todayBtn.classList.toggle('on', !atNow)", "다른 달이면 강조"),
+        ('lg-today-now', "이번 달 `● 오늘` 표시"),
+        ('lg-today on', "다른 달 `↺ 오늘` 버튼"),
         ("S.ledger.calMonth = TODAY.slice(0, 7)", "오늘 연·월로 이동"),
         ("S.ledger.day = TODAY", "오늘 날짜 선택"),
     ):
         if piece not in app_src:
-            fail(f"app.js: 가계부 달력 오늘 버튼({label}) 배선 없음")
-    if ".lg-today[hidden]" not in css_src:
-        fail("style.css: .lg-today[hidden] — display 를 덮는 숨김 규칙이 없다")
-    print("[app] 가계부 달력 오늘 버튼(다른 달만 노출·오늘 연월 이동·오늘 선택) OK")
+            fail(f"app.js: 가계부 달력 오늘({label}) 배선 없음")
+    for piece, label in (
+        ('.lg-today-slot', "오늘 자리 폭 고정"),
+        ('font-variant-numeric:tabular-nums', "연·월 숫자 폭 고정"),
+        ('width:70px', "연·월 라벨 폭 고정"),
+    ):
+        if piece not in css_src:
+            fail(f"style.css: {label}({piece}) 없음")
+    print("[app] 가계부 달력 오늘(이번 달 ● / 다른 달 ↺·오늘 연월 이동·오늘 선택) OK")
 
     print("\nALL TESTS PASSED")
 
