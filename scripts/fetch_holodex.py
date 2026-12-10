@@ -36,7 +36,10 @@
    · 자기 채널(host == 본인) 제외, 유닛 채널의 자기 유닛 동료는 게스트로 보지 않음
    · 기존 안전 필터를 그대로 적용: 10명 이상 대규모 합방 제외, 쇼츠·15분 미만 비음악 클립 제외,
      본인 채널 ±2시간 동시 방송 제외(단 커버곡·MV 발매는 동시 방송이 아니므로 예외)
-   · 지난 방송(past)이면서 이미 그 채널 파일에 들어 있는 영상만 연결한다(새 항목은 만들지 않음)
+   · 이미 그 채널 파일(수집된 항목)에 들어 있는 영상만 연결한다(새 항목은 만들지 않음).
+     지난 방송(past)뿐 아니라 예정(upcoming)·생방(live)도 시작 전부터 바로 연결한다.
+     단 과거 날짜인데 upcoming 으로 남은 유령 대기실은 제외하고, 예정·생방은 아직 duration 이
+     0·None 이라 '15분 미만 클립'으로 오인하지 않는다(제목의 #shorts 만 제외).
 
 사용법
   HOLODEX_API_KEY=... python3 scripts/fetch_holodex.py [--dry-run] [--verbose] [--no-cache]
@@ -645,13 +648,16 @@ def main():
         self_dt[pid] = sorted(dts)
         self_dates[pid] = dates
 
-    def self_on_air(pid, start):
+    def self_on_air(pid, start, exact=False):
         """그 시각(±2시간, 또는 시각 없는 같은 날짜)에 본인 채널 방송이 있었나.
 
         로컬 data/channels/{pid}.json 의 날짜가 틀리거나 비어 있어도 놓치지 않도록
         Holodex 본인 채널 최근 방송(/channels/{yt}/videos)의 실제 시작 시각도 함께 본다.
+        exact=True 면 '시각 미상 + 같은 날짜'만으로는 막지 않고 실제 시각 ±2시간만 본다
+        (예정·생방 시점을 연결할 때, 그날 올라온 쇼츠·내일 방송처럼 날짜만 같은 항목 때문에
+        정작 그 시각엔 본인 방송이 없는데도 막히는 것을 막기 위해서).
         """
-        if start.strftime('%Y-%m-%d') in self_dates.get(pid, set()):
+        if not exact and start.strftime('%Y-%m-%d') in self_dates.get(pid, set()):
             return True
         arr = self_dt.get(pid) or []
         limit = timedelta(hours=2)
@@ -927,13 +933,17 @@ def main():
         if item is None:
             reg_skip['채널 데이터에 없음'] += 1
             continue
-        status = str(v.get('status') or item.get('status') or '').lower()
-        if status != 'past':
-            reg_skip['지난 방송 아님'] += 1
-            continue
         start = parse_dt(v.get('available_at') or v.get('published_at') or '')
+        status = str(v.get('status') or '').lower()
+        if status not in ('past', 'live', 'upcoming'):
+            # 채널 파일의 status 는 시청 상태(done/raw/pending)라 쓸 수 없다 — 시작 시각으로 판단
+            status = 'upcoming' if (start and start > now) else 'past'
         if not start:
             reg_skip['시작 시각 없음'] += 1
+            continue
+        if status == 'upcoming' and start < now - timedelta(hours=3):
+            # 과거 날짜인데 upcoming 으로 남은 유령 대기실 — 예정 방송으로 연결하면 안 된다
+            reg_skip['지난 대기실'] += 1
             continue
         if start.year < min_year or start > future_cut or (past_cut and start < past_cut):
             reg_skip['기간 밖'] += 1
@@ -946,8 +956,14 @@ def main():
         if is_clip_title(title):
             reg_skip['클립(잘라내기)'] += 1
             continue
-        if is_short(title, dur) or is_short_clip(title, dur):
-            reg_skip['쇼츠·짧은 클립'] += 1
+        if status == 'past':
+            if is_short(title, dur) or is_short_clip(title, dur):
+                reg_skip['쇼츠·짧은 클립'] += 1
+                continue
+        elif is_short(title, None):
+            # 예정·생방은 아직 duration 이 0·None 이라 '15분 미만 클립'으로 오인하면 안 된다
+            # (제목에 #shorts 가 있는 것만 제외)
+            reg_skip['쇼츠'] += 1
             continue
         parts = set(rec['ment'])
         parts.add((v.get('channel') or {}).get('id'))
@@ -969,7 +985,7 @@ def main():
                 reg_skip['출연 확인 안 됨'] += 1
                 continue
             # 커버곡·MV 는 '동시 방송'이 아니라 발매다 — 그 시각에 본인 방송이 있어도 남긴다
-            if not song and self_on_air(pid, start):
+            if not song and self_on_air(pid, start, exact=(status in ('upcoming', 'live'))):
                 reg_skip['본인 방송과 동시 시점'] += 1
                 continue
             guests.append(pid)

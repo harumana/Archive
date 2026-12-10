@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-10T18:07:37+09:00",
- "generated": "2026-12-10T18:07:37+09:00",
- "total": 21390,
+ "updated": "2026-12-10T18:47:55+09:00",
+ "generated": "2026-12-10T18:47:55+09:00",
+ "total": 21402,
  "channels": {
   "mana": {
    "name": "히바치 마나",
-   "count": 1160
+   "count": 1161
   },
   "haru": {
    "name": "카이다 하루",
@@ -21,7 +21,7 @@
   },
   "kanae": {
    "name": "카나에",
-   "count": 5210
+   "count": 5213
   },
   "kanato": {
    "name": "후우라 카나토",
@@ -33,7 +33,7 @@
   },
   "facs": {
    "name": "팍투르즈",
-   "count": 21
+   "count": 22
   },
   "voltaction": {
    "name": "볼텍션",
@@ -41,11 +41,11 @@
   },
   "chronoir": {
    "name": "ChroNoiR",
-   "count": 1233
+   "count": 1234
   },
   "rofmao": {
    "name": "로후마오",
-   "count": 617
+   "count": 618
   },
   "oriens": {
    "name": "오리엔스",
@@ -65,7 +65,7 @@
   },
   "skm": {
    "name": "3SKM",
-   "count": 487
+   "count": 488
   },
   "splare": {
    "name": "스프레아",
@@ -81,11 +81,11 @@
   },
   "isumi": {
    "name": "시로세 이스미",
-   "count": 360
+   "count": 361
   },
   "ryuichiro": {
    "name": "야마다 류이치로",
-   "count": 164
+   "count": 165
   },
   "reo": {
    "name": "스메라기 레오",
@@ -97,7 +97,7 @@
   },
   "kuzuha": {
    "name": "쿠즈하",
-   "count": 909
+   "count": 911
   }
  },
  "guests": {
@@ -109,8 +109,8 @@
   "kanato": 185,
   "seraph": 229,
   "facs": 1,
-  "isumi": 37,
-  "ryuichiro": 4,
+  "isumi": 38,
+  "ryuichiro": 5,
   "reo": 27,
   "yuno": 36,
   "kuzuha": 1338
