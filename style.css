@@ -17,6 +17,7 @@
     line-height:1.45;
     padding-bottom:calc(74px + env(safe-area-inset-bottom));
     overflow-x:hidden;
+    overflow-x:clip;   /* v118 — clip 은 스크롤 컨테이너를 만들지 않아 .month-row 의 sticky 가 살아 있다 */
     -webkit-font-smoothing:antialiased;
   }
   a{color:inherit;text-decoration:none}
@@ -272,10 +273,6 @@
   .day-lives{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);min-width:0}
   .dl-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
   .dl-head b{font-size:14px;font-weight:800;letter-spacing:-.02em}
-  .dl-add-btn{
-    font-size:11.5px;font-weight:700;color:var(--ink2);
-    background:var(--bg2);padding:4px 10px;border-radius:999px;
-  }
   .dl-grid{
     display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;min-width:0;
   }
@@ -1216,15 +1213,9 @@ header.top nav.chips{padding-bottom:6px;align-items:flex-start}
 .filter-tabs .fpill.note.on{color:var(--bg)}
 .filter-tabs .fpill.note.on .fpill-ic{stroke-width:1.9}
 
-/* 목록 헤더 옆 + 새 메모 */
+/* 목록 헤더 옆 */
 .sec-head{align-items:center;gap:8px}
 .sec-head #listCount{margin-left:auto}
-.memo-add{
-  font-size:11.5px;font-weight:800;color:var(--ink);background:var(--bg2);
-  border:1px solid var(--line);border-radius:999px;padding:5px 10px;white-space:nowrap;flex:none;
-}
-.memo-add:active{transform:scale(.97)}
-.memo-add[hidden]{display:none}
 
 /* 달력 칸의 메모 표시 — 작은 단색 점 */
 .memo-mark{
@@ -1846,7 +1837,6 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
 .mp-photo [hidden],.memo-card [hidden]{display:none !important}
 
 /* ── 영상 링크 추가 (v102) ─────────────────────────────── */
-.dl-tools{display:flex;gap:6px;margin-left:auto;flex:none}
 .cv-prev{
   display:flex;align-items:center;gap:9px;margin:0 0 11px;
   background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:8px 10px;min-width:0;
@@ -2464,3 +2454,110 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
   font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1;
 }
 .month-row .zoom-pill,.month-row .zoom-pill .mode-btn{flex:none;white-space:nowrap}
+
+/* ═══════════════════════════════════════════════════════════════
+   v118 — 우측 하단 플로팅 ＋ 통일(방송 · 스크랩 · 가계부)
+   알약보다 살짝 위로 띄운 52px 원형 · 부드러운 입체 그림자
+   ═══════════════════════════════════════════════════════════════ */
+.fab-add,
+.lg-fab{
+  position:fixed;right:max(16px,env(safe-area-inset-right));
+  bottom:calc(76px + env(safe-area-inset-bottom));
+  width:52px;height:52px;border-radius:50%;
+  display:grid;place-items:center;pointer-events:auto;
+  background:var(--ink);color:var(--bg);
+  font-size:24px;font-weight:500;line-height:1;
+  box-shadow:0 14px 26px -6px rgba(0,0,0,.34), 0 5px 12px -2px rgba(0,0,0,.18),
+    inset 0 1px 0 rgba(255,255,255,.16);
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+.fab-add{
+  z-index:45;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-touch-callout:none;user-select:none;
+}
+.fab-add[hidden]{display:none}
+.fab-add:active,
+.lg-fab:active{
+  transform:scale(.92);
+  box-shadow:0 6px 14px -4px rgba(0,0,0,.30), 0 2px 6px rgba(0,0,0,.14);
+}
+/* ＋가 떠 있는 화면은 본문 마지막 줄이 ＋ 밑으로 들어가지 않게 */
+body.fab-on main.wrap{padding-bottom:calc(132px + env(safe-area-inset-bottom))}
+body.fab-on .toast.lift{bottom:calc(140px + env(safe-area-inset-bottom))}
+
+/* ── 방송 달력 '오늘' 자리 — 가계부(v115)와 같은 모양·같은 고정 슬롯 ──
+   이번 달은 조용한 `● 오늘`, 다른 달로 넘어가면 `↺ 오늘` 버튼.
+   폭 48px 고정이라 옆 `月 | 年` 알약이 밀리지 않는다. */
+.month-row .lg-today-slot{margin-left:2px}
+.lg-today-slot[hidden]{display:none}
+
+/* ── v118 · 상단 라이버 줄: 꾹 눌러 순서 바꾸기 ─────────
+   iOS 길게 누르기 이미지 저장·텍스트 선택 팝업을 막고, 끄는 동안만 떠오르게 */
+header.top nav.chips{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.avchip{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.avchip .av img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
+nav.chips.reordering{overflow-x:auto}
+.avchip.dragging{z-index:7;opacity:1}
+.avchip.dragging .av{
+  transform:scale(1.12) translateY(-2px);
+  box-shadow:0 8px 18px rgba(0,0,0,.26), 0 0 0 2px color-mix(in srgb,var(--c) 60%,transparent);
+}
+.avchip.dragging .av-nm{color:var(--ink);font-weight:800}
+nav.chips.reordering .avchip:not(.dragging){opacity:.5}
+
+/* ── v118 · 편집 시트 '라이버 추가' 목록 — 이름과 일본어/영문을 한 줄로 ──
+   (1열이라 가로로 넓다: 이름 옆에 작고 연한 서브 표기, 넘치면 …) */
+.cc-dict .lg-lv.cc-dict-row{padding:3px 8px;gap:7px}
+.cc-dict .lg-lv-av{width:19px;height:19px}
+.cc-dict .lg-lv-nm{
+  flex-direction:row;align-items:baseline;gap:5px;overflow:hidden;
+  font-size:12.5px;line-height:1.3;letter-spacing:-.01em;
+}
+.cc-dict .lg-lv-nm .nm-k{
+  flex:0 1 auto;min-width:0;font-weight:700;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;
+}
+.cc-dict .lg-lv-nm small{
+  flex:0 1 auto;min-width:0;font-size:10px;font-weight:600;line-height:1.2;
+  color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+/* '가나다순' 머리줄 오른쪽 정순 ↓ / 역순 ↑ 토글 */
+.cc-dict-grp{display:flex;align-items:center;gap:5px;padding:4px 8px 4px 9px}
+.cc-dict-sort{
+  margin-left:auto;flex:none;width:21px;height:21px;border-radius:6px;
+  display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1;
+  color:var(--ink2);background:var(--bg);border:1px solid var(--line);
+  -webkit-tap-highlight-color:transparent;
+}
+.cc-dict-sort.desc{
+  color:var(--accent);border-color:color-mix(in srgb,var(--accent) 42%,var(--line));
+  background:color-mix(in srgb,var(--accent) 12%,transparent);
+}
+.cc-dict-sort:active{transform:scale(.92)}
+
+/* ── v118 · 年 잔디 보기 `전체 | 시청완료` — 슬림 알약 ──
+   큰 버튼 두 개가 한 줄을 통째로 차지하던 줄을 月|年과 같은 작은 알약으로 줄이고
+   오른쪽 끝에 붙여, 잔디 달력이 바로 이어지게 한다. */
+.grass-head{
+  display:flex;align-items:center;justify-content:flex-end;
+  margin:0 0 6px;padding:0;flex-wrap:nowrap;
+}
+.grass-head .seg.zoom-pill{margin:0 0 0 auto;padding:2px}
+.grass-head .mode-btn{padding:2px 8px;font-size:10.5px;line-height:1.35;letter-spacing:.01em}
+
+/* ── v118 · 연월 바를 달력 영역 안에서만 sticky ──
+   달력(.cal-col) 안을 내려가는 동안에는 상단 라이버 바 바로 아래에 붙어 따라오고,
+   달력 영역을 벗어나 아래쪽 월 목록으로 넘어가면 부모(.cal-col) 끝에서 자연스럽게 말려 올라간다.
+   --hdr-h 는 상단 헤더(라이버 줄) 실제 높이 — app.js 가 재서 넣는다. */
+.month-row{
+  position:sticky;top:var(--hdr-h,0px);z-index:25;
+  background:var(--bg);
+}
+.month-row.nav-off{position:static}   /* 시리즈 탭은 연월 바가 없다 */
+/* 年 잔디 보기의 `전체 | 시청완료` 도 연월 바 아래에 같이 붙는다 (달력 영역 안에서만).
+   알약만 불투명하게 해서 카드 위에 떠도 비쳐 보이지 않게. */
+.grass-head{
+  position:sticky;top:calc(var(--hdr-h,0px) + var(--mrow-h,38px));z-index:24;
+}
+.grass-head .seg.zoom-pill{background:var(--bg2)}

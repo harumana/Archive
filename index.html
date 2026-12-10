@@ -58,6 +58,7 @@
         <button type="button" class="mode-btn on" id="zoomMonth" aria-pressed="true">月</button>
         <button type="button" class="mode-btn" id="zoomYear" aria-pressed="false">年</button>
       </div>
+      <span class="lg-today-slot month-today" id="monthTodaySlot" hidden></span>
       <span class="month-ch" id="monthChName"></span>
       <div class="row-tools">
         <button type="button" class="tool-btn star-tool" id="toggleStarBtn" aria-label="즐겨찾기만 보기" title="즐겨찾기">★</button>
@@ -131,7 +132,6 @@
     <div class="sec-head">
       <h3 id="listTitle">12월 목록</h3>
       <span id="listCount">0건</span>
-      <button type="button" class="memo-add" id="memoAddBtn" hidden>＋ 새 스크랩</button>
     </div>
     <div class="ep-list" id="epList"></div>
   </section>
@@ -145,6 +145,9 @@
   <!-- 설정 — 예전 설정 시트를 탭 화면으로 -->
   <section class="page-col" id="settingsPage" hidden></section>
 </main>
+
+<!-- 우측 하단 플로팅 ＋ — 방송 · 스크랩 · 가계부에서만 (같은 크기·위치·그림자) -->
+<button type="button" class="fab-add" id="pageFab" hidden aria-label="추가" title="추가">＋</button>
 
 <!-- 하단 고정 탭 바 -->
 <nav class="tabbar" id="tabbar" aria-label="주요 화면">

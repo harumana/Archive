@@ -257,6 +257,36 @@ ok2(__ids() === '', '메타만 있어도 기록은 안 생김');
             fail(f"style.css: {label}({piece}) 없음")
     print("[app] 가계부 달력 오늘(이번 달 ● / 다른 달 ↺·오늘 연월 이동·오늘 선택) OK")
 
+    # ── 7. v118 플로팅 ＋ 통일 · 방송 달력 '오늘' · 본문 안 ＋ 버튼 제거 ──
+    for piece, label in (
+        ("$('pageFab')", '방송·스크랩 플로팅 ＋'),
+        ('function syncPageFab', '＋ 탭별 표시·숨김'),
+        ("$('monthTodaySlot')", '방송 달력 오늘 자리'),
+        ("$('monthTodayBtn')", '방송 달력 ↺ 오늘 버튼'),
+        ('function syncMonthToday', '오늘 자리 갱신'),
+        ('function gotoTodayInCalendar', '오늘로 돌아오기'),
+        ('function bindChipReorder', '라이버 칩 꾹 눌러 순서'),
+        ('data-dict-sort', '가나다 정순·역순 토글'),
+        ('시청완료', '잔디 보기 이름(전체·시청완료)'),
+    ):
+        if piece not in app_src:
+            fail(f"app.js: v118({label}) 배선 없음")
+    if 'id="pageFab"' not in html or 'id="monthTodaySlot"' not in html:
+        fail("index.html: v118 플로팅 ＋ 또는 오늘 자리 없음")
+    for gone in ('dlVideoBtn', 'dlAddBtn', 'dlMemoAddBtn', 'memoAddBtn', 'memo-add'):
+        if gone in app_src or gone in html:
+            fail(f"v118: 본문 안 ＋ 버튼({gone}) 이 남아 있다")
+    for piece, label in (
+        ('.fab-add', '플로팅 ＋'),
+        ('.lg-today-slot[hidden]', '오늘 자리 숨김'),
+        ('overflow-x:clip', 'sticky 살리는 clip'),
+        ('position:sticky;top:var(--hdr-h', '연월 바 sticky'),
+        ('.cc-dict-sort', '가나다 정순·역순 토글'),
+    ):
+        if piece not in css_src:
+            fail(f"style.css: v118 {label}({piece}) 없음")
+    print("[app] v118 플로팅 ＋·방송 달력 오늘·칩 순서·가나다 토글·sticky OK")
+
     print("\nALL TESTS PASSED")
 
 

@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v117';
+  const APP_VERSION = 'v118';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -122,8 +122,8 @@
   let toastTimer = null;
   function toast(msg, act){
     const el = $('toast');
-    /* 가계부는 하단에 보기 토글이 떠 있어 토스트를 그 위로 올린다 */
-    el.classList.toggle('lift', S.tab === 'ledger');
+    /* 가계부·플로팅 ＋가 떠 있는 화면은 토스트를 그 위로 올린다 */
+    el.classList.toggle('lift', S.tab === 'ledger' || document.body.classList.contains('fab-on'));
     if (act && act.label) {
       el.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-act" id="toastAct">${esc(act.label)}</button>`;
       const b = $('toastAct');
@@ -2572,6 +2572,125 @@
     if (moreBtn) moreBtn.addEventListener('click', openChannelPicker);
   }
 
+  /* ── 상단 라이버 줄: 꾹 눌러(0.38초) 좌우로 끌어 순서 바꾸기 (v118) ──
+     그냥 미는 터치는 가로 스크롤 그대로, 꾹 누른 뒤 움직일 때만 순서가 바뀐다.
+     바뀐 순서는 S.fav → saveFav() 로 편집 시트·드라이브 동기화와 그대로 이어진다. */
+  function bindChipReorder(){
+    if (!chipsEl) return;
+    const HOLD_MS = 380, MOVE_CANCEL = 8;
+    let pressTimer = 0, startX = 0, startY = 0;
+    let dragEl = null, dragPid = null, autoTimer = 0, autoDir = 0;
+    let suppressClick = false, suppressTimer = 0, dragMoved = false, dragTouch = false;
+
+    const clearPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = 0; } };
+    const suppressNextClick = () => {
+      suppressClick = true;
+      clearTimeout(suppressTimer);
+      suppressTimer = setTimeout(() => { suppressClick = false; }, 700);
+    };
+    const stopAuto = () => { if (autoTimer) { clearInterval(autoTimer); autoTimer = 0; } autoDir = 0; };
+
+    const moveTo = x => {
+      if (!dragEl) return;
+      const items = Array.from(chipsEl.querySelectorAll('.avchip[data-ch]'))
+        .filter(b => b !== dragEl && b.dataset.ch !== 'all');
+      let before = null;
+      for (const b of items) {
+        const r = b.getBoundingClientRect();
+        if (x < r.left + r.width / 2) { before = b; break; }
+      }
+      const anchor = before || $('chMoreBtn');
+      if (anchor) { if (dragEl.nextElementSibling !== anchor) chipsEl.insertBefore(dragEl, anchor); }
+      else if (dragEl.nextElementSibling) chipsEl.appendChild(dragEl);
+    };
+
+    const finish = (commit) => {
+      clearPress();
+      stopAuto();
+      const el = dragEl;
+      if (!el) { dragPid = null; return; }
+      dragEl = null;
+      dragPid = null;
+      el.classList.remove('dragging');
+      chipsEl.classList.remove('reordering');
+      /* 꾹 누른 뒤(또는 끌고 난 뒤) 따라오는 클릭은 삼킨다 — 채널이 바뀌지 않게 */
+      if (dragMoved || dragTouch) suppressNextClick();
+      if (commit) {
+        const domOrder = Array.from(chipsEl.querySelectorAll('.avchip[data-ch]'))
+          .map(b => b.dataset.ch).filter(id => id && id !== 'all');
+        /* 원래 S.fav 에 있던 사람만 — 지금 고른 채널이라 뒤에 붙은 칩은 순서에 넣지 않는다 */
+        const order = domOrder.filter(id => S.fav.includes(id));
+        if (order.length && order.join('|') !== S.fav.join('|')) {
+          S.fav = order;
+          saveFav();
+          renderChips();
+          toast('라이버 순서를 바꿨어요');
+          return;
+        }
+      }
+      renderChips();
+    };
+
+    chipsEl.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const chip = e.target.closest && e.target.closest('.avchip[data-ch]');
+      if (!chip || chip.dataset.ch === 'all') return;
+      clearPress();
+      startX = e.clientX; startY = e.clientY;
+      dragTouch = e.pointerType !== 'mouse';
+      const pid = e.pointerId;
+      pressTimer = setTimeout(() => {
+        pressTimer = 0;
+        dragEl = chip;
+        dragPid = pid;
+        dragMoved = false;
+        chip.classList.add('dragging');
+        chipsEl.classList.add('reordering');
+        /* 터치는 꾹 누른 것만으로도 채널이 바뀌지 않게 클릭을 삼킨다 (마우스는 움직일 때만) */
+        if (e.pointerType !== 'mouse') suppressNextClick();
+        try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
+        moveTo(startX);
+      }, HOLD_MS);
+    }, {passive: true});
+
+    document.addEventListener('pointermove', e => {
+      if (dragEl) {
+        if (dragPid !== null && e.pointerId !== dragPid) return;
+        if (e.cancelable) e.preventDefault();
+        if (!dragMoved) { dragMoved = true; suppressNextClick(); }
+        moveTo(e.clientX);
+        const r = chipsEl.getBoundingClientRect();
+        const dir = e.clientX < r.left + 34 ? -1 : (e.clientX > r.right - 34 ? 1 : 0);
+        if (dir !== autoDir) {
+          stopAuto();
+          autoDir = dir;
+          if (dir) autoTimer = setInterval(() => { chipsEl.scrollLeft += dir * 10; }, 16);
+        }
+        return;
+      }
+      if (!pressTimer) return;
+      if (Math.abs(e.clientX - startX) > MOVE_CANCEL || Math.abs(e.clientY - startY) > MOVE_CANCEL) clearPress();
+    }, {passive: false});
+
+    document.addEventListener('pointerup', () => { finish(!!dragEl); }, true);
+    document.addEventListener('pointercancel', () => { finish(false); }, true);
+
+    /* 꾹 누른 뒤 손을 떼면 채널이 바뀌지 않게 클릭 한 번을 삼킨다 */
+    chipsEl.addEventListener('click', e => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
+    /* 꾹 누르는 동안 가로 스크롤이 같이 먹지 않게 */
+    chipsEl.addEventListener('touchmove', e => {
+      if (dragEl && e.cancelable) e.preventDefault();
+    }, {passive: false});
+    chipsEl.addEventListener('contextmenu', e => {
+      if (dragEl) e.preventDefault();
+    });
+  }
+
   async function switchChannel(cid){
     if (cid === S.curCh) return;
     S.curCh = cid;
@@ -2919,10 +3038,9 @@
     if (isMemoMode()) {
       const rows = sourceItems.filter(x => x.date === ds).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
       const mm = Number(ds.slice(5, 7)), dd = Number(ds.slice(8, 10));
-      let h = `<div class="dl-head"><b>${mm}/${dd} · 스크랩 ${rows.length}개</b>` +
-        `<button type="button" class="dl-add-btn" id="dlMemoAddBtn">＋ 새 스크랩</button></div>`;
+      let h = `<div class="dl-head"><b>${mm}/${dd} · 스크랩 ${rows.length}개</b></div>`;
       if (!rows.length) {
-        h += '<div class="dl-empty">이 날 스크랩이 아직 없어요 · ＋ 새 스크랩으로 바로 남겨요.</div>';
+        h += '<div class="dl-empty">이 날 스크랩이 아직 없어요 · 오른쪽 아래 ＋로 바로 남겨요.</div>';
       } else {
         /* 날짜별 스크랩 — 2열 카드. 사진이 있으면 위에 16/10으로, 아래에 라이버·시간·제목·본문 */
         h += '<div class="dl-list">' + rows.map(r => {
@@ -2945,8 +3063,6 @@
       }
       el.innerHTML = h;
       layoutScrapMasonry();
-      const addBtn = $('dlMemoAddBtn');
-      if (addBtn) addBtn.onclick = () => openAddForm(ds, null, {kind: 'memo'});
       el.querySelectorAll('.dl-memo').forEach(card => {
         card.addEventListener('click', () => {
           const it = findItemById(card.dataset.mid);
@@ -2960,19 +3076,10 @@
     const md = ds.slice(5);
     const dayAnnis = ANNIS.filter(a => a.md === md && (S.curCh === 'all' || a.ch === S.curCh || watchUnitIds(S.curCh).includes(a.ch)));
     const anniStr = dayAnnis.map(a => ` ${a.icon} ${a.label}`).join('');
-    let html = `<div class="dl-head"><b>${mm}/${dd} · ${list.length}개${esc(anniStr)}</b>` +
-      `<span class="dl-tools"><button type="button" class="dl-add-btn" id="dlVideoBtn">＋ 영상</button>` +
-      `<button type="button" class="dl-add-btn" id="dlAddBtn">+ 이 날 추가</button></span></div>`;
-    const bindDayTools = () => {
-      const ab = $('dlAddBtn');
-      if (ab) ab.onclick = () => openAddForm(ds);
-      const vb = $('dlVideoBtn');
-      if (vb) vb.onclick = () => openVideoAddForm({date: ds, target: S.curCh !== 'all' ? S.curCh : ''});
-    };
+    let html = `<div class="dl-head"><b>${mm}/${dd} · ${list.length}개${esc(anniStr)}</b></div>`;
     if (!list.length) {
-      html += '<div class="dl-empty">잡힌 일정이 없어요.</div>';
+      html += '<div class="dl-empty">잡힌 일정이 없어요 · 오른쪽 아래 ＋로 영상을 넣어요.</div>';
       el.innerHTML = html;
-      bindDayTools();
       return;
     }
     html += '<div class="dl-grid">';
@@ -2990,7 +3097,6 @@
     });
     html += '</div>';
     el.innerHTML = html;
-    bindDayTools();
     el.querySelectorAll('.dl-chk').forEach(btn => {
       btn.addEventListener('click', e => { e.stopPropagation(); toggleWatched(btn.dataset.chk); renderAll(); });
     });
@@ -3118,10 +3224,11 @@
 
     let h = '';
     if (!scrap) {
-      /* 연 제목은 위 헤더(`${year}년`)가 이미 보여 준다 — 여기엔 보기 전환만 */
-      h += `<div class="grass-head"><div class="seg">` +
-        `<button type="button" class="mode-btn${S.grassMode === 'all' ? ' on' : ''}" id="gmAll">방송</button>` +
-        `<button type="button" class="mode-btn${S.grassMode === 'watched' ? ' on' : ''}" id="gmWatch">내 시청</button>` +
+      /* 연 제목은 위 헤더(`${year}년`)가 이미 보여 준다 — 여기엔 보기 전환만.
+         v118: 큰 토글 대신 月|年 알약과 같은 슬림 알약, 오른쪽에 붙여 한 줄을 덜 잡는다. */
+      h += `<div class="grass-head"><div class="seg zoom-pill gm-seg" role="group" aria-label="잔디 보기 — 전체 · 시청완료">` +
+        `<button type="button" class="mode-btn${S.grassMode === 'all' ? ' on' : ''}" id="gmAll" aria-pressed="${S.grassMode !== 'watched'}">전체</button>` +
+        `<button type="button" class="mode-btn${S.grassMode === 'watched' ? ' on' : ''}" id="gmWatch" aria-pressed="${S.grassMode === 'watched'}">시청완료</button>` +
         `</div></div>`;
     }
     h += `<div class="grass-months">`;
@@ -3372,7 +3479,7 @@
     listTitleEl.textContent = S.curHash ? `${S.curHash} 모아보기` : (q ? '스크랩 검색 결과' : (o.byMonth ? `${(S.curMonth || TODAY).slice(0, 4)}년 스크랩` : '내 스크랩'));
     if (!entries.length) {
       epListEl.innerHTML =
-        '<div class="empty-state">아직 모은 스크랩이 없어요.<br><b>＋ 새 스크랩</b>으로 트윗 캡처·메모를 남겨 보세요.</div>';
+        '<div class="empty-state">아직 모은 스크랩이 없어요.<br>오른쪽 아래 <b>＋</b> 로 트윗 캡처·메모를 남겨 보세요.</div>';
       return;
     }
     const DOW = ['일','월','화','수','목','금','토'];
@@ -5085,6 +5192,10 @@
     const dictList = root.querySelector('#ccDictList');
     let dictKind = 'liver';
     let dictBusy = false;
+    /* 가나다 정순() ↓ / 역순(↑) — ㅎ 꾝 라이버를 바로 찾게 */
+    const DICT_SORT_KEY = 'bg_dict_sort';
+    let dictSortDesc = false;
+    try { dictSortDesc = localStorage.getItem(DICT_SORT_KEY) === 'desc'; } catch (e) {}
     const KIND_LABEL_ADD = {liver: '라이버', unit: '유닛'};
 
     function dictStateOf(it){
@@ -5127,11 +5238,16 @@
         const sub = normName(subRaw) === normName(label) ? '' : subRaw;
         return `<button type="button" class="lg-lv cc-dict-row${st.cls === 'have' ? ' on' : ''}" data-dict-add="${esc(it.key)}" data-dict-kind="${isUnit ? 'unit' : 'liver'}"${st.cls === 'have' || st.cls === 'none' ? ' aria-disabled="true"' : ''}>
           <span class="lg-lv-av"><i style="background:${esc(normHex(it.color) || paletteColor(it.key))}"></i>${it.avatar ? `<img src="${esc(it.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
-          <span class="lg-lv-nm">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</span>
+          <span class="lg-lv-nm"><b class="nm-k">${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>
           <span class="lg-lv-ck${st.cls ? ' ' + st.cls : ''}">${esc(st.text)}</span>
         </button>`;
       };
-      const grpHtml = (label, n) => `<div class="cc-dict-grp">${esc(label)}${n ? ` <em>${n}</em>` : ''}</div>`;
+      /* 머리줄 — '가나다순'에는 정순 ↓ / 역순 ↑ 토글을 오른쪽에 붙인다 (v118) */
+      const grpHtml = (label, n, sortable) => `<div class="cc-dict-grp">${esc(label)}${n ? ` <em>${n}</em>` : ''}` +
+        (sortable
+          ? `<button type="button" class="cc-dict-sort${dictSortDesc ? ' desc' : ''}" data-dict-sort="1" aria-pressed="${dictSortDesc}" aria-label="가나다 ${dictSortDesc ? '역순(ㅎ→ㄱ) — 정순으로' : '정순(ㄱ→ㅎ) — 역순으로'}" title="가나다 ${dictSortDesc ? '역순 ↑ — 누르면 정순' : '정순 ↓ — 누르면 역순'}">${dictSortDesc ? '↑' : '↓'}</button>`
+          : '') +
+        `</div>`;
       const byAlpha = (a, b) => String(dictLabel(a, isUnit)).localeCompare(String(dictLabel(b, isUnit)), 'ko');
 
       /* 검색: 이름이 딱 맞는 것 → 앞에서 시작 → 포함 순(dictSearch 점수) 뒤에 가나다 */
@@ -5153,13 +5269,14 @@
       const rec = pick(recKeys);
       const recent = pick(ccRecentKeys());
       const rest = list.filter(it => !seen.has(it.key)).sort(byAlpha);
+      if (dictSortDesc) rest.reverse();   /* ㅎ→ㄱ */
       const CAP = 120;
       const room = Math.max(0, CAP - rec.length - recent.length);
       const shown = rest.slice(0, room);
       dictList.innerHTML =
         (rec.length ? grpHtml('추천 · 같은 유닛', rec.length) + rec.map(rowHtml).join('') : '') +
         (recent.length ? grpHtml('최근 추가', recent.length) + recent.map(rowHtml).join('') : '') +
-        grpHtml('가나다순', rest.length) + shown.map(rowHtml).join('') +
+        grpHtml('가나다순', rest.length, true) + shown.map(rowHtml).join('') +
         (rest.length > shown.length ? `<div class="cc-dict-more">이름으로 검색하면 ${rest.length - shown.length}명 더 찾을 수 있어요</div>` : '');
     }
     function activeLiverCount(){
@@ -5268,6 +5385,14 @@
     }
     if (dictList) {
       dictList.onclick = e => {
+        const sortBtn = e.target.closest('[data-dict-sort]');
+        if (sortBtn) {
+          e.preventDefault();
+          dictSortDesc = !dictSortDesc;
+          try { localStorage.setItem(DICT_SORT_KEY, dictSortDesc ? 'desc' : 'asc'); } catch (_) {}
+          renderDictList();
+          return;
+        }
         const b = e.target.closest('[data-dict-add]');
         if (!b) return;
         const isUnit = b.dataset.dictKind === 'unit';
@@ -5915,6 +6040,66 @@
     S.curMonth = `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}`;
     sessionStorage.setItem('bg_month', S.curMonth);
     renderAll();
+  }
+
+  /* ── 상단 라이버 바 실측 높이 → --hdr-h (v118) ──
+     연월 바(.month-row)가 sticky 로 붙을 때 라이버 바 바로 아래에 놓이게.
+     iPhone 안전영역·칩 줄 높이가 달라져도 매번 젠다. */
+  function syncHeaderVar(){
+    const hdr = document.querySelector('header.top');
+    if (!hdr) return;
+    const h = Math.round(hdr.getBoundingClientRect().height);
+    if (h > 0) document.documentElement.style.setProperty('--hdr-h', h + 'px');
+    const mrow = document.querySelector('.month-row');
+    if (mrow) {
+      const mh = Math.round(mrow.getBoundingClientRect().height);
+      if (mh > 0) document.documentElement.style.setProperty('--mrow-h', mh + 'px');
+    }
+  }
+
+  /* ── 우측 하단 플로팅 ＋ (v118) ────────────────────────
+     방송(月)·스크랩(月)·가계부에서만 같은 크기·위치·그림자로 띄운다.
+     시리즈·보관함·설정·年 보기에서는 숨긴다. */
+  function syncPageFab(tab, hasCh){
+    const fab = $('pageFab');
+    const on = !!hasCh && (tab === 'cal' || tab === 'scrap') && S.zoom === 'month';
+    if (fab) {
+      fab.hidden = !on;
+      const label = tab === 'scrap' ? '새 스크랩' : '영상 추가';
+      fab.setAttribute('aria-label', label);
+      fab.title = label;
+    }
+    /* 본문 마지막 줄이 ＋ 밑으로 들어가지 않게 아래 여백을 더 준다 */
+    document.body.classList.toggle('fab-on', on || tab === 'ledger');
+  }
+
+  /* ── 방송 달력 '오늘' 자리 (v118) ──────────────────────
+     가계부(v115)와 같은 모양: 이번 달은 조용한 `● 오늘`,
+     다른 달로 넘어가면 같은 자리가 `↺ 오늘` 돌아가기 버튼이 된다. */
+  function syncMonthToday(tab){
+    const slot = $('monthTodaySlot');
+    if (!slot) return;
+    const on = tab === 'cal';
+    slot.hidden = !on;
+    if (!on) { slot.innerHTML = ''; return; }
+    const yearView = S.zoom === 'year';
+    const atNow = yearView
+      ? S.curMonth.slice(0, 4) === TODAY.slice(0, 4)
+      : S.curMonth === TODAY.slice(0, 7);
+    slot.innerHTML = atNow
+      ? `<span class="lg-today-now" aria-hidden="true"><i></i>오늘</span>`
+      : `<button type="button" class="lg-today on" id="monthTodayBtn" aria-label="오늘로 돌아오기" title="오늘로 돌아오기"><span class="lg-today-ico" aria-hidden="true">↺</span>오늘</button>`;
+    const b = $('monthTodayBtn');
+    if (b) b.onclick = gotoTodayInCalendar;
+  }
+  /* 보고 있던 배증(月·年)은 그대로 두고 오늘이 속한 달·해로 돌아가 오늘을 고른다 */
+  function gotoTodayInCalendar(){
+    S.curMonth = TODAY.slice(0, 7);
+    sessionStorage.setItem('bg_month', S.curMonth);
+    S.selectedDay = TODAY;
+    sessionStorage.setItem('bg_day', TODAY);
+    renderAll();
+    window.scrollTo({top: 0, behavior: 'smooth'});
   }
 
   /* 켜 둔 필터를 한 줄 칩으로 — × 로 바로 해제 (필터 드로어가 열려 있을 땐 숨김) */
@@ -8629,6 +8814,7 @@
     }
 
     renderChips();
+    syncHeaderVar();
     renderAnni();
     renderLiveStrip();
 
@@ -8648,6 +8834,9 @@
       }
     }
     const hasCh = !!S.channels.length;
+    /* 우측 하단 ＋ · 방송 달력 '오늘' 자리 — 화면이 바뀔 때마다 같이 맞춘다 */
+    syncPageFab(tab, hasCh);
+    syncMonthToday(tab);
     const calLike = (tab !== 'series' && !isPage);
     if (calColEl) calColEl.style.display = isPage ? 'none' : '';
     if (inboxPageEl) inboxPageEl.hidden = (tab !== 'inbox');
@@ -8676,8 +8865,6 @@
     const mrow = document.querySelector('.month-row');
     if (mrow) mrow.classList.toggle('nav-off', tab === 'series');
 
-    const memoBtn = $('memoAddBtn');
-    if (memoBtn) memoBtn.hidden = (tab !== 'scrap');
     if (!hasCh) { renderEmptyHome(); return; }
 
     /* 스크랩 탭 — 월 스크랩(달력 + 그 달) / 연 스크랩(잔디 + 월별) */
@@ -9057,6 +9244,10 @@
     });
   }
   function bindEvents(){
+    bindChipReorder();
+    /* 상단 라이버 바 높이가 바뀌면(회전·폰트·칩 줄) 연월 바 sticky 기준도 다시 젠다 */
+    window.addEventListener('resize', () => syncHeaderVar());
+    window.addEventListener('orientationchange', () => setTimeout(syncHeaderVar, 160));
     bindBackdropClose(sheetBack, closeSheet);
     bindBackdropClose(ymBack, closeYearMonthPicker);
     bindBackdropClose(editBack, closeEditSheet);
@@ -9091,8 +9282,13 @@
         renderAll();
       });
     });
-    const memoAdd = $('memoAddBtn');
-    if (memoAdd) memoAdd.onclick = () => openAddForm(S.selectedDay || TODAY, null, {kind: 'memo'});
+    /* 우측 하단 ＋ — 방송 탭은 영상, 스크랩 탭은 새 스크랩 (고른 날짜로 바로) */
+    const pageFab = $('pageFab');
+    if (pageFab) pageFab.onclick = () => {
+      const day = S.selectedDay || TODAY;
+      if (S.tab === 'scrap') openAddForm(day, null, {kind: 'memo'});
+      else openVideoAddForm({date: day, target: S.curCh !== 'all' ? S.curCh : ''});
+    };
     document.querySelectorAll('.cpill[data-cat]').forEach(p => {
       p.addEventListener('click', () => { S.curCat = p.dataset.cat; renderAll(); });
     });
