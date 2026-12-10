@@ -31,7 +31,8 @@ PLAYLIST_RSS_URL = 'https://www.youtube.com/feeds/videos.xml?playlist_id={}'
 OFFICIAL_CHANNEL = 'UCX7YkU9nEeaoZbkVLVajcMg'
 OFFICIAL_CATEGORY = 'collab'
 
-PERSONAL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs']
+# 개인 라이버 목록은 data/channels.json 에서 동적으로 읽는다 (personal_channel_ids).
+# 니지산지 공식 채널 키워드 표는 라이버별 수기 목록이라 그대로 둔다.
 
 # 니지산지 공식 채널에서 '최애' 관련 영상만 골라내는 키워드 (한글·일본어·영문 표기)
 OSHI_KEYWORDS = {
@@ -155,6 +156,31 @@ def fetch_scheduled_kst(vid):
 def sort_items(items):
     return sorted(items, key=lambda it: (it.get('date') or '', it.get('time') or it.get('pub') or '',
                                          it.get('id') or ''), reverse=True)
+
+
+def _norm_name(s):
+    return re.sub(r'[\s·・|,]+', '', str(s or '')).lower()
+
+
+def personal_channel_ids(channels):
+    """channels.json 에서 '개인 라이버' 채널을 동적으로 고른다.
+
+    - collab(공식·타 채널 합방)과 ytChannelId 없는 채널은 뺀다.
+    - 유닛 채널(isUnit, 또는 자기 이름이 곧 유닛 이름인 채널: VOLTACTION·ChroNoiR·3SKM 등)은 뺀다.
+    """
+    out = []
+    for c in channels:
+        cid = c.get('id')
+        if not cid or cid == OFFICIAL_CATEGORY or not c.get('ytChannelId'):
+            continue
+        if c.get('isUnit'):
+            continue
+        unit_tokens = {_norm_name(t) for t in re.split(r'[·・|,]', str(c.get('unit') or '')) if t.strip()}
+        own_names = {_norm_name(c.get('name')), _norm_name(c.get('ja'))}
+        if unit_tokens & own_names:
+            continue
+        out.append(cid)
+    return out
 
 
 def main():
@@ -293,7 +319,8 @@ def main():
     # 게스트 인덱스 재계산
     all_items = [it for items in store.values() for it in items]
     guest_counts = {}
-    for pid in PERSONAL_IDS:
+    personal_ids = personal_channel_ids(channels)
+    for pid in personal_ids:
         picked = sort_items([it for it in all_items
                              if it.get('ch') != pid
                              and isinstance(it.get('guests'), list) and pid in it['guests']])

@@ -43,7 +43,7 @@ API = 'https://holodex.net/api/v2'
 OFFICIAL_CHANNEL = 'UCX7YkU9nEeaoZbkVLVajcMg'   # 니지산지 공식 (fetch_rss.py 담당)
 OFFICIAL_CATEGORY = 'collab'
 
-PERSONAL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs']
+PERSONAL_IDS = []   # data/channels.json 에서 동적으로 채운다 (personal_channel_ids)
 
 PAST_DAYS = 60          # 지난 60일까지만
 FUTURE_DAYS = 45        # 예정 방송은 45일 앞까지만
@@ -171,6 +171,31 @@ def minutes_of(t):
         return None
 
 
+def _norm_name(s):
+    return re.sub(r'[\s·・|,]+', '', str(s or '')).lower()
+
+
+def personal_channel_ids(channels):
+    """channels.json 에서 '개인 라이버' 채널을 동적으로 고른다.
+
+    - collab(공식·타 채널 합방)과 ytChannelId 없는 채널은 뺀다.
+    - 유닛 채널(isUnit, 또는 자기 이름이 곧 유닛 이름인 채널: VOLTACTION·ChroNoiR·3SKM 등)은 뺀다.
+    """
+    out = []
+    for c in channels:
+        cid = c.get('id')
+        if not cid or cid == OFFICIAL_CATEGORY or not c.get('ytChannelId'):
+            continue
+        if c.get('isUnit'):
+            continue
+        unit_tokens = {_norm_name(t) for t in re.split(r'[·・|,]', str(c.get('unit') or '')) if t.strip()}
+        own_names = {_norm_name(c.get('name')), _norm_name(c.get('ja'))}
+        if unit_tokens & own_names:
+            continue
+        out.append(cid)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dry-run', action='store_true')
@@ -187,6 +212,9 @@ def main():
         print('data/channels.json 이 없습니다.', file=sys.stderr)
         return 1
     channels = meta.get('channels', [])
+    global PERSONAL_IDS
+    PERSONAL_IDS = personal_channel_ids(channels)
+    print(f'개인 라이버 {len(PERSONAL_IDS)}명: ' + ', '.join(PERSONAL_IDS))
     yt_by_pid = {}
     registered = {}   # ytChannelId -> 채널 id
     for c in channels:
@@ -232,7 +260,11 @@ def main():
         self_dates[pid] = dates
 
     def self_on_air(pid, start):
-        """그 시각(±2시간, 또는 시각 없는 같은 날짜)에 본인 채널 방송이 있었나."""
+        """그 시각(±2시간, 또는 시각 없는 같은 날짜)에 본인 채널 방송이 있었나.
+
+        로컬 data/channels/{pid}.json 의 날짜가 틀리거나 비어 있어도 놓치지 않도록
+        Holodex 본인 채널 최근 방송(/channels/{yt}/videos)의 실제 시작 시각도 함께 본다.
+        """
         if start.strftime('%Y-%m-%d') in self_dates.get(pid, set()):
             return True
         limit = timedelta(hours=2)
@@ -242,6 +274,21 @@ def main():
         return False
 
     # ── 1) 각 개인 라이버의 collabs 수집 ──────────────────────────────
+    # 본인 채널 최근 방송 시각도 Holodex 에서 함께 받아 둔다 (로컬 JSON 날짜 오차 방지)
+    for pid in PERSONAL_IDS:
+        yt = yt_by_pid.get(pid)
+        if not yt:
+            continue
+        own = api_get(f'/channels/{yt}/videos', {'limit': 50})
+        n = 0
+        for v in (own or []):
+            st = parse_dt(v.get('start_scheduled') or v.get('available_at') or v.get('published_at'))
+            if st:
+                self_dt.setdefault(pid, []).append(st)
+                n += 1
+        if args.verbose:
+            print(f'  · {pid} 본인 채널 최근 방송 {n}건 (Holodex)')
+
     candidates = OrderedDict()   # video id -> {'v': 원본, 'pids': set()}
     fetch_errors = []
     for pid in PERSONAL_IDS:
@@ -380,6 +427,25 @@ def main():
         sessions.append(cur)
     print(f'합방 세션 {len(sessions)}개 (POV 중복 {len(kept) - len(sessions)}건 접음)')
 
+    # 4-0) 시작이 30분 안이고 같은 라이버가 걸린 세션은 같은 합방으로 보고 하나로 묶는다
+    #      (TEAM KUZUHA 연습처럼 여러 채널이 동시에 켠 경우 대표 1건만 남김)
+    sessions.sort(key=lambda g: min(x['start'] for x in g))
+    merged_sessions = []
+    for group in sessions:
+        rep_start = min(x['start'] for x in group)
+        group_guests = {p for x in group for p in x['guests']}
+        prev = merged_sessions[-1] if merged_sessions else None
+        if prev:
+            prev_start = min(x['start'] for x in prev)
+            prev_guests = {p for x in prev for p in x['guests']}
+            if (rep_start - prev_start) <= timedelta(minutes=30) and (group_guests & prev_guests):
+                prev.extend(group)
+                continue
+        merged_sessions.append(list(group))
+    if len(merged_sessions) < len(sessions):
+        print(f'동시 방송 세션 묶음 {len(sessions) - len(merged_sessions)}건 접음 → {len(merged_sessions)}세션')
+    sessions = merged_sessions
+
     # 이미 collab.json 에 있는 세션/항목
     existing_slots = []
     for it in existing_items:
@@ -396,6 +462,8 @@ def main():
     merged = []
     for group in sessions:
         rep = sorted(group, key=lambda x: (x['start'], -(int(x['dur'] or 0)), x['id']))[0]
+        # 합쳐진 세션은 참가한 개인 라이버를 모두 모은다
+        union_guests = [p for p in PERSONAL_IDS if any(p in x['guests'] for x in group)]
         # 4-1) 이 영상이 이미 collab.json 에 있으면 guests 만 병합 (다른 필드는 보존)
         hit = None
         for it in group:
@@ -407,7 +475,7 @@ def main():
             guests = list(cur.get('guests') or [])
             before = len(guests)
             for pid in PERSONAL_IDS:
-                if pid in hit['guests'] and pid not in guests and not self_on_air(pid, hit['start']):
+                if pid in union_guests and pid not in guests and not self_on_air(pid, hit['start']):
                     guests.append(pid)
             if len(guests) != before and not args.dry_run:
                 cur['guests'] = guests
@@ -430,8 +498,8 @@ def main():
             skip['기존 항목과 중복'] += len(group)
             continue
         # 4-3) 본인 채널에서 같은 시각대에 방송 중이면 그 사람은 외부 시점을 넣지 않는다
-        guests = [p for p in rep['guests'] if not self_on_air(p, rep['start'])]
-        dropped = [p for p in rep['guests'] if p not in guests]
+        guests = [p for p in union_guests if not self_on_air(p, rep['start'])]
+        dropped = [p for p in union_guests if p not in guests]
         if dropped:
             skip['본인 방송과 동시 시점'] += len(dropped)
             if args.verbose:
