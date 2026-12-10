@@ -1951,7 +1951,7 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
 .lg-switch.wide{align-self:stretch;display:grid;grid-template-columns:1fr 1fr;width:100%;margin-bottom:12px;background:var(--bg2)}
 .lg-switch.wide button{padding:9px 4px}
 .lg-chips{display:flex;flex-wrap:wrap;gap:5px}
-.lg-filter .lg-chips .cpill{background:var(--bg)}
+.lg-filter .lg-chips .cpill:not(.on){background:var(--bg)}
 
 /* 총액 카드 + 도넛 */
 .lg-card{
