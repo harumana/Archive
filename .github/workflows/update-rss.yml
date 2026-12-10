@@ -1,9 +1,9 @@
 name: RSS 자동 갱신
 
-# 매일 KST 07:00 / 22:00 (UTC 22:00 / 13:00)
+# 2시간마다 (KST 짝수 시 정각) — 크레딧 0원, GitHub Actions 무료
 on:
   schedule:
-    - cron: '0 22,13 * * *'
+    - cron: '0 */2 * * *'
   workflow_dispatch:
 
 permissions:
@@ -27,6 +27,11 @@ jobs:
 
       - name: RSS 수집
         run: python3 scripts/fetch_rss.py
+
+      - name: Holodex 합방 수집
+        env:
+          HOLODEX_API_KEY: ${{ secrets.HOLODEX_API_KEY }}
+        run: python3 scripts/fetch_holodex.py
 
       - name: 변경분 커밋 · 푸시
         run: |
