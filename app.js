@@ -5438,6 +5438,7 @@
   function closeChannelPicker(){
     if (pickBack) pickBack.classList.remove('open');
     if (pickSheetEl) { pickSheetEl.style.transition = ''; pickSheetEl.style.transform = ''; }
+    if (pickBack) pickBack.style.backgroundColor = '';
   }
 
   /* ── 채널 편집 시트 ────────────────────────────────── */
@@ -5445,6 +5446,7 @@
   function closeEditSheet(){
     if (editBack) editBack.classList.remove('open');
     if (editSheetEl) { editSheetEl.style.transform = ''; editSheetEl.style.transition = ''; }
+    if (editBack) editBack.style.backgroundColor = '';
   }
 
   function openChannelEdit(id){
@@ -5913,7 +5915,7 @@
   function closeSheet(){
     tagEditOpenId = '';
     sheetBack.classList.remove('open');
-    if (sheetEl) { sheetEl.style.transition = ''; sheetEl.style.transform = ''; }
+    if (sheetEl) { sheetEl.style.transition = ''; sheetEl.style.transform = ''; sheetBack.style.backgroundColor = ''; }
     if (S.tab === 'inbox') renderInbox();
   }
 
@@ -6031,6 +6033,8 @@
 
   function closeYearMonthPicker(){
     if (ymBack) ymBack.classList.remove('open');
+    if (ymSheetEl) { ymSheetEl.style.transform = ''; ymSheetEl.style.transition = ''; }
+    if (ymBack) ymBack.style.backgroundColor = '';
   }
 
   /* ── 월 이동 / 모드 ────────────────────────────────── */
