@@ -23,7 +23,7 @@
   HOLODEX_API_KEY=... python3 scripts/fetch_holodex.py --backfill   # 과거 전체 기간 1회 백필
 
 --backfill 은 평상시(60일) 동작을 바꾸지 않는다. 켠 실행에서만
-  · /channels/{yt}/collabs 를 offset 페이지네이션으로 채널당 최대 1000건까지 끝까지 조회하고
+  · /channels/{yt}/collabs 를 offset 페이지네이션으로 목록이 빈 페이지가 올 때까지 끝까지 조회하고
   · 과거 하한(PAST_DAYS)을 없애고 MIN_YEAR 를 2018년(니지산지 데뷔)으로 낮춘다.
 안전 필터·본인 방송 동시 시점 차단·기존 항목 보존 규칙은 백필에서도 그대로다.
 """
@@ -57,8 +57,8 @@ PAST_DAYS = 60          # 지난 60일까지만 (평상시)
 FUTURE_DAYS = 45        # 예정 방송은 45일 앞까지만
 MIN_YEAR = 2026         # 2026년 이전은 무조건 제외 (평상시)
 BACKFILL_MIN_YEAR = 2018        # --backfill: 니지산지 데뷔(2018)부터
-BACKFILL_MAX_PER_CHANNEL = 1000  # --backfill: 채널당 collabs 최대 조회 건수
-BACKFILL_PAGE = 50               # --backfill: 페이지 크기
+BACKFILL_MAX_PER_CHANNEL = 20000  # --backfill: 채널당 collabs 안전 상한 (실제로는 빈 페이지에서 끝난다)
+BACKFILL_PAGE = 1000             # --backfill: 페이지 크기 (API가 1000까지 받는다)
 MAX_PARTICIPANTS = 10   # 이 수 이상이면 대규모 합방으로 보고 제외
 SESSION_GAP_MIN = 45    # 같은 참가자 세션을 이 간격 안에서 하나로 본다
 MIN_RPS_INTERVAL = 0.45  # 초당 요청 간격
@@ -286,7 +286,7 @@ def main():
     ap.add_argument('--rebuild', action='store_true', help='추가 없이 guests 인덱스·manifest 만 다시 만든다')
     ap.add_argument('--prune', action='store_true', help='이미 있는 Holodex 항목 중 본인 방송과 겹치는 시점을 제거')
     ap.add_argument('--backfill', action='store_true',
-                    help='과거 전체 기간 백필 — collabs 페이지네이션(채널당 최대 1000건) + 2018년부터')
+                    help='과거 전체 기간 백필 — collabs 페이지네이션(끝까지) + 2018년부터')
     args = ap.parse_args()
 
     min_year = BACKFILL_MIN_YEAR if args.backfill else MIN_YEAR
@@ -333,7 +333,7 @@ def main():
     past_cut = (now - timedelta(days=past_days)) if past_days else None
     future_cut = now + timedelta(days=FUTURE_DAYS)
     if args.backfill:
-        print(f"[backfill] 과거 전체 기간 · {min_year}년~현재 · 채널당 collabs 최대 {BACKFILL_MAX_PER_CHANNEL}건")
+        print(f"[backfill] 과거 전체 기간 · {min_year}년~현재 · collabs 목록 끝까지(안전 상한 {BACKFILL_MAX_PER_CHANNEL}건)")
 
     # 각 개인 라이버의 '본인 채널 방송' 시각 — 같은 시각대면 외부 시점은 넣지 않는다
     self_dt = {}
@@ -380,11 +380,15 @@ def main():
             continue
         own = api_get(f'/channels/{yt}/videos', {'limit': 50})
         n = 0
+        appended = []
         for v in (own or []):
             st = parse_dt(v.get('start_scheduled') or v.get('available_at') or v.get('published_at'))
             if st:
-                self_dt.setdefault(pid, []).append(st)
+                appended.append(st)
                 n += 1
+        if appended:
+            # self_on_air 의 bisect 가 정확하려면 목록이 정렬돼 있어야 한다(추가분만 다시 섞는다)
+            self_dt[pid] = sorted(set(self_dt.get(pid) or []) | set(appended))
         if args.verbose:
             print(f'  · {pid} 본인 채널 최근 방송 {n}건 (Holodex)')
 
