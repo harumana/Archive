@@ -648,6 +648,8 @@
       if (!cur) { livers[k] = add; return; }
       if (String((add && add.updatedAt) || '') > String((cur && cur.updatedAt) || '')) livers[k] = add;
     });
+    const deletedLedgerLivers = uniq((A.deletedLedgerLivers || []).concat(B.deletedLedgerLivers || []));
+    deletedLedgerLivers.forEach(k => { delete livers[k]; });
     const gone = Object.assign({}, A.gone || {});
     Object.keys(B.gone || {}).forEach(k => {
       if (!gone[k] || String(B.gone[k]) > String(gone[k])) gone[k] = B.gone[k];
@@ -664,6 +666,7 @@
       categories: uniq((A.categories || []).concat(B.categories || [])),
       places: uniq((A.places || []).concat(B.places || [])),
       livers,
+      deletedLedgerLivers,
       gone,
       deletedLedgerIds: Object.keys(gone),
       rates,
@@ -676,11 +679,15 @@
     const gone = Object.assign({}, (src.gone && typeof src.gone === 'object' && !Array.isArray(src.gone)) ? src.gone : {});
     goneIds(src.deletedLedgerIds).forEach(id => { if (!gone[id]) gone[id] = '1970-01-01T00:00:00.000Z'; });
     Object.keys(src.gone || {}).forEach(k => { if (!gone[k]) gone[k] = src.gone[k]; });
+    const deletedLedgerLivers = uniq(src.deletedLedgerLivers || []);
+    const livers = Object.assign({}, (src.livers && typeof src.livers === 'object') ? src.livers : {});
+    deletedLedgerLivers.forEach(k => { delete livers[k]; });
     return {
       version: 1,
       categories: uniq(src.categories || []),
       places: uniq(src.places || []),
-      livers: (src.livers && typeof src.livers === 'object') ? src.livers : {},
+      livers,
+      deletedLedgerLivers,
       gone,
       deletedLedgerIds: Object.keys(gone),
       rates: (src.rates && typeof src.rates === 'object') ? src.rates : {},
@@ -698,6 +705,7 @@
         categories: m.categories,
         places: m.places,
         livers: m.livers,
+        deletedLedgerLivers: m.deletedLedgerLivers,
         deletedLedgerIds: m.deletedLedgerIds
       }
     };

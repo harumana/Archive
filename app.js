@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v142';
+  const APP_VERSION = 'v143';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -8897,6 +8897,9 @@
         [key]: Object.assign({name: nm, color, updatedAt: new Date().toISOString()},
           off ? {ja: off.ja, avatar: off.avatar} : {})
       });
+      if (Array.isArray(ledgerMeta.deletedLedgerLivers)) {
+        ledgerMeta.deletedLedgerLivers = ledgerMeta.deletedLedgerLivers.filter(x => x !== key);
+      }
       saveLedgerMeta(true);
       if (!d.livers.includes(key)) d.livers.push(key);
       newBox.hidden = true;
