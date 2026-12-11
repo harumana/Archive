@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v149';
+  const APP_VERSION = 'v150';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3579,7 +3579,7 @@
       ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`
       : (upcoming ? `<span class="tag up">예정</span>` : ((it.status === 'done' || sum) ? `<span class="tag done">요약</span>` : ''));
     const catHtml = tagBadgesHtml(tags.slice(0, 3));
-    const dateTxt = o.fullDate ? (it.date || '') : (it.date || '').slice(5).replace('-', '/');
+    const dateTxt = o.shortDate ? (it.date || '').slice(2).replace(/-/g, '') : (o.fullDate ? (it.date || '') : (it.date || '').slice(5).replace('-', '/'));
     return `<div class="ep-card" data-vid="${esc(it.id)}">` +
       `<div class="ep-thumb"><img src="${thumbSrc(it)}"${isTweetImg(thumbSrc(it)) ? ' referrerpolicy="no-referrer"' : ''} data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
       (dStr ? `<span class="dur">${esc(dStr)}</span>` : '') +
@@ -6630,7 +6630,7 @@
       ? `<div class="clip-list">${arr.map(clipCardHtml).join('')}</div>`
       : `<div class="page-empty">${empty}</div>`;
     const casts = (arr, empty) => arr.length
-      ? `<div class="ep-list">${arr.map(it => epCardHtml(it, {fullDate: true})).join('')}</div>`
+      ? `<div class="ep-list">${arr.map(it => epCardHtml(it, {shortDate: true})).join('')}</div>`
       : `<div class="page-empty">${empty}</div>`;
 
     let body = '';
