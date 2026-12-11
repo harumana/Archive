@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v151';
+  const APP_VERSION = 'v152';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -75,6 +75,22 @@
   const BM_SVG = '<svg class="bm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.7 3.9h10.6a1.5 1.5 0 0 1 1.5 1.5v15.2L12 16.4 5.2 20.6V5.4a1.5 1.5 0 0 1 1.5-1.5z"/></svg>';
   const CK_SVG = '<svg class="ck-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.3 12.7 10 17.4 18.7 6.9"/></svg>';
   const ED_SVG = '<svg class="ed-svg solid" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.9 20.1l1.1-4.3L15.3 5.5a1.9 1.9 0 0 1 2.6 0l.6.6a1.9 1.9 0 0 1 0 2.6L8.2 19z"/></svg>';
+
+  /* 상세 시트 아이콘 — 전부 단색 라인 SVG(currentColor). 이모지·글자 아이콘은 쓰지 않는다 */
+  const SV = (body, cls) => `<svg class="${cls || 'ui-ic'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+  const YT_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.4" y="5.2" width="19.2" height="13.6" rx="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.4 9.2 15.4 12l-5 2.8z" fill="currentColor" stroke="none"/></svg>';
+  const LINK_SVG = SV('<path d="M10.3 13.7a3.9 3.9 0 0 0 5.5 0l2.2-2.2a3.9 3.9 0 0 0-5.5-5.5l-1 1"/><path d="M13.7 10.3a3.9 3.9 0 0 0-5.5 0l-2.2 2.2a3.9 3.9 0 0 0 5.5 5.5l1-1"/>');
+  const EXT_SVG = SV('<path d="M14.2 3.8h6v6"/><path d="M20.2 3.8 11 13"/><path d="M18.6 14v5.2a1.4 1.4 0 0 1-1.4 1.4H4.8a1.4 1.4 0 0 1-1.4-1.4V7.4A1.4 1.4 0 0 1 4.8 6h5.2"/>');
+  const STAR_SVG = SV('<path d="M12 3.6l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.9-5.4 2.9 1-6-4.3-4.2 6-.9z"/>', 'ui-ic st-svg');
+  const REQ_SVG = SV('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>');
+  const SHUF_SVG = SV('<path d="M3.6 6.4h3.1a4 4 0 0 1 3.3 1.8l5.2 8a4 4 0 0 0 3.3 1.8h1.9"/><path d="M17.6 3.8 20.8 6.4l-3.2 2.6"/><path d="M17.6 15.4 20.8 18l-3.2 2.6"/><path d="M3.6 17.6h3.1a4 4 0 0 0 3.3-1.8l.6-.9"/><path d="M13.4 9.1l.5-.8a4 4 0 0 1 3.3-1.8h1.9"/>');
+  const PREV_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.6 5.4 9.4 12l9.2 6.6z" fill="currentColor"/><path d="M6 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const NEXT_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.4 5.4 14.6 12l-9.2 6.6z" fill="currentColor"/><path d="M18 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const PLAY_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7.6 4.9 19 12 7.6 19.1z" fill="currentColor"/></svg>';
+  const PAUSE_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.4" y="4.9" width="3.7" height="14.2" rx="1.2" fill="currentColor"/><rect x="13.9" y="4.9" width="3.7" height="14.2" rx="1.2" fill="currentColor"/></svg>';
+  const BACK10_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.2a7.1 7.1 0 1 1-6.7 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 2.3v5.9L7.4 5.2z" fill="currentColor"/><text x="12.4" y="16.4" text-anchor="middle" font-size="7.6" font-weight="800" fill="currentColor" stroke="none">10</text></svg>';
+  const FWD10_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(24,0) scale(-1,1)"><path d="M12 5.2a7.1 7.1 0 1 1-6.7 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 2.3v5.9L7.4 5.2z" fill="currentColor"/></g><text x="12.4" y="16.4" text-anchor="middle" font-size="7.6" font-weight="800" fill="currentColor" stroke="none">10</text></svg>';
+  const REPEAT_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z" fill="currentColor"/></svg>';
 
   const PLACEHOLDER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">' +
@@ -892,7 +908,7 @@
   const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file', 'https://www.googleapis.com/auth/drive'];
   const TOKEN_KEY = 'bg_g_session';
   const DRIVE_ON_KEY = 'bg_drive_on';
-  const SYNC_KEY_RE = /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|bg_)/;
+  const SYNC_KEY_RE = /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|seg_|bg_)/;
   const syncState = { token: '', exp: 0, fileId: '', scopeIdx: 0, lastSaved: 0, busy: false, err: '', note: '', remoteVer: 0, gis: null };
 
   function hasValidToken(){ return !!syncState.token && Date.now() < syncState.exp - 30000; }
@@ -1317,10 +1333,21 @@
     });
     if (goneChanged) { saveGone(goneMap); changed = true; }
     const goneSet = goneKeys();
+    /* 내가 만든 Setlist 구간(seg_) — 구간 id 기준으로 합친다(updatedAt 이 새 쪽) */
+    Object.keys(keys).forEach(k => {
+      if (k.indexOf(SEG_PREFIX) !== 0) return;
+      if (goneSet.has(k)) return;
+      const vid = k.slice(SEG_PREFIX.length);
+      if (!/^[A-Za-z0-9_-]{11}$/.test(vid)) return;
+      let robj = null;
+      try { robj = JSON.parse(keys[k] || 'null'); } catch (e) { robj = null; }
+      if (robj && Array.isArray(robj.items) && mergeUserSegs(vid, robj.items)) changed = true;
+    });
     Object.keys(keys).forEach(k => {
       if (!SYNC_KEY_RE.test(k) || k === 'bg_custom_ch' || k === 'bg_preset' || k === CUSTOM_VID_KEY) return;
       if (k === LEDGER_KEY || k === LEDGER_META_KEY) return;   /* 가계부는 위 mergeLedgerRemote 가 id 로 합친다 */
       if (k === GONE_KEY) return;                    /* bg_gone 은 위에서 합침 */
+      if (k.indexOf(SEG_PREFIX) === 0) return;       /* seg_ 는 위에서 구간별로 합침 */
       if (goneSet.has(k)) return;                    /* 지운 스크랩은 되살리지 않는다 */
       /* 스크랩(custom_ev_) — 사진은 이 기기 저장소로 옮기고 글자만 남긴다.
          이 기기에 사진이 비어 있는데(백업 복원·저장소 비움) 원격에 사진이 있으면 사진만 되살린다. */
@@ -2534,7 +2561,7 @@
     if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
     if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
     if (q) {
-      const hay = [it.title, it.koTitle, itemTitle(it), it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' ')].join(' ');
+      const hay = [it.title, it.koTitle, itemTitle(it), it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' '), setlistHay(it.id)].join(' ');
       if (!hitSearch(hay, searchTermsCached(q))) return false;
     }
     return true;
@@ -3916,10 +3943,13 @@
     const rec = summaryRec(it.id);
     const sum = summaryText(it);
     const rich = !rec && it.status === 'done';
+    /* 머리줄: 왼쪽 '방송 요약', 오른쪽 [요청 복사][+ 요약 입력] — 빈 상태 안내문은 두지 않는다 */
     let h = `<div class="note-box sum-box" id="sumBox">` +
-      `<h4><span>방송 요약</span><button type="button" class="sum-edit-btn" id="sumEditBtn">${sum ? '편집' : '＋ 요약 입력'}</button></h4>`;
+      `<div class="sum-head"><span class="sum-label">방송 요약</span><span class="sum-tools">` +
+      (it.ph ? '' : `<button type="button" class="sum-tool" id="pickleBtn" title="피클에게 이 방송 요약을 부탁하는 글을 복사">${REQ_SVG}<span>요청 복사</span></button>`) +
+      `<button type="button" class="sum-tool primary" id="sumEditBtn">${sum ? '요약 편집' : '＋ 요약 입력'}</button>` +
+      `</span></div>`;
     if (sum) h += summaryBodyHtml(sum, chObj(it).color);
-    else h += `<p class="sum-empty">아직 요약이 없어요. 피클에게 받은 요약을 아래 칸에 붙여넣으면 이 방송에 저장돼요.</p>`;
     if (rich && it.bullets && it.bullets.length) h += `<ul class="note-list">` + it.bullets.map(b => `<li>${esc(b)}</li>`).join('') + `</ul>`;
     if (rich && it.quotes && it.quotes.length) {
       const edge = quoteEdgeColors(chObj(it).color);
@@ -3940,9 +3970,617 @@
     return h;
   }
 
+  /* ── Setlist & 구간 반복 플레이어 (v152) ─────────────────
+     상세 시트 안에서 유튜브 영상을 직접 틀고, 곡 구간(start~end)만 골라 듣는다.
+     · 자동 Setlist — data/setlists.json (mechatu-ne-archive music_data 의 緋八マナ 곡 407개)
+     · 내 구간 — localStorage seg_<영상id>, 드라이브 백업(archive-backup.json) keys 에 같이 실린다 */
+  const SEG_PREFIX = 'seg_';
+  let setlistMap = null;        /* videoId → [{title, orig, start, end, singers}] */
+  let setlistPromise = null;
+  let ytApiPromise = null;
+
+  function ensureSetlists(){
+    if (setlistMap) return Promise.resolve(setlistMap);
+    if (setlistPromise) return setlistPromise;
+    setlistPromise = fetchJSON('data/setlists.json?v=' + APP_VERSION)
+      .then(d => {
+        setlistMap = (d && d.videos) || {};
+        /* 곡 제목으로 검색 중이었다면 이제 결과에 잡힌다 */
+        if (S.query && S.query.trim()) renderAll();
+        return setlistMap;
+      })
+      .catch(() => { setlistMap = {}; return setlistMap; });
+    return setlistPromise;
+  }
+  function setlistsOf(vid){ return (setlistMap && vid && setlistMap[vid]) || []; }
+  /* 검색어가 Setlist 곡 제목·원곡에도 걸리게 */
+  function setlistHay(id){
+    const arr = setlistsOf(id);
+    if (!arr.length) return '';
+    return arr.map(s => (s.title || '') + ' ' + (s.orig || '')).join(' ');
+  }
+
+  /* 내가 만든 구간 — 영상별 한 키. 지운 구간은 deletedAt 만 찍어 다른 기기에서 되살아나지 않게 한다 */
+  function segRecOf(vid){
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(SEG_PREFIX + vid) || 'null'); } catch (e) { o = null; }
+    if (!o || typeof o !== 'object' || !Array.isArray(o.items)) return {items: []};
+    return o;
+  }
+  function userSegsOf(vid){ return segRecOf(vid).items.filter(s => s && s.id && !s.deletedAt); }
+  function writeSegRec(vid, items, sync){
+    if (!vid) return false;
+    const clean = items.filter(s => s && s.id).slice(0, 200);
+    try { localStorage.setItem(SEG_PREFIX + vid, JSON.stringify({v: 1, updatedAt: new Date().toISOString(), items: clean})); }
+    catch (e) { return false; }
+    if (sync !== false) scheduleSync();
+    return true;
+  }
+  function saveUserSeg(vid, seg){
+    const items = segRecOf(vid).items.slice();
+    const now = new Date().toISOString();
+    const i = items.findIndex(s => s && s.id === seg.id);
+    if (i >= 0) items[i] = Object.assign({}, items[i], seg, {updatedAt: now, deletedAt: ''});
+    else items.push(Object.assign({}, seg, {updatedAt: now}));
+    return writeSegRec(vid, items);
+  }
+  function deleteUserSeg(vid, id){
+    const now = new Date().toISOString();
+    const items = segRecOf(vid).items.map(s => (s && s.id === id) ? Object.assign({}, s, {deletedAt: now, updatedAt: now}) : s);
+    return writeSegRec(vid, items);
+  }
+  /* 드라이브 백업에서 온 구간 — id 로 맞추고 updatedAt 이 새 쪽을 쓴다 */
+  function mergeUserSegs(vid, remoteItems){
+    if (!vid || !Array.isArray(remoteItems) || !remoteItems.length) return false;
+    const rec = segRecOf(vid);
+    const byId = new Map(rec.items.filter(s => s && s.id).map(s => [s.id, s]));
+    let changed = false;
+    remoteItems.forEach(r => {
+      if (!r || !r.id) return;
+      const mine = byId.get(r.id);
+      if (!mine || String(r.updatedAt || '') > String(mine.updatedAt || '')) { byId.set(r.id, r); changed = true; }
+    });
+    if (changed) writeSegRec(vid, Array.from(byId.values()), false);
+    return changed;
+  }
+
+  function isYtUrl(u){ return /^https?:\/\/(?:[a-z0-9-]+\.)*(?:youtube\.com|youtu\.be)\//i.test(String(u || '')); }
+  /* 유튜브 영상으로 바로 틀 수 있는 항목인가 — 사진 스크랩·예고(placeholder)는 아니다 */
+  function playableVideoId(it){
+    if (!it || it.isCustom || it.ph) return '';
+    const id = String(it.id || '');
+    return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
+  }
+  function fmtClock(sec){
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+    return (h ? h + ':' + pad2(m) : String(m)) + ':' + pad2(ss);
+  }
+  function parseSegTime(txt){
+    const s = String(txt || '').trim();
+    if (!s) return null;
+    if (s.indexOf(':') < 0) { const n = Number(s); return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null; }
+    return parseTsSeconds(s);
+  }
+
+  function loadYT(){
+    if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+    if (ytApiPromise) return ytApiPromise;
+    ytApiPromise = new Promise((resolve, reject) => {
+      let done = false;
+      const ok = () => { if (done) return; done = true; resolve(window.YT); };
+      const fail = () => { if (done) return; done = true; reject(new Error('yt api')); };
+      window.onYouTubeIframeAPIReady = ok;
+      if (!document.querySelector('script[data-yt-api]')) {
+        const s = document.createElement('script');
+        s.src = 'https://www.youtube.com/iframe_api';
+        s.async = true;
+        s.setAttribute('data-yt-api', '1');
+        s.onerror = fail;
+        document.head.appendChild(s);
+      }
+      setTimeout(() => { if (window.YT && window.YT.Player) ok(); }, 4000);
+      setTimeout(() => { if (!(window.YT && window.YT.Player)) fail(); }, 15000);
+    });
+    ytApiPromise.catch(() => { ytApiPromise = null; });
+    return ytApiPromise;
+  }
+
+  const segState = {
+    open: false, itemId: '', vid: '', item: null,
+    items: [], idx: 0, repeat: 'off', shuffle: false,
+    playing: false, ready: false, player: null, timer: null, time: 0, dragging: false
+  };
+
+  function segItemsFor(it){
+    const vid = playableVideoId(it) || segState.vid;
+    const out = [];
+    (it && it.isCustom ? [] : setlistsOf(vid)).forEach(s => out.push({
+      title: s.title || '', orig: s.orig || '',
+      start: Number(s.start) || 0,
+      end: (s.end === null || s.end === undefined) ? null : Number(s.end),
+      singers: s.singers || '', user: false
+    }));
+    userSegsOf(vid).forEach(s => out.push({
+      title: s.title || '내 구간', orig: '',
+      start: Number(s.start) || 0,
+      end: (s.end === null || s.end === undefined || s.end === '') ? null : Number(s.end),
+      singers: '내 구간', user: true, id: s.id
+    }));
+    out.sort((a, b) => (a.start - b.start));
+    return out;
+  }
+
+  function fmtRange(s){
+    if (!s) return '';
+    const a = fmtClock(s.start || 0);
+    if (s.end != null && s.end > s.start) return a + '–' + fmtClock(s.end);
+    return a;
+  }
+
+  function segPanelHtml(){
+    return `<div class="setlist-panel" id="setlistPanel" hidden>` +
+      `<div class="sl-head"><span class="sl-title">Setlist</span><span class="sl-sub" id="slSub"></span></div>` +
+      `<div class="sl-now" id="slNow"></div>` +
+      `<div class="sl-seekwrap">` +
+        `<input type="range" class="sl-seek" id="slSeek" min="0" max="1000" step="1" value="0" aria-label="구간 내 재생 위치">` +
+        `<span class="sl-times"><span id="slCur">0:00</span><span id="slDur">0:00</span></span>` +
+      `</div>` +
+      `<div class="sl-ctrl">` +
+        `<button type="button" class="sl-shuf" id="slShuffle" aria-label="셔플" title="셔플">${SHUF_SVG}</button>` +
+        `<button type="button" id="slBack10" aria-label="10초 뒤로" title="10초 뒤로">${BACK10_SVG}</button>` +
+        `<button type="button" id="slPrev" aria-label="이전 구간" title="이전 구간">${PREV_SVG}</button>` +
+        `<button type="button" class="sl-play" id="slPlay" aria-label="재생" title="재생/일시정지">${PLAY_SVG}</button>` +
+        `<button type="button" id="slNext" aria-label="다음 구간" title="다음 구간">${NEXT_SVG}</button>` +
+        `<button type="button" id="slFwd10" aria-label="10초 앞으로" title="10초 앞으로">${FWD10_SVG}</button>` +
+        `<button type="button" class="sl-rep" id="slRepeat" aria-label="반복" title="반복: 꺼짐">${REPEAT_SVG}<span class="sl-rep-one" id="slRepOne" hidden>1</span></button>` +
+      `</div>` +
+      `<div class="sl-note" id="slNote" hidden></div>` +
+      `<div class="sl-list" id="slList"></div>` +
+      `<button type="button" class="sl-add-btn" id="slAddBtn">+ 구간 추가</button>` +
+      `<div class="sl-addform" id="slAddForm" hidden>` +
+        `<div class="sl-f"><label for="slTitle">이름</label><input type="text" id="slTitle" placeholder="곡·구간 이름" enterkeyhint="done"></div>` +
+        `<div class="sl-f"><label for="slStart">시작</label><div class="sl-timerow"><input type="text" id="slStart" placeholder="0:00" inputmode="numeric"><button type="button" class="sl-now-btn" id="slStartNow">지금 위치</button></div></div>` +
+        `<div class="sl-f"><label for="slEnd">끝</label><div class="sl-timerow"><input type="text" id="slEnd" placeholder="0:00" inputmode="numeric"><button type="button" class="sl-now-btn" id="slEndNow">지금 위치</button></div></div>` +
+        `<div class="sl-addact"><button type="button" class="primary" id="slSaveSeg">저장</button><button type="button" id="slCancelSeg">취소</button></div>` +
+      `</div>` +
+    `</div>`;
+  }
+
+  let segYtSeq = 0;   /* YT.Player 는 id 문자열을 받는다 — 매번 새 id 로 만든다 */
+  function segDetach(){
+    segStopTick();
+    const p = segState.player;
+    segState.player = null;
+    segState.ready = false;
+    if (p) { try { p.stopVideo(); } catch (e) {} try { p.destroy(); } catch (e) {} }
+  }
+  function segStopTick(){ if (segState.timer) { clearInterval(segState.timer); segState.timer = null; } }
+  function segStartTick(){ segStopTick(); segState.timer = setInterval(segTick, 200); }
+
+  function segNowTime(){
+    const p = segState.player;
+    if (p && segState.ready) { try { return Math.floor(p.getCurrentTime() || 0); } catch (e) {} }
+    return Math.floor(segState.time || 0);
+  }
+
+  function segPlayerError(){
+    const note = $('slNote');
+    if (!note) return;
+    note.hidden = false;
+    note.innerHTML = `유튜브 재생기를 불러오지 못했어요. <a href="https://www.youtube.com/watch?v=${encodeURIComponent(segState.vid)}" target="_blank" rel="noopener">유튜브에서 열기</a>`;
+  }
+
+  function mountSegPlayer(opts){
+    const host = $('heroThumb');
+    if (!host || !segState.vid) return;
+    const o = opts || {};
+    const cur = segState.items[segState.idx] || {start: 0};
+    const start = Math.max(0, Math.floor(o.time != null ? o.time : (cur.start || 0)));
+    segDetach();
+    host.classList.add('playing', 'seg');
+    segYtSeq += 1;
+    const ytId = 'slYt' + segYtSeq;
+    host.innerHTML = `<div id="${ytId}" class="sl-yt"></div>`;
+    const note = $('slNote');
+    if (note) { note.hidden = true; note.textContent = ''; }
+    loadYT().then(YT => {
+      if (!document.getElementById(ytId)) return;
+      segState.player = new YT.Player(ytId, {
+        videoId: segState.vid,
+        playerVars: {
+          playsinline: 1, controls: 0, rel: 0, modestbranding: 1, disablekb: 1,
+          iv_load_policy: 3, fs: 0, autoplay: o.play ? 1 : 0, start: start
+        },
+        events: {
+          onReady: ev => {
+            segState.ready = true;
+            try { ev.target.seekTo(start, true); } catch (e) {}
+            if (o.play) { try { ev.target.playVideo(); } catch (e) {} }
+            segStartTick();
+            updateSegUI();
+          },
+          onStateChange: onSegState
+        }
+      });
+    }).catch(() => segPlayerError());
+  }
+
+  function onSegState(e){
+    if (!e) return;
+    if (e.data === 1) { segState.playing = true; updateSegPlayIcon(); }
+    else if (e.data === 2) { segState.playing = false; updateSegPlayIcon(); }
+    else if (e.data === 0) {
+      /* 영상이 끝까지 갔다 — 한 구간 반복 / 다음 / 멈춤 */
+      const cur = segState.items[segState.idx];
+      if (segState.repeat === 'one' && cur) {
+        try { e.target.seekTo(Math.max(0, Math.floor(cur.start || 0)), true); e.target.playVideo(); } catch (err) {}
+      } else if (segState.repeat === 'all' || segState.idx < segState.items.length - 1) {
+        segAdvance(1);
+      } else {
+        segState.playing = false; updateSegPlayIcon();
+      }
+    }
+  }
+
+  function segTick(){
+    const p = segState.player;
+    if (!p || !segState.ready) return;
+    let t = 0;
+    try { t = p.getCurrentTime() || 0; } catch (e) { return; }
+    segState.time = t;
+    const cur = segState.items[segState.idx] || null;
+    const s0 = cur ? (cur.start || 0) : 0;
+    const e0 = (cur && cur.end != null && cur.end > s0) ? cur.end : null;
+    if (e0 != null && t >= e0 - 0.12) {
+      if (segState.repeat === 'one') {
+        try { p.seekTo(s0, true); } catch (err) {}
+        if (!segState.playing) { segState.playing = true; try { p.playVideo(); } catch (err) {} }
+        updateSegPlayIcon();
+      } else if (segState.repeat === 'all' || segState.idx < segState.items.length - 1) {
+        segAdvance(1);
+        return;
+      } else if (segState.playing) {
+        try { p.pauseVideo(); p.seekTo(e0, true); } catch (err) {}
+        segState.playing = false;
+        updateSegPlayIcon();
+      }
+    }
+    updateSegUI(t);
+  }
+
+  function segDurationOf(cur){
+    const s0 = cur ? (cur.start || 0) : 0;
+    if (cur && cur.end != null && cur.end > s0) return cur.end - s0;
+    if (segState.player && segState.ready) { try { return Math.max(0, (segState.player.getDuration() || 0) - s0); } catch (e) {} }
+    return 0;
+  }
+
+  function updateSegUI(t){
+    const cur = segState.items[segState.idx] || null;
+    const nowEl = $('slNow');
+    if (nowEl) {
+      nowEl.innerHTML = cur
+        ? `<b>${esc(cur.title || '구간')}</b>${cur.orig ? `<span class="sl-orig">${esc(cur.orig)}</span>` : ''}`
+        : `<b>방송 전체</b>`;
+    }
+    const s0 = cur ? (cur.start || 0) : 0;
+    const total = segDurationOf(cur);
+    const curT = (t != null ? t : segState.time) || 0;
+    const pos = total > 0 ? Math.max(0, Math.min(1, (curT - s0) / total)) : 0;
+    const seek = $('slSeek');
+    if (seek && !segState.dragging) seek.value = String(Math.round(pos * 1000));
+    const curEl = $('slCur'), durEl = $('slDur');
+    if (curEl) curEl.textContent = fmtClock(Math.max(0, curT - s0));
+    if (durEl) durEl.textContent = total > 0 ? fmtClock(total) : '0:00';
+    updateSegPlayIcon();
+  }
+
+  function updateSegPlayIcon(){
+    const b = $('slPlay');
+    if (!b) return;
+    b.innerHTML = segState.playing ? PAUSE_SVG : PLAY_SVG;
+    b.setAttribute('aria-label', segState.playing ? '일시정지' : '재생');
+  }
+
+  function renderSegList(){
+    const box = $('slList');
+    if (!box) return;
+    const sub = $('slSub');
+    if (sub) sub.textContent = segState.items.length ? segState.items.length + '개 구간' : '';
+    if (!segState.items.length) {
+      box.innerHTML = `<div class="sl-empty">${setlistMap ? '이 방송의 자동 Setlist 가 없어요.' : 'Setlist 를 불러오는 중…'}<br>아래 <b>+ 구간 추가</b>로 직접 만들 수 있어요.</div>`;
+      return;
+    }
+    box.innerHTML = segState.items.map((s, i) => {
+      const meta = [s.orig, s.user ? '' : s.singers].filter(Boolean).join(' · ');
+      return `<div class="sl-row${i === segState.idx ? ' on' : ''}">` +
+        `<button type="button" class="sl-row-main" data-i="${i}" aria-label="${esc(s.title || '구간')} 듣기">` +
+          `<span class="sl-n">${i + 1}</span>` +
+          `<span class="sl-meta"><b>${esc(s.title || '구간 ' + (i + 1))}</b>${meta ? `<span>${esc(meta)}</span>` : ''}</span>` +
+          `<span class="sl-t">${esc(fmtRange(s))}</span>` +
+        `</button>` +
+        (s.user ? `<button type="button" class="sl-row-del" data-del="${esc(s.id || '')}" aria-label="구간 삭제" title="삭제">✕</button>` : '') +
+      `</div>`;
+    }).join('');
+    box.querySelectorAll('.sl-row-main').forEach(b => {
+      b.onclick = () => segSelect(Number(b.dataset.i), true);
+    });
+    box.querySelectorAll('.sl-row-del').forEach(b => {
+      b.onclick = () => {
+        if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '삭제?'; b.classList.add('armed'); return; }
+        deleteUserSeg(segState.vid, b.dataset.del);
+        segState.items = segItemsFor(segState.item || {id: segState.vid});
+        if (segState.idx >= segState.items.length) segState.idx = Math.max(0, segState.items.length - 1);
+        renderSegList();
+        updateSegUI();
+        toast('구간을 지웠어요');
+      };
+    });
+  }
+
+  function segSelect(i, play){
+    const s = segState.items[i];
+    if (!s) return;
+    segState.idx = i;
+    const start = Math.max(0, Math.floor(s.start || 0));
+    segState.time = start;
+    if (segState.player && segState.ready) {
+      try { segState.player.seekTo(start, true); } catch (e) {}
+      if (play !== false) { try { segState.player.playVideo(); } catch (e) {} }
+    } else {
+      mountSegPlayer({time: start, play: play !== false});
+    }
+    renderSegList();
+    updateSegUI();
+  }
+
+  function segAdvance(dir){
+    const n = segState.items.length;
+    if (!n) return;
+    let i;
+    if (segState.shuffle && n > 1) {
+      i = segState.idx;
+      let guard = 0;
+      while (i === segState.idx && guard++ < 24) i = Math.floor(Math.random() * n);
+    } else {
+      i = segState.idx + dir;
+      if (i >= n) i = segState.repeat === 'all' ? 0 : n - 1;
+      if (i < 0) i = segState.repeat === 'all' ? n - 1 : 0;
+    }
+    segSelect(i, true);
+  }
+
+  function segPlayPause(){
+    const p = segState.player;
+    if (!p || !segState.ready) {
+      const cur = segState.items[segState.idx];
+      mountSegPlayer({time: segState.time || (cur ? cur.start : 0), play: true});
+      return;
+    }
+    segState.playing = !segState.playing;
+    try { segState.playing ? p.playVideo() : p.pauseVideo(); } catch (e) {}
+    updateSegPlayIcon();
+  }
+
+  function segNudge(delta){
+    const p = segState.player;
+    if (!p || !segState.ready) return;
+    let t = 0;
+    try { t = p.getCurrentTime() || 0; } catch (e) { return; }
+    const cur = segState.items[segState.idx] || null;
+    const s0 = cur ? (cur.start || 0) : 0;
+    const e0 = (cur && cur.end != null && cur.end > s0) ? cur.end : null;
+    let nt = t + delta;
+    if (nt < s0) nt = s0;
+    if (e0 != null && nt > e0 - 0.5) nt = Math.max(s0, e0 - 0.5);
+    try { p.seekTo(nt, true); } catch (e) {}
+    segState.time = nt;
+    updateSegUI(nt);
+  }
+
+  function cycleSegRepeat(){
+    segState.repeat = segState.repeat === 'off' ? 'all' : (segState.repeat === 'all' ? 'one' : 'off');
+    const b = $('slRepeat');
+    if (b) {
+      b.classList.toggle('is-on', segState.repeat !== 'off');
+      b.title = segState.repeat === 'off' ? '반복: 꺼짐' : (segState.repeat === 'all' ? '반복: 전체' : '반복: 한 구간');
+    }
+    const one = $('slRepOne');
+    if (one) one.hidden = segState.repeat !== 'one';
+    toast(segState.repeat === 'off' ? '반복 꺼짐' : (segState.repeat === 'all' ? '전체 반복' : '한 구간 반복'));
+  }
+
+  function openSegPanel(it){
+    const panel = $('setlistPanel');
+    if (!panel) return;
+    segState.open = true;
+    segState.itemId = it.id;
+    segState.item = it;
+    segState.vid = playableVideoId(it);
+    segState.items = segItemsFor(it);
+    segState.idx = 0;
+    segState.repeat = 'off';
+    segState.shuffle = false;
+    segState.playing = false;
+    segState.time = 0;
+    panel.hidden = false;
+    const btn = $('setlistBtn');
+    if (btn) { btn.classList.add('is-on'); btn.setAttribute('aria-expanded', 'true'); }
+    const shuf = $('slShuffle'); if (shuf) shuf.classList.remove('is-on');
+    const rep = $('slRepeat'); if (rep) { rep.classList.remove('is-on'); rep.title = '반복: 꺼짐'; }
+    const one = $('slRepOne'); if (one) one.hidden = true;
+    renderSegList();
+    updateSegUI();
+    mountSegPlayer({time: segState.items[0] ? segState.items[0].start : 0, play: false});
+    if (!setlistMap) {
+      ensureSetlists().then(() => {
+        if (!segState.open) return;
+        segState.items = segItemsFor(segState.item || it);
+        if (segState.idx >= segState.items.length) segState.idx = 0;
+        renderSegList();
+        updateSegUI();
+      });
+    }
+  }
+
+  function restoreHeroThumb(){
+    const host = $('heroThumb');
+    if (!host) return;
+    host.classList.remove('playing', 'seg');
+    host.innerHTML = segState.item ? heroImgHtml(segState.item) : '';
+  }
+
+  function closeSegPanel(){
+    segState.open = false;
+    const panel = $('setlistPanel');
+    if (panel) panel.hidden = true;
+    const btn = $('setlistBtn');
+    if (btn) { btn.classList.remove('is-on'); btn.setAttribute('aria-expanded', 'false'); }
+    segDetach();
+    restoreHeroThumb();
+  }
+
+  function segReset(){
+    segDetach();
+    segState.open = false;
+    segState.itemId = '';
+    segState.vid = '';
+    segState.item = null;
+    segState.items = [];
+    segState.idx = 0;
+    segState.repeat = 'off';
+    segState.shuffle = false;
+    segState.playing = false;
+    segState.time = 0;
+    const panel = $('setlistPanel');
+    if (panel) panel.hidden = true;
+    const host = $('heroThumb');
+    if (host) { host.innerHTML = ''; host.classList.remove('playing', 'seg'); }
+  }
+
+  function heroImgHtml(it){
+    const imgFit = it.isCustom ? 'object-fit:contain;background:#0e1014' : '';
+    const twFull = (it.tweet && it.tweet.photoFull) || [];
+    const src = thumbSrc(it);
+    return `<img src="${esc(src)}" data-fallback="${PLACEHOLDER}" alt="" style="${imgFit}"${isTweetImg(src) ? ' referrerpolicy="no-referrer" data-full="' + esc(twFull[0] || src) + '"' : ''}>`;
+  }
+
+  /* 썸네일을 그대로 두고, 누르면 그 자리에서 유튜브 재생기로 바뀐다 (겉에 재생 버튼은 얹지 않는다) */
+  function heroPlayNative(vid, it){
+    const host = $('heroThumb');
+    if (!host || !vid) return;
+    segDetach();
+    host.classList.remove('seg');
+    host.classList.add('playing');
+    host.onclick = null;
+    host.removeAttribute('role');
+    host.removeAttribute('tabindex');
+    host.innerHTML = `<iframe class="hero-frame" src="https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="${esc(it ? itemTitle(it) : '')}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+  }
+
+  function setupHero(it){
+    const host = $('heroThumb');
+    if (!host) return;
+    const vid = playableVideoId(it);
+    if (!vid) return;
+    host.classList.add('tap-play');
+    host.setAttribute('role', 'button');
+    host.setAttribute('tabindex', '0');
+    host.setAttribute('aria-label', '이 방송 이 자리에서 재생');
+    host.onclick = ev => { ev.stopPropagation(); heroPlayNative(vid, it); };
+    host.onkeydown = ev => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); heroPlayNative(vid, it); }
+    };
+  }
+
+  function saveSegFromForm(it){
+    const titleEl = $('slTitle'), sEl = $('slStart'), eEl = $('slEnd');
+    const title = ((titleEl && titleEl.value) || '').trim();
+    const start = parseSegTime((sEl && sEl.value) || '');
+    const end = parseSegTime((eEl && eEl.value) || '');
+    if (start == null) { toast('시작 시간을 넣어 주세요'); if (sEl) sEl.focus(); return; }
+    if (end != null && end <= start) { toast('끝은 시작보다 뒤여야 해요'); if (eEl) eEl.focus(); return; }
+    const vid = playableVideoId(it) || segState.vid;
+    if (!vid) return;
+    const seg = {
+      id: 'us_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      title: title || ('구간 ' + fmtClock(start)),
+      start: start,
+      end: end
+    };
+    if (!saveUserSeg(vid, seg)) { toast('저장하지 못했어요. 공간을 확인해 주세요.'); return; }
+    if (titleEl) titleEl.value = '';
+    if (eEl) eEl.value = '';
+    const form = $('slAddForm');
+    if (form) form.hidden = true;
+    segState.item = it;
+    segState.items = segItemsFor(it);
+    const ni = segState.items.findIndex(s => s.user && s.id === seg.id);
+    if (ni >= 0) segState.idx = ni;
+    renderSegList();
+    updateSegUI();
+    toast('구간을 저장했어요');
+  }
+
+  function setupSetlist(it){
+    const btn = $('setlistBtn');
+    if (btn) btn.onclick = () => {
+      if (segState.open && segState.itemId === it.id) closeSegPanel();
+      else openSegPanel(it);
+    };
+    if (!$('setlistPanel')) return;
+    const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
+    on('slShuffle', () => {
+      segState.shuffle = !segState.shuffle;
+      const b = $('slShuffle');
+      if (b) b.classList.toggle('is-on', segState.shuffle);
+      toast(segState.shuffle ? '셔플 켜짐' : '셔플 꺼짐');
+    });
+    on('slRepeat', cycleSegRepeat);
+    on('slPlay', segPlayPause);
+    on('slBack10', () => segNudge(-10));
+    on('slFwd10', () => segNudge(10));
+    on('slPrev', () => segAdvance(-1));
+    on('slNext', () => segAdvance(1));
+    const seek = $('slSeek');
+    if (seek) {
+      seek.oninput = () => { segState.dragging = true; };
+      seek.onchange = () => {
+        segState.dragging = false;
+        const cur = segState.items[segState.idx] || null;
+        const s0 = cur ? (cur.start || 0) : 0;
+        const total = segDurationOf(cur);
+        const t = s0 + (Number(seek.value) / 1000) * total;
+        if (segState.player && segState.ready) { try { segState.player.seekTo(Math.floor(t), true); } catch (e) {} }
+        segState.time = t;
+        updateSegUI(t);
+      };
+    }
+    on('slAddBtn', () => {
+      const form = $('slAddForm');
+      if (!form) return;
+      form.hidden = !form.hidden;
+      if (!form.hidden) {
+        const sEl = $('slStart');
+        if (sEl) sEl.value = fmtClock(segNowTime());
+        const tEl = $('slTitle');
+        if (tEl) setTimeout(() => { try { tEl.focus(); } catch (e) {} }, 60);
+      }
+    });
+    on('slCancelSeg', () => { const f = $('slAddForm'); if (f) f.hidden = true; });
+    on('slStartNow', () => { const el = $('slStart'); if (el) el.value = fmtClock(segNowTime()); });
+    on('slEndNow', () => { const el = $('slEnd'); if (el) el.value = fmtClock(segNowTime()); });
+    on('slSaveSeg', () => saveSegFromForm(it));
+  }
+
   /* ── 상세 시트 ──────────────────────────────────────── */
   function openDetail(it){
     if (tagEditOpenId && tagEditOpenId !== it.id) tagEditOpenId = '';
+    /* Setlist 패널이 열려 있던 그 방송이면 시트를 다시 그리면서도 재생 위치를 이어받는다 */
+    const reopenSeg = segState.open && segState.itemId === it.id;
+    const segResume = reopenSeg ? {time: segNowTime(), play: segState.playing} : null;
+    if (reopenSeg) segDetach(); else if (segState.open || segState.player) segReset();
     const ch = chObj(it);
     const watched = isWatched(it.id);
     const todo = isTodo(it.id);
@@ -3972,10 +4610,8 @@
     if (tagOpen) h += tagEditBoxHtml(it, getTags(it), Array.isArray(getUserTags(it.id)));
 
     /* 사진이 있는 스크랩은 사진을 자르지 않고 다 보여 준다(contain) */
-    const imgFit = it.isCustom ? 'object-fit:contain;background:#0e1014' : '';
     const twFull = (it.tweet && it.tweet.photoFull) || [];
-    const heroSrc = thumbSrc(it);
-    h += `<div class="hero-thumb"><img src="${esc(heroSrc)}" data-fallback="${PLACEHOLDER}" alt="" style="${imgFit}"${isTweetImg(heroSrc) ? ' referrerpolicy="no-referrer" data-full="' + esc(twFull[0] || heroSrc) + '"' : ''}></div>`;
+    h += `<div class="hero-thumb" id="heroThumb">${heroImgHtml(it)}</div>`;
     /* 사진을 여러 장 담은 메모·트윗은 아래에 이어서 */
     if (it.isCustom) {
       const allShots = memoShotsOf(it);
@@ -3990,16 +4626,16 @@
     if (it.title && mainTitle && mainTitle !== it.title) h += `<p class="sheet-rawtitle">${esc(it.title)}</p>`;
     else h += `<div style="height:6px"></div>`;
 
-    /* 액션 두 줄: 윗줄은 [방송 보러가기][복사], 아랫줄은 [未|完][보관함][★][피클에게 보내기] */
+    /* 액션 두 줄: 윗줄은 [유튜브][링크 복사], 아랫줄은 [未|完][보관함][별] … [Setlist] */
     const canCopy = !it.isCustom || !!ytUrl;
+    const playId = playableVideoId(it);
     let topParts = '';
-    const copySvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
-    const reqSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
-    const topLink = it.isCustom
-      ? (ytUrl ? `<a class="btn-link" href="${esc(ytUrl)}" target="_blank" rel="noopener">링크 열기</a>` : '')
-      : `<a class="btn-yt" href="${esc(ytUrl)}" target="_blank" rel="noopener"><span class="yt-tri">▶</span> ${it.ph ? '예고 보기' : '방송 보러가기'}</a>`;
-    topParts += topLink;
-    if (canCopy) topParts += `<button type="button" class="btn-copy" id="copyBtn">${copySvg}<span>복사</span></button>`;
+    if (ytUrl) {
+      const ytIc = isYtUrl(ytUrl) ? YT_SVG : EXT_SVG;
+      const lbl = isYtUrl(ytUrl) ? (it.ph ? '예고 링크 열기' : '유튜브에서 열기') : '링크 열기';
+      topParts += `<a class="btn-ico primary" href="${esc(ytUrl)}" target="_blank" rel="noopener" aria-label="${lbl}" title="${lbl}">${ytIc}</a>`;
+    }
+    if (canCopy) topParts += `<button type="button" class="btn-ico" id="copyBtn" aria-label="링크 복사" title="링크 복사">${LINK_SVG}</button>`;
     if (it.isCustom) {
       topParts += `<button type="button" class="btn-watch" id="editCustomBtn">수정</button>`;
       topParts += `<button type="button" class="btn-danger" id="delCustomBtn">삭제</button>`;
@@ -4011,21 +4647,26 @@
     let bottomParts = '';
     if (!isMemo) {
       /* 시청 상태: 未 | 完 2칸 세그먼트 — 본 뒤에는 자연스럽게 完을 누르게 */
-      bottomParts += `<div class="watch-seg" id="watchSeg" role="group" aria-label="시청 상태">` +
+      bottomParts += `<div class="act-left">` +
+        `<div class="watch-seg" id="watchSeg" role="group" aria-label="시청 상태">` +
         `<button type="button" class="ws-btn${watched ? '' : ' on'}" data-watch="0" aria-label="미시청" aria-pressed="${watched ? 'false' : 'true'}">未</button>` +
         `<button type="button" class="ws-btn done${watched ? ' on' : ''}" data-watch="1" aria-label="시청 완료" aria-pressed="${watched ? 'true' : 'false'}">完</button>` +
+        `</div>` +
+        `<button type="button" class="btn-watch state bm${todo ? ' todo-on' : ''}" id="todoBtn" title="보관함 담기 · 볼 예정" aria-label="보관함 담기" aria-pressed="${todo ? 'true' : 'false'}">${BM_SVG}</button>` +
         `</div>`;
-      bottomParts += `<button type="button" class="btn-watch state bm${todo ? ' todo-on' : ''}" id="todoBtn" title="보관함 담기 · 볼 예정" aria-label="보관함 담기" aria-pressed="${todo ? 'true' : 'false'}">${BM_SVG}</button>`;
     }
-    bottomParts += `<button type="button" class="btn-watch state${star ? ' star-on' : ''}" id="starBtn" title="★ · 즐겨찾기" aria-label="즐겨찾기 별" aria-pressed="${star ? 'true' : 'false'}">★</button>`;
-    /* 예고는 아직 영상이 없어 요약 요청은 두지 않는다 */
-    if (!isMemo && canCopy && !it.ph) bottomParts += `<button type="button" class="btn-copy pickle" id="pickleBtn">${reqSvg}<span>요약 요청 복사</span></button>`;
+    if (isMemo) bottomParts += `<div class="act-left">`;
+    bottomParts += `<button type="button" class="btn-watch state${star ? ' star-on' : ''}" id="starBtn" title="즐겨찾기" aria-label="즐겨찾기 별" aria-pressed="${star ? 'true' : 'false'}">${STAR_SVG}</button>`;
+    if (isMemo) bottomParts += `</div>`;
+    /* Setlist — 영상이 있는 방송에만. 곡 아이콘 없이 글자만 */
+    if (playId) bottomParts += `<button type="button" class="setlist-btn" id="setlistBtn" aria-expanded="false" aria-controls="setlistPanel" title="Setlist · 구간 반복">Setlist</button>`;
 
     h += `<div class="sheet-actions">` +
-      (topParts ? `<div class="act-row top${topLink ? '' : ' end'}">${topParts}</div>` : '') +
+      (topParts ? `<div class="act-row top">${topParts}</div>` : '') +
       `<div class="act-row bottom">${bottomParts}</div>` +
       `</div>`;
 
+    if (playId) h += segPanelHtml();
     if (!it.isCustom) h += summarySectionHtml(it);
 
     const tsChips = tsVal.split(/[,\n]+/).map(x => x.trim()).filter(Boolean).map(tok => {
@@ -4082,7 +4723,8 @@
         };
       });
     }
-    $('todoBtn').onclick = () => { toggleTodo(it.id); openDetail(it); renderAll(); };
+    const todoBtnEl = $('todoBtn');
+    if (todoBtnEl) todoBtnEl.onclick = () => { toggleTodo(it.id); openDetail(it); renderAll(); };
     $('starBtn').onclick = () => { toggleStar(it.id); openDetail(it); renderAll(); };
 
     /* 태그 수정 — 기본 5개는 켜고 끄기, 시리즈·커스텀은 ×로 빼고 입력으로 추가 */
@@ -4288,6 +4930,21 @@
         renderAll();
         toast('달력에서 뺐어요');
       };
+    }
+
+    /* 썸네일 누르면 그 자리에서 재생 · Setlist 패널 */
+    setupHero(it);
+    setupSetlist(it);
+    if (reopenSeg) {
+      const pn = $('setlistPanel');
+      if (pn) pn.hidden = false;
+      const sb = $('setlistBtn');
+      if (sb) { sb.classList.add('is-on'); sb.setAttribute('aria-expanded', 'true'); }
+      segState.items = segItemsFor(it);
+      if (segState.idx >= segState.items.length) segState.idx = 0;
+      renderSegList();
+      updateSegUI();
+      mountSegPlayer({time: segResume.time, play: segResume.play});
     }
   }
 
@@ -5949,7 +6606,7 @@
     const keys = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|bg_)/.test(k)) keys.push(k);
+      if (k && /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|seg_|bg_)/.test(k)) keys.push(k);
     }
     const payload = {};
     keys.forEach(k => { const v = backupValueOf(k, localStorage.getItem(k)); if (v !== null) payload[k] = v; });
@@ -6045,7 +6702,7 @@
           const obj = JSON.parse(r.result);
           let cnt = 0;
           Object.keys(obj).forEach(k => {
-            if (/^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|bg_)/.test(k)) {
+            if (/^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|seg_|bg_)/.test(k)) {
               /* 가계부 기록은 통짜로 덮지 않고 아래에서 id 로 합친다 */
               if (k === LEDGER_KEY || k === LEDGER_META_KEY) return;
               /* 직접 추가한 영상은 통짜로 덮지 않고 id 로 합친다(이 기기에만 있는 기록 보존) */
@@ -6123,6 +6780,7 @@
 
   function closeSheet(){
     tagEditOpenId = '';
+    segReset();                   /* 상세를 닫으면 재생·구간 반복도 멈춘다 */
     sheetBack.classList.remove('open');
     if (sheetEl) { sheetEl.style.transition = ''; sheetEl.style.transform = ''; sheetBack.style.backgroundColor = ''; }
     if (S.tab === 'inbox') renderInbox();
@@ -9903,6 +10561,7 @@
     }
     readBootState();
     bindEvents();
+    ensureSetlists();   /* Setlist 곡 제목 검색 · 상세 패널용 — 백그라운드로 미리 받아 둔다 */
     initGestures();
     initSheetGestures();
     initSortGuards();
