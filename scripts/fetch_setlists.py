@@ -89,7 +89,9 @@ def main():
         raw_t = it.get("title") or hd.get("title") or ""
         # Base members from title / guests / channel
         base_m = []
+        UNITS = {'すぷれあ','VOLTACTION','VΔLZ','ROF-MAO','ChroNoiR','Oriens','Speciale','3SKM','RhyZyGy','FAC2RS'}
         for nm in members:
+            if nm in UNITS: continue
             short = nm.replace("・", "").replace(" ", "")
             if nm in raw_t or (len(short) >= 2 and short in raw_t.replace(" ", "")):
                 if nm not in base_m: base_m.append(nm)
