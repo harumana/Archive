@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v133';
+  const APP_VERSION = 'v134';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3572,12 +3572,13 @@
       return;
     }
     const sortBar =
-      `<div class="sr-sort-bar" style="display:flex;justify-content:flex-end;margin:0 0 10px">` +
-      `<select id="seriesSortSel" aria-label="시리즈 정렬" style="background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:12px;font-weight:600">` +
+      `<div class="sr-sort-bar">` +
+      `<span class="sr-sort-wrap">` +
+      `<select id="seriesSortSel" class="sr-sort-sel" aria-label="시리즈 정렬">` +
       [['recent', '최신순'], ['count', '편수 많은 순'], ['remain', '미시청 남은 순'], ['name', '가나다순']].map(([k, lbl]) =>
         `<option value="${k}"${sortBy === k ? ' selected' : ''}>${lbl}</option>`
       ).join('') +
-      `</select></div>`;
+      `</select><span class="sr-sort-ar" aria-hidden="true">▾</span></span></div>`;
     seriesBox.innerHTML = sortBar + list.map(g => {
       const ch = chObj({ch: g.ch});
       const eps = g.items.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
