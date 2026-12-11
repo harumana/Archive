@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-11T19:09:48+09:00",
- "generated": "2026-12-11T19:09:48+09:00",
- "total": 21429,
+ "updated": "2026-12-11T20:56:00+09:00",
+ "generated": "2026-12-11T20:56:00+09:00",
+ "total": 21432,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -9,7 +9,7 @@
   },
   "haru": {
    "name": "카이다 하루",
-   "count": 2518
+   "count": 2519
   },
   "taiga": {
    "name": "카미나가 타이가",
@@ -37,7 +37,7 @@
   },
   "voltaction": {
    "name": "볼텍션",
-   "count": 1125
+   "count": 1126
   },
   "chronoir": {
    "name": "ChroNoiR",
@@ -77,7 +77,7 @@
   },
   "collab": {
    "name": "공식·타 채널 콜라보",
-   "count": 2117
+   "count": 2118
   },
   "isumi": {
    "name": "시로세 이스미",
@@ -106,7 +106,7 @@
   "taiga": 33,
   "sunny": 267,
   "kanae": 421,
-  "kanato": 187,
+  "kanato": 188,
   "seraph": 229,
   "facs": 2,
   "isumi": 38,
