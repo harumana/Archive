@@ -2853,6 +2853,7 @@ body.kb-open .seg-mini{display:none}
 #seriesViewSeg .mode-btn{padding:4px 11px;font-size:11.5px}
 
 .slg-tools{display:block;margin-bottom:8px}
+.slg-tools[hidden]{display:none}
 .slg-search{
   width:100%;box-sizing:border-box;display:flex;align-items:center;gap:6px;
   height:34px;padding:0 10px;border-radius:10px;
