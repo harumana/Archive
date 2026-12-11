@@ -1611,6 +1611,11 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
 .page-empty b{color:var(--ink2);font-weight:800}
 
 /* ── 보관함 ──────────────────────────────────────────── */
+/* ── v126 · 보관함 상시 URL 입력창 ── */
+.inbox-quick{margin:0 0 14px}
+.inbox-quick input{font-size:13px;background:var(--bg2);border-color:var(--line)}
+.inbox-quick button{background:var(--ink);color:var(--bg)}
+
 .inbox-sec{margin-bottom:20px}
 .inbox-sec-head{display:flex;align-items:center;gap:8px;padding:0 0 6px;border-bottom:1px solid var(--line)}
 .inbox-sec-head h3{margin:0;font-size:14.5px;font-weight:800;letter-spacing:-.02em}
@@ -1880,8 +1885,8 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
    archive-v108 · 가계부 탭 (통계 차트 · 달력 보기)
    ═══════════════════════════════════════════════════════════════ */
 
-/* 넓은 화면에서는 가계부를 폰 폭에 맞춰 가운데 */
-#ledgerPage{overflow-x:hidden;touch-action:pan-y}
+/* 넓은 화면에서는 가계부를 폰 폭에 맞춰 가운데 (v126 — clip 으로 sticky 스크롤 컨테이너 방지) */
+#ledgerPage{overflow-x:clip;touch-action:pan-y}
 @media (min-width:860px){
   #ledgerPage{max-width:560px;margin:0 auto;width:100%}
 }

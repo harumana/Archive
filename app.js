@@ -6348,17 +6348,16 @@
     }
   }
 
-  /* ── 우측 하단 플로팅 ＋ (v118 → v119) ────────────────
-     방송(月)·스크랩(月)·보관함에서만 같은 크기·위치·그림자로 띄운다.
-     보관함은 채널 유무·月|年와 상관없이 늘 뜬다(링크 저장).
+  /* ── 우측 하단 플로팅 ＋ (v118 → v126) ────────────────
+     방송(月)·스크랩(月)에서만 같은 크기·위치·그림자로 띄운다.
+     보관함은 상시 URL 입력창으로 대체해 ＋를 숨긴다.
      시리즈·설정·年 보기에서는 숨긴다. */
   function syncPageFab(tab, hasCh){
     const fab = $('pageFab');
-    const on = tab === 'inbox'
-      || (!!hasCh && (tab === 'cal' || tab === 'scrap') && S.zoom === 'month');
+    const on = !!hasCh && (tab === 'cal' || tab === 'scrap') && S.zoom === 'month';
     if (fab) {
       fab.hidden = !on;
-      const label = tab === 'scrap' ? '새 스크랩' : (tab === 'inbox' ? '링크 저장' : '영상 추가');
+      const label = tab === 'scrap' ? '새 스크랩' : '영상 추가';
       fab.setAttribute('aria-label', label);
       fab.title = label;
     }
@@ -6705,7 +6704,7 @@
       body = sec('볼 예정 방송', laterItems.length,
           casts(laterItems, '볼 예정으로 담아 둔 방송이 없어요.<br>방송 카드의 <b>북마크</b>를 누르면 여기 모여요.')) +
         sec('안 본 링크', unseenClips.length,
-          links(unseenClips, '아직 안 본 링크가 없어요.<br>오른쪽 아래 <b>＋</b>로 키리누키·쇼츠·X 글을 모아 두세요.')) +
+          links(unseenClips, '아직 안 본 링크가 없어요.<br>위 입력창에 링크를 붙여 넣어 키리누키·쇼츠·X 글을 모아 두세요.')) +
         (S.inboxLoading ? `<p class="cf-hint">방송 정보를 불러오는 중…</p>` : '');
     } else {
       body = sec('즐겨찾기 방송', starredItems.length,
@@ -6717,8 +6716,65 @@
 
     page.innerHTML =
       `<div class="page-head"><h2>보관함</h2><span class="ph-sub">${counts.later ? counts.later + '개 남음' : '남은 것 없음'}</span></div>` +
+      `<div class="inbox-quick share-row">` +
+        `<input id="inboxQuickUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="링크 바로 담기 (유튜브 · X · 블로그)" enterkeyhint="done">` +
+        `<button type="button" id="inboxQuickAdd">담기</button>` +
+      `</div>` +
       `<div class="inbox-seg" id="inboxSeg" role="group" aria-label="보관함 보기">${segHtml}</div>` +
       body;
+
+    const qIn = $('inboxQuickUrl'), qBtn = $('inboxQuickAdd');
+    let qBusy = false;
+    const quickAdd = async () => {
+      if (qBusy) return;
+      const raw = (qIn && qIn.value.trim()) || '';
+      if (!raw) { if (qIn) qIn.focus(); return; }
+      const m = parseClipUrl(raw);
+      if (!m) { toast('http로 시작하는 주소를 넣어 주세요'); if (qIn) qIn.focus(); return; }
+      qBusy = true;
+      if (qBtn) { qBtn.disabled = true; qBtn.textContent = '담는 중…'; }
+      let info = null;
+      try { info = await fetchClipMeta(m.url); } catch (e) {}
+      const now = new Date().toISOString();
+      const rec = {
+        id: 'cl_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        url: m.url,
+        kind: m.kind,
+        videoId: m.videoId || '',
+        thumb: (info && info.thumb) || (m.videoId ? `https://i.ytimg.com/vi/${encodeURIComponent(m.videoId)}/mqdefault.jpg` : ''),
+        title: (info && info.title) || raw.replace(/^https?:\/\//, '').slice(0, 90),
+        channel: (info && info.author) || '',
+        oshi: [],
+        note: '',
+        watched: false,
+        addedAt: now,
+        updatedAt: now
+      };
+      if (info && info.tweet && info.tweet.id) {
+        const tw = info.tweet;
+        rec.tweet = {
+          id: String(tw.id),
+          author: tw.author || '',
+          handle: tw.handle || '',
+          text: tw.text || '',
+          photos: (tw.photos || []).slice(0, 4),
+          photoFull: (tw.photoFull || []).slice(0, 4),
+          videoThumb: tw.videoThumb || '',
+          quote: tw.quote || null,
+          date: tw.date || ''
+        };
+      }
+      loadClips();
+      clipItems.unshift(rec);
+      saveClips();
+      qBusy = false;
+      renderInbox();
+      toast('보관함에 담았어요');
+    };
+    if (qBtn) qBtn.onclick = quickAdd;
+    if (qIn) qIn.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); quickAdd(); }
+    });
 
     const segEl = $('inboxSeg');
     if (segEl) segEl.querySelectorAll('[data-seg]').forEach(b => {
