@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.3';
+  const APP_VERSION = 'v2.2.4';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3829,21 +3829,21 @@
     if (!S.slLiver) S.slLiver = 'mine';
     if (S.slLiver === 'mine' && !scoped.some(setlistPerfIsMine)) S.slLiver = 'all';
     if (chipsEl) {
+      const likeChip = `<button type="button" class="cpill slg-like-chip${S.slLiver === 'liked' ? ' on' : ''}" data-liver="liked" title="저장한 곡">${likedList.length ? `♥ ${likedList.length}` : '♥'}</button>`;
       if (hasTopCh) {
-        chipsEl.innerHTML = `<button type="button" class="cpill${S.slLiver === 'liked' ? ' on' : ''}" data-liver="liked">♥ 저장한 곡 (${likedList.length})</button>` +
-          `<button type="button" class="cpill${S.slLiver !== 'liked' ? ' on' : ''}" data-liver="all">전체</button>`;
-        chipsEl.style.display = '';
+        chipsEl.innerHTML = `<button type="button" class="cpill${S.slLiver !== 'liked' ? ' on' : ''}" data-liver="all">전체</button>` + likeChip;
+        chipsEl.style.display = 'flex';
         chipsEl.querySelectorAll('[data-liver]').forEach(b => {
           b.onclick = () => { S.slLiver = b.dataset.liver; renderSlgList(); };
         });
       } else {
-        chipsEl.style.display = '';
-        let ch = `<button type="button" class="cpill${S.slLiver === 'liked' ? ' on' : ''}" data-liver="liked">♥ 저장한 곡 (${likedList.length})</button>` +
-          `<button type="button" class="cpill${S.slLiver === 'mine' ? ' on' : ''}" data-liver="mine">내 채널</button>` +
+        chipsEl.style.display = 'flex';
+        let ch = `<button type="button" class="cpill${S.slLiver === 'mine' ? ' on' : ''}" data-liver="mine">내 채널</button>` +
           `<button type="button" class="cpill${S.slLiver === 'all' ? ' on' : ''}" data-liver="all">전체</button>`;
         if (present.length > 1) {
           ch += present.map(n => `<button type="button" class="cpill${S.slLiver === n ? ' on' : ''}" data-liver="${esc(n)}" title="${esc(n)}">${esc(slgLiverLabel(n))}</button>`).join('');
         }
+        ch += likeChip;
         chipsEl.innerHTML = ch;
         chipsEl.querySelectorAll('[data-liver]').forEach(b => {
           b.onclick = () => { S.slLiver = b.dataset.liver; renderSlgList(); };
