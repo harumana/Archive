@@ -42,12 +42,12 @@ def parse_ts_lines(text):
         elif " - " in after:
             p = after.split(" - ", 1)
             title, orig = p[0].strip(), p[1].strip()
-        rows.append({"t": title, "o": orig, "s": sec})
+        rows.append({"title": title, "orig": orig, "start": sec})
     if len(rows) < 2:
         return []
     for i in range(len(rows) - 1):
-        if rows[i+1]["s"] > rows[i]["s"]:
-            rows[i]["e"] = rows[i+1]["s"]
+        if rows[i+1]["start"] > rows[i]["start"]:
+            rows[i]["end"] = rows[i+1]["start"]
     return rows
 
 def main():
@@ -105,9 +105,9 @@ def main():
         if hd.get("songs"):
             src = "holodex"
             for s in hd["songs"]:
-                row = {"t": s.get("name",""), "o": s.get("original_artist","") or "", "s": int(s.get("start") or 0), "m": base_idxs}
-                if s.get("end"): row["e"] = int(s["end"])
-                if row["t"]: parsed.append(row)
+                row = {"title": s.get("name",""), "orig": s.get("original_artist","") or "", "start": int(s.get("start") or 0), "m": base_idxs}
+                if s.get("end"): row["end"] = int(s["end"])
+                if row["title"]: parsed.append(row)
         else:
             desc_rows = parse_ts_lines(hd.get("description", ""))
             if desc_rows:

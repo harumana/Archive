@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.0.4';
+  const APP_VERSION = 'v2.0.5';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3677,10 +3677,10 @@
     const names = Array.isArray(s.m) ? s.m.map(i => mechaMembers[i]).filter(Boolean) : [];
     return {
       vid: vid,
-      title: String(s.title || '').trim(),
-      orig: String(s.orig || '').trim(),
-      start: Number(s.start) || 0,
-      end: (s.end == null || s.end === '') ? null : Number(s.end),
+      title: String(s.title || s.t || '').trim(),
+      orig: String(s.orig || s.o || '').trim(),
+      start: Number(s.start != null ? s.start : s.s) || 0,
+      end: (s.end != null && s.end !== '') ? Number(s.end) : ((s.e != null && s.e !== '') ? Number(s.e) : null),
       singers: String(s.singers || ''),
       members: names,
       date: (it && it.date) || meta.d || '',
