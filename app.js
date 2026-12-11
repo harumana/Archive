@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v148';
+  const APP_VERSION = 'v149';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -589,82 +589,10 @@
     return /^[0-9a-f]{6}$/i.test(s) ? '#' + s.toUpperCase() : '';
   }
 
-  /* 니지산지 공식 이미지 컬러 — 공식 사이트 라이버 페이지 배경색 기준
-     (にじさんじ Wiki 'カラーコードまとめ' 2026-12 확인). 키는 라이버 이름(일본어·영어).
-     표에 없는 채널만 프사에서 색을 뽑는다. */
-  const OFFICIAL_COLORS = {
-    'Aadya（アディア）':'#D4AF37','Aia Amare':'#FFFEF7','Alban Knox':'#FF5F00','Aster Arcadia':'#6662A4',
-    'Claude Clawmark':'#7D3CAF','Doppio Dropscythe':'#A50082','Elira Pendora':'#95C8D8',
-    'Enna Alouette':'#858ED1','Finana Ryugu':'#35D9AD','Freodore':'#AA0037','Fulgur Ovid':'#FF0000',
-    'Hex Haywire':'#007199','Ike Eveland':'#348EC7','Kaelix Debonair':'#CDCD00',
-    'Klara Charmwood':'#DFCDBF','Kotoka Torahime':'#DC6B9A','Kunai Nakasato':'#3C6E64',
-    'Kyo Kaneko':'#00AFCC','Luca Kaneshiro':'#D4AF37','Maria Marionette':'#E55A9B',
-    'Meloco Kyoran':'#A09BD8','Millie Parfait':'#FEBC87','Mysta Rias':'#C3552B',
-    'Nina Kosaka':'#660000','Noor（ヌール）':'#D31717','Petra Gurin':'#FFAE42','Pomu Rainpuff':'#258E70',
-    'Rei7':'#4BB3CE','Reimu Endou':'#B90B4A','Ren Zotto':'#429B76','Rosemi Lovelock':'#DC3753',
-    'Ryoma Barrenwort':'#952D22','Scarle Yonaguni':'#E60012','Seible':'#0A44AA',
-    'Shu Yamino':'#A660A7','Sonny Brisko':'#FFF321','Uki Violeta':'#B600FF',
-    'Vantacrow Bringer':'#8728E1','Ver Vermillion':'#D5345E','Vezalius Bandage':'#C34196',
-    'Victoria Brightshield':'#D7D2EB','Vihaan（ビハン）':'#1F3A31','Vox Akuma':'#960018',
-    'Yu Q. Wilson':'#F5EB28','Yugo Asuma':'#1F51FF','Zeal Ginjoka':'#007328','えま★おうがすと':'#B32F51',
-    'える':'#E2364F','でびでび・でびる':'#444C7D','ぷりん・らら・もーど':'#FFCEF1','ぽめろ・ぱんち':'#FFEEA0','ましろ爻':'#1E2232',
-    'アクシア・クローネ':'#00A6FE','アズラ セシリア':'#1B486F','アミシア ミシェラ':'#45E101','アルス・アルマル':'#7FD6E2',
-    'アンジュ・カトリーナ':'#C83C35','イ シウ':'#811528','イ ロハ':'#FDFF7A','イブラヒム':'#7CA1F0','ウィフィ':'#A7FFF4',
-    'エクス・アルビオ':'#5C9BBC','エトナ クリムソン':'#DC143C','エリー・コニファー':'#DAFFF9','オ ジユ':'#F1F4F4',
-    'オリバー・エバンス':'#BCC37E','カエン':'#FE8114','ガオン':'#F9E072','ギルザレンⅢ世':'#002FA7',
-    'グウェル・オス・ガール':'#F04B2D','シア エカフィラ':'#F2F680','シェリン・バーガンディ':'#6C2735','シスカ レオンタイン':'#FFDFA0',
-    'シスター・クレア':'#DFC6A8','シン ギル':'#B0C4C7','シン ユヤ':'#7ACFAD','ジョー・力一':'#D598DD','セフィナ':'#C92235',
-    'セラフ・ダズルガーデン':'#DC3C41','ゼア コルネリア':'#FBEC5D','ソ ナギ':'#7C86DE','ソフィア・ヴァレンタイン':'#C8C3DC',
-    'タカ ラジマン':'#303764','チェ アラ':'#FF6064','デレム カド':'#F6D4DF','ドーラ':'#A83E4A','ナ セラ':'#FEECF3',
-    'ナギサ アルシニア':'#CC338B','ナラ ハラマウン':'#26C2CD','ニュイ・ソシエール':'#D24E5F','ハ ユン':'#B14D4D',
-    'ハクレン':'#C8FFFF','ハナ マキア':'#FFEFD5','ハン チホ':'#645E5D','バン ハダ':'#DDBC0B','ヒョナ エラティオラ':'#800020',
-    'フミ':'#F4E49D','フレン・E・ルスタリオ':'#EC1D2F','ベルモンド・バンデラス':'#683D46','ボンニフィエール プラナジャ':'#00FFCD',
-    'ミカ メラティカ':'#DDBFF8','ミユ オッタフィア':'#FFAB75','ミラン・ケストレル':'#2C35BD','ミン スゥーハ':'#5AC8FF',
-    'メリッサ・キンレンカ':'#D3F377','モイラ':'#91ABD0','ヤン ナリ':'#FAD1D6','ユ ルリ':'#FDEFEC','ライ ガリレイ':'#7DF9FF',
-    'ライラ アルストロエメリア':'#F78181','ラトナ・プティ':'#F36C21','リクサ ディレンドラ':'#FF0103','リゼ・ヘルエスタ':'#42FFFF',
-    'リュ ハリ':'#96CEEB','リュール・ファクトゥール':'#FFBDC2','ルイス・キャミー':'#E86A74','ルンルン':'#D8E9FC',
-    'レイン・パターソン':'#F74848','レオス・ヴィンセント':'#234A87','レザ アファンルナ':'#765CB8','レヨン':'#558E8D',
-    'レヴィ・エリファ':'#FF5A00','ロビュスト・ファクトゥール':'#AED8F9','ローレン・イロアス':'#C10E49','ローロー':'#FE8114',
-    '一橋綾人':'#9FCEC9','七瀬すず菜':'#9DD9B9','三枝明那':'#F03C32','不破湊':'#BF69F4','久遠千歳':'#FBD5F1',
-    '九里詠太':'#CC8F7A','五十嵐梨花':'#FF8C3C','五木左京':'#F3A4A9','伊波ライ':'#DCFF50','伏見ガク':'#FFCB5B',
-    '佐伯イッテツ':'#8C4664','倉持めると':'#EB4682','健屋花那':'#FF2FA2','先斗寧':'#5A7DFF','八朔ゆず':'#FCCA4D',
-    '出雲霞':'#A9D6E3','剣持刀也':'#A590AF','加賀美ハヤト':'#B9ADB9','勇気ちひろ':'#7BB3EE','北小路ヒスイ':'#38B48B',
-    '北見遊征':'#FF6E1E','十河ののは':'#7DC7B0','千凛あゆむ':'#543298','卯月コウ':'#F9E97A','叢雲カゲツ':'#6EB487',
-    '叶':'#ABD3D8','司賀りこ':'#FFE36C','名伽尾アズマ':'#F7A57D','周央サンゴ':'#EF8468','四季凪アキラ':'#235AAA',
-    '城瀬いすみ':'#E5E2F6','塚原大地':'#4A4A5C','壱百満天原サロメ':'#CD3796','夕陽リリ':'#BFFFFF','夜牛詩乃':'#BD81D4',
-    '夜見れな':'#F7265A','夢月ロア':'#D8368D','夢追翔':'#AC324B','天ヶ瀬むゆ':'#FA5578','天宮こころ':'#C5EDFF',
-    '奈羅花':'#A02655','宇佐美リト':'#FAC31E','宇志海いちご':'#FFCACE','安土桃':'#F295CE','家長むぎ':'#FF899D',
-    '小々波いるか':'#4270B2','小柳ロウ':'#5A5FAA','小清水透':'#CDA5FF','小野町春香':'#FF336E','山田龍一郎':'#82ACC8',
-    '山神カルタ':'#384B5A','弦月藤士郎':'#B43246','御伽原江良':'#FFBE5C','御子神琴音':'#D0669A','愛園愛美':'#F98FB7',
-    '戌亥とこ':'#92F3A4','成瀬鳴':'#E06489','文野環':'#EBDDB4','早乙女ベリー':'#DF6D7C','早瀬走':'#AA7BE8',
-    '明楽レイ':'#A9CEEC','星導ショウ':'#A58CDC','星川サラ':'#FAB80D','春崎エアル':'#4B5F9E','月ノ美兎':'#E43F3B',
-    '月見しずく':'#E354AF','朝日南アカネ':'#B7282E','本間ひまわり':'#FBE340','来栖夏芽':'#8AD1EF','東堂コハク':'#EA930A',
-    '栞葉るり':'#2887FF','桜凛月':'#C57FC7','梢桃音':'#FFC6E2','森中花咲':'#C8F39A','椎名唯華':'#F1C8DE',
-    '榊ネス':'#C2AAE6','樋口楓':'#FBAF71','水面まどか':'#FF8184','海夜叉神':'#7DC5ED','海妹四葉':'#FFE632',
-    '渋谷ハジメ':'#D7FAD7','渚トラウト':'#77B6C2','渡会雲雀':'#192332','瀬戸美夜子':'#C4FF2B','物述有栖':'#81D4E2',
-    '猫屋敷美紅':'#FF8C73','獅子堂あかり':'#FFD728','珠乃井ナナ':'#63AED9','甲斐田晴':'#4DD7E3','男虎':'#442657',
-    '町田ちま':'#80C8EF','白砂あやね':'#54A2E5','白雪巴':'#6E3FE7','皇れお':'#EEB1CC','相羽ういは':'#324CAC',
-    '矢車りね':'#FEECD8','石神のぞみ':'#E6325F','社築':'#B6C6F2','神永タイガ':'#E4D571','神田笑一':'#F4D35B',
-    '空星きらめ':'#44DDF4','立伝都々':'#C31E5A','竜胆尊':'#745BFF','童田明治':'#E34E4F','笹木咲':'#EF9AAF',
-    '篠宮ゆの':'#AAD9F4','綺沙良':'#846FC7','緋八マナ':'#64C8F0','緑仙':'#5DCCAB','舞元啓介':'#094078',
-    '花畑チャイカ':'#40CF84','花籠つばさ':'#818FBF','葉加瀬冬雪':'#EEFFFF','葉山舞鈴':'#72D5CE','葛葉':'#ACA7BB',
-    '蝸堂みかる':'#FFE673','西園チグサ':'#3A8FB7','語部紡':'#07A4E3','赤城ウェン':'#FF8C9B','赤羽葉子':'#CA636C',
-    '轟京子':'#E66186','遠北千南':'#FCC5DC','郡道美玲':'#A20063','酒寄颯馬':'#BA6EA5','鈴原るる':'#FFADBB',
-    '鈴木勝':'#7B788A','鈴谷アキ':'#F2F9C3','鈴鹿詩子':'#FA4F62','鏑木ろこ':'#198CAA','長尾景':'#625DA1',
-    '闇夜乃モルル':'#EC4676','雨森小夜':'#756F7D','雪城眞尋':'#B4E9FF','雪汝':'#85AFE9','雲母たまこ':'#FFD264',
-    '静凛':'#745399','風楽奏斗':'#F0F0F5','飛鳥ひな':'#FAD8DC','魁星':'#0C6F72','魔使マオ':'#C93965',
-    '魔界ノりりむ':'#EF6F94','鷹宮リオン':'#CC3D7B','黒井しば':'#585C82','黛灰':'#086776',
-  };
-  function normName(s){
-    return String(s == null ? '' : s).toLowerCase()
-      .replace(/[\s\u3000·・,./\\|()\[\]{}'"“”‘’\-–—_~〜!！?？:：+＋&＆#]/g, '');
-  }
-  /* 이름 → 공식 색. ① 표에 정확히 있는 이름 ② 아카이브 채널(유닛 달력 포함) 이름 ③ 채널 제목에 들어 있는 이름 */
+  /* 이름 → 공식 색. ① 라이버·유닛 사전(data/nijisanji-livers.json) ② 아카이브 채널 */
   function officialColorFor(...names){
     const list = names.filter(Boolean).map(normName).filter(Boolean);
     if (!list.length) return '';
-    for (const k of list) if (OFFICIAL_COLORS_BY_NORM[k]) return OFFICIAL_COLORS_BY_NORM[k];
-    /* 사전(별칭 포함) — '히바리' 처럼 별칭으로도 공식색을 찾는다 */
     for (const n of names) {
       if (!n) continue;
       const l = dictLiverFor(n);
@@ -677,16 +605,10 @@
         if (!c || !c.color) return false;
         return [c.ja, c.name, c.alias, SHORT_NAMES[c.id]].filter(Boolean).map(normName).includes(k);
       });
-      if (mine) return mine.color;   // 유닛·그룹 달력은 아카이브와 같은 색으로
-    }
-    for (const [k, hex] of OFFICIAL_COLOR_LIST) {
-      if (k.length < 3) continue;
-      if (list.some(n => n.includes(k))) return hex;
+      if (mine) return mine.color;
     }
     return '';
   }
-  const OFFICIAL_COLOR_LIST = Object.keys(OFFICIAL_COLORS).map(k => [normName(k), OFFICIAL_COLORS[k]]);
-  const OFFICIAL_COLORS_BY_NORM = OFFICIAL_COLOR_LIST.reduce((m, x) => { if (x[0]) m[x[0]] = x[1]; return m; }, {});
 
   /* ── 니지산지 라이버·유닛 사전 (data/nijisanji-livers.json) ──────────
      269명 + 공식 유닛 25개의 한글 표기·별칭·공식색·유튜브 프사·유닛. 가계부 검색·색·프사·
@@ -849,55 +771,12 @@
     return '';
   }
 
-  /* 아카이브 채널에 없는 니지산지 라이버의 공식 유튜브 프사.
-     유튜브 공식 채널 페이지의 "avatar" 썸네일에서 직접 확인한 주소만 넣는다(주소 추측 금지).
-     키는 공식 일본어 이름 — 가계부 키(off:渡会雲雀 · c:히바리)와 입력한 이름을 이 표로 맞춘다. */
-  const OFFICIAL_AVATARS = {
-    '渡会雲雀': {
-      ja: '渡会雲雀', ko: ['히바리', '하바리', '히바리쨩', '와타라이 히바리'], en: ['watarai hibari', 'hibari'],
-      channel: 'https://www.youtube.com/@WataraiHibari',
-      avatar: 'https://yt3.googleusercontent.com/aWEFJyI7Z6HdwGNwm1GRfWv-srsmeAsROYq-hDeXa_yQlGPJ-3bhCQRWb-DtXziW65li0E4-=s900-c-k-c0x00ffffff-no-rj'
-    },
-    '四季凪アキラ': {
-      ja: '四季凪アキラ', ko: ['아키라', '시키나기 아키라', '시키나기'], en: ['shikinagi akira', 'akira'],
-      channel: 'https://www.youtube.com/@ShikinagiAkira',
-      avatar: 'https://yt3.googleusercontent.com/S-CyyP5oLJSTRo-a2N-EGMuwXMQfGwl9Mf0mCFDfcOBLE3VVhslsEtfL5UKQUxwK9WvI2CY0=s900-c-k-c0x00ffffff-no-rj'
-    },
-    '風楽奏斗': {
-      ja: '風楽奏斗', ko: ['카나토', '후우라 카나토', '후라 카나토'], en: ['fura kanato', 'kanato'],
-      channel: 'https://www.youtube.com/@KANATO_FURA',
-      avatar: 'https://yt3.googleusercontent.com/oZ33Q5iMwNyfcqODF2zw65lDve4sZOK6L0Co0rPUb96qZbyVqPF5a8scUNC7-FIvChDSO1EdUNY=s176-c-k-c0x00ffffff-no-rj'
-    },
-    'セラフ・ダズルガーデン': {
-      ja: 'セラフ・ダズルガーデン', ko: ['세라프', '세라프 다즈가든', '세라프 다즐가든'], en: ['seraph dazzlegarden', 'seraph'],
-      channel: 'https://www.youtube.com/@SeraphDazzlegarden',
-      avatar: 'https://yt3.googleusercontent.com/WQWhoRjo3ctqsgi8JjJlnuXO_4WlnxQsoKiCdao4-119zULaqNAbV8U-Y9B2lJMH9YeNTHly=s176-c-k-c0x00ffffff-no-rj'
-    }
-  };
-  const OFFICIAL_AVATAR_KEYS = Object.keys(OFFICIAL_AVATARS).map(k => {
-    const v = OFFICIAL_AVATARS[k];
-    const names = [k, v.ja].concat(v.ko || [], v.en || []).filter(Boolean).map(normName).filter(Boolean);
-    return {key: k, value: v, names};
-  });
-  /* 이름·일본어 이름·가계부 키 어느 것으로 불러도 같은 표를 찾는다 */
+  /* 이름·일본어 이름·가계부 키 어느 것으로 불러도 사전(269명 + 유닛)에서 찾는다 */
   function officialAvatarOf(...names){
-    const list = names.filter(Boolean).map(normName).filter(Boolean);
-    if (!list.length) return null;
-    for (const row of OFFICIAL_AVATAR_KEYS) {
-      for (const n of list) if (row.names.includes(n)) return row.value;
-    }
-    /* '히바리(渡会雲雀)' 처럼 덧붙여 쓴 이름 — 긴 별칭이 서로 들어 있으면 인정 */
-    for (const row of OFFICIAL_AVATAR_KEYS) {
-      for (const n of list) {
-        if (n.length < 3) continue;
-        if (row.names.some(c => c.length >= 3 && (n.includes(c) || c.includes(n)))) return row.value;
-      }
-    }
-    /* 사전(269명 + 유닛) — 별칭으로도 프사를 찾는다. OFFICIAL_AVATARS 와 같은 모양으로 돌려준다 */
     const l = dictLiverFor(...names);
-    if (l) return {ja: l.ja, avatar: l.avatar || '', channel: l.yt ? 'https://www.youtube.com/channel/' + l.yt : '', ko: l.aliases || []};
+    if (l) return {ja: l.ja, color: normHex(l.color) || '', avatar: l.avatar || '', channel: l.yt ? 'https://www.youtube.com/channel/' + l.yt : '', ko: l.aliases || []};
     const u = dictUnitFor(...names);
-    if (u) return {ja: u.ja, avatar: u.avatar || '', channel: u.yt ? 'https://www.youtube.com/channel/' + u.yt : '', ko: u.aliases || []};
+    if (u) return {ja: u.ja, color: normHex(u.color) || '', avatar: u.avatar || '', channel: u.yt ? 'https://www.youtube.com/channel/' + u.yt : '', ko: u.aliases || []};
     return null;
   }
   function rgbToHsl(r, g, b){
@@ -2311,44 +2190,27 @@
   /* 아사카츠(아침방송) 표기 — 일본어 朝活 계열과 한국어 니치아사·아침방송을 한 묶음으로 본다.
      분류·시리즈 묶기·검색이 같은 기준을 쓰도록 한 곳에 둔다. */
   const ASAKATSU_RE = /朝活|朝カツ|朝雑談|朝配信|朝枠|ニチアサ|아사카츠|니치아사|아침\s*방송|아침\s*잡담|아침\s*활동/i;
-  /* 제목 키워드 — 일본어·한국어·영어 방송 제목에 맞춰 넓게 */
-  const CAT_KW = {
-    mengen: ['メン限', 'メンバー限定', 'メンバーシップ限定', 'メンバーシップ', 'メンシプ', '会員限定', '멘겐', '멤버십', '멤버 한정', 'members only', 'members-only'],
-    song: [
-      '歌枠', '歌ってみた', '歌配信', '歌い手', 'うた', '弾き語り', '弾いてみた', 'カラオケ', 'karaoke', 'singing', '노래', '노래방', '커버', 'カバー', 'music', '音楽', '演奏', 'リサイタル', 'セッション', 'concert', '콘서트',
-      'official mv', '踊ってみた', '踊っ', '歌詞', 'アカペラ', 'acapella', '合唱', '歌唱', '楽曲', 'オリジナル曲', '試聴', 'xfd', 'ダンス', 'ボカロ', '歌', 'アルバム', 'シングル', 'remix', 'リミックス', 'feat'
-    ],
-    talk: [
-      '雑談', 'ざつだん', '朝活', '朝カツ', '朝雑談', '朝配信', '朝枠', 'ニチアサ', '아침방송', '아침잡담', '아침 활동', '夜活', 'まったり', 'ゆるり', 'ゆったり', 'のんびり', '癒し', 'チル', 'はなし', 'おしゃべり', 'おやつ', 'お茶', 'カフェ', '카페', '점심', '아침',
-      '昼夜逆転', '初配信', '記念配信', '記念', '기념', '告知', 'お知らせ', 'おしらせ', '報告', '振り返り', '反省会', '質問', '相談', 'マシュマロ', 'ましゅまろ', '凸待ち', 'お披露目', '新衣装', '新ビジュアル', '新ボイス',
-      '3d', 'アフタートーク', 'after talk', '同時視聴', '동시시청', 'リアクション', 'reaction', '리액션', '作業配信', '作業用', '手料理', '料理', '食べ', 'ご飯', 'ごはん', '試食', '買い物', '散歩',
-      'フリートーク', 'free talk', 'トーク', 'ラジオ', 'radio', 'vlog', '브이로그', '잡담', '소통', '일상', '먹방', '쿡방', '요리', '회고', '근황', '생일', '誕生日', 'anniversary', '記念日',
-      '視聴者参加', 'アンケート', 'クイズ', '퀴즈', '読み聞かせ', '朗読', '座談会', '인사', '挨拶', '인터뷰', 'インタビュー', '특별', '特別番組', 'お祝い', '축하',
-      '수다', '썰', '티키타카', '일기', '日記', 'ボイス', 'グッズ', 'goods', 'お菓子', '뉴스', 'news', 'ニュース', '공지', '선물', 'プレゼント', '모의고사', '종강', '개강', '출근', '퇴근',
-      '会議', '회의', 'お便り', '연하장', '年賀状', '初めまして', 'はじめまして', '드라이브', '리뷰', 'review', '소개', '紹介', 'おすすめ', '추천', '이야기', 'リラックス', 'asmr'
-    ],
-    game: [
-      'マインクラフト', 'マイクラ', '마크', '원신', '젤다', '마리오', '마리카', 'マリカ', 'マリパ', '포켓몬', 'ポケモン', 'ぽこあ', 'ぽこ あ', '스플래툰', 'スプラ', 'スプラトゥーン', '에이펙스', 'apex', 'ヴァロ', 'valorant', '발로란트',
-      'スト6', 'ストリートファイター', '스파6', '雀魂', 'じゃんたま', '작혼', '麻雀', 'マージャン', 'デッドバイデイライト', 'dbd', 'gta', 'minecraft', 'roblox', 'ロブロックス', 'カービィ', '커비', 'ホラゲ', 'ホラー', '호러',
-      'ダンガンロンパ', 'モンハン', 'モンスターハンター', '몬헌', 'あつ森', 'あつまれ', 'スマブラ', '大乱闘', 'テトリス', '테트리스', 'シャドバ', 'シャドウバース', 'ポケモンunite', 'スイカゲーム', 'ウマ娘', '프로세카', 'プロセカ', 'ブルアカ', '블루아카', 'アークナイツ', '명일방주', 'にじark',
-      'ゲーム', '게임', '実況', '初見プレイ', '初見', '神ゲー', 'クリア', '게이머', 'ゲーマー', 'pcゲーム', 'インディーゲーム', 'steam', '스팀', '롤', '배그', '콘솔', '닌텐도', '스위치', 'オーバーウォッチ', '오버워치', '명조', '스타레일', '리그오브레전드', '하스스톤', '던파', '메이플', '보드게임',
-      'ボードゲーム', 'パズル', 'パーティゲーム', 'アクションゲーム', 'rpg', '脱出ゲーム', '謎解き', 'マリオパーティ', '桃鉄', 'ドンキーコング', 'どうぶつの森', '牧場', '牧場物語', 'サバイバル', 'ローグライク', 'ローグライト',
-      'among us', 'amongus', 'phasmophobia', 'content warning', 'lethal company', 'lethal', 'subnautica', 'stardew', 'terraria', 'tekken', '鉄拳', 'street fighter', 'overwatch', 'fortnite', '포르나이트', 'genshin', 'honkai', 'split fiction', 'it takes two', 'モンスト', 'パワプロ', 'ウイイレ', 'efootball', 'ark survival',
-      'バイオハザード', 'biohazard', 'silent hill', 'サイレントヒル', 'deadlock', 'elden', 'エルデン', 'ピクミン', '피크민', '漢字', '폴아웃', 'ポケモンgo', 'ポケスリ', 'ポケモンスリープ', 'サンドボックス', 'クラフト', 'イカ祭り', 'スプラ', 'フォートナイト', 'レゴ', 'レトロゲーム', 'ファミコン', 'switch', 'ps5',
-      'sekiro', 'liminal', 'powerwash', 'aion2', 'パチスロ', 'スロット', 'カジノ', '포커', '人狼', '마피아', 'ボンバーマン', 'ぷよぷよ', 'テイルズ', 'ドラクエ', 'ドラゴンクエスト', 'ファイナルファンタジー', 'ff14', 'ff7', 'ワイルズ', 'エルデンリング', '테일즈', '던전', '図鑑', 'スカッシュ', 'サーモンラン', 'ぷにぷに', 'サカつく', 'ホロウナイト', 'メガテン', 'ペルソナ', 'バトロワ'
-    ],
-    collab: [
-      'コラボ', '합방', 'オフコラボ', 'にじクアドラ', '相方', '対決', '대결', '打ち上げ', 'くろなん', 'ろふまお', '凸待ち', '凸', '合流', '集合', '共演', 'ゲスト', 'guest', '連動', '共同', '協力', 'でんぺ',
-      '顔合わせ', 'スクリム', 'チーム', '팀', '対談', '대담', '합동', '연합', 'と一緒', '와 함께', '같이', 'collab', '콜라보', '참가', '参加型', '同時配信', '동시방송', '서버', '×'
-    ]
-  };
-  const CAT_RE = {
-    song: [/\bmv\b/, /\bsing\b/, /\bsong\b/, /\bcover\b/, /\bdj\b/],
-    talk: [/\bchat\b/, /\btalk\b/, /\bvlog\b/, /\b3d\b/, /\basmr\b/],
-    game: [/\bapex\b/, /\blol\b/, /\bark\b/, /\brepo\b/, /\blethal\b/, /\bdbd\b/, /\bgta\b/, /\brpg\b/, /\bfps\b/, /\bgame\b/, /\bplay\b/, /\bow\b/],
-    collab: [/\bvs\.?\b/, /\bw\//, /\bft\.?\b/],
-    mengen: [/\bmembers?\b/]
-  };
+  /* 제목 키워드·정규식·시리즈 제외 단어 (data/tag-rules.json) */
+  let CAT_KW = {mengen: [], song: [], talk: [], game: [], collab: []};
+  let CAT_RE = {song: [], talk: [], game: [], collab: [], mengen: []};
+  let SERIES_JUNK_NORM = new Set();
+  async function loadTagRules(){
+    try {
+      const res = await fetch('data/tag-rules.json', {cache: 'no-store'});
+      if (!res.ok) return;
+      const d = await res.json();
+      if (d.catKw) CAT_KW = d.catKw;
+      if (d.catRe) {
+        const nextRe = {};
+        Object.keys(d.catRe).forEach(k => {
+          nextRe[k] = (d.catRe[k] || []).map(p => new RegExp(p));
+        });
+        CAT_RE = nextRe;
+      }
+      if (Array.isArray(d.seriesJunk)) SERIES_JUNK_NORM = new Set(d.seriesJunk.map(normTagKey));
+      autoTagCache.clear();
+    } catch (e) {}
+  }
 
   const autoTagCache = new Map();
   function baseTagsOf(it){
@@ -2382,8 +2244,6 @@
   }
 
   /* 시리즈 이름도 태그로 — 같은 이름이 2번 이상 나오는 것만 진짜 시리즈다 */
-  const SERIES_JUNK = ['雑談', 'ざつだん', '歌枠', '歌ってみた', '歌配信', '弾き語り', '弾いてみた', '踊ってみた', 'カバー', 'ゲーム', 'ゲーム実況', '実況', 'コラボ', 'メン限', 'メンバー限定', 'メンバーシップ', '同時視聴', '朝活', '夜活', '凸待ち', '切り抜き', 'きりぬき', '演奏切り抜き', 'shorts', 'short', 'ショート', '告知', 'お知らせ', 'おしらせ', '記念', '記念配信', '振り返り', '初配信', 'おはよう', '잡담', '노래', '게임', '커버', '멘겐', '멤버십', '기념', '생일', '誕生日', '연하장', '年賀状', 'アニメ', '애니', 'pv', '티저', '티저pv', '리액션', 'リアクション', '동시시청', '雑談配信', 'おしゃべり'];
-  const SERIES_JUNK_NORM = new Set(SERIES_JUNK.map(normTagKey));
   const BASE_NORM = new Set(BASE_LABELS.map(normTagKey));
   const CH_NAME_STATIC = ['にじさんじ', '니지산지', 'nijisanji', 'nijisanji en', 'anycolor', 'にじさんじen'];
   let chNameNormCache = { n: -1, set: null };
@@ -7363,7 +7223,7 @@
         key,
         name: d ? (d.ko || d.en || d.ja) : (m.name || key),
         ja: m.ja || (d ? d.ja : '') || (off ? off.ja : ''),
-        color: normHex(m.color) || getLiverColor(key, m.name) || (off ? (OFFICIAL_COLORS[off.ja] || '') : '') || paletteColor(key),
+        color: normHex(m.color) || getLiverColor(key, m.name) || (off && off.color) || paletteColor(key),
         avatar: m.avatar || (d ? d.avatar : '') || getLiverAvatar(key, bare) || (off ? off.avatar : ''),
         unit: d && d.units && d.units.length ? d.units[0] : ''
       };
@@ -7379,7 +7239,7 @@
     return {
       key, name: getLiverLabel(key, bare),
       ja: off ? off.ja : '',
-      color: getLiverColor(key, bare) || (OFFICIAL_COLORS[bare] || (off ? OFFICIAL_COLORS[off.ja] : '') || '') || paletteColor(key),
+      color: getLiverColor(key, bare) || (off && off.color) || paletteColor(key),
       avatar: getLiverAvatar(key, bare) || (off ? off.avatar : ''), unit: ''
     };
   }
@@ -8795,16 +8655,7 @@
         const m = ledgerMeta.livers[k];
         push({key: k, name: m.name || k, ja: m.ja || '', color: normHex(m.color) || paletteColor(k), avatar: m.avatar || '', blurb: '내가 추가'});
       });
-      if (nq) {
-        /* 사전에 없는 이름은 기존 공식색 표로 한 번 더 */
-        if (!LIVER_DICT.loaded) Object.keys(OFFICIAL_COLORS).forEach(name => {
-          const nn = normName(name);
-          if (chNames.has(nn)) return;
-          const key = 'off:' + name;
-          const off = officialAvatarOf(name);
-          push({key, name, ja: '', color: OFFICIAL_COLORS[name], avatar: off ? off.avatar : '', blurb: '니지산지'});
-        });
-      }
+
       return out.slice(0, 40);
     }
     function renderLvList(){
@@ -9998,7 +9849,7 @@
     loadLedger();
     loadLedgerMeta();
     loadLedgerView();
-    await loadLiverDict();   /* 라이버·유닛 사전 — 없어도(오프라인) 앱은 그대로 뜨다 */
+    await Promise.all([loadLiverDict(), loadSearchSynonyms(), loadTagRules()]);   /* 라이버 사전·동의어·태그 규칙 */
     /* v125 — 스크랩 사진 색인(IndexedDB)을 먼저 읽고, 옛 저장본의 사진을 옮긴 뒤에 첫 렌더 */
     await loadPhotoIndex();
     try { await migratePhotosToIdb(); } catch (e) { try { console.warn('[archive] 사진 이동 실패', e); } catch (_) {} }
@@ -10101,6 +9952,7 @@
 
   function registerSW(){
     loadSearchSynonyms();
+    loadTagRules();
     const syncKb = () => {
       const el = document.activeElement;
       const isIn = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && !el.readOnly && !el.disabled;
