@@ -3597,7 +3597,8 @@
   /* ── Setlist 둘러보기 (v153) ─────────────────────────────
      시리즈 탭 위의 [시리즈 | Setlist] 토글. 같은 곡을 여러 날 부른 공연을
      한 카드로 묶어 보여 주고, 공연을 누르면 그 방송의 그 구간부터 바로 튼다.
-     데이터는 data/setlists.json — MECHATU-A 8명의 곡 전부(1268곡). */
+     데이터는 data/setlists.json — 아카이브가 보는 채널 전원의 가창 기록
+     (mechatu-ne·かいだのおんがくしつ·すぺしゃーれ·MediColle·seto.li·2434song 병합). */
   const MECHA_CH = {
     '緋八マナ': 'mana',
     '星導ショウ': 'oriens', '伊波ライ': 'oriens', '佐伯イッテツ': 'oriens', '赤城ウェン': 'oriens',
@@ -3615,6 +3616,7 @@
     '酒寄颯馬': 'speciale', '渚トラウト': 'speciale',
     '城瀬いすみ': 'isumi', '皇れお': 'reo', '篠宮ゆの': 'yuno', '花籠つばさ': 'splare',
     'すぷれあ': 'splare',
+    'リュール・ファクトゥール': 'facs', 'ロビュスト・ファクトゥール': 'facs',
     '叶': 'kanae', '葛葉': 'chronoir'
   };
   const MECHA_KO = {
@@ -3626,7 +3628,9 @@
     '北見遊征': '키타미', '魁星': '카이세이', '榊ネス': '사카키',
     '七瀬すず菜': '스즈나', '早乙女ベリー': '베리', '雲母たまこ': '타마코', '酒寄颯馬': '사쿠라이',
     '渚トラウト': '나기사', '城瀬いすみ': '이스미', '皇れお': '레오', '篠宮ゆの': '유노',
-    '花籠つばさ': '츠바사', 'すぷれあ': '스프레아', '叶': '카나에', '葛葉': '쿠즈하'
+    '花籠つばさ': '츠바사', 'すぷれあ': '스프레아',
+    'リュール・ファクトゥール': '뤼에르', 'ロビュスト・ファクトゥール': '로뷔스트',
+    '叶': '카나에', '葛葉': '쿠즈하'
   };
 
   function seriesView(){
@@ -4320,7 +4324,7 @@
 
   /* ── Setlist & 구간 반복 플레이어 (v152) ─────────────────
      상세 시트 안에서 유튜브 영상을 직접 틀고, 곡 구간(start~end)만 골라 듣는다.
-     · 자동 Setlist — data/setlists.json (mechatu-ne-archive music_data 의 緋八マナ 곡 407개)
+     · 자동 Setlist — data/setlists.json (여러 팬 DB 병합: 곡별 시작·끝 초 + 가수)
      · 내 구간 — localStorage seg_<영상id>, 드라이브 백업(archive-backup.json) keys 에 같이 실린다 */
   const SEG_PREFIX = 'seg_';
   const SHARED_SETLIST_URL = 'https://script.google.com/macros/s/AKfycbz7O2IU-3v-fSvmzrHx7Tq9nNaBNDNmHxIDOLUmsR7tc6l6wfR7b9GgGfkYdeTw-p8/exec';
