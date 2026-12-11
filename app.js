@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v157';
+  const APP_VERSION = 'v158';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -4579,16 +4579,14 @@
     loadYT().then(YT => {
       if (!document.getElementById(ytId)) return;
       segState.player = new YT.Player(ytId, {
-        videoId: segState.vid,
-        playerVars: {
-          playsinline: 1, controls: 0, rel: 0, modestbranding: 1, disablekb: 1,
-          iv_load_policy: 3, fs: 0, autoplay: o.play ? 1 : 0, start: start
-        },
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
         events: {
           onReady: ev => {
             segState.ready = true;
-            try { ev.target.seekTo(start, true); } catch (e) {}
-            if (o.play) { try { ev.target.playVideo(); } catch (e) {} }
+            try {
+              if (o.play) ev.target.loadVideoById({ videoId: segState.vid, startSeconds: start });
+              else ev.target.cueVideoById({ videoId: segState.vid, startSeconds: start });
+            } catch (e) {}
             segStartTick();
             updateSegUI();
           },
