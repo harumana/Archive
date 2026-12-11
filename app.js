@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.1';
+  const APP_VERSION = 'v2.2.2';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3759,7 +3759,7 @@
           `</div>` +
         `</div>` +
       `<div class="slg-chips" id="slgChips"></div>` +
-      `<div class="slg-count-row"><span class="slg-count" id="slgCount"></span>${sortHtml}</div>` +
+      `<div class="slg-count-row"><span class="slg-count" id="slgCount"></span><span class="slg-q-inline" id="slgQInline"></span>${sortHtml}</div>` +
       `<div class="slg-list" id="slgList"></div>`;
     const inp = $('slgQ');
     if (inp) {
@@ -3889,10 +3889,13 @@
     if (cntEl) cntEl.textContent = `${groups.length}곡 · ${perfCnt}번 공연`;
     const flatQueue = [];
     shown.forEach(g => g.perfs.slice().sort((a, b) => (String(b.date).localeCompare(String(a.date))) || (a.start - b.start)).forEach(p => flatQueue.push(p)));
-    const qBar = flatQueue.length
-      ? `<div class="slg-queue-bar"><button type="button" class="slg-qbtn primary" id="slgPlayAll">▶ 이어듣기 (${flatQueue.length})</button><button type="button" class="slg-qbtn" id="slgShuffleAll">🔀 셔플</button></div>`
-      : '';
-    listEl.innerHTML = qBar + shown.map(g => slgCardHtml(g)).join('') +
+    const qInl = $('slgQInline');
+    if (qInl) {
+      qInl.innerHTML = flatQueue.length
+        ? `<button type="button" class="slg-qmini primary" id="slgPlayAll" title="이어듣기">▶ 이어듣기</button><button type="button" class="slg-qmini" id="slgShuffleAll" title="셔플">🔀</button>`
+        : '';
+    }
+    listEl.innerHTML = shown.map(g => slgCardHtml(g)).join('') +
       (groups.length > MAX ? `<div class="slg-more">${groups.length - MAX}곡 더 있어요 · 검색으로 좁혀 보세요</div>` : '');
     const playAllBtn = $('slgPlayAll'), shufAllBtn = $('slgShuffleAll');
     if (playAllBtn) playAllBtn.onclick = () => playQueueFromList(flatQueue, 0, false);

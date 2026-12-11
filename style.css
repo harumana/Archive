@@ -2690,9 +2690,9 @@ nav.chips.reordering .avchip:not(.dragging){opacity:.5}
   display:block;font-size:10px;font-weight:700;color:var(--accent);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;
 }
-.slg-queue-bar{display:flex;gap:8px;margin-bottom:8px}
-.slg-qbtn{flex:1;height:36px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--ink)}
-.slg-qbtn.primary{background:color-mix(in srgb,var(--accent) 18%,var(--bg2));color:var(--accent);border-color:color-mix(in srgb,var(--accent) 42%,transparent)}
+.slg-q-inline{display:inline-flex;align-items:center;gap:4px;margin-left:6px;margin-right:auto}
+.slg-qmini{height:23px;padding:0 8px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);font-size:11px;font-weight:700;color:var(--ink2);line-height:1}
+.slg-qmini.primary{background:color-mix(in srgb,var(--accent) 18%,var(--bg2));color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
 .slg-perf-wrap{display:flex;align-items:center;gap:4px}
 .slg-perf-wrap .slg-perf{flex:1;min-width:0}
 .sl-like-btn{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:8px;font-size:14px;color:var(--ink3)}
