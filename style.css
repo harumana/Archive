@@ -2767,7 +2767,7 @@ body.kb-open .seg-mini{display:none}
 }
 .sl-note a{font-weight:700;color:var(--ink);text-decoration:underline}
 .sl-note[hidden]{display:none}
-.sl-list{margin-top:6px}
+.sl-list{margin-top:6px;max-height:240px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .sl-row{display:flex;align-items:center;border-radius:9px}
 .sl-row + .sl-row{margin-top:2px}
 .sl-row-main{

@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.0';
+  const APP_VERSION = 'v2.2.1';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3978,10 +3978,7 @@
     const it = findItemById(p.vid) || setlistSyntheticItem(p.vid);
     openDetail(it);
     openSegPanel(it, {target: {start: p.start, end: p.end, title: p.title}, play: true});
-    setTimeout(() => {
-      const pn = $('setlistPanel');
-      if (pn) { try { pn.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (e) {} }
-    }, 260);
+    if (sheetEl) sheetEl.scrollTop = 0;
   }
   function playQueueFromList(queue, startIdx, shuffle){
     if (!Array.isArray(queue) || !queue.length) return;
@@ -4964,6 +4961,8 @@
         toast('구간을 지웠어요');
       };
     });
+    const onRow = box.querySelector('.sl-row.on');
+    if (onRow) box.scrollTop = Math.max(0, onRow.offsetTop - box.offsetTop);
   }
 
   function segSelect(i, play){
