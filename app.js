@@ -3594,8 +3594,9 @@
       if (isOpen) {
         html += `<div class="sr-eps">` + eps.map(ep => {
           const w = isWatched(ep.id);
-          return `<div class="sr-ep" data-vid="${esc(ep.id)}">` +
-            `<span class="sr-ep-t">${w ? '✓ ' : '○ '}${esc(itemTitle(ep))}</span>` +
+          return `<div class="sr-ep${w ? ' done' : ''}" data-vid="${esc(ep.id)}">` +
+            `<button type="button" class="sr-ep-chk${w ? ' on' : ''}" data-srchk="${esc(ep.id)}" aria-label="시청 완료 토글" aria-pressed="${w ? 'true' : 'false'}">${w ? '✓' : '○'}</button>` +
+            `<span class="sr-ep-t">${esc(itemTitle(ep))}</span>` +
             `<span class="sr-ep-d">${esc((ep.date || '').replace(/-/g, '.'))}</span>` +
             `</div>`;
         }).join('') + `</div>`;
@@ -3622,6 +3623,13 @@
         const k = el.dataset.skey;
         S.expandedSeries[k] = !S.expandedSeries[k];
         renderSeries();
+      });
+    });
+    seriesBox.querySelectorAll('[data-srchk]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        toggleWatched(btn.dataset.srchk);
+        renderAll();
       });
     });
     seriesBox.querySelectorAll('[data-vid]').forEach(el => {

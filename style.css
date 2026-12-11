@@ -346,8 +346,11 @@
   .sr-bar{height:4px;border-radius:999px;background:var(--line);margin-top:7px;overflow:hidden}
   .sr-fill{height:100%;border-radius:999px;background:var(--done)}
   .sr-eps{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
-  .sr-ep{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;cursor:pointer;padding:2px 0}
-  .sr-ep-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sr-ep{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;cursor:pointer;padding:2px 0}
+  .sr-ep-chk{min-width:26px;height:26px;padding:0;margin:-2px 0 -2px -4px;border:0;background:transparent;color:var(--ink3);font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer}
+  .sr-ep-chk.on{color:var(--done);font-weight:700}
+  .sr-ep.done .sr-ep-t{color:var(--ink3)}
+  .sr-ep-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sr-ep-d{font-size:11px;color:var(--ink3);white-space:nowrap}
 
   /* Clean List Rows */
