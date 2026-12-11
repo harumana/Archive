@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.0.2';
+  const APP_VERSION = 'v2.0.3';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -4610,10 +4610,11 @@
       return;
     }
     const inDetail = !!(sheetBack && sheetBack.classList.contains('open') && detailOpenId === segState.itemId && $('heroThumb'));
+    const host = $('heroThumb');
+    if (host) host.classList.toggle('has-seg-dock', inDetail);
     if (inDetail) {
       if (mini) mini.hidden = true;
       document.body.classList.remove('has-seg-mini');
-      const host = $('heroThumb');
       const r = host ? host.getBoundingClientRect() : null;
       const sr = sheetEl ? sheetEl.getBoundingClientRect() : null;
       if (r && r.width > 0 && r.height > 0) {
@@ -4664,7 +4665,7 @@
     }
     if (play && !play.dataset.wired) {
       play.dataset.wired = '1';
-      play.onclick = toggleSegPlay;
+      play.onclick = segPlayPause;
     }
     if (next && !next.dataset.wired) {
       next.dataset.wired = '1';
@@ -10516,6 +10517,7 @@
       if (e.cancelable) e.preventDefault();
       const d = dy > 140 ? 140 + (dy - 140) * 0.32 : dy;   // 140px 넘으면 저항
       box.style.transform = `translateY(${d}px)`;
+      if (box === sheetEl) syncSegDockPos();
       const back = box.parentElement;
       if (back) back.style.backgroundColor = `rgba(0,0,0,${Math.max(0.06, 0.55 - d / 700)})`;   // 내리는 만큼 배경도 옅게
       const now = Date.now(), dt = now - tLast;

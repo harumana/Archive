@@ -1109,6 +1109,7 @@ button.unit-tag.link:active{transform:scale(.94);opacity:.8}
 .pick-allnm{margin-right:auto}
 
 /* ── 시트: 내부 스크롤 + 아래로 밀어 닫기 ───────────── */
+body:has(.sheet-back.open){overflow:hidden;overscroll-behavior:none}
 .sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #pickBack{z-index:70}
 #editBack{z-index:76}
@@ -2658,6 +2659,7 @@ nav.chips.reordering .avchip:not(.dragging){opacity:.5}
 
 /* 썸네일 → 그 자리 재생 (겉에 재생 버튼은 얹지 않는다) */
 .hero-thumb.tap-play{cursor:pointer}
+.hero-thumb.has-seg-dock img{opacity:0}
 .hero-thumb.playing{background:#000}
 .hero-thumb iframe{width:100%;height:100%;border:0;display:block}
 
