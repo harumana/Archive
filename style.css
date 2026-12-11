@@ -1645,6 +1645,8 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
   background:var(--ink);color:var(--bg);white-space:nowrap;
 }
 .inbox-quick-in button:disabled{opacity:.55}
+body.kb-open .tabbar{display:none}
+body.kb-open .inbox-quick{bottom:0;padding-bottom:8px}
 
 .inbox-sec{margin-bottom:20px}
 .inbox-sec-head{display:flex;align-items:center;gap:8px;padding:0 0 6px;border-bottom:1px solid var(--line)}
