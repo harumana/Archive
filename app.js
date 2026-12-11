@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.1.0';
+  const APP_VERSION = 'v2.2.0';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3823,16 +3823,22 @@
       ? all.filter(p => p.ch === S.curCh || (tJas.length && tJas.some(j => p.members.indexOf(j) >= 0)))
       : all;
     /* 라이버 칩 — 상단에서 '전체'일 때만 표시, 특정 라이버 선택 시 숨김 */
+    const likedList = loadLikedSongs();
     const present = mechaMembers.filter(n => scoped.some(p => p.members.indexOf(n) >= 0));
     if (!S.slLiver) S.slLiver = 'mine';
     if (S.slLiver === 'mine' && !scoped.some(setlistPerfIsMine)) S.slLiver = 'all';
     if (chipsEl) {
       if (hasTopCh) {
-        chipsEl.innerHTML = '';
-        chipsEl.style.display = 'none';
+        chipsEl.innerHTML = `<button type="button" class="cpill${S.slLiver === 'liked' ? ' on' : ''}" data-liver="liked">♥ 저장한 곡 (${likedList.length})</button>` +
+          `<button type="button" class="cpill${S.slLiver !== 'liked' ? ' on' : ''}" data-liver="all">전체</button>`;
+        chipsEl.style.display = '';
+        chipsEl.querySelectorAll('[data-liver]').forEach(b => {
+          b.onclick = () => { S.slLiver = b.dataset.liver; renderSlgList(); };
+        });
       } else {
         chipsEl.style.display = '';
-        let ch = `<button type="button" class="cpill${S.slLiver === 'mine' ? ' on' : ''}" data-liver="mine">내 채널</button>` +
+        let ch = `<button type="button" class="cpill${S.slLiver === 'liked' ? ' on' : ''}" data-liver="liked">♥ 저장한 곡 (${likedList.length})</button>` +
+          `<button type="button" class="cpill${S.slLiver === 'mine' ? ' on' : ''}" data-liver="mine">내 채널</button>` +
           `<button type="button" class="cpill${S.slLiver === 'all' ? ' on' : ''}" data-liver="all">전체</button>`;
         if (present.length > 1) {
           ch += present.map(n => `<button type="button" class="cpill${S.slLiver === n ? ' on' : ''}" data-liver="${esc(n)}" title="${esc(n)}">${esc(slgLiverLabel(n))}</button>`).join('');
@@ -3843,7 +3849,9 @@
         });
       }
     }
-    const perfs0 = hasTopCh ? scoped : scoped.filter(p => perfMatchesLiver(p, S.slLiver));
+    const basePerfs = S.slLiver === 'liked'
+      ? (hasTopCh ? likedList.filter(p => p.ch === S.curCh || (tJas.length && tJas.some(j => (p.members || []).indexOf(j) >= 0))) : likedList)
+      : (hasTopCh ? scoped : scoped.filter(p => perfMatchesLiver(p, S.slLiver)));
     const q = (S.slq || '').trim().toLowerCase();
     const qParts = q ? q.split(/\s+/).filter(Boolean) : [];
     const perfMatchesQ = p => {
@@ -3860,7 +3868,7 @@
         return hitSearch(hay, searchTermsCached(pt));
       });
     };
-    const perfs = qParts.length ? perfs0.filter(perfMatchesQ) : perfs0;
+    const perfs = qParts.length ? basePerfs.filter(perfMatchesQ) : basePerfs;
     let groups = setlistGroups(perfs);
     const sort = S.slSort || 'recent';
     groups.sort((a, b) => {
@@ -3879,8 +3887,16 @@
     const shown = groups.slice(0, MAX);
     const perfCnt = groups.reduce((n, g) => n + g.perfs.length, 0);
     if (cntEl) cntEl.textContent = `${groups.length}곡 · ${perfCnt}번 공연`;
-    listEl.innerHTML = shown.map(g => slgCardHtml(g)).join('') +
+    const flatQueue = [];
+    shown.forEach(g => g.perfs.slice().sort((a, b) => (String(b.date).localeCompare(String(a.date))) || (a.start - b.start)).forEach(p => flatQueue.push(p)));
+    const qBar = flatQueue.length
+      ? `<div class="slg-queue-bar"><button type="button" class="slg-qbtn primary" id="slgPlayAll">▶ 이어듣기 (${flatQueue.length})</button><button type="button" class="slg-qbtn" id="slgShuffleAll">🔀 셔플</button></div>`
+      : '';
+    listEl.innerHTML = qBar + shown.map(g => slgCardHtml(g)).join('') +
       (groups.length > MAX ? `<div class="slg-more">${groups.length - MAX}곡 더 있어요 · 검색으로 좁혀 보세요</div>` : '');
+    const playAllBtn = $('slgPlayAll'), shufAllBtn = $('slgShuffleAll');
+    if (playAllBtn) playAllBtn.onclick = () => playQueueFromList(flatQueue, 0, false);
+    if (shufAllBtn) shufAllBtn.onclick = () => playQueueFromList(flatQueue, Math.floor(Math.random() * flatQueue.length), true);
     listEl.querySelectorAll('[data-g]').forEach(b => {
       b.onclick = () => {
         const k = b.dataset.g;
@@ -3891,12 +3907,24 @@
     });
     listEl.querySelectorAll('[data-perf]').forEach(b => {
       b.onclick = () => {
+        const idx = flatQueue.findIndex(x => x.vid === b.dataset.vid && Math.floor(x.start) === Math.floor(Number(b.dataset.start) || 0));
         openSetlistPerf({
           vid: b.dataset.vid,
           start: Number(b.dataset.start) || 0,
           end: b.dataset.end === '' ? null : Number(b.dataset.end),
           title: b.dataset.title || ''
-        });
+        }, flatQueue, idx >= 0 ? idx : 0);
+      };
+    });
+    listEl.querySelectorAll('[data-like-perf]').forEach(b => {
+      b.onclick = ev => {
+        ev.stopPropagation();
+        const vid = b.dataset.vid, start = Number(b.dataset.start) || 0;
+        const found = flatQueue.find(x => x.vid === vid && Math.floor(x.start) === Math.floor(start)) || {
+          vid, start, end: b.dataset.end === '' ? null : Number(b.dataset.end), title: b.dataset.title || '', orig: b.dataset.orig || '', bt: b.dataset.bt || '', date: b.dataset.date || ''
+        };
+        toggleLikedSong(found);
+        renderSlgList();
       };
     });
   }
@@ -3916,11 +3944,15 @@
       h += `<div class="slg-perfs">` + perfs.map(p => {
         const d = p.date ? p.date.slice(2).replace(/-/g, '.') : '';
         const bt = p.bt || (p.user ? '내 구간' : '유튜브');
-        return `<button type="button" class="slg-perf" data-perf="1" data-vid="${esc(p.vid)}" data-start="${p.start}" data-end="${p.end == null ? '' : p.end}" data-title="${esc(p.title)}" title="${esc(bt)}">` +
-          `<span class="slg-pd">${esc(d)}</span>` +
-          `<span class="slg-pb">${esc(bt)}</span>` +
-          `<span class="slg-pt">${esc(fmtClock(p.start))}</span>` +
-        `</button>`;
+        const liked = isLikedSong(p.vid, p.start);
+        return `<div class="slg-perf-wrap">` +
+          `<button type="button" class="slg-perf" data-perf="1" data-vid="${esc(p.vid)}" data-start="${p.start}" data-end="${p.end == null ? '' : p.end}" data-title="${esc(p.title)}" title="${esc(bt)}">` +
+            `<span class="slg-pd">${esc(d)}</span>` +
+            `<span class="slg-pb">${esc(bt)}</span>` +
+            `<span class="slg-pt">${esc(fmtClock(p.start))}</span>` +
+          `</button>` +
+          `<button type="button" class="sl-like-btn${liked ? ' on' : ''}" data-like-perf="1" data-vid="${esc(p.vid)}" data-start="${p.start}" data-end="${p.end == null ? '' : p.end}" data-title="${esc(p.title)}" data-orig="${esc(p.orig || '')}" data-bt="${esc(bt)}" data-date="${esc(p.date || '')}" aria-label="저장한 곡">${liked ? '♥' : '♡'}</button>` +
+        `</div>`;
       }).join('') + `</div>`;
     }
     return h + `</div>`;
@@ -3939,8 +3971,10 @@
       date: meta.d || '', title: meta.t || '', duration: '', status: '', src: 'setlist'
     };
   }
-  function openSetlistPerf(p){
+  function openSetlistPerf(p, queue, qIdx){
     if (!p || !p.vid) return;
+    segState.queue = (Array.isArray(queue) && queue.length) ? queue : null;
+    segState.queueIdx = typeof qIdx === 'number' ? qIdx : 0;
     const it = findItemById(p.vid) || setlistSyntheticItem(p.vid);
     openDetail(it);
     openSegPanel(it, {target: {start: p.start, end: p.end, title: p.title}, play: true});
@@ -3948,6 +3982,14 @@
       const pn = $('setlistPanel');
       if (pn) { try { pn.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (e) {} }
     }, 260);
+  }
+  function playQueueFromList(queue, startIdx, shuffle){
+    if (!Array.isArray(queue) || !queue.length) return;
+    const idx = Math.max(0, Math.min(startIdx || 0, queue.length - 1));
+    const p = queue[idx];
+    segState.shuffle = !!shuffle;
+    segState.repeat = 'all';
+    openSetlistPerf(p, queue, idx);
   }
 
   /* ── 목록 ─────────────────────────────────────────────
@@ -4531,8 +4573,39 @@
   const segState = {
     open: false, itemId: '', vid: '', item: null,
     items: [], idx: 0, repeat: 'off', shuffle: false,
+    queue: null, queueIdx: 0,
     playing: false, ready: false, player: null, timer: null, time: 0, dragging: false
   };
+
+  function likedSongKey(vid, start){ return String(vid || '') + '@' + Math.floor(Number(start) || 0); }
+  function loadLikedSongs(){
+    try {
+      const arr = JSON.parse(localStorage.getItem('liked_songs_v1') || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function isLikedSong(vid, start){
+    const k = likedSongKey(vid, start);
+    return loadLikedSongs().some(x => likedSongKey(x.vid, x.start) === k);
+  }
+  function toggleLikedSong(song){
+    if (!song || !song.vid) return false;
+    const k = likedSongKey(song.vid, song.start);
+    let arr = loadLikedSongs();
+    const exists = arr.some(x => likedSongKey(x.vid, x.start) === k);
+    if (exists) arr = arr.filter(x => likedSongKey(x.vid, x.start) !== k);
+    else arr.unshift({
+      vid: song.vid, start: Number(song.start) || 0,
+      end: song.end == null ? null : Number(song.end),
+      title: song.title || '', orig: song.orig || '',
+      bt: song.bt || '', date: song.date || '',
+      members: Array.isArray(song.members) ? song.members : [],
+      ch: song.ch || ''
+    });
+    try { localStorage.setItem('liked_songs_v1', JSON.stringify(arr)); } catch (e) {}
+    toast(exists ? '저장한 곡에서 뺐어요' : '♥ 저장한 곡에 담았어요');
+    return !exists;
+  }
 
   function segItemsFor(it){
     const vid = playableVideoId(it) || segState.vid;
@@ -4808,9 +4881,20 @@
     const curEl = $('slCur'), durEl = $('slDur');
     if (curEl) curEl.textContent = fmtClock(Math.max(0, curT - s0));
     if (durEl) durEl.textContent = total > 0 ? fmtClock(total) : '0:00';
-    const mt = $('segMiniTitle'), ms = $('segMiniSub');
+    const mt = $('segMiniTitle'), ms = $('segMiniSub'), mn = $('segMiniNextInfo');
     if (mt) mt.textContent = cur ? (cur.title || '구간') : '방송 전체';
     if (ms) ms.textContent = (cur && cur.orig) ? cur.orig : (segState.item ? itemTitle(segState.item) : '');
+    if (mn) {
+      let nextItem = null;
+      if (segState.queue && segState.queue.length > 1) {
+        const ni = (segState.queueIdx + 1) % segState.queue.length;
+        nextItem = segState.queue[ni];
+      } else if (segState.items.length > 1 && segState.idx + 1 < segState.items.length) {
+        nextItem = segState.items[segState.idx + 1];
+      }
+      if (nextItem && nextItem.title) { mn.textContent = '다음: ' + nextItem.title; mn.hidden = false; }
+      else { mn.textContent = ''; mn.hidden = true; }
+    }
     updateSegPlayIcon();
   }
 
@@ -4849,11 +4933,25 @@
           `<span class="sl-meta"><b>${esc(s.title || '구간 ' + (i + 1))}</b>${metaHtml ? `<span>${metaHtml}</span>` : ''}</span>` +
           `<span class="sl-t">${esc(fmtRange(s))}</span>` +
         `</button>` +
+        `<button type="button" class="sl-like-btn${isLikedSong(segState.vid, s.start) ? ' on' : ''}" data-like-seg="${i}" aria-label="저장한 곡">${isLikedSong(segState.vid, s.start) ? '♥' : '♡'}</button>` +
         (s.user ? `<button type="button" class="sl-row-del" data-del="${esc(s.id || '')}" aria-label="구간 삭제" title="삭제">✕</button>` : '') +
       `</div>`;
     }).join('');
     box.querySelectorAll('.sl-row-main').forEach(b => {
       b.onclick = () => segSelect(Number(b.dataset.i), true);
+    });
+    box.querySelectorAll('[data-like-seg]').forEach(b => {
+      b.onclick = ev => {
+        ev.stopPropagation();
+        const s = segState.items[Number(b.dataset.likeSeg)];
+        if (!s || !segState.vid) return;
+        const it = segState.item || {};
+        toggleLikedSong({
+          vid: segState.vid, start: s.start, end: s.end, title: s.title, orig: s.orig || '',
+          bt: itemTitle(it), date: it.date || '', ch: it.ch || ''
+        });
+        renderSegList();
+      };
     });
     box.querySelectorAll('.sl-row-del').forEach(b => {
       b.onclick = () => {
@@ -4885,6 +4983,44 @@
   }
 
   function segAdvance(dir){
+    if (segState.queue && segState.queue.length) {
+      const qn = segState.queue.length;
+      let qi;
+      if (segState.shuffle && qn > 1) {
+        qi = segState.queueIdx;
+        let guard = 0;
+        while (qi === segState.queueIdx && guard++ < 24) qi = Math.floor(Math.random() * qn);
+      } else {
+        qi = segState.queueIdx + dir;
+        if (qi >= qn) qi = segState.repeat === 'all' ? 0 : qn - 1;
+        if (qi < 0) qi = segState.repeat === 'all' ? qn - 1 : 0;
+      }
+      const next = segState.queue[qi];
+      if (next && next.vid) {
+        segState.queueIdx = qi;
+        if (next.vid === segState.vid) {
+          const k = segState.items.findIndex(s => Math.floor(s.start) === Math.floor(next.start));
+          if (k >= 0) { segSelect(k, true); return; }
+        }
+        const it = findItemById(next.vid) || setlistSyntheticItem(next.vid);
+        segState.itemId = it.id;
+        segState.item = it;
+        segState.vid = playableVideoId(it) || next.vid;
+        segState.items = segItemsFor(it);
+        const k = segState.items.findIndex(s => Math.floor(s.start) === Math.floor(next.start));
+        segState.idx = k >= 0 ? k : 0;
+        const start = Math.max(0, Math.floor(next.start || 0));
+        segState.time = start;
+        if (segState.player && segState.ready) {
+          try { segState.player.loadVideoById({ videoId: segState.vid, startSeconds: start }); } catch (e) {}
+        } else {
+          mountSegPlayer({time: start, play: true});
+        }
+        renderSegList();
+        updateSegUI();
+        return;
+      }
+    }
     const n = segState.items.length;
     if (!n) return;
     let i;
