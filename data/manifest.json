@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-12T04:56:07+09:00",
- "generated": "2026-12-12T04:56:07+09:00",
- "total": 21444,
+ "updated": "2026-12-12T07:08:28+09:00",
+ "generated": "2026-12-12T07:08:28+09:00",
+ "total": 21474,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -98,6 +98,10 @@
   "kuzuha": {
    "name": "쿠즈하",
    "count": 918
+  },
+  "tsubasa": {
+   "name": "하나카고 츠바사",
+   "count": 30
   }
  },
  "guests": {
@@ -113,6 +117,7 @@
   "ryuichiro": 5,
   "reo": 27,
   "yuno": 37,
-  "kuzuha": 1338
+  "kuzuha": 1338,
+  "tsubasa": 3
  }
 }
