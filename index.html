@@ -61,13 +61,13 @@
       </div>
       <span class="month-ch" id="monthChName"></span>
       <span class="sr-sort-wrap" id="seriesSortWrap" hidden>
-        <select id="seriesSortSel" class="sr-sort-sel" aria-label="시리즈 정렬">
-          <option value="recent">최신순</option>
-          <option value="count">편수 많은 순</option>
-          <option value="remain">미시청 남은 순</option>
-          <option value="name">가나다순</option>
-        </select>
-        <span class="sr-sort-ar" aria-hidden="true">▾</span>
+        <button type="button" id="seriesSortBtn" class="sr-sort-sel" aria-haspopup="listbox" aria-expanded="false">최신순 ▾</button>
+        <div class="sr-sort-menu" id="seriesSortMenu" role="listbox" hidden>
+          <button type="button" class="sr-sort-opt" data-ssort="recent">최신순</button>
+          <button type="button" class="sr-sort-opt" data-ssort="count">편수 많은 순</button>
+          <button type="button" class="sr-sort-opt" data-ssort="remain">미시청 남은 순</button>
+          <button type="button" class="sr-sort-opt" data-ssort="name">가나다순</button>
+        </div>
       </span>
       <div class="row-tools">
         <button type="button" class="tool-btn star-tool" id="toggleStarBtn" aria-label="즐겨찾기만 보기" title="즐겨찾기">★</button>

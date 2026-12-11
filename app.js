@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v136';
+  const APP_VERSION = 'v137';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3602,14 +3602,33 @@
       return html;
     }).join('');
 
-    const sSel = $('seriesSortSel');
-    if (sSel) {
-      sSel.value = sortBy;
-      sSel.onchange = () => {
-        S.seriesSort = sSel.value;
-        try { localStorage.setItem('bg_series_sort', S.seriesSort); } catch (e) {}
-        renderSeries();
+    const sortLabels = {recent: '최신순', count: '편수 많은 순', remain: '미시청 남은 순', name: '가나다순'};
+    const sBtn = $('seriesSortBtn'), sMenu = $('seriesSortMenu');
+    if (sBtn && sMenu) {
+      sBtn.textContent = `${sortLabels[sortBy] || '최신순'} ▾`;
+      sMenu.querySelectorAll('[data-ssort]').forEach(opt => {
+        opt.classList.toggle('on', opt.dataset.ssort === sortBy);
+        opt.onclick = e => {
+          e.stopPropagation();
+          S.seriesSort = opt.dataset.ssort;
+          try { localStorage.setItem('bg_series_sort', S.seriesSort); } catch (err) {}
+          sMenu.hidden = true;
+          sBtn.setAttribute('aria-expanded', 'false');
+          renderSeries();
+        };
+      });
+      sBtn.onclick = e => {
+        e.stopPropagation();
+        const next = sMenu.hidden;
+        sMenu.hidden = !next;
+        sBtn.setAttribute('aria-expanded', next ? 'true' : 'false');
       };
+      if (!sMenu.dataset.boundDoc) {
+        sMenu.dataset.boundDoc = '1';
+        document.addEventListener('click', () => {
+          if (!sMenu.hidden) { sMenu.hidden = true; sBtn.setAttribute('aria-expanded', 'false'); }
+        });
+      }
     }
     seriesBox.querySelectorAll('[data-sfav]').forEach(el => {
       el.addEventListener('click', e => {
