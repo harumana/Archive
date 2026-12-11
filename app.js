@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v143';
+  const APP_VERSION = 'v144';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -7212,7 +7212,7 @@
     if (!remote || !LC) return false;
     const back = LC.readBackup(remote);
     const meta = back.meta;
-    const hasMeta = !!(meta.categories.length || meta.places.length || Object.keys(meta.livers).length || Object.keys(meta.gone).length);
+    const hasMeta = !!(meta.categories.length || meta.places.length || Object.keys(meta.livers).length || Object.keys(meta.gone).length || (meta.deletedLedgerLivers || []).length);
     if (!back.entries.length && !hasMeta) return false;
     const before = JSON.stringify(ledgerEntries);
     const beforeMeta = JSON.stringify(ledgerMeta);
