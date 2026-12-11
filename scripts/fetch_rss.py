@@ -307,11 +307,12 @@ def main():
                     continue
             else:
                 guests = []
+            nd, nt = fetch_scheduled_kst(ent['id'])
             item = {
                 'id': ent['id'],
                 'ch': cid,
-                'date': iso_date(ent['dt']),
-                'time': '',
+                'date': nd or iso_date(ent['dt']),
+                'time': nt or '',
                 'pub': ent['dt'].isoformat(),
                 'title': ent['title'],
                 'duration': '',
