@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-11T15:09:20+09:00",
- "generated": "2026-12-11T15:09:20+09:00",
- "total": 21421,
+ "updated": "2026-12-11T17:24:26+09:00",
+ "generated": "2026-12-11T17:24:26+09:00",
+ "total": 21423,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -21,7 +21,7 @@
   },
   "kanae": {
    "name": "카나에",
-   "count": 5214
+   "count": 5215
   },
   "kanato": {
    "name": "후우라 카나토",
@@ -29,7 +29,7 @@
   },
   "seraph": {
    "name": "세라프 다즐가든",
-   "count": 1139
+   "count": 1140
   },
   "facs": {
    "name": "팍투르즈",
@@ -106,7 +106,7 @@
   "taiga": 33,
   "sunny": 267,
   "kanae": 421,
-  "kanato": 186,
+  "kanato": 187,
   "seraph": 229,
   "facs": 1,
   "isumi": 38,
