@@ -7835,7 +7835,7 @@
     const otherCur = lgOtherCur();
     const approx = total > 0 ? otherTotal * (Math.max(0, r.value) / total) : 0;
     const av = `<i style="background:${esc(info.color)}">${esc((info.name || '?').slice(0, 1))}</i>` +
-      (info.avatar ? `<img src="${esc(info.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '');
+      (info.avatar ? `<img src="${esc(info.avatar)}" alt="" referrerpolicy="no-referrer" onerror="if(!this.dataset.r){this.dataset.r=1;setTimeout(()=>{this.src=this.src},600)}else{this.style.display='none'}">` : '');
     /* 상세 내역은 이 행(라이버·유닛)의 몫만 보여 준다 — 예전에는 기록 총액이 그대로 찍혔다.
        라이버별이면 그 라이버의 몫(직접 입력했으면 직접 넣은 금액), 유닛별이면 유닛에 든 라이버 몫의 합.
        칸을 누르면 여는 수정 시트는 원래 입력한 총액을 그대로 연다(data-lgedit). */
