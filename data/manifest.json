@@ -1,1 +1,118 @@
-{"updated":"2026-12-11T22:03:44+09:00","generated":"2026-12-11T22:03:44+09:00","total":21436,"channels":{"mana":{"name":"히바치 마나","count":1162},"haru":{"name":"카이다 하루","count":2520},"taiga":{"name":"카미나가 타이가","count":157},"sunny":{"name":"써니 브리스코","count":864},"kanae":{"name":"카나에","count":5216},"kanato":{"name":"후우라 카나토","count":1246},"seraph":{"name":"세라프 다즐가든","count":1140},"facs":{"name":"팍투르즈","count":23},"voltaction":{"name":"볼텍션","count":1126},"chronoir":{"name":"ChroNoiR","count":1238},"rofmao":{"name":"로후마오","count":618},"oriens":{"name":"오리엔스","count":49},"rhyzygy":{"name":"리지지","count":34},"vdlz":{"name":"VΔLZ","count":257},"speciale":{"name":"스페샬레","count":36},"skm":{"name":"3SKM","count":489},"splare":{"name":"스프레아","count":334},"seitokai":{"name":"칠차원 학생회","count":430},"collab":{"name":"공식·타 채널 콜라보","count":2120},"isumi":{"name":"시로세 이스미","count":361},"ryuichiro":{"name":"야마다 류이치로","count":166},"reo":{"name":"스메라기 레오","count":588},"yuno":{"name":"시노미야 유노","count":346},"kuzuha":{"name":"쿠즈하","count":917}},"guests":{"mana":131,"haru":148,"taiga":33,"sunny":267,"kanae":421,"kanato":188,"seraph":229,"facs":2,"isumi":38,"ryuichiro":5,"reo":27,"yuno":37,"kuzuha":1338}}
+{
+ "updated": "2026-12-12T00:06:28+09:00",
+ "generated": "2026-12-12T00:06:28+09:00",
+ "total": 21440,
+ "channels": {
+  "mana": {
+   "name": "히바치 마나",
+   "count": 1162
+  },
+  "haru": {
+   "name": "카이다 하루",
+   "count": 2520
+  },
+  "taiga": {
+   "name": "카미나가 타이가",
+   "count": 158
+  },
+  "sunny": {
+   "name": "써니 브리스코",
+   "count": 864
+  },
+  "kanae": {
+   "name": "카나에",
+   "count": 5217
+  },
+  "kanato": {
+   "name": "후우라 카나토",
+   "count": 1246
+  },
+  "seraph": {
+   "name": "세라프 다즐가든",
+   "count": 1140
+  },
+  "facs": {
+   "name": "팍투르즈",
+   "count": 23
+  },
+  "voltaction": {
+   "name": "볼텍션",
+   "count": 1126
+  },
+  "chronoir": {
+   "name": "ChroNoiR",
+   "count": 1238
+  },
+  "rofmao": {
+   "name": "로후마오",
+   "count": 618
+  },
+  "oriens": {
+   "name": "오리엔스",
+   "count": 49
+  },
+  "rhyzygy": {
+   "name": "리지지",
+   "count": 34
+  },
+  "vdlz": {
+   "name": "VΔLZ",
+   "count": 257
+  },
+  "speciale": {
+   "name": "스페샬레",
+   "count": 36
+  },
+  "skm": {
+   "name": "3SKM",
+   "count": 489
+  },
+  "splare": {
+   "name": "스프레아",
+   "count": 334
+  },
+  "seitokai": {
+   "name": "칠차원 학생회",
+   "count": 430
+  },
+  "collab": {
+   "name": "공식·타 채널 콜라보",
+   "count": 2120
+  },
+  "isumi": {
+   "name": "시로세 이스미",
+   "count": 361
+  },
+  "ryuichiro": {
+   "name": "야마다 류이치로",
+   "count": 166
+  },
+  "reo": {
+   "name": "스메라기 레오",
+   "count": 588
+  },
+  "yuno": {
+   "name": "시노미야 유노",
+   "count": 346
+  },
+  "kuzuha": {
+   "name": "쿠즈하",
+   "count": 918
+  }
+ },
+ "guests": {
+  "mana": 131,
+  "haru": 148,
+  "taiga": 33,
+  "sunny": 267,
+  "kanae": 421,
+  "kanato": 188,
+  "seraph": 229,
+  "facs": 2,
+  "isumi": 38,
+  "ryuichiro": 5,
+  "reo": 27,
+  "yuno": 37,
+  "kuzuha": 1338
+ }
+}
