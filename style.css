@@ -2694,7 +2694,9 @@ nav.chips.reordering .avchip:not(.dragging){opacity:.5}
 .slg-qmini{width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:var(--bg2);border:1px solid var(--line);color:var(--ink2)}
 .slg-qmini .ui-ic{width:14px;height:14px;display:block}
 .slg-qmini.primary{background:color-mix(in srgb,var(--accent) 18%,var(--bg2));color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
-.sl-like-btn{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:8px;font-size:14px;color:var(--ink3)}
+.slg-perf-wrap{display:flex;align-items:center;gap:4px}
+.slg-perf-wrap .slg-perf{flex:1;min-width:0}
+.sl-like-btn{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:8px;font-size:13px;color:var(--ink3)}
 .sl-like-btn.on{color:#ff5b7f}
 .slg-like-chip{flex:none}
 .slg-like-chip.on{color:#ff5b7f}
