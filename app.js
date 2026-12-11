@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v156';
+  const APP_VERSION = 'v157';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -4288,7 +4288,7 @@
      · 자동 Setlist — data/setlists.json (mechatu-ne-archive music_data 의 緋八マナ 곡 407개)
      · 내 구간 — localStorage seg_<영상id>, 드라이브 백업(archive-backup.json) keys 에 같이 실린다 */
   const SEG_PREFIX = 'seg_';
-  const SHARED_SETLIST_URL = 'https://script.google.com/macros/s/AKfycbzi2ZQtk6oU4KeWu7gQI3GzeM31jUxnanBcdSf9QrpmAT2O1RXnqsb6LEK6goiSZ-Wk/exec';
+  const SHARED_SETLIST_URL = 'https://script.google.com/macros/s/AKfycbz7O2IU-3v-fSvmzrHx7Tq9nNaBNDNmHxIDOLUmsR7tc6l6wfR7b9GgGfkYdeTw-p8/exec';
   let setlistMap = null;        /* videoId → [{title, orig, start, end, singers, m}] */
   let setlistMeta = {};         /* videoId → {d: 공개일, t: 방송 제목} */
   let mechaMembers = [];        /* MECHATU-A 멤버 이름 — 곡의 m 은 이 배열의 인덱스 */
