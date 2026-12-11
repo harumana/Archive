@@ -106,6 +106,7 @@
           <button type="button" class="cpill" data-cat="game">게임</button>
           <button type="button" class="cpill" data-cat="collab">콜라보</button>
           <button type="button" class="cpill" data-cat="mengen">멘겐</button>
+          <button type="button" class="cpill" data-cat="setlist">Setlist</button>
         </div>
       </div>
       <div class="fgroup">
@@ -133,6 +134,12 @@
     </div>
 
     <div class="grass-box" id="grassBox" style="display:none"></div>
+    </div>
+    <div class="series-head" id="seriesHead" style="display:none">
+      <div class="seg zoom-pill" id="seriesViewSeg" role="group" aria-label="시리즈 · Setlist 보기">
+        <button type="button" class="mode-btn on" data-sview="series" aria-pressed="true">시리즈</button>
+        <button type="button" class="mode-btn" data-sview="setlist" aria-pressed="false">Setlist</button>
+      </div>
     </div>
     <div class="series-box" id="seriesBox" style="display:none"></div>
     <div class="day-lives" id="dayLives"></div>

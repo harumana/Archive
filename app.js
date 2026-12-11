@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v152';
+  const APP_VERSION = 'v153';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -91,6 +91,7 @@
   const BACK10_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.2a7.1 7.1 0 1 1-6.7 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 2.3v5.9L7.4 5.2z" fill="currentColor"/><text x="12.4" y="16.4" text-anchor="middle" font-size="7.6" font-weight="800" fill="currentColor" stroke="none">10</text></svg>';
   const FWD10_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(24,0) scale(-1,1)"><path d="M12 5.2a7.1 7.1 0 1 1-6.7 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 2.3v5.9L7.4 5.2z" fill="currentColor"/></g><text x="12.4" y="16.4" text-anchor="middle" font-size="7.6" font-weight="800" fill="currentColor" stroke="none">10</text></svg>';
   const REPEAT_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z" fill="currentColor"/></svg>';
+  const SEARCH_SVG = SV('<circle cx="10.8" cy="10.8" r="6.2"/><path d="M15.4 15.4 20.6 20.6"/>');
 
   const PLACEHOLDER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">' +
@@ -2558,7 +2559,8 @@
     if (S.curFilter === 'unwatched' && (isWatched(it.id) || isUpcoming(it))) return false;
     if (S.fTodo && !isTodo(it.id)) return false;
     if (S.fStar && !isStar(it.id)) return false;
-    if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
+    if (S.curCat === 'setlist') { if (!hasSetlist(it)) return false; }
+    else if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
     if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
     if (q) {
       const hay = [it.title, it.koTitle, itemTitle(it), it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' '), setlistHay(it.id)].join(' ');
@@ -2649,7 +2651,8 @@
     if (S.fTodo) list = list.filter(e => isTodo(e.id));
     if (S.fStar) list = list.filter(e => isStar(e.id));
     if (S.doneOnly) list = list.filter(e => !e.item || e.item.isCustom || summaryText(e.item) || e.item.status === 'done');
-    if (S.curCat !== 'all') list = list.filter(e => !e.item || e.item.isCustom || tagKeysOf(e.item).has(S.curCat));
+    if (S.curCat === 'setlist') list = list.filter(e => e.item && !e.item.isCustom && hasSetlist(e.item));
+    else if (S.curCat !== 'all') list = list.filter(e => !e.item || e.item.isCustom || tagKeysOf(e.item).has(S.curCat));
     return list;
   }
   function memoShotsOf(it){
@@ -3588,6 +3591,267 @@
     });
   }
 
+  /* ── Setlist 둘러보기 (v153) ─────────────────────────────
+     시리즈 탭 위의 [시리즈 | Setlist] 토글. 같은 곡을 여러 날 부른 공연을
+     한 카드로 묶어 보여 주고, 공연을 누르면 그 방송의 그 구간부터 바로 튼다.
+     데이터는 data/setlists.json — MECHATU-A 8명의 곡 전부(1268곡). */
+  const MECHA_CH = {
+    '緋八マナ': 'mana',
+    '星導ショウ': 'oriens', '伊波ライ': 'oriens', '佐伯イッテツ': 'oriens', '赤城ウェン': 'oriens',
+    '宇佐美リト': 'oriens', '叢雲カゲツ': 'oriens', '小柳ロウ': 'oriens'
+  };
+  const MECHA_KO = {
+    '緋八マナ': '마나', '星導ショウ': '쇼', '伊波ライ': '라이', '佐伯イッテツ': '잇테츠',
+    '赤城ウェン': '웬', '宇佐美リト': '리토', '叢雲カゲツ': '카게츠', '小柳ロウ': '로우'
+  };
+
+  function seriesView(){
+    if (S.seriesView) return S.seriesView;
+    let v = 'series';
+    try { v = localStorage.getItem('bg_series_view') === 'setlist' ? 'setlist' : 'series'; } catch (e) {}
+    S.seriesView = v;
+    return v;
+  }
+  function renderSeriesPage(){
+    const view = seriesView();
+    const seg = $('seriesViewSeg');
+    if (seg) {
+      seg.querySelectorAll('[data-sview]').forEach(b => {
+        const on = b.dataset.sview === view;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      if (!seg.dataset.bound) {
+        seg.dataset.bound = '1';
+        seg.querySelectorAll('[data-sview]').forEach(b => {
+          b.onclick = () => {
+            S.seriesView = b.dataset.sview === 'setlist' ? 'setlist' : 'series';
+            try { localStorage.setItem('bg_series_view', S.seriesView); } catch (e) {}
+            renderAll();
+          };
+        });
+      }
+    }
+    if (view === 'setlist') renderSetlistBrowse();
+    else renderSeries();
+  }
+
+  function setlistPerf(vid, s, user){
+    const it = S.items.get(vid) || null;
+    const meta = setlistMeta[vid] || {};
+    const names = Array.isArray(s.m) ? s.m.map(i => mechaMembers[i]).filter(Boolean) : [];
+    return {
+      vid: vid,
+      title: String(s.title || '').trim(),
+      orig: String(s.orig || '').trim(),
+      start: Number(s.start) || 0,
+      end: (s.end == null || s.end === '') ? null : Number(s.end),
+      singers: String(s.singers || ''),
+      members: names,
+      date: (it && it.date) || meta.d || '',
+      bt: it ? itemTitle(it) : String(meta.t || ''),
+      ch: (it && it.ch) || '',
+      user: !!user
+    };
+  }
+  function collectSetlistPerfs(){
+    const out = [];
+    if (setlistMap) {
+      Object.keys(setlistMap).forEach(vid => {
+        (setlistMap[vid] || []).forEach(s => out.push(setlistPerf(vid, s, false)));
+      });
+    }
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || k.indexOf(SEG_PREFIX) !== 0) continue;
+        const vid = k.slice(SEG_PREFIX.length);
+        if (!/^[A-Za-z0-9_-]{11}$/.test(vid)) continue;
+        segRecOf(vid).items.filter(s => s && s.id && !s.deletedAt).forEach(s => {
+          out.push(setlistPerf(vid, {title: s.title || '내 구간', orig: '', start: s.start, end: s.end, singers: '', m: []}, true));
+        });
+      }
+    } catch (e) {}
+    return out;
+  }
+  /* '내 채널' — 내 아카이브에 있는 방송이거나, 내가 켜 둔 개인 라이버의 곡 */
+  function setlistPerfIsMine(p){
+    if (p.user) return true;
+    const it = S.items.get(p.vid);
+    if (it && it.ch && S.chMap[it.ch]) return true;
+    return p.members.some(n => {
+      const c = MECHA_CH[n];
+      return !!(c && S.chMap[c] && isPersonal(c));
+    });
+  }
+  function perfMatchesLiver(p, liver){
+    if (!liver || liver === 'all') return true;
+    if (liver === 'mine') return setlistPerfIsMine(p);
+    return p.members.indexOf(liver) >= 0;
+  }
+  function setlistGroups(perfs){
+    const map = new Map();
+    perfs.forEach(p => {
+      if (!p.title) return;
+      const key = p.title.toLowerCase();
+      let g = map.get(key);
+      if (!g) { g = {key: key, title: p.title, orig: '', members: new Set(), perfs: []}; map.set(key, g); }
+      if (!g.orig && p.orig) g.orig = p.orig;
+      p.members.forEach(n => g.members.add(n));
+      g.perfs.push(p);
+    });
+    return Array.from(map.values());
+  }
+  function slgLatest(g){ return g.perfs.reduce((m, p) => ((p.date || '') > m ? (p.date || '') : m), ''); }
+
+  function renderSetlistBrowse(){
+    const box = seriesBox;
+    if (!box) return;
+    const sort = S.slSort || (S.slSort = (() => { try { return localStorage.getItem('bg_sl_sort') || 'recent'; } catch (e) { return 'recent'; } })());
+    box.innerHTML =
+      `<div class="slg-tools">` +
+        `<div class="slg-search"><span class="slg-search-ic" aria-hidden="true">${SEARCH_SVG}</span>` +
+        `<input type="text" id="slgQ" placeholder="곡 · 원곡 · 라이버 검색" autocomplete="off" enterkeyhint="search" value="${esc(S.slq || '')}">` +
+        `</div>` +
+        `<div class="seg slg-sort" role="group" aria-label="정렬">` +
+          `<button type="button" class="mode-btn${sort === 'recent' ? ' on' : ''}" data-slsort="recent">최신순</button>` +
+          `<button type="button" class="mode-btn${sort === 'name' ? ' on' : ''}" data-slsort="name">가나다순</button>` +
+          `<button type="button" class="mode-btn${sort === 'count' ? ' on' : ''}" data-slsort="count">많이 부른 순</button>` +
+        `</div>` +
+      `</div>` +
+      `<div class="slg-chips" id="slgChips"></div>` +
+      `<div class="slg-list" id="slgList"></div>`;
+    const inp = $('slgQ');
+    if (inp) {
+      inp.oninput = () => { S.slq = inp.value; renderSlgList(); };
+      inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
+    }
+    box.querySelectorAll('[data-slsort]').forEach(b => {
+      b.onclick = () => {
+        S.slSort = b.dataset.slsort;
+        try { localStorage.setItem('bg_sl_sort', S.slSort); } catch (e) {}
+        renderSetlistBrowse();
+      };
+    });
+    renderSlgList();
+  }
+
+  function renderSlgList(){
+    const listEl = $('slgList'), chipsEl = $('slgChips');
+    if (!listEl) return;
+    const all = collectSetlistPerfs();
+    /* 라이버 칩 — 실제로 곡이 있는 멤버만 */
+    const present = mechaMembers.filter(n => all.some(p => p.members.indexOf(n) >= 0));
+    if (!S.slLiver) S.slLiver = 'mine';
+    if (S.slLiver === 'mine' && !all.some(setlistPerfIsMine)) S.slLiver = 'all';
+    if (chipsEl) {
+      let ch = `<button type="button" class="cpill${S.slLiver === 'mine' ? ' on' : ''}" data-liver="mine">내 채널</button>` +
+        `<button type="button" class="cpill${S.slLiver === 'all' ? ' on' : ''}" data-liver="all">전체</button>`;
+      if (present.length > 1) {
+        ch += present.map(n => `<button type="button" class="cpill${S.slLiver === n ? ' on' : ''}" data-liver="${esc(n)}" title="${esc(n)}">${esc(MECHA_KO[n] || n)}</button>`).join('');
+      }
+      chipsEl.innerHTML = ch;
+      chipsEl.querySelectorAll('[data-liver]').forEach(b => {
+        b.onclick = () => { S.slLiver = b.dataset.liver; renderSlgList(); };
+      });
+    }
+    const perfs = all.filter(p => perfMatchesLiver(p, S.slLiver));
+    const q = (S.slq || '').trim().toLowerCase();
+    let groups = setlistGroups(perfs);
+    if (q) {
+      const terms = searchTermsCached(q);
+      groups = groups.filter(g => {
+        const hay = [g.title, g.orig, Array.from(g.members).join(' '), g.perfs.map(p => p.bt).join(' ')].join(' ');
+        return hitSearch(hay, terms);
+      });
+    }
+    const sort = S.slSort || 'recent';
+    groups.sort((a, b) => {
+      if (sort === 'name') return a.title.localeCompare(b.title, 'ja');
+      if (sort === 'count') return (b.perfs.length - a.perfs.length) || slgLatest(b).localeCompare(slgLatest(a));
+      return slgLatest(b).localeCompare(slgLatest(a)) || a.title.localeCompare(b.title, 'ja');
+    });
+    if (!groups.length) {
+      listEl.innerHTML = `<div class="empty-state">${q || S.slLiver !== 'all'
+        ? '이 조건에 맞는 곡이 없어요.'
+        : (setlistMap ? 'Setlist 곡이 아직 없어요.' : 'Setlist 를 불러오는 중…')}</div>`;
+      return;
+    }
+    const MAX = 500;
+    const shown = groups.slice(0, MAX);
+    const perfCnt = groups.reduce((n, g) => n + g.perfs.length, 0);
+    listEl.innerHTML = `<div class="slg-count">${groups.length}곡 · ${perfCnt}번 공연</div>` +
+      shown.map(g => slgCardHtml(g)).join('') +
+      (groups.length > MAX ? `<div class="slg-more">${groups.length - MAX}곡 더 있어요 · 검색으로 좁혀 보세요</div>` : '');
+    listEl.querySelectorAll('[data-g]').forEach(b => {
+      b.onclick = () => {
+        const k = b.dataset.g;
+        S.slgOpen = S.slgOpen || {};
+        S.slgOpen[k] = !S.slgOpen[k];
+        renderSlgList();
+      };
+    });
+    listEl.querySelectorAll('[data-perf]').forEach(b => {
+      b.onclick = () => {
+        openSetlistPerf({
+          vid: b.dataset.vid,
+          start: Number(b.dataset.start) || 0,
+          end: b.dataset.end === '' ? null : Number(b.dataset.end),
+          title: b.dataset.title || ''
+        });
+      };
+    });
+  }
+
+  function slgCardHtml(g){
+    const open = !!(S.slgOpen && S.slgOpen[g.key]);
+    const perfs = g.perfs.slice().sort((a, b) => (String(b.date).localeCompare(String(a.date))) || (a.start - b.start));
+    const memAll = Array.from(g.members).map(n => MECHA_KO[n] || n);
+    const mem = memAll.slice(0, 3).join(' · ') + (memAll.length > 3 ? ` 외 ${memAll.length - 3}` : '');
+    const sub = [g.orig, mem].filter(Boolean).join(' · ');
+    let h = `<div class="slg-card${open ? ' open' : ''}">` +
+      `<button type="button" class="slg-head" data-g="${esc(g.key)}" aria-expanded="${open}">` +
+        `<span class="slg-t"><b>${esc(g.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>` +
+        `<span class="slg-c">${perfs.length}회</span>` +
+      `</button>`;
+    if (open) {
+      h += `<div class="slg-perfs">` + perfs.map(p => {
+        const d = p.date ? p.date.slice(2).replace(/-/g, '.') : '';
+        const bt = p.bt || (p.user ? '내 구간' : '유튜브');
+        return `<button type="button" class="slg-perf" data-perf="1" data-vid="${esc(p.vid)}" data-start="${p.start}" data-end="${p.end == null ? '' : p.end}" data-title="${esc(p.title)}" title="${esc(bt)}">` +
+          `<span class="slg-pd">${esc(d)}</span>` +
+          `<span class="slg-pb">${esc(bt)}</span>` +
+          `<span class="slg-pt">${esc(fmtClock(p.start))}</span>` +
+        `</button>`;
+      }).join('') + `</div>`;
+    }
+    return h + `</div>`;
+  }
+
+  /* Setlist 둘러보기의 공연 한 줄 → 그 방송 상세를 열고 그 구간부터 재생 */
+  function setlistSyntheticItem(vid){
+    const meta = setlistMeta[vid] || {};
+    const songs = setlistsOf(vid);
+    const names = [];
+    songs.forEach(s => (s.m || []).forEach(i => { const n = mechaMembers[i]; if (n && names.indexOf(n) < 0) names.push(n); }));
+    let ch = '';
+    for (const n of names) { const c = MECHA_CH[n]; if (c && S.chMap[c]) { ch = c; break; } }
+    return {
+      id: vid, ch: ch, chName: ch ? '' : '유튜브',
+      date: meta.d || '', title: meta.t || '', duration: '', status: '', src: 'setlist'
+    };
+  }
+  function openSetlistPerf(p){
+    if (!p || !p.vid) return;
+    const it = findItemById(p.vid) || setlistSyntheticItem(p.vid);
+    openDetail(it);
+    openSegPanel(it, {target: {start: p.start, end: p.end, title: p.title}, play: true});
+    setTimeout(() => {
+      const pn = $('setlistPanel');
+      if (pn) { try { pn.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (e) {} }
+    }, 260);
+  }
+
   /* ── 목록 ─────────────────────────────────────────────
      카드 한 장은 달력 목록과 보관함 '볼 예정 방송'이 같이 쓴다. */
   function epCardHtml(it, opt){
@@ -3605,7 +3869,9 @@
     const tagHtml = it.isCustom
       ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`
       : (upcoming ? `<span class="tag up">예정</span>` : ((it.status === 'done' || sum) ? `<span class="tag done">요약</span>` : ''));
-    const catHtml = tagBadgesHtml(tags.slice(0, 3));
+    /* Setlist 곡이 있는 방송은 카드에도 Setlist 배지를 먼저 */
+    const setTag = !it.isCustom && hasSetlist(it);
+    const catHtml = (setTag ? SETLIST_TAG : '') + tagBadgesHtml(tags.slice(0, setTag ? 2 : 3));
     const dateTxt = o.shortDate ? (it.date || '').slice(2).replace(/-/g, '') : (o.fullDate ? (it.date || '') : (it.date || '').slice(5).replace('-', '/'));
     return `<div class="ep-card" data-vid="${esc(it.id)}">` +
       `<div class="ep-thumb"><img src="${thumbSrc(it)}"${isTweetImg(thumbSrc(it)) ? ' referrerpolicy="no-referrer"' : ''} data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
@@ -3975,7 +4241,9 @@
      · 자동 Setlist — data/setlists.json (mechatu-ne-archive music_data 의 緋八マナ 곡 407개)
      · 내 구간 — localStorage seg_<영상id>, 드라이브 백업(archive-backup.json) keys 에 같이 실린다 */
   const SEG_PREFIX = 'seg_';
-  let setlistMap = null;        /* videoId → [{title, orig, start, end, singers}] */
+  let setlistMap = null;        /* videoId → [{title, orig, start, end, singers, m}] */
+  let setlistMeta = {};         /* videoId → {d: 공개일, t: 방송 제목} */
+  let mechaMembers = [];        /* MECHATU-A 멤버 이름 — 곡의 m 은 이 배열의 인덱스 */
   let setlistPromise = null;
   let ytApiPromise = null;
 
@@ -3985,8 +4253,10 @@
     setlistPromise = fetchJSON('data/setlists.json?v=' + APP_VERSION)
       .then(d => {
         setlistMap = (d && d.videos) || {};
-        /* 곡 제목으로 검색 중이었다면 이제 결과에 잡힌다 */
-        if (S.query && S.query.trim()) renderAll();
+        setlistMeta = (d && d.meta) || {};
+        if (d && Array.isArray(d.members) && d.members.length) mechaMembers = d.members;
+        /* 다 받으면 Setlist 배지·곡 검색이 붙는다 — 목록을 한 번 다시 그린다 */
+        renderAll();
         return setlistMap;
       })
       .catch(() => { setlistMap = {}; return setlistMap; });
@@ -4001,6 +4271,32 @@
   }
 
   /* 내가 만든 구간 — 영상별 한 키. 지운 구간은 deletedAt 만 찍어 다른 기기에서 되살아나지 않게 한다 */
+  let segCounts = null;         /* videoId → 살아 있는 내 구간 수 (hasSetlist 가 카드마다 불려서 색인해 둔다) */
+  function rebuildSegCounts(){
+    segCounts = new Map();
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || k.indexOf(SEG_PREFIX) !== 0) continue;
+        let o = null;
+        try { o = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { o = null; }
+        const n = (o && Array.isArray(o.items)) ? o.items.filter(s => s && s.id && !s.deletedAt).length : 0;
+        if (n) segCounts.set(k.slice(SEG_PREFIX.length), n);
+      }
+    } catch (e) { segCounts = new Map(); }
+    return segCounts;
+  }
+  function segCount(vid){
+    if (!segCounts) rebuildSegCounts();
+    return segCounts.get(vid) || 0;
+  }
+  /* 이 방송에 Setlist 가 있나 — 자동 Setlist 곡 또는 내가 만든 구간 */
+  function hasSetlist(it){
+    if (!it || !it.id) return false;
+    return setlistsOf(it.id).length > 0 || segCount(it.id) > 0;
+  }
+  const SETLIST_TAG = '<span class="tag setlist" title="Setlist 있음">Setlist</span>';
+
   function segRecOf(vid){
     let o = null;
     try { o = JSON.parse(localStorage.getItem(SEG_PREFIX + vid) || 'null'); } catch (e) { o = null; }
@@ -4013,6 +4309,10 @@
     const clean = items.filter(s => s && s.id).slice(0, 200);
     try { localStorage.setItem(SEG_PREFIX + vid, JSON.stringify({v: 1, updatedAt: new Date().toISOString(), items: clean})); }
     catch (e) { return false; }
+    if (segCounts) {
+      const n = clean.filter(s => !s.deletedAt).length;
+      if (n) segCounts.set(vid, n); else segCounts.delete(vid);
+    }
     if (sync !== false) scheduleSync();
     return true;
   }
@@ -4391,15 +4691,24 @@
     toast(segState.repeat === 'off' ? '반복 꺼짐' : (segState.repeat === 'all' ? '전체 반복' : '한 구간 반복'));
   }
 
-  function openSegPanel(it){
+  function openSegPanel(it, opt){
     const panel = $('setlistPanel');
     if (!panel) return;
+    const o = opt || {};
     segState.open = true;
     segState.itemId = it.id;
     segState.item = it;
     segState.vid = playableVideoId(it);
     segState.items = segItemsFor(it);
     segState.idx = 0;
+    /* Setlist 둘러보기에서 특정 공연을 눌러 들어온 경우 그 구간부터 */
+    if (o.target && segState.items.length) {
+      const t = o.target;
+      const k = segState.items.findIndex(s => Number(s.start) === Number(t.start)
+        && (s.end == null ? null : Number(s.end)) === (t.end == null ? null : Number(t.end))
+        && (!t.title || s.title === t.title));
+      if (k >= 0) segState.idx = k;
+    }
     segState.repeat = 'off';
     segState.shuffle = false;
     segState.playing = false;
@@ -4412,7 +4721,8 @@
     const one = $('slRepOne'); if (one) one.hidden = true;
     renderSegList();
     updateSegUI();
-    mountSegPlayer({time: segState.items[0] ? segState.items[0].start : 0, play: false});
+    const cur = segState.items[segState.idx];
+    mountSegPlayer({time: cur ? cur.start : 0, play: !!o.play});
     if (!setlistMap) {
       ensureSetlists().then(() => {
         if (!segState.open) return;
@@ -4593,7 +4903,7 @@
     const dStr = fmtDur(it.duration);
     const isMemo = it.isCustom && it.kind === 'memo';
     const isXPost = isMemo && (!!it.tweet || /https?:\/\/(x|twitter)\.com\//i.test(ytUrl));
-    const catBadges = isMemo ? '' : tagBadgesHtml(getTags(it));
+    const catBadges = isMemo ? '' : ((hasSetlist(it) ? SETLIST_TAG : '') + tagBadgesHtml(getTags(it)));
     const tagOpen = !isMemo && tagEditOpenId === it.id;
 
     let h = `<div class="sheet-head">` +
@@ -9731,7 +10041,7 @@
     const fltTool = $('toggleFilterBtn');
     if (fltTool) fltTool.hidden = (S.tab === 'series' || S.tab === 'scrap');
     const sortWrap = $('seriesSortWrap');
-    if (sortWrap) sortWrap.hidden = (S.tab !== 'series');
+    if (sortWrap) sortWrap.hidden = (S.tab !== 'series' || seriesView() === 'setlist');
     $('toggleSearchBtn').classList.toggle('has-active', !!S.query.trim());
     const anyFilter = S.curFilter !== 'all' || S.fTodo || S.curCat !== 'all' || !S.showShorts || S.doneOnly || !!S.curHash || !!S.query.trim();
     $('toggleFilterBtn').classList.toggle('has-active', anyFilter);
@@ -9791,6 +10101,8 @@
       $('calBox').style.display = 'none';
       grassBox.style.display = 'none';
       seriesBox.style.display = 'none';
+      const sh0 = $('seriesHead');
+      if (sh0) sh0.style.display = 'none';
       $('dayLives').style.display = 'none';
       if (sideColEl) sideColEl.style.display = 'none';
       if (tab === 'inbox') renderInbox();
@@ -9801,6 +10113,8 @@
     $('calBox').style.display = (calLike && zoom === 'month' && hasCh) ? '' : 'none';
     grassBox.style.display = (calLike && zoom === 'year' && hasCh) ? '' : 'none';
     seriesBox.style.display = (tab === 'series' && hasCh) ? '' : 'none';
+    const seriesHeadEl = $('seriesHead');
+    if (seriesHeadEl) seriesHeadEl.style.display = (tab === 'series' && hasCh) ? '' : 'none';
     $('dayLives').style.display = (calLike && hasCh) ? '' : 'none';
     if (sideColEl) sideColEl.style.display = (tab === 'series') ? 'none' : '';
     /* 월 이동 줄(‹ 2026.12 › · 月|年)은 시리즈 탭에서만 숨긴다 */
@@ -9822,7 +10136,7 @@
       }
       return;
     }
-    if (tab === 'series') { renderSeries(); return; }
+    if (tab === 'series') { renderSeriesPage(); return; }
 
     /* 달력 탭 — 月 / 年 */
     if (zoom === 'year') {

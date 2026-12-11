@@ -2780,3 +2780,61 @@ nav.chips.reordering .avchip:not(.dragging){opacity:.5}
   background:var(--bg2);border:1px solid var(--line);color:var(--ink2);
 }
 .sl-addact button.primary{background:var(--accent);color:#06202a;border-color:transparent}
+
+/* ── Setlist 배지 · 시리즈|Setlist 토글 · Setlist 둘러보기 (v153) ───────── */
+.tag.setlist{
+  background:color-mix(in srgb,var(--accent) 22%,transparent);
+  color:color-mix(in srgb,var(--accent) 70%,var(--ink));
+  font-weight:800;letter-spacing:.01em;
+}
+
+.series-head{display:flex;align-items:center;gap:8px;padding:2px 0 10px}
+.series-head .seg{background:var(--bg2)}
+.series-head .seg .mode-btn{padding:5px 13px;font-size:12px}
+
+.slg-tools{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.slg-search{
+  width:100%;min-width:0;display:flex;align-items:center;gap:6px;
+  height:36px;padding:0 11px;border-radius:10px;
+  background:var(--bg2);border:1px solid var(--line);
+}
+.slg-search-ic{flex:none;display:inline-flex;color:var(--ink3)}
+.slg-search-ic svg{width:14px;height:14px;display:block}
+.slg-search input{
+  flex:1;min-width:0;border:0;background:transparent;color:var(--ink);
+  font-size:16px;font-family:inherit;outline:none;
+}
+.slg-sort{align-self:flex-start;flex:none;background:var(--bg2)}
+.slg-sort .mode-btn{font-size:11.5px;padding:4px 9px}
+.slg-chips{
+  display:flex;gap:5px;overflow-x:auto;padding:0 0 8px;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.slg-chips::-webkit-scrollbar{display:none}
+.slg-chips .cpill{flex:none}
+.slg-count{font-size:11px;font-weight:700;color:var(--ink3);padding:0 2px 7px}
+.slg-card{background:var(--bg2);border-radius:11px;margin-bottom:6px;overflow:hidden}
+.slg-head{width:100%;display:flex;align-items:center;gap:8px;padding:10px 12px;text-align:left}
+.slg-head:active{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.slg-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.slg-t b{
+  font-size:13px;font-weight:800;color:var(--ink);line-height:1.25;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.slg-t small{
+  font-size:10.5px;font-weight:600;color:var(--ink3);line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.slg-c{
+  flex:none;font-size:10.5px;font-weight:800;color:var(--ink2);
+  background:var(--bg);border-radius:999px;padding:3px 8px;
+  font-variant-numeric:tabular-nums;
+}
+.slg-card.open .slg-c{background:var(--ink);color:var(--bg)}
+.slg-perfs{border-top:1px solid var(--line);padding:4px 6px 6px}
+.slg-perf{width:100%;display:flex;align-items:center;gap:8px;padding:7px 6px;border-radius:8px;text-align:left}
+.slg-perf:active{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.slg-pd{flex:none;font-size:10.5px;font-weight:800;color:var(--ink3);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.slg-pb{flex:1;min-width:0;font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slg-pt{flex:none;font-size:10.5px;font-weight:700;color:color-mix(in srgb,var(--accent) 78%,var(--ink));font-variant-numeric:tabular-nums}
+.slg-more{padding:12px 4px;text-align:center;font-size:11px;color:var(--ink3)}
