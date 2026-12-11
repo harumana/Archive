@@ -9364,14 +9364,36 @@
         if (reg) await reg.update();
       }
     } catch (e) {}
-    if (S.tab === 'scrap') {
-      syncTimeEl.textContent = '스크랩 동기화 중…';
+    if (S.tab === 'scrap' || S.tab === 'ledger' || S.tab === 'inbox' || S.tab === 'series' || S.tab === 'settings') {
+      const labels = {
+        scrap: '스크랩',
+        ledger: '가계부',
+        inbox: '보관함',
+        series: '시리즈',
+        settings: '설정'
+      };
+      const label = labels[S.tab] || '페이지';
+      syncTimeEl.textContent = `${label} 동기화 중…`;
+      if (S.tab === 'series' && builtinEnabled()) {
+        try {
+          const man = await fetchJSON('data/manifest.json').catch(() => null);
+          if (man) S.manifest = man;
+          const ids = Array.from(S.loadedCh).filter(id => CATALOG_LIVER_IDS.has(id) && isChannelOn(id));
+          await Promise.all(ids.map(id => fetchJSON(`data/channels/${encodeURIComponent(id)}.json`)
+            .then(doc => registerItems(doc.items))
+            .catch(() => {})));
+          const gids = Array.from(S.loadedGuest).filter(id => CATALOG_LIVER_IDS.has(id) && isChannelOn(id));
+          await Promise.all(gids.map(id => fetchJSON(`data/guests/${encodeURIComponent(id)}.json`)
+            .then(doc => registerItems(doc.items))
+            .catch(() => {})));
+        } catch (e) {}
+      }
       if (driveConnected()) {
         try { await drivePullThenPush(); mergeCustomChannels(); } catch (e) { syncState.err = (e && e.message) || '동기화 실패'; }
       }
       renderChips();
       renderAll();
-      toast('스크랩을 최신으로 불러왔어요');
+      toast(syncState.err ? `동기화 실패 · ${syncState.err}` : `${label} 데이터를 최신으로 불러왔어요`);
       return;
     }
     let added = 0;
