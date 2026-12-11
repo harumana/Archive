@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v147';
+  const APP_VERSION = 'v148';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -2606,8 +2606,19 @@
     [['마인크래프트', '마크', '마이크라', 'マイクラ', 'minecraft'], ['니지멘마', '멘마', '맨마', 'にじメンマ', 'メンマ']]
   ];
   const squeezeQ = s => String(s || '').toLowerCase().replace(/\s+/g, '');
-  const SEARCH_SYN_NORM = SEARCH_SYN_GROUPS.map(g => g.map(squeezeQ));
-  const SEARCH_SYN_EXTRA_NORM = SEARCH_SYN_EXTRA.map(([k, v]) => [k.map(squeezeQ), v.map(squeezeQ)]);
+  let SEARCH_SYN_NORM = SEARCH_SYN_GROUPS.map(g => g.map(squeezeQ));
+  let SEARCH_SYN_EXTRA_NORM = SEARCH_SYN_EXTRA.map(([k, v]) => [k.map(squeezeQ), v.map(squeezeQ)]);
+  let searchTermsCache = { q: null, terms: [] };
+  async function loadSearchSynonyms(){
+    try {
+      const res = await fetch('data/search-synonyms.json', {cache: 'no-store'});
+      if (!res.ok) return;
+      const d = await res.json();
+      if (Array.isArray(d.groups)) SEARCH_SYN_NORM = d.groups.map(g => (g || []).map(squeezeQ));
+      if (Array.isArray(d.extra)) SEARCH_SYN_EXTRA_NORM = d.extra.map(([k, v]) => [(k || []).map(squeezeQ), (v || []).map(squeezeQ)]);
+      searchTermsCache = { q: null, terms: [] };
+    } catch (e) {}
+  }
   /* 검색어 → 그 검색어가 속한 묶음의 모든 표현(공백 제거). 묶음에 없으면 검색어 하나만 */
   function searchTermsOf(q){
     const nq = squeezeQ(q);
@@ -2623,7 +2634,6 @@
     });
     return out;
   }
-  let searchTermsCache = { q: null, terms: [] };
   function searchTermsCached(q){
     if (searchTermsCache.q === q) return searchTermsCache.terms;
     searchTermsCache = { q: q, terms: searchTermsOf(q) };
@@ -10090,6 +10100,7 @@
   }
 
   function registerSW(){
+    loadSearchSynonyms();
     const syncKb = () => {
       const el = document.activeElement;
       const isIn = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && !el.readOnly && !el.disabled;
