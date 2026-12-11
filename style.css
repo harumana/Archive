@@ -2620,7 +2620,7 @@ nav.chips.reordering .avchip:not(.dragging){opacity:.5}
   background:var(--bg2);color:var(--ink2);border:1px solid var(--line);
 }
 .act-row .btn-ico svg{width:20px;height:20px;display:block;fill:none}
-.act-row .btn-ico.primary{width:48px;background:var(--ink);color:var(--bg);border-color:transparent}
+.act-row .btn-ico.primary{flex:1;width:auto;background:var(--bg2);color:var(--ink);border:1px solid var(--line)}
 .act-row .btn-ico.primary svg{width:22px;height:22px}
 .act-row .btn-ico:active{transform:scale(.96)}
 .act-row.bottom{display:flex;align-items:center;gap:6px}
