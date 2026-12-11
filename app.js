@@ -4829,12 +4829,21 @@
       box.innerHTML = `<div class="sl-empty">${setlistMap ? '이 방송의 자동 Setlist 가 없어요.' : 'Setlist 를 불러오는 중…'}<br>아래 <b>+ 구간 추가</b>로 직접 만들 수 있어요.</div>`;
       return;
     }
+    const hlJas = topChJaList();
+    const hlRe = hlJas.length ? new RegExp('(' + hlJas.map(j => j.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'g') : null;
     box.innerHTML = segState.items.map((s, i) => {
-      const meta = [s.orig, s.user ? '' : s.singers].filter(Boolean).join(' · ');
+      const parts = [];
+      if (s.orig) parts.push(esc(s.orig));
+      if (!s.user && s.singers) {
+        let sg = esc(s.singers);
+        if (hlRe) sg = sg.replace(hlRe, '<strong style="color:var(--ink);font-weight:700">$1</strong>');
+        parts.push(sg);
+      }
+      const metaHtml = parts.join(' · ');
       return `<div class="sl-row${i === segState.idx ? ' on' : ''}">` +
         `<button type="button" class="sl-row-main" data-i="${i}" aria-label="${esc(s.title || '구간')} 듣기">` +
           `<span class="sl-n">${i + 1}</span>` +
-          `<span class="sl-meta"><b>${esc(s.title || '구간 ' + (i + 1))}</b>${meta ? `<span>${esc(meta)}</span>` : ''}</span>` +
+          `<span class="sl-meta"><b>${esc(s.title || '구간 ' + (i + 1))}</b>${metaHtml ? `<span>${metaHtml}</span>` : ''}</span>` +
           `<span class="sl-t">${esc(fmtRange(s))}</span>` +
         `</button>` +
         (s.user ? `<button type="button" class="sl-row-del" data-del="${esc(s.id || '')}" aria-label="구간 삭제" title="삭제">✕</button>` : '') +
@@ -5149,15 +5158,11 @@
     const isMemo = it.isCustom && it.kind === 'memo';
     const isXPost = isMemo && (!!it.tweet || /https?:\/\/(x|twitter)\.com\//i.test(ytUrl));
     const catBadges = isMemo ? '' : tagBadgesHtml(getTags(it));
-    const guestLine = (!isMemo && Array.isArray(it.guests) && it.guests.length && it.ch !== 'collab')
-      ? `<span class="tag ser">출연 · ${esc(it.guests.map(g => TAB_NAMES[g] || SHORT_NAMES[g] || g).slice(0, 3).join(', '))}</span>`
-      : '';
     const tagOpen = !isMemo && tagEditOpenId === it.id;
 
     let h = `<div class="sheet-head">` +
       `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">` +
       `<span class="tag" style="background:${esc(ch.color)};color:#0b1116;padding:2px 7px;border-radius:6px">${esc(chLabel(it))}</span>` +
-      guestLine +
       (it.isCustom ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>` : '') +
       (isXPost ? `<span class="tag" style="background:var(--bg3);color:var(--ink2);padding:2px 7px;border-radius:6px">X</span>` : '') +
       (isUpcoming(it) ? `<span class="tag up">예정</span>` : '') +
