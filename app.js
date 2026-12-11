@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v146';
+  const APP_VERSION = 'v147';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -2600,10 +2600,14 @@
     ['동시시청', '同時視聴'],
     ['토츠마치', '역토츠', '凸待ち', '逆凸'],
     ['마인크래프트', '마크', '마이크라', 'マイクラ', 'minecraft'],
-    ['니지멘마', '멘마', 'にじメンマ', 'メンマ']
+    ['니지멘마', '멘마', '맨마', 'にじメンマ', 'メンマ']
+  ];
+  const SEARCH_SYN_EXTRA = [
+    [['마인크래프트', '마크', '마이크라', 'マイクラ', 'minecraft'], ['니지멘마', '멘마', '맨마', 'にじメンマ', 'メンマ']]
   ];
   const squeezeQ = s => String(s || '').toLowerCase().replace(/\s+/g, '');
   const SEARCH_SYN_NORM = SEARCH_SYN_GROUPS.map(g => g.map(squeezeQ));
+  const SEARCH_SYN_EXTRA_NORM = SEARCH_SYN_EXTRA.map(([k, v]) => [k.map(squeezeQ), v.map(squeezeQ)]);
   /* 검색어 → 그 검색어가 속한 묶음의 모든 표현(공백 제거). 묶음에 없으면 검색어 하나만 */
   function searchTermsOf(q){
     const nq = squeezeQ(q);
@@ -2612,6 +2616,10 @@
     SEARCH_SYN_NORM.forEach(g => {
       if (g.indexOf(nq) < 0) return;
       g.forEach(t => { if (t && out.indexOf(t) < 0) out.push(t); });
+    });
+    SEARCH_SYN_EXTRA_NORM.forEach(([k, v]) => {
+      if (k.indexOf(nq) < 0) return;
+      v.forEach(t => { if (t && out.indexOf(t) < 0) out.push(t); });
     });
     return out;
   }
