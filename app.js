@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v145';
+  const APP_VERSION = 'v146';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -2599,7 +2599,8 @@
     ['공개', '첫공개', '피로연', '오히로메', 'お披露目', '신 의상', '신의상', '新衣装'],
     ['동시시청', '同時視聴'],
     ['토츠마치', '역토츠', '凸待ち', '逆凸'],
-    ['마인크래프트', '마크', 'マイクラ']
+    ['마인크래프트', '마크', '마이크라', 'マイクラ', 'minecraft'],
+    ['니지멘마', '멘마', 'にじメンマ', 'メンマ']
   ];
   const squeezeQ = s => String(s || '').toLowerCase().replace(/\s+/g, '');
   const SEARCH_SYN_NORM = SEARCH_SYN_GROUPS.map(g => g.map(squeezeQ));
