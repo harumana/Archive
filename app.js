@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.0.0';
+  const APP_VERSION = 'v2.0.1';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -53,7 +53,7 @@
   const SHORT_NAMES = {
     mana:'緋八マナ', haru:'甲斐田晴', taiga:'神永タイガ', sunny:'Sonny Brisko',
     kanae:'叶', kanato:'風楽奏斗', seraph:'セラフ・ダズルガーデン', facs:'FAC2RS',
-    isumi:'白瀬いすみ', ryuichiro:'山田龍一郎', reo:'皇れお', yuno:'篠宮ゆの', kuzuha:'葛葉',
+    isumi:'城瀬いすみ', ryuichiro:'山田龍一郎', reo:'皇れお', yuno:'篠宮ゆの', kuzuha:'葛葉',
     voltaction:'VOLTACTION', chronoir:'ChroNoiR', rofmao:'ROF-MAO',
     oriens:'Oriens', rhyzygy:'RhyZyGy', vdlz:'VΔLZ',
     speciale:'Speciale', skm:'3SKM', splare:'すぷれあ', collab:'콜라보'
@@ -2135,7 +2135,12 @@
     if (it.ch === 'collab' && Array.isArray(it.guests) && it.guests.length) {
       return '콜라보 · ' + it.guests.map(g => SHORT_NAMES[g] || TAB_NAMES[g] || g).slice(0, 2).join(', ');
     }
-    return it.chName || shortName(chObj(it));
+    const base = it.chName || shortName(chObj(it)) || TAB_NAMES[it.ch] || SHORT_NAMES[it.ch] || it.ch;
+    if (S.curCh && S.curCh !== 'all' && it.ch !== S.curCh && Array.isArray(it.guests) && it.guests.includes(S.curCh)) {
+      const gn = TAB_NAMES[S.curCh] || SHORT_NAMES[S.curCh] || S.curCh;
+      return `${base} · ${gn} 출연`;
+    }
+    return base;
   }
 
   function isShort(it){
@@ -2346,10 +2351,14 @@
     const s = seriesTagOf(it);
     return s ? base.concat([s]) : base.slice();
   }
-  /* 화면에 보여줄 태그 — 내가 고친 태그가 있으면 그것, 없으면 자동 태그 */
+  /* 화면에 보여줄 태그 — 내가 고친 태그가 있으면 그것, 없으면 자동 태그 (Setlist 있으면 '노래' 포함) */
   function getTags(it){
     const mine = getUserTags(it.id);
-    return mine ? mine.slice() : autoTags(it);
+    const out = mine ? mine.slice() : autoTags(it);
+    if (!it.isCustom && hasSetlist(it) && !out.includes(CAT_LABEL.song)) {
+      out.unshift(CAT_LABEL.song);
+    }
+    return out;
   }
   /* 분류 필터(노래·잡담·게임·콜라보·멘겐)에 쓰는 기본 태그 키 */
   function tagKeysOf(it){
@@ -2562,8 +2571,7 @@
     if (S.curFilter === 'unwatched' && (isWatched(it.id) || isUpcoming(it))) return false;
     if (S.fTodo && !isTodo(it.id)) return false;
     if (S.fStar && !isStar(it.id)) return false;
-    if (S.curCat === 'setlist') { if (!hasSetlist(it)) return false; }
-    else if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
+    if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
     if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
     if (q) {
       const hay = [it.title, it.koTitle, itemTitle(it), it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' '), setlistHay(it.id)].join(' ');
@@ -2654,8 +2662,7 @@
     if (S.fTodo) list = list.filter(e => isTodo(e.id));
     if (S.fStar) list = list.filter(e => isStar(e.id));
     if (S.doneOnly) list = list.filter(e => !e.item || e.item.isCustom || summaryText(e.item) || e.item.status === 'done');
-    if (S.curCat === 'setlist') list = list.filter(e => e.item && !e.item.isCustom && hasSetlist(e.item));
-    else if (S.curCat !== 'all') list = list.filter(e => !e.item || e.item.isCustom || tagKeysOf(e.item).has(S.curCat));
+    if (S.curCat !== 'all') list = list.filter(e => !e.item || e.item.isCustom || tagKeysOf(e.item).has(S.curCat));
     return list;
   }
   function memoShotsOf(it){
@@ -3956,8 +3963,7 @@
       ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`
       : (upcoming ? `<span class="tag up">예정</span>` : ((it.status === 'done' || sum) ? `<span class="tag done">요약</span>` : ''));
     /* Setlist 곡이 있는 방송은 카드에도 Setlist 배지를 먼저 */
-    const setTag = !it.isCustom && hasSetlist(it);
-    const catHtml = (setTag ? SETLIST_TAG : '') + tagBadgesHtml(tags.slice(0, setTag ? 2 : 3));
+    const catHtml = tagBadgesHtml(tags.slice(0, 3));
     const dateTxt = o.shortDate ? (it.date || '').slice(2).replace(/-/g, '') : (o.fullDate ? (it.date || '') : (it.date || '').slice(5).replace('-', '/'));
     return `<div class="ep-card" data-vid="${esc(it.id)}">` +
       `<div class="ep-thumb"><img src="${thumbSrc(it)}"${isTweetImg(thumbSrc(it)) ? ' referrerpolicy="no-referrer"' : ''} data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
@@ -5136,12 +5142,16 @@
     const dStr = fmtDur(it.duration);
     const isMemo = it.isCustom && it.kind === 'memo';
     const isXPost = isMemo && (!!it.tweet || /https?:\/\/(x|twitter)\.com\//i.test(ytUrl));
-    const catBadges = isMemo ? '' : ((hasSetlist(it) ? SETLIST_TAG : '') + tagBadgesHtml(getTags(it)));
+    const catBadges = isMemo ? '' : tagBadgesHtml(getTags(it));
+    const guestLine = (!isMemo && Array.isArray(it.guests) && it.guests.length && it.ch !== 'collab')
+      ? `<span class="tag ser">출연 · ${esc(it.guests.map(g => TAB_NAMES[g] || SHORT_NAMES[g] || g).slice(0, 3).join(', '))}</span>`
+      : '';
     const tagOpen = !isMemo && tagEditOpenId === it.id;
 
     let h = `<div class="sheet-head">` +
       `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">` +
       `<span class="tag" style="background:${esc(ch.color)};color:#0b1116;padding:2px 7px;border-radius:6px">${esc(chLabel(it))}</span>` +
+      guestLine +
       (it.isCustom ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>` : '') +
       (isXPost ? `<span class="tag" style="background:var(--bg3);color:var(--ink2);padding:2px 7px;border-radius:6px">X</span>` : '') +
       (isUpcoming(it) ? `<span class="tag up">예정</span>` : '') +
