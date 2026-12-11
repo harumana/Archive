@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.12';
+  const APP_VERSION = 'v2.2.13';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -5170,8 +5170,9 @@
   function restoreHeroThumb(){
     const host = $('heroThumb');
     if (!host) return;
-    host.classList.remove('playing', 'seg');
-    host.innerHTML = segState.item ? heroImgHtml(segState.item) : '';
+    host.classList.remove('playing', 'seg', 'has-seg-dock');
+    const it = segState.item || findItemById(detailOpenId);
+    host.innerHTML = it ? heroImgHtml(it) : '';
   }
 
   function closeSegPanel(){
@@ -5180,8 +5181,14 @@
     if (panel) panel.hidden = true;
     const btn = $('setlistBtn');
     if (btn) { btn.classList.remove('is-on'); btn.setAttribute('aria-expanded', 'false'); }
+    /* 재생 중이면 Setlist 패널만 접고 유튜브 플레이어는 그대로 유지한다 */
+    if (segState.player && segState.playing) {
+      syncSegDockPos();
+      return;
+    }
     segDetach();
     restoreHeroThumb();
+    syncSegDockPos();
   }
 
   function segReset(){
