@@ -544,7 +544,7 @@
   font-size:13px;font-weight:700;padding:9px 16px;border-radius:999px;
   box-shadow:0 6px 24px rgba(0,0,0,.28);z-index:90;
   opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
-  max-width:calc(100vw - 40px);text-align:center;
+  max-width:calc(100vw - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
 
