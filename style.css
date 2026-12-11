@@ -2615,12 +2615,12 @@ nav.chips.reordering .avchip:not(.dragging){opacity:.5}
 /* ── 상세 아이콘 버튼 · 요약 머리줄 · Setlist 패널 (v152) ──────────────
    전부 단색(currentColor) 라인 아이콘 — 이모지·글자 아이콘 없이. */
 .act-row .btn-ico{
-  flex:0 0 auto;width:44px;height:40px;border-radius:11px;
+  flex:0 0 auto;width:40px;height:40px;border-radius:11px;
   display:inline-flex;align-items:center;justify-content:center;
   background:var(--bg2);color:var(--ink2);border:1px solid var(--line);
 }
 .act-row .btn-ico svg{width:20px;height:20px;display:block;fill:none}
-.act-row .btn-ico.primary{background:var(--ink);color:var(--bg);border-color:transparent}
+.act-row .btn-ico.primary{width:48px;background:var(--ink);color:var(--bg);border-color:transparent}
 .act-row .btn-ico.primary svg{width:22px;height:22px}
 .act-row .btn-ico:active{transform:scale(.96)}
 .act-row.bottom{display:flex;align-items:center;gap:6px}
