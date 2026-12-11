@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.0.5';
+  const APP_VERSION = 'v2.0.7';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -4801,7 +4801,10 @@
     const curT = (t != null ? t : segState.time) || 0;
     const pos = total > 0 ? Math.max(0, Math.min(1, (curT - s0) / total)) : 0;
     const seek = $('slSeek');
-    if (seek && !segState.dragging) seek.value = String(Math.round(pos * 1000));
+    if (seek && !segState.dragging) {
+      seek.value = String(Math.round(pos * 1000));
+      seek.style.setProperty('--p', (pos * 100).toFixed(2) + '%');
+    }
     const curEl = $('slCur'), durEl = $('slDur');
     if (curEl) curEl.textContent = fmtClock(Math.max(0, curT - s0));
     if (durEl) durEl.textContent = total > 0 ? fmtClock(total) : '0:00';
