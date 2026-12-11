@@ -822,16 +822,24 @@ def main():
         d = cache.get(vid)
         if not isinstance(d, dict) or 'm' not in d:
             d = None
-        # 대기실→본방송처럼 상태가 바뀌었을 수 있으니 예정·라이뷔 캐시는 지난 뒤 다시 조회한다
-        if d and str(d.get('st') or '').lower() in ('upcoming', 'live'):
+        # 대기실→본방송처럼 상태가 바뀌었을 수 있으니 예정·라이브 캐시는 지난 뒤 다시 조회한다
+        # missing/placeholder 도 최근 14일 이내 건이면 다시 조회해 본방송 전환을 놓치지 않는다
+        st_cached = str(d.get('st') or '').lower() if d else ''
+        if d and st_cached in ('upcoming', 'live'):
             s = parse_dt(d.get('s'))
             if s and s < now - timedelta(hours=1):
                 d = None
+        elif d and st_cached in ('missing', 'placeholder'):
+            s = parse_dt(d.get('s'))
+            if not s or s > now - timedelta(days=14):
+                d = None
         if d is None:
             # 1순위: collabs·videos 목록 응답(include=mentions)에 들어 있는 참가자·길이·시각 그대로
+            # 단 목록 응답 자체가 missing/placeholder 면 /videos/{vid} 단건 조회로 재확인한다
             v = slot['v']
             m = v.get('mentions')
-            if isinstance(m, list):
+            v_st = str(v.get('status') or '').lower()
+            if isinstance(m, list) and v_st not in ('missing', 'placeholder'):
                 ment = [x.get('id') for x in m if isinstance(x, dict) and x.get('id')]
                 d = {
                     's': v.get('available_at') or v.get('published_at') or '',
