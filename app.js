@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v155';
+  const APP_VERSION = 'v156';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3755,32 +3755,60 @@
     renderSlgList();
   }
 
+  function slgLiverSearchText(n){
+    const it = LIVER_DICT.liverByName.get(normName(n));
+    if (it) return [it.ja, it.ko, it.en].concat(it.aliases || []).filter(Boolean).join(' ');
+    return MECHA_KO[n] || n;
+  }
+  function slgLiverLabel(n){
+    const it = LIVER_DICT.liverByName.get(normName(n));
+    return (it && it.ko) || MECHA_KO[n] || n;
+  }
+  function topChJa(){
+    if (!S.ch || S.ch === 'all') return '';
+    const ch = S.chMap[S.ch];
+    const it = LIVER_DICT.liverByKey.get(S.ch) || (ch && LIVER_DICT.liverByName.get(normName(ch.name)));
+    return (it && it.ja) || '';
+  }
+
   function renderSlgList(){
     const listEl = $('slgList'), chipsEl = $('slgChips');
     if (!listEl) return;
     const all = collectSetlistPerfs();
-    /* 라이버 칩 — 실제로 곡이 있는 멤버만 */
-    const present = mechaMembers.filter(n => all.some(p => p.members.indexOf(n) >= 0));
+    const hasTopCh = !!(S.ch && S.ch !== 'all');
+    const tJa = topChJa();
+    const scoped = hasTopCh
+      ? all.filter(p => p.ch === S.ch || (tJa && p.members.indexOf(tJa) >= 0))
+      : all;
+    /* 라이버 칩 — 상단에서 '전체'일 때만 표시, 특정 라이버 선택 시 숨김 */
+    const present = mechaMembers.filter(n => scoped.some(p => p.members.indexOf(n) >= 0));
     if (!S.slLiver) S.slLiver = 'mine';
-    if (S.slLiver === 'mine' && !all.some(setlistPerfIsMine)) S.slLiver = 'all';
+    if (S.slLiver === 'mine' && !scoped.some(setlistPerfIsMine)) S.slLiver = 'all';
     if (chipsEl) {
-      let ch = `<button type="button" class="cpill${S.slLiver === 'mine' ? ' on' : ''}" data-liver="mine">내 채널</button>` +
-        `<button type="button" class="cpill${S.slLiver === 'all' ? ' on' : ''}" data-liver="all">전체</button>`;
-      if (present.length > 1) {
-        ch += present.map(n => `<button type="button" class="cpill${S.slLiver === n ? ' on' : ''}" data-liver="${esc(n)}" title="${esc(n)}">${esc(MECHA_KO[n] || n)}</button>`).join('');
+      if (hasTopCh) {
+        chipsEl.innerHTML = '';
+        chipsEl.style.display = 'none';
+      } else {
+        chipsEl.style.display = '';
+        let ch = `<button type="button" class="cpill${S.slLiver === 'mine' ? ' on' : ''}" data-liver="mine">내 채널</button>` +
+          `<button type="button" class="cpill${S.slLiver === 'all' ? ' on' : ''}" data-liver="all">전체</button>`;
+        if (present.length > 1) {
+          ch += present.map(n => `<button type="button" class="cpill${S.slLiver === n ? ' on' : ''}" data-liver="${esc(n)}" title="${esc(n)}">${esc(slgLiverLabel(n))}</button>`).join('');
+        }
+        chipsEl.innerHTML = ch;
+        chipsEl.querySelectorAll('[data-liver]').forEach(b => {
+          b.onclick = () => { S.slLiver = b.dataset.liver; renderSlgList(); };
+        });
       }
-      chipsEl.innerHTML = ch;
-      chipsEl.querySelectorAll('[data-liver]').forEach(b => {
-        b.onclick = () => { S.slLiver = b.dataset.liver; renderSlgList(); };
-      });
     }
-    const perfs = all.filter(p => perfMatchesLiver(p, S.slLiver));
+    const perfs = hasTopCh ? scoped : scoped.filter(p => perfMatchesLiver(p, S.slLiver));
     const q = (S.slq || '').trim().toLowerCase();
     let groups = setlistGroups(perfs);
     if (q) {
       const terms = searchTermsCached(q);
       groups = groups.filter(g => {
-        const hay = [g.title, g.orig, Array.from(g.members).join(' '), g.perfs.map(p => p.bt).join(' ')].join(' ');
+        const memText = Array.from(g.members).map(slgLiverSearchText).join(' ');
+        const hay = [g.title, g.orig, memText, g.perfs.map(p => p.bt).join(' '), g.perfs.map(p => p.singers).join(' ')].join(' ');
         return hitSearch(hay, terms);
       });
     }
@@ -3825,7 +3853,7 @@
   function slgCardHtml(g){
     const open = !!(S.slgOpen && S.slgOpen[g.key]);
     const perfs = g.perfs.slice().sort((a, b) => (String(b.date).localeCompare(String(a.date))) || (a.start - b.start));
-    const memAll = Array.from(g.members).map(n => MECHA_KO[n] || n);
+    const memAll = Array.from(g.members).map(slgLiverLabel);
     const mem = memAll.slice(0, 3).join(' · ') + (memAll.length > 3 ? ` 외 ${memAll.length - 3}` : '');
     const sub = [g.orig, mem].filter(Boolean).join(' · ');
     let h = `<div class="slg-card${open ? ' open' : ''}">` +
