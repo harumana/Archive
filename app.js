@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.0.3';
+  const APP_VERSION = 'v2.0.4';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3801,11 +3801,16 @@
     const it = LIVER_DICT.liverByName.get(normName(n));
     return (it && it.ko) || MECHA_KO[n] || n;
   }
-  function topChJa(){
-    if (!S.curCh || S.curCh === 'all') return '';
+  function topChJaList(){
+    if (!S.curCh || S.curCh === 'all') return [];
     const ch = S.chMap[S.curCh];
     const it = LIVER_DICT.liverByKey.get(S.curCh) || (ch && LIVER_DICT.liverByName.get(normName(ch.name)));
-    return (it && it.ja) || '';
+    if (it && it.ja) return [it.ja];
+    const u = LIVER_DICT.unitByKey.get(S.curCh) || (ch && LIVER_DICT.unitByName.get(normName(ch.name)));
+    if (u && Array.isArray(u.members)) {
+      return u.members.map(k => { const m = LIVER_DICT.liverByKey.get(k); return m && m.ja; }).filter(Boolean);
+    }
+    return [];
   }
 
   function renderSlgList(){
@@ -3813,9 +3818,9 @@
     if (!listEl) return;
     const all = collectSetlistPerfs();
     const hasTopCh = !!(S.curCh && S.curCh !== 'all');
-    const tJa = topChJa();
+    const tJas = topChJaList();
     const scoped = hasTopCh
-      ? all.filter(p => p.ch === S.curCh || (tJa && p.members.indexOf(tJa) >= 0))
+      ? all.filter(p => p.ch === S.curCh || (tJas.length && tJas.some(j => p.members.indexOf(j) >= 0)))
       : all;
     /* 라이버 칩 — 상단에서 '전체'일 때만 표시, 특정 라이버 선택 시 숨김 */
     const present = mechaMembers.filter(n => scoped.some(p => p.members.indexOf(n) >= 0));
@@ -4372,8 +4377,8 @@
     if (setlistMap) return Promise.resolve(setlistMap);
     if (setlistPromise) return setlistPromise;
     setlistPromise = Promise.all([
-      fetchJSON('data/setlists.json?v=' + APP_VERSION).catch(() => null),
-      fetch(SHARED_SETLIST_URL).then(r => r.ok ? r.json() : null).catch(() => null)
+      fetch('data/setlists.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch(SHARED_SETLIST_URL, {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null)
     ])
       .then(([d, sh]) => {
         setlistMap = (d && d.videos) || {};
