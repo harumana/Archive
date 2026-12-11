@@ -6704,7 +6704,7 @@
       body = sec('볼 예정 방송', laterItems.length,
           casts(laterItems, '볼 예정으로 담아 둔 방송이 없어요.<br>방송 카드의 <b>북마크</b>를 누르면 여기 모여요.')) +
         sec('안 본 링크', unseenClips.length,
-          links(unseenClips, '아직 안 본 링크가 없어요.<br>위 입력창에 링크를 붙여 넣어 키리누키·쇼츠·X 글을 모아 두세요.')) +
+          links(unseenClips, '아직 안 본 링크가 없어요.<br>아래 입력창에 링크를 붙여 넣어 키리누키·쇼츠·X 글을 모아 두세요.')) +
         (S.inboxLoading ? `<p class="cf-hint">방송 정보를 불러오는 중…</p>` : '');
     } else {
       body = sec('즐겨찾기 방송', starredItems.length,
@@ -6716,12 +6716,12 @@
 
     page.innerHTML =
       `<div class="page-head"><h2>보관함</h2><span class="ph-sub">${counts.later ? counts.later + '개 남음' : '남은 것 없음'}</span></div>` +
-      `<div class="inbox-quick share-row">` +
+      `<div class="inbox-seg" id="inboxSeg" role="group" aria-label="보관함 보기">${segHtml}</div>` +
+      body +
+      `<div class="inbox-quick"><div class="inbox-quick-in">` +
         `<input id="inboxQuickUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="링크 바로 담기 (유튜브 · X · 블로그)" enterkeyhint="done">` +
         `<button type="button" id="inboxQuickAdd">담기</button>` +
-      `</div>` +
-      `<div class="inbox-seg" id="inboxSeg" role="group" aria-label="보관함 보기">${segHtml}</div>` +
-      body;
+      `</div></div>`;
 
     const qIn = $('inboxQuickUrl'), qBtn = $('inboxQuickAdd');
     let qBusy = false;

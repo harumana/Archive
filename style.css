@@ -1611,10 +1611,25 @@ header.top nav.chips{padding-top:16px;padding-bottom:8px}
 .page-empty b{color:var(--ink2);font-weight:800}
 
 /* ── 보관함 ──────────────────────────────────────────── */
-/* ── v126 · 보관함 상시 URL 입력창 ── */
-.inbox-quick{margin:0 0 14px}
-.inbox-quick input{font-size:13px;background:var(--bg2);border-color:var(--line)}
-.inbox-quick button{background:var(--ink);color:var(--bg)}
+/* ── v126 → v127 · 보관함 하단바 위 상시 URL 입력창 ── */
+#inboxPage{padding-bottom:76px}
+.inbox-quick{
+  position:fixed;left:0;right:0;bottom:calc(49px + env(safe-area-inset-bottom));z-index:35;
+  padding:8px 14px;
+  background:color-mix(in srgb,var(--bg) 94%,transparent);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-top:1px solid var(--line);
+}
+.inbox-quick-in{display:flex;gap:6px;max-width:1080px;margin:0 auto;align-items:center}
+.inbox-quick-in input{
+  flex:1;min-width:0;font-size:13px;padding:8px 12px;border-radius:10px;
+  border:1px solid var(--line);background:var(--bg2);color:var(--ink);
+}
+.inbox-quick-in button{
+  flex:none;padding:8px 14px;border-radius:10px;font-size:12.5px;font-weight:800;
+  background:var(--ink);color:var(--bg);white-space:nowrap;
+}
+.inbox-quick-in button:disabled{opacity:.55}
 
 .inbox-sec{margin-bottom:20px}
 .inbox-sec-head{display:flex;align-items:center;gap:8px;padding:0 0 6px;border-bottom:1px solid var(--line)}
