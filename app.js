@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v159';
+  const APP_VERSION = 'v160';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3765,9 +3765,9 @@
     return (it && it.ko) || MECHA_KO[n] || n;
   }
   function topChJa(){
-    if (!S.ch || S.ch === 'all') return '';
-    const ch = S.chMap[S.ch];
-    const it = LIVER_DICT.liverByKey.get(S.ch) || (ch && LIVER_DICT.liverByName.get(normName(ch.name)));
+    if (!S.curCh || S.curCh === 'all') return '';
+    const ch = S.chMap[S.curCh];
+    const it = LIVER_DICT.liverByKey.get(S.curCh) || (ch && LIVER_DICT.liverByName.get(normName(ch.name)));
     return (it && it.ja) || '';
   }
 
@@ -3775,10 +3775,10 @@
     const listEl = $('slgList'), chipsEl = $('slgChips');
     if (!listEl) return;
     const all = collectSetlistPerfs();
-    const hasTopCh = !!(S.ch && S.ch !== 'all');
+    const hasTopCh = !!(S.curCh && S.curCh !== 'all');
     const tJa = topChJa();
     const scoped = hasTopCh
-      ? all.filter(p => p.ch === S.ch || (tJa && p.members.indexOf(tJa) >= 0))
+      ? all.filter(p => p.ch === S.curCh || (tJa && p.members.indexOf(tJa) >= 0))
       : all;
     /* 라이버 칩 — 상단에서 '전체'일 때만 표시, 특정 라이버 선택 시 숨김 */
     const present = mechaMembers.filter(n => scoped.some(p => p.members.indexOf(n) >= 0));
@@ -3801,17 +3801,25 @@
         });
       }
     }
-    const perfs = hasTopCh ? scoped : scoped.filter(p => perfMatchesLiver(p, S.slLiver));
+    const perfs0 = hasTopCh ? scoped : scoped.filter(p => perfMatchesLiver(p, S.slLiver));
     const q = (S.slq || '').trim().toLowerCase();
-    let groups = setlistGroups(perfs);
-    if (q) {
-      const terms = searchTermsCached(q);
-      groups = groups.filter(g => {
-        const memText = Array.from(g.members).map(slgLiverSearchText).join(' ');
-        const hay = [g.title, g.orig, memText, g.perfs.map(p => p.bt).join(' '), g.perfs.map(p => p.singers).join(' ')].join(' ');
-        return hitSearch(hay, terms);
+    const qParts = q ? q.split(/\s+/).filter(Boolean) : [];
+    const perfMatchesQ = p => {
+      if (!qParts.length) return true;
+      const memArr = p.members || [];
+      const memText = memArr.map(slgLiverSearchText).join(' ');
+      const hay = [p.title, p.orig, memText, p.bt, p.singers].join(' ');
+      return qParts.every(pt => {
+        if (pt === '솔로' || pt === '1인') return memArr.length === 1;
+        if (pt === '듀엣' || pt === '2인') return memArr.length === 2;
+        if (pt === '3인') return memArr.length === 3;
+        if (pt === '4인') return memArr.length === 4;
+        if (pt === '단체') return memArr.length >= 4;
+        return hitSearch(hay, searchTermsCached(pt));
       });
-    }
+    };
+    const perfs = qParts.length ? perfs0.filter(perfMatchesQ) : perfs0;
+    let groups = setlistGroups(perfs);
     const sort = S.slSort || 'recent';
     groups.sort((a, b) => {
       if (sort === 'name') return a.title.localeCompare(b.title, 'ja');
@@ -10243,7 +10251,16 @@
     if (fltTool) fltTool.hidden = (S.tab === 'series' || S.tab === 'scrap');
     const sortWrap = $('seriesSortWrap');
     if (sortWrap) sortWrap.hidden = (S.tab !== 'series' || seriesView() === 'setlist');
-    $('toggleSearchBtn').classList.toggle('has-active', !!S.query.trim());
+    const isSetlistView = (S.tab === 'series' && seriesView() === 'setlist');
+    const tsBtn = $('toggleSearchBtn');
+    if (tsBtn) {
+      tsBtn.hidden = isSetlistView;
+      tsBtn.classList.toggle('has-active', !!S.query.trim());
+    }
+    if (isSetlistView && $('searchDrawer') && $('searchDrawer').classList.contains('open')) {
+      $('searchDrawer').classList.remove('open');
+      if (tsBtn) tsBtn.classList.remove('on');
+    }
     const anyFilter = S.curFilter !== 'all' || S.fTodo || S.curCat !== 'all' || !S.showShorts || S.doneOnly || !!S.curHash || !!S.query.trim();
     $('toggleFilterBtn').classList.toggle('has-active', anyFilter);
     renderActiveFilters();
