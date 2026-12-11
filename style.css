@@ -735,6 +735,7 @@ nav.chips{gap:10px;padding:8px 16px}
 }
 .fpill.on{background:var(--ink);color:var(--bg);font-weight:800}
 .tool-btn{height:27px;background:transparent;color:var(--ink3);padding:0 8px;font-size:11.5px}
+.tool-btn[hidden]{display:none!important}
 .tool-btn.on,.tool-btn.has-active{background:var(--bg2);color:var(--ink)}
 .tool-btn.has-active .b-dot{background:var(--accent)}
 
