@@ -1738,6 +1738,9 @@ body.kb-open .inbox-quick{bottom:0;padding-bottom:8px}
 
 /* ── 보관함 북마크 아이콘 (保 → 북마크) ──────────────── */
 .mini-act.bm, .btn-watch.state.bm{display:grid;place-items:center}
+/* 상세 하단 액션 줄 — 즐겨찾기 별도 가운데 정렬 (북마크·체크와 같은 결) */
+.btn-watch.state#starBtn{display:grid;place-items:center}
+.act-row.bottom .btn-watch.state#starBtn{padding:0 10px}
 .mini-act .bm-svg,
 .btn-watch .bm-svg{width:13px;height:13px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
 .btn-watch .bm-svg{width:15px;height:15px}
@@ -2835,9 +2838,9 @@ body.kb-open .seg-mini{display:none}
 #seriesViewSeg{background:var(--bg2);margin-right:auto}
 #seriesViewSeg .mode-btn{padding:4px 11px;font-size:11.5px}
 
-.slg-tools{display:flex;flex-direction:row;align-items:center;gap:6px;margin-bottom:8px}
+.slg-tools{display:block;margin-bottom:8px}
 .slg-search{
-  flex:1;min-width:0;display:flex;align-items:center;gap:6px;
+  width:100%;box-sizing:border-box;display:flex;align-items:center;gap:6px;
   height:34px;padding:0 10px;border-radius:10px;
   background:var(--bg2);border:1px solid var(--line);
 }
@@ -2848,8 +2851,8 @@ body.kb-open .seg-mini{display:none}
   font-size:16px;font-family:inherit;outline:none;
 }
 .slg-sort-wrap{position:relative;display:inline-flex;align-items:center;flex:none}
-.slg-sort-wrap .sr-sort-sel{height:34px;padding:0 9px;border-radius:10px;font-size:10.5px;background:var(--bg2)}
-.slg-sort-wrap .sr-sort-menu{left:auto;right:0}
+.slg-sort-wrap .sr-sort-sel{height:auto;padding:2px 4px;border:0;background:transparent;border-radius:0;font-size:11px;font-weight:700;color:var(--ink3)}
+.slg-sort-wrap .sr-sort-menu{left:auto;right:0;top:calc(100% + 4px)}
 .slg-chips{
   display:flex;gap:5px;overflow-x:auto;padding:0 0 8px;
   -webkit-overflow-scrolling:touch;scrollbar-width:none;
@@ -2857,6 +2860,8 @@ body.kb-open .seg-mini{display:none}
 .slg-chips::-webkit-scrollbar{display:none}
 .slg-chips .cpill{flex:none}
 .slg-count{font-size:11px;font-weight:700;color:var(--ink3);padding:0 2px 7px}
+.slg-count-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px 6px}
+.slg-count-row .slg-count{padding:0}
 .slg-card{background:var(--bg2);border-radius:11px;margin-bottom:6px;overflow:hidden}
 .slg-head{width:100%;display:flex;align-items:center;gap:8px;padding:10px 12px;text-align:left}
 .slg-head:active{background:color-mix(in srgb,var(--ink) 6%,transparent)}

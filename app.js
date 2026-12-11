@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v160';
+  const APP_VERSION = 'v2.0.0';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -1156,6 +1156,9 @@
   function appVerNumOf(v){
     if (v == null) return 0;
     if (typeof v === 'number') return isFinite(v) ? Math.floor(v) : 0;
+    /* v2.0.0 처럼 점으로 끊은 버전은 20000 처럼 큰 수로 읽는다 (기존 v160=160 과 비교되도록) */
+    const sem = String(v).match(/(\d+)\.(\d+)\.(\d+)/);
+    if (sem) return Number(sem[1]) * 10000 + Number(sem[2]) * 100 + Number(sem[3]);
     const m = String(v).match(/(\d+)/);
     return m ? Number(m[1]) : 0;
   }
@@ -3598,11 +3601,32 @@
   const MECHA_CH = {
     '緋八マナ': 'mana',
     '星導ショウ': 'oriens', '伊波ライ': 'oriens', '佐伯イッテツ': 'oriens', '赤城ウェン': 'oriens',
-    '宇佐美リト': 'oriens', '叢雲カゲツ': 'oriens', '小柳ロウ': 'oriens'
+    '宇佐美リト': 'oriens', '叢雲カゲツ': 'oriens', '小柳ロウ': 'oriens',
+    /* v2.0.0 — 수집 범위 확장: 아카이브가 보는 채널 전원 */
+    '甲斐田晴': 'haru',
+    '神永タイガ': 'rhyzygy', '山田龍一郎': 'rhyzygy',
+    'Sonny Brisko': 'sunny',
+    '風楽奏斗': 'kanato', 'セラフ・ダズルガーデン': 'seraph',
+    '渡会雲雀': 'voltaction', '四季凪アキラ': 'voltaction',
+    '不破湊': 'rofmao', '加賀美ハヤト': 'rofmao', '剣持刀也': 'rofmao',
+    '弦月藤士郎': 'vdlz', '長尾景': 'vdlz',
+    '北見遊征': 'skm', '魁星': 'skm', '榊ネス': 'skm',
+    '七瀬すず菜': 'speciale', '早乙女ベリー': 'speciale', '雲母たまこ': 'speciale',
+    '酒寄颯馬': 'speciale', '渚トラウト': 'speciale',
+    '城瀬いすみ': 'isumi', '皇れお': 'reo', '篠宮ゆの': 'yuno', '花籠つばさ': 'splare',
+    'すぷれあ': 'splare',
+    '叶': 'kanae', '葛葉': 'chronoir'
   };
   const MECHA_KO = {
     '緋八マナ': '마나', '星導ショウ': '쇼', '伊波ライ': '라이', '佐伯イッテツ': '잇테츠',
-    '赤城ウェン': '웬', '宇佐美リト': '리토', '叢雲カゲツ': '카게츠', '小柳ロウ': '로우'
+    '赤城ウェン': '웬', '宇佐美リト': '리토', '叢雲カゲツ': '카게츠', '小柳ロウ': '로우',
+    '甲斐田晴': '하루', '神永タイガ': '타이가', '山田龍一郎': '류이치로', 'Sonny Brisko': '써니',
+    '風楽奏斗': '카나토', 'セラフ・ダズルガーデン': '세라프', '渡会雲雀': '히바리', '四季凪アキラ': '아키라',
+    '不破湊': '후와', '加賀美ハヤト': '하야토', '剣持刀也': '켄모치', '弦月藤士郎': '토지로', '長尾景': '나가오',
+    '北見遊征': '키타미', '魁星': '카이세이', '榊ネス': '사카키',
+    '七瀬すず菜': '스즈나', '早乙女ベリー': '베리', '雲母たまこ': '타마코', '酒寄颯馬': '사쿠라이',
+    '渚トラウト': '나기사', '城瀬いすみ': '이스미', '皇れお': '레오', '篠宮ゆの': '유노',
+    '花籠つばさ': '츠바사', 'すぷれあ': '스프레아', '叶': '카나에', '葛葉': '쿠즈하'
   };
 
   function seriesView(){
@@ -3708,21 +3732,23 @@
     const box = seriesBox;
     if (!box) return;
     const sort = S.slSort || (S.slSort = (() => { try { return localStorage.getItem('bg_sl_sort') || 'recent'; } catch (e) { return 'recent'; } })());
-    box.innerHTML =
-        `<div class="slg-tools">` +
-          `<div class="slg-search"><span class="slg-search-ic" aria-hidden="true">${SEARCH_SVG}</span>` +
-          `<input type="text" id="slgQ" placeholder="곡 · 원곡 · 라이버 검색" autocomplete="off" enterkeyhint="search" value="${esc(S.slq || '')}">` +
-          `</div>` +
-          `<span class="slg-sort-wrap">` +
+    const sortHtml =
+          `<span class="slg-sort-wrap" id="slgSortWrap">` +
             `<button type="button" id="slgSortBtn" class="sr-sort-sel" aria-haspopup="listbox" aria-expanded="false">${sort === 'name' ? '가나다순' : (sort === 'count' ? '많이 부른 순' : '최신순')} ▾</button>` +
             `<div class="sr-sort-menu" id="slgSortMenu" role="listbox" hidden>` +
               `<button type="button" class="sr-sort-opt${sort === 'recent' ? ' on' : ''}" data-slsort="recent">최신순</button>` +
               `<button type="button" class="sr-sort-opt${sort === 'name' ? ' on' : ''}" data-slsort="name">가나다순</button>` +
               `<button type="button" class="sr-sort-opt${sort === 'count' ? ' on' : ''}" data-slsort="count">많이 부른 순</button>` +
             `</div>` +
-          `</span>` +
+          `</span>`;
+    box.innerHTML =
+        `<div class="slg-tools">` +
+          `<div class="slg-search"><span class="slg-search-ic" aria-hidden="true">${SEARCH_SVG}</span>` +
+          `<input type="text" id="slgQ" placeholder="곡 · 원곡 · 라이버 검색" autocomplete="off" enterkeyhint="search" value="${esc(S.slq || '')}">` +
+          `</div>` +
         `</div>` +
       `<div class="slg-chips" id="slgChips"></div>` +
+      `<div class="slg-count-row"><span class="slg-count" id="slgCount"></span>${sortHtml}</div>` +
       `<div class="slg-list" id="slgList"></div>`;
     const inp = $('slgQ');
     if (inp) {
@@ -3772,7 +3798,7 @@
   }
 
   function renderSlgList(){
-    const listEl = $('slgList'), chipsEl = $('slgChips');
+    const listEl = $('slgList'), chipsEl = $('slgChips'), cntEl = $('slgCount');
     if (!listEl) return;
     const all = collectSetlistPerfs();
     const hasTopCh = !!(S.curCh && S.curCh !== 'all');
@@ -3827,6 +3853,7 @@
       return slgLatest(b).localeCompare(slgLatest(a)) || a.title.localeCompare(b.title, 'ja');
     });
     if (!groups.length) {
+      if (cntEl) cntEl.textContent = '';
       listEl.innerHTML = `<div class="empty-state">${q || S.slLiver !== 'all'
         ? '이 조건에 맞는 곡이 없어요.'
         : (setlistMap ? 'Setlist 곡이 아직 없어요.' : 'Setlist 를 불러오는 중…')}</div>`;
@@ -3835,8 +3862,8 @@
     const MAX = 500;
     const shown = groups.slice(0, MAX);
     const perfCnt = groups.reduce((n, g) => n + g.perfs.length, 0);
-    listEl.innerHTML = `<div class="slg-count">${groups.length}곡 · ${perfCnt}번 공연</div>` +
-      shown.map(g => slgCardHtml(g)).join('') +
+    if (cntEl) cntEl.textContent = `${groups.length}곡 · ${perfCnt}번 공연`;
+    listEl.innerHTML = shown.map(g => slgCardHtml(g)).join('') +
       (groups.length > MAX ? `<div class="slg-more">${groups.length - MAX}곡 더 있어요 · 검색으로 좁혀 보세요</div>` : '');
     listEl.querySelectorAll('[data-g]').forEach(b => {
       b.onclick = () => {
