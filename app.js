@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.2';
+  const APP_VERSION = 'v2.2.3';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3752,8 +3752,9 @@
               `<button type="button" class="sr-sort-opt${sort === 'count' ? ' on' : ''}" data-slsort="count">많이 부른 순</button>` +
             `</div>` +
           `</span>`;
+    const showSlSearch = !!(S.slSearchOpen || (S.slq || '').trim());
     box.innerHTML =
-        `<div class="slg-tools">` +
+        `<div class="slg-tools" id="slgTools"${showSlSearch ? '' : ' hidden'}>` +
           `<div class="slg-search"><span class="slg-search-ic" aria-hidden="true">${SEARCH_SVG}</span>` +
           `<input type="text" id="slgQ" placeholder="곡 · 원곡 · 라이버 검색" autocomplete="off" enterkeyhint="search" value="${esc(S.slq || '')}">` +
           `</div>` +
@@ -10459,12 +10460,12 @@
     const isSetlistView = (S.tab === 'series' && seriesView() === 'setlist');
     const tsBtn = $('toggleSearchBtn');
     if (tsBtn) {
-      tsBtn.hidden = isSetlistView;
-      tsBtn.classList.toggle('has-active', !!S.query.trim());
+      tsBtn.hidden = false;
+      tsBtn.classList.toggle('on', isSetlistView ? !!(S.slSearchOpen || (S.slq || '').trim()) : ($('searchDrawer') && $('searchDrawer').classList.contains('open')));
+      tsBtn.classList.toggle('has-active', isSetlistView ? !!(S.slq || '').trim() : !!S.query.trim());
     }
     if (isSetlistView && $('searchDrawer') && $('searchDrawer').classList.contains('open')) {
       $('searchDrawer').classList.remove('open');
-      if (tsBtn) tsBtn.classList.remove('on');
     }
     const anyFilter = S.curFilter !== 'all' || S.fTodo || S.curCat !== 'all' || !S.showShorts || S.doneOnly || !!S.curHash || !!S.query.trim();
     $('toggleFilterBtn').classList.toggle('has-active', anyFilter);
@@ -11063,6 +11064,14 @@
     if (starBtn) starBtn.onclick = () => { S.fStar = !S.fStar; renderAll(); };
     const tsBtn = $('toggleSearchBtn'), tfBtn = $('toggleFilterBtn');
     tsBtn.onclick = () => {
+      if (S.tab === 'series' && seriesView() === 'setlist') {
+        S.slSearchOpen = !S.slSearchOpen;
+        tsBtn.classList.toggle('on', S.slSearchOpen);
+        const tools = $('slgTools');
+        if (tools) tools.hidden = !(S.slSearchOpen || (S.slq || '').trim());
+        if (S.slSearchOpen) { setTimeout(() => { const q = $('slgQ'); if (q) q.focus(); }, 50); }
+        return;
+      }
       const open = !searchDrawer.classList.contains('open');
       searchDrawer.classList.toggle('open', open);
       tsBtn.classList.toggle('on', open);
