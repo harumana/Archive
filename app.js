@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.7';
+  const APP_VERSION = 'v2.2.8';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3908,7 +3908,7 @@
     const qInl = $('slgQInline');
     if (qInl) {
       qInl.innerHTML = flatQueue.length
-        ? `<button type="button" class="slg-qmini primary" id="slgPlayAll" title="이어듣기">▶ 이어듣기</button><button type="button" class="slg-qmini" id="slgShuffleAll" title="셔플">🔀</button>`
+        ? `<button type="button" class="slg-qmini primary" id="slgPlayAll" aria-label="재생" title="재생">${PLAY_SVG}</button><button type="button" class="slg-qmini" id="slgShuffleAll" aria-label="셔플" title="셔플">${SHUF_SVG}</button>`
         : '';
     }
     listEl.innerHTML = shown.map(g => slgCardHtml(g)).join('') +
@@ -4003,9 +4003,28 @@
     if (!Array.isArray(queue) || !queue.length) return;
     const idx = Math.max(0, Math.min(startIdx || 0, queue.length - 1));
     const p = queue[idx];
+    if (!p || !p.vid) return;
+    const it = findItemById(p.vid) || setlistSyntheticItem(p.vid);
+    segState.queue = queue;
+    segState.queueIdx = idx;
     segState.shuffle = !!shuffle;
     segState.repeat = 'all';
-    openSetlistPerf(p, queue, idx);
+    segState.open = false;
+    segState.itemId = it.id;
+    segState.item = it;
+    segState.vid = playableVideoId(it) || p.vid;
+    segState.items = segItemsFor(it);
+    const k = segState.items.findIndex(s => Math.floor(s.start) === Math.floor(p.start));
+    segState.idx = k >= 0 ? k : 0;
+    const start = Math.max(0, Math.floor(p.start || 0));
+    segState.time = start;
+    segState.playing = true;
+    const mini = $('segMini');
+    if (mini) mini.hidden = false;
+    document.body.classList.add('has-seg-mini');
+    updateSegUI();
+    mountSegPlayer({time: start, play: true});
+    requestAnimationFrame(syncSegDockPos);
   }
 
   /* ── 목록 ─────────────────────────────────────────────
