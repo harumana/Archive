@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v154';
+  const APP_VERSION = 'v155';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3709,22 +3709,41 @@
     if (!box) return;
     const sort = S.slSort || (S.slSort = (() => { try { return localStorage.getItem('bg_sl_sort') || 'recent'; } catch (e) { return 'recent'; } })());
     box.innerHTML =
-      `<div class="slg-tools">` +
-        `<div class="slg-search"><span class="slg-search-ic" aria-hidden="true">${SEARCH_SVG}</span>` +
-        `<input type="text" id="slgQ" placeholder="곡 · 원곡 · 라이버 검색" autocomplete="off" enterkeyhint="search" value="${esc(S.slq || '')}">` +
+        `<div class="slg-tools">` +
+          `<div class="slg-search"><span class="slg-search-ic" aria-hidden="true">${SEARCH_SVG}</span>` +
+          `<input type="text" id="slgQ" placeholder="곡 · 원곡 · 라이버 검색" autocomplete="off" enterkeyhint="search" value="${esc(S.slq || '')}">` +
+          `</div>` +
+          `<span class="slg-sort-wrap">` +
+            `<button type="button" id="slgSortBtn" class="sr-sort-sel" aria-haspopup="listbox" aria-expanded="false">${sort === 'name' ? '가나다순' : (sort === 'count' ? '많이 부른 순' : '최신순')} ▾</button>` +
+            `<div class="sr-sort-menu" id="slgSortMenu" role="listbox" hidden>` +
+              `<button type="button" class="sr-sort-opt${sort === 'recent' ? ' on' : ''}" data-slsort="recent">최신순</button>` +
+              `<button type="button" class="sr-sort-opt${sort === 'name' ? ' on' : ''}" data-slsort="name">가나다순</button>` +
+              `<button type="button" class="sr-sort-opt${sort === 'count' ? ' on' : ''}" data-slsort="count">많이 부른 순</button>` +
+            `</div>` +
+          `</span>` +
         `</div>` +
-        `<div class="seg slg-sort" role="group" aria-label="정렬">` +
-          `<button type="button" class="mode-btn${sort === 'recent' ? ' on' : ''}" data-slsort="recent">최신순</button>` +
-          `<button type="button" class="mode-btn${sort === 'name' ? ' on' : ''}" data-slsort="name">가나다순</button>` +
-          `<button type="button" class="mode-btn${sort === 'count' ? ' on' : ''}" data-slsort="count">많이 부른 순</button>` +
-        `</div>` +
-      `</div>` +
       `<div class="slg-chips" id="slgChips"></div>` +
       `<div class="slg-list" id="slgList"></div>`;
     const inp = $('slgQ');
     if (inp) {
       inp.oninput = () => { S.slq = inp.value; renderSlgList(); };
       inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
+    }
+    const sBtn = $('slgSortBtn'), sMenu = $('slgSortMenu');
+    if (sBtn && sMenu) {
+      sBtn.onclick = ev => {
+        ev.stopPropagation();
+        const open = sMenu.hidden;
+        sMenu.hidden = !open;
+        sBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+      document.addEventListener('click', function closeSlgSort(ev){
+        if (!sMenu.isConnected) { document.removeEventListener('click', closeSlgSort); return; }
+        if (!sMenu.hidden && !sMenu.contains(ev.target) && ev.target !== sBtn) {
+          sMenu.hidden = true;
+          sBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
     }
     box.querySelectorAll('[data-slsort]').forEach(b => {
       b.onclick = () => {
@@ -4241,20 +4260,53 @@
      · 자동 Setlist — data/setlists.json (mechatu-ne-archive music_data 의 緋八マナ 곡 407개)
      · 내 구간 — localStorage seg_<영상id>, 드라이브 백업(archive-backup.json) keys 에 같이 실린다 */
   const SEG_PREFIX = 'seg_';
+  const SHARED_SETLIST_URL = 'https://script.google.com/macros/s/AKfycbzi2ZQtk6oU4KeWu7gQI3GzeM31jUxnanBcdSf9QrpmAT2O1RXnqsb6LEK6goiSZ-Wk/exec';
   let setlistMap = null;        /* videoId → [{title, orig, start, end, singers, m}] */
   let setlistMeta = {};         /* videoId → {d: 공개일, t: 방송 제목} */
   let mechaMembers = [];        /* MECHATU-A 멤버 이름 — 곡의 m 은 이 배열의 인덱스 */
   let setlistPromise = null;
   let ytApiPromise = null;
 
+  function mergeSharedRows(rows){
+    if (!Array.isArray(rows) || !setlistMap) return;
+    rows.forEach(r => {
+      if (!r || !r.videoId || !r.title) return;
+      const vid = String(r.videoId).trim();
+      const arr = setlistMap[vid] || (setlistMap[vid] = []);
+      const rid = String(r.id || '');
+      const st = Number(r.start) || 0;
+      const en = (r.end === '' || r.end == null) ? null : Number(r.end);
+      if (rid && arr.some(x => x.id === rid)) return;
+      if (arr.some(x => x.title === String(r.title).trim() && Number(x.start || 0) === st)) return;
+      arr.push({
+        id: rid, title: String(r.title).trim(), orig: String(r.orig || '').trim(),
+        start: st, end: en, singers: String(r.singers || '').trim(), shared: true
+      });
+    });
+  }
+  function pushSharedSetlist(payload){
+    if (!SHARED_SETLIST_URL) return;
+    try {
+      fetch(SHARED_SETLIST_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    } catch (e) {}
+  }
+
   function ensureSetlists(){
     if (setlistMap) return Promise.resolve(setlistMap);
     if (setlistPromise) return setlistPromise;
-    setlistPromise = fetchJSON('data/setlists.json?v=' + APP_VERSION)
-      .then(d => {
+    setlistPromise = Promise.all([
+      fetchJSON('data/setlists.json?v=' + APP_VERSION).catch(() => null),
+      fetch(SHARED_SETLIST_URL).then(r => r.ok ? r.json() : null).catch(() => null)
+    ])
+      .then(([d, sh]) => {
         setlistMap = (d && d.videos) || {};
         setlistMeta = (d && d.meta) || {};
         if (d && Array.isArray(d.members) && d.members.length) mechaMembers = d.members;
+        if (sh && sh.ok && Array.isArray(sh.rows)) mergeSharedRows(sh.rows);
         /* 다 받으면 Setlist 배지·곡 검색이 붙는다 — 목록을 한 번 다시 그린다 */
         renderAll();
         return setlistMap;
@@ -4322,12 +4374,24 @@
     const i = items.findIndex(s => s && s.id === seg.id);
     if (i >= 0) items[i] = Object.assign({}, items[i], seg, {updatedAt: now, deletedAt: ''});
     else items.push(Object.assign({}, seg, {updatedAt: now}));
-    return writeSegRec(vid, items);
+    const ok = writeSegRec(vid, items);
+    if (ok) {
+      const it = S.items.get(vid) || null;
+      const singer = it ? (chObj(it).name || '') : '';
+      pushSharedSetlist({
+        action: 'upsert', id: seg.id, videoId: vid, title: seg.title || '',
+        orig: seg.orig || '', start: seg.start || 0, end: seg.end == null ? '' : seg.end,
+        singers: singer, addedBy: IS_OGU ? 'ogu' : 'jjoo', updatedAt: now
+      });
+    }
+    return ok;
   }
   function deleteUserSeg(vid, id){
     const now = new Date().toISOString();
     const items = segRecOf(vid).items.map(s => (s && s.id === id) ? Object.assign({}, s, {deletedAt: now, updatedAt: now}) : s);
-    return writeSegRec(vid, items);
+    const ok = writeSegRec(vid, items);
+    if (ok) pushSharedSetlist({ action: 'delete', id: id });
+    return ok;
   }
   /* 드라이브 백업에서 온 구간 — id 로 맞추고 updatedAt 이 새 쪽을 쓴다 */
   function mergeUserSegs(vid, remoteItems){
@@ -10101,8 +10165,8 @@
       $('calBox').style.display = 'none';
       grassBox.style.display = 'none';
       seriesBox.style.display = 'none';
-      const sh0 = $('seriesHead');
-      if (sh0) sh0.style.display = 'none';
+      const sv0 = $('seriesViewSeg');
+      if (sv0) sv0.hidden = true;
       $('dayLives').style.display = 'none';
       if (sideColEl) sideColEl.style.display = 'none';
       if (tab === 'inbox') renderInbox();
@@ -10113,8 +10177,8 @@
     $('calBox').style.display = (calLike && zoom === 'month' && hasCh) ? '' : 'none';
     grassBox.style.display = (calLike && zoom === 'year' && hasCh) ? '' : 'none';
     seriesBox.style.display = (tab === 'series' && hasCh) ? '' : 'none';
-    const seriesHeadEl = $('seriesHead');
-    if (seriesHeadEl) seriesHeadEl.style.display = (tab === 'series' && hasCh) ? '' : 'none';
+    const seriesViewEl = $('seriesViewSeg');
+    if (seriesViewEl) seriesViewEl.hidden = !(tab === 'series' && hasCh);
     $('dayLives').style.display = (calLike && hasCh) ? '' : 'none';
     if (sideColEl) sideColEl.style.display = (tab === 'series') ? 'none' : '';
     /* 월 이동 줄(‹ 2026.12 › · 月|年)은 시리즈 탭에서만 숨긴다 */

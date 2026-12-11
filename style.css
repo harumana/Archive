@@ -349,7 +349,7 @@
   .sr-star-cnt{font-size:11px;font-weight:700;color:var(--star);white-space:nowrap;margin-right:6px}
   .sr-sort-wrap{position:relative;display:inline-flex;align-items:center;margin-right:auto}
   .sr-sort-wrap[hidden]{display:none}
-  .sr-sort-sel{background:transparent;color:var(--ink2);border:1px solid var(--line);border-radius:7px;padding:3px 9px;font-size:11px;font-weight:600;line-height:1.3;cursor:pointer;white-space:nowrap}
+  .sr-sort-sel{background:transparent;color:var(--ink2);border:1px solid color-mix(in srgb,var(--line) 55%,transparent);border-radius:7px;padding:3px 8px;font-size:10.5px;font-weight:600;line-height:1.3;cursor:pointer;white-space:nowrap}
   .sr-sort-menu{position:absolute;top:calc(100% + 5px);left:0;min-width:124px;padding:4px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:60;display:flex;flex-direction:column;gap:2px}
   .sr-sort-menu[hidden]{display:none}
   .sr-sort-opt{background:transparent;border:0;border-radius:7px;padding:6px 10px;font-size:11.5px;font-weight:600;color:var(--ink2);text-align:left;cursor:pointer;white-space:nowrap}
@@ -2788,14 +2788,14 @@ nav.chips.reordering .avchip:not(.dragging){opacity:.5}
   font-weight:800;letter-spacing:.01em;
 }
 
-.series-head{display:flex;align-items:center;gap:8px;padding:2px 0 10px}
-.series-head .seg{background:var(--bg2)}
-.series-head .seg .mode-btn{padding:5px 13px;font-size:12px}
+#seriesViewSeg[hidden]{display:none}
+#seriesViewSeg{background:var(--bg2);margin-right:auto}
+#seriesViewSeg .mode-btn{padding:4px 11px;font-size:11.5px}
 
-.slg-tools{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.slg-tools{display:flex;flex-direction:row;align-items:center;gap:6px;margin-bottom:8px}
 .slg-search{
-  width:100%;min-width:0;display:flex;align-items:center;gap:6px;
-  height:36px;padding:0 11px;border-radius:10px;
+  flex:1;min-width:0;display:flex;align-items:center;gap:6px;
+  height:34px;padding:0 10px;border-radius:10px;
   background:var(--bg2);border:1px solid var(--line);
 }
 .slg-search-ic{flex:none;display:inline-flex;color:var(--ink3)}
@@ -2804,8 +2804,9 @@ nav.chips.reordering .avchip:not(.dragging){opacity:.5}
   flex:1;min-width:0;border:0;background:transparent;color:var(--ink);
   font-size:16px;font-family:inherit;outline:none;
 }
-.slg-sort{align-self:flex-start;flex:none;background:var(--bg2)}
-.slg-sort .mode-btn{font-size:11.5px;padding:4px 9px}
+.slg-sort-wrap{position:relative;display:inline-flex;align-items:center;flex:none}
+.slg-sort-wrap .sr-sort-sel{height:34px;padding:0 9px;border-radius:10px;font-size:10.5px;background:var(--bg2)}
+.slg-sort-wrap .sr-sort-menu{left:auto;right:0}
 .slg-chips{
   display:flex;gap:5px;overflow-x:auto;padding:0 0 8px;
   -webkit-overflow-scrolling:touch;scrollbar-width:none;

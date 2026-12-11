@@ -60,6 +60,10 @@
         <button type="button" class="mode-btn" id="zoomYear" aria-pressed="false">年</button>
       </div>
       <span class="month-ch" id="monthChName"></span>
+      <div class="seg zoom-pill" id="seriesViewSeg" role="group" aria-label="시리즈 · Setlist 보기" hidden>
+        <button type="button" class="mode-btn on" data-sview="series" aria-pressed="true">시리즈</button>
+        <button type="button" class="mode-btn" data-sview="setlist" aria-pressed="false">Setlist</button>
+      </div>
       <span class="sr-sort-wrap" id="seriesSortWrap" hidden>
         <button type="button" id="seriesSortBtn" class="sr-sort-sel" aria-haspopup="listbox" aria-expanded="false">최신순 ↓</button>
         <div class="sr-sort-menu" id="seriesSortMenu" role="listbox" hidden>
@@ -134,12 +138,6 @@
     </div>
 
     <div class="grass-box" id="grassBox" style="display:none"></div>
-    </div>
-    <div class="series-head" id="seriesHead" style="display:none">
-      <div class="seg zoom-pill" id="seriesViewSeg" role="group" aria-label="시리즈 · Setlist 보기">
-        <button type="button" class="mode-btn on" data-sview="series" aria-pressed="true">시리즈</button>
-        <button type="button" class="mode-btn" data-sview="setlist" aria-pressed="false">Setlist</button>
-      </div>
     </div>
     <div class="series-box" id="seriesBox" style="display:none"></div>
     <div class="day-lives" id="dayLives"></div>
