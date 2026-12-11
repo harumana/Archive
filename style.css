@@ -2532,11 +2532,12 @@ body.fab-on .toast.lift{bottom:calc(140px + env(safe-area-inset-bottom))}
 }
 .lg-cal-foot #lgTodayLegend{display:inline-flex;align-items:center}
 .lg-cal-foot .lg-today,
-.cal-foot .lg-today{
+.cal-foot .lg-today,
+.grass-head .grass-today{
   width:auto;padding:2px 9px;gap:3px;font-size:10.5px;
 }
-.grass-head .grass-today{margin-left:auto}
-.grass-head .grass-today + *{margin-left:0}
+.grass-head .grass-today{margin-left:0}
+.grass-head .seg.zoom-pill + .grass-today{margin-left:6px}
 
 /* ── v118 · 상단 라이버 줄: 꾹 눌러 순서 바꾸기 ─────────
    iOS 길게 누르기 이미지 저장·텍스트 선택 팝업을 막고, 끄는 동안만 떠오르게 */
