@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v138';
+  const APP_VERSION = 'v139';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -4072,16 +4072,19 @@
     const mainTitle = itemTitle(it);
     const tStr = fmtTime(it.time);
     const dStr = fmtDur(it.duration);
-    const catBadges = tagBadgesHtml(getTags(it));
-    const tagOpen = tagEditOpenId === it.id;
+    const isMemo = it.isCustom && it.kind === 'memo';
+    const isXPost = isMemo && (!!it.tweet || /https?:\/\/(x|twitter)\.com\//i.test(ytUrl));
+    const catBadges = isMemo ? '' : tagBadgesHtml(getTags(it));
+    const tagOpen = !isMemo && tagEditOpenId === it.id;
 
     let h = `<div class="sheet-head">` +
       `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">` +
       `<span class="tag" style="background:${esc(ch.color)};color:#0b1116;padding:2px 7px;border-radius:6px">${esc(chLabel(it))}</span>` +
       (it.isCustom ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>` : '') +
+      (isXPost ? `<span class="tag" style="background:var(--bg3);color:var(--ink2);padding:2px 7px;border-radius:6px">X</span>` : '') +
       (isUpcoming(it) ? `<span class="tag up">예정</span>` : '') +
       catBadges +
-      `<button type="button" class="tag-edit-btn${tagOpen ? ' on' : ''}" id="tagEditBtn" aria-expanded="${tagOpen ? 'true' : 'false'}" aria-label="태그 수정">✎ 태그</button>` +
+      (isMemo ? '' : `<button type="button" class="tag-edit-btn${tagOpen ? ' on' : ''}" id="tagEditBtn" aria-expanded="${tagOpen ? 'true' : 'false'}" aria-label="태그 수정">✎ 태그</button>`) +
       `<span style="font-size:12px;color:var(--ink3)">${esc(it.date)}${tStr ? ' · ' + esc(tStr) : ''}${dStr ? ' · ' + esc(dStr) : ''}</span>` +
       `</div>` +
       `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>`;
@@ -4125,15 +4128,17 @@
     }
 
     let bottomParts = '';
-    /* 시청 상태: 未 | 完 2칸 세그먼트 — 본 뒤에는 자연스럽게 完을 누르게 */
-    bottomParts += `<div class="watch-seg" id="watchSeg" role="group" aria-label="시청 상태">` +
-      `<button type="button" class="ws-btn${watched ? '' : ' on'}" data-watch="0" aria-label="미시청" aria-pressed="${watched ? 'false' : 'true'}">未</button>` +
-      `<button type="button" class="ws-btn done${watched ? ' on' : ''}" data-watch="1" aria-label="시청 완료" aria-pressed="${watched ? 'true' : 'false'}">完</button>` +
-      `</div>`;
-    bottomParts += `<button type="button" class="btn-watch state bm${todo ? ' todo-on' : ''}" id="todoBtn" title="보관함 담기 · 볼 예정" aria-label="보관함 담기" aria-pressed="${todo ? 'true' : 'false'}">${BM_SVG}</button>`;
+    if (!isMemo) {
+      /* 시청 상태: 未 | 完 2칸 세그먼트 — 본 뒤에는 자연스럽게 完을 누르게 */
+      bottomParts += `<div class="watch-seg" id="watchSeg" role="group" aria-label="시청 상태">` +
+        `<button type="button" class="ws-btn${watched ? '' : ' on'}" data-watch="0" aria-label="미시청" aria-pressed="${watched ? 'false' : 'true'}">未</button>` +
+        `<button type="button" class="ws-btn done${watched ? ' on' : ''}" data-watch="1" aria-label="시청 완료" aria-pressed="${watched ? 'true' : 'false'}">完</button>` +
+        `</div>`;
+      bottomParts += `<button type="button" class="btn-watch state bm${todo ? ' todo-on' : ''}" id="todoBtn" title="보관함 담기 · 볼 예정" aria-label="보관함 담기" aria-pressed="${todo ? 'true' : 'false'}">${BM_SVG}</button>`;
+    }
     bottomParts += `<button type="button" class="btn-watch state${star ? ' star-on' : ''}" id="starBtn" title="★ · 즐겨찾기" aria-label="즐겨찾기 별" aria-pressed="${star ? 'true' : 'false'}">★</button>`;
     /* 예고는 아직 영상이 없어 요약 요청은 두지 않는다 */
-    if (canCopy && !it.ph) bottomParts += `<button type="button" class="btn-copy pickle" id="pickleBtn">${reqSvg}<span>요약 요청 복사</span></button>`;
+    if (!isMemo && canCopy && !it.ph) bottomParts += `<button type="button" class="btn-copy pickle" id="pickleBtn">${reqSvg}<span>요약 요청 복사</span></button>`;
 
     h += `<div class="sheet-actions">` +
       (topParts ? `<div class="act-row top${topLink ? '' : ' end'}">${topParts}</div>` : '') +
@@ -9191,7 +9196,7 @@
       starTool.hidden = (S.tab === 'series');
     }
     const fltTool = $('toggleFilterBtn');
-    if (fltTool) fltTool.hidden = (S.tab === 'series');
+    if (fltTool) fltTool.hidden = (S.tab === 'series' || S.tab === 'scrap');
     const sortWrap = $('seriesSortWrap');
     if (sortWrap) sortWrap.hidden = (S.tab !== 'series');
     $('toggleSearchBtn').classList.toggle('has-active', !!S.query.trim());
