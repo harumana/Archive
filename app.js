@@ -5172,7 +5172,7 @@
     if (ytUrl) {
       const ytIc = isYtUrl(ytUrl) ? YT_SVG : EXT_SVG;
       const lbl = isYtUrl(ytUrl) ? (it.ph ? '예고 링크 열기' : '유튜브에서 열기') : '링크 열기';
-      topParts += `<a class="btn-ico primary" href="${esc(ytUrl)}" target="_blank" rel="noopener" aria-label="${lbl}" title="${lbl}">${ytIc}</a>`;
+      topParts += `<a class="btn-ico primary" id="ytOpenBtn" data-yt="${esc(ytUrl)}" href="${esc(ytUrl)}" target="_blank" rel="noopener" aria-label="${lbl}" title="${lbl}">${ytIc}</a>`;
     }
     if (canCopy) topParts += `<button type="button" class="btn-ico" id="copyBtn" aria-label="링크 복사" title="링크 복사">${LINK_SVG}</button>`;
     if (it.isCustom) {
@@ -5265,6 +5265,21 @@
     const todoBtnEl = $('todoBtn');
     if (todoBtnEl) todoBtnEl.onclick = () => { toggleTodo(it.id); openDetail(it); renderAll(); };
     $('starBtn').onclick = () => { toggleStar(it.id); openDetail(it); renderAll(); };
+
+    /* Setlist 재생 중이면 유튜브 열기 — 지금 듣던 지점(t=)부터 열고, 앱 플레이어는 멈춘다 */
+    const ytOpenBtn = $('ytOpenBtn');
+    if (ytOpenBtn) ytOpenBtn.addEventListener('click', () => {
+      const base = ytOpenBtn.dataset.yt || '';
+      if (!base) return;
+      const active = !!(segState.player && segState.itemId === it.id);
+      if (!active) return;
+      let sec = 0;
+      try { sec = segNowTime(); } catch (e) { sec = 0; }
+      if (!sec || sec < 0) sec = Math.max(0, Math.floor((segState.items[segState.idx] || {}).start || 0));
+      const sep = base.includes('?') ? '&' : '?';
+      ytOpenBtn.href = base + sep + 't=' + Math.floor(sec) + 's';
+      try { if (segState.player && segState.player.pauseVideo) segState.player.pauseVideo(); } catch (e) {}
+    });
 
     /* 태그 수정 — 기본 5개는 켜고 끄기, 시리즈·커스텀은 ×로 빼고 입력으로 추가 */
     const tagEditBtn = $('tagEditBtn');
