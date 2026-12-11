@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.14';
+  const APP_VERSION = 'v2.2.15';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -10818,11 +10818,11 @@
     const FLICK_MS = 280;
     /* 네이버 캘린더 정도의 감도 — 손가락보다 적게 따라오는 저항(0.35·최대 44px)에
        넘길 때는 짧은 이동(34px)과 110/130ms 페이드로만 조용히 넘어간다 */
-    const FOLLOW = 0.35;
-    const FOLLOW_MAX = 44;
-    const OUT_MS = 110;
-    const IN_MS = 130;
-    const SLIDE_PX = 34;
+    const FOLLOW = 0.5;
+    const FOLLOW_MAX = 48;
+    const OUT_MS = 80;
+    const IN_MS = 100;
+    const SLIDE_PX = 24;
     const EASE = 'cubic-bezier(.22,1,.36,1)';
     const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -10863,30 +10863,28 @@
       animating = true; animStart = Date.now();
       el.style.willChange = 'transform, opacity';
       el.style.transition = `transform ${OUT_MS}ms ${EASE}, opacity ${OUT_MS}ms linear`;
-      el.style.transform = `translateX(${dir * outPx}px)`;
+      el.style.transform = `translate3d(${dir * outPx}px,0,0)`;
       el.style.opacity = '0.55';
 
       setTimeout(() => {
         if (token !== swipeSeq) return;
         if (kind !== 'ledger') {
           el.style.transition = 'none';
-          el.style.transform = `translateX(${-dir * outPx}px)`;   // 새 달은 반대편에서 출발
+          el.style.transform = `translate3d(${-dir * outPx}px,0,0)`;   // 새 달은 반대편에서 출발
           el.style.opacity = '0.55';
-          void el.offsetWidth;
         }
         shift();                                                // 여기서 새 내용이 렌더된다
         const target = swipeTarget(kind, el);
         if (!target || !target.isConnected) { animating = false; clearSlide(el); return; }
         if (kind === 'ledger') {
           target.style.transition = 'none';
-          target.style.transform = `translateX(${-dir * outPx}px)`;
+          target.style.transform = `translate3d(${-dir * outPx}px,0,0)`;
           target.style.opacity = '0.55';
-          void target.offsetWidth;
         }
-        requestAnimationFrame(() => {
+        requestAnimationFrame(() => requestAnimationFrame(() => {
           if (token !== swipeSeq) return;
           target.style.transition = `transform ${IN_MS}ms ${EASE}, opacity ${IN_MS}ms ${EASE}`;
-          target.style.transform = 'translateX(0)';
+          target.style.transform = 'translate3d(0,0,0)';
           target.style.opacity = '1';
           clearTimeout(cleanTimer);
           cleanTimer = setTimeout(() => {
@@ -10894,7 +10892,7 @@
             clearSlide(target);
             animating = false;
           }, IN_MS + 40);
-        });
+        }));
       }, OUT_MS);
     }
 
@@ -10950,7 +10948,7 @@
           // 손가락을 그대로 따라오지 않고 저항을 준다 — 크게 출렁이지 않게(최대 44px)
           const follow = Math.max(-FOLLOW_MAX, Math.min(FOLLOW_MAX, dx * FOLLOW));
           slideEl.style.transition = 'none';
-          slideEl.style.transform = `translateX(${follow}px)`;
+          slideEl.style.transform = `translate3d(${follow}px,0,0)`;
           slideEl.style.opacity = String(Math.max(0.9, 1 - Math.abs(follow) / 900));
         }
         return;
