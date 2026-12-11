@@ -3594,10 +3594,12 @@
       if (isOpen) {
         html += `<div class="sr-eps">` + eps.map(ep => {
           const w = isWatched(ep.id);
+          const st = isStar(ep.id);
           return `<div class="sr-ep${w ? ' done' : ''}" data-vid="${esc(ep.id)}">` +
-            `<button type="button" class="sr-ep-chk${w ? ' on' : ''}" data-srchk="${esc(ep.id)}" aria-label="시청 완료 토글" aria-pressed="${w ? 'true' : 'false'}">${w ? '✓' : '○'}</button>` +
+            `<button type="button" class="sr-ep-star${st ? ' on' : ''}" data-srstar="${esc(ep.id)}" aria-label="즐겨찾기 토글" aria-pressed="${st ? 'true' : 'false'}">${st ? '★' : '☆'}</button>` +
             `<span class="sr-ep-t">${esc(itemTitle(ep))}</span>` +
             `<span class="sr-ep-d">${esc((ep.date || '').replace(/-/g, '.'))}</span>` +
+            `<button type="button" class="sr-ep-chk${w ? ' on' : ''}" data-srchk="${esc(ep.id)}" aria-label="시청 완료 토글" aria-pressed="${w ? 'true' : 'false'}">${w ? '✓' : ''}</button>` +
             `</div>`;
         }).join('') + `</div>`;
       }
@@ -3623,6 +3625,13 @@
         const k = el.dataset.skey;
         S.expandedSeries[k] = !S.expandedSeries[k];
         renderSeries();
+      });
+    });
+    seriesBox.querySelectorAll('[data-srstar]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        toggleStar(btn.dataset.srstar);
+        renderAll();
       });
     });
     seriesBox.querySelectorAll('[data-srchk]').forEach(btn => {
