@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v137';
+  const APP_VERSION = 'v138';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3534,7 +3534,7 @@
     const pool = allItems().filter(it => {
       if (it.isCustom && it.kind === 'memo') return false;   /* 스크랩은 스크랩 탭에서만 */
       if (!matchItem(it)) return false;
-      if (!S.showShorts && isShortOrClip(it)) return false;
+      if (isShortOrClip(it)) return false;                   /* 시리즈에서는 쇼츠·클립 기본 제외 */
       return true;
     });
     const groups = {};
@@ -3548,6 +3548,8 @@
     const latestOf = g => g.items.reduce((m, x) => ((x.date || '') > m ? (x.date || '') : m), '');
     const remainOf = g => g.items.filter(x => !isWatched(x.id)).length;
     const sortBy = S.seriesSort || (S.seriesSort = localStorage.getItem('bg_series_sort') || 'recent');
+    const sortDir = S.seriesSortDir || (S.seriesSortDir = localStorage.getItem('bg_series_sort_dir') || (sortBy === 'name' ? 'asc' : 'desc'));
+    const dirMul = sortDir === 'asc' ? -1 : 1;
     const q = S.query.trim().toLowerCase();
     const favs = new Set(favSeries());
     const list = Object.values(groups).filter(g => g.items.length >= 2).filter(g => {
@@ -3559,10 +3561,10 @@
     }).sort((a, b) => {
       const fa = favs.has(a.key) ? 1 : 0, fb = favs.has(b.key) ? 1 : 0;
       if (fa !== fb) return fb - fa;   // ★ 즐겨찾기 시리즈는 항상 맨 위
-      if (sortBy === 'count') return (b.items.length - a.items.length) || latestOf(b).localeCompare(latestOf(a));
-      if (sortBy === 'remain') return (remainOf(b) - remainOf(a)) || latestOf(b).localeCompare(latestOf(a));
-      if (sortBy === 'name') return a.title.localeCompare(b.title, 'ko');
-      return latestOf(b).localeCompare(latestOf(a));
+      if (sortBy === 'count') return ((b.items.length - a.items.length) * dirMul) || latestOf(b).localeCompare(latestOf(a));
+      if (sortBy === 'remain') return ((remainOf(b) - remainOf(a)) * dirMul) || latestOf(b).localeCompare(latestOf(a));
+      if (sortBy === 'name') return (a.title.localeCompare(b.title, 'ko')) * (sortDir === 'desc' ? -1 : 1);
+      return latestOf(b).localeCompare(latestOf(a)) * dirMul;
     });
 
     if (!list.length) {
@@ -3603,15 +3605,27 @@
     }).join('');
 
     const sortLabels = {recent: '최신순', count: '편수 많은 순', remain: '미시청 남은 순', name: '가나다순'};
+    const sortArrows = sortDir === 'asc' ? '↑' : '↓';
     const sBtn = $('seriesSortBtn'), sMenu = $('seriesSortMenu');
     if (sBtn && sMenu) {
-      sBtn.textContent = `${sortLabels[sortBy] || '최신순'} ▾`;
+      sBtn.textContent = `${sortLabels[sortBy] || '최신순'} ${sortArrows}`;
       sMenu.querySelectorAll('[data-ssort]').forEach(opt => {
-        opt.classList.toggle('on', opt.dataset.ssort === sortBy);
+        const k = opt.dataset.ssort;
+        const active = k === sortBy;
+        opt.classList.toggle('on', active);
+        opt.textContent = active ? `${sortLabels[k]} ${sortArrows}` : sortLabels[k];
         opt.onclick = e => {
           e.stopPropagation();
-          S.seriesSort = opt.dataset.ssort;
-          try { localStorage.setItem('bg_series_sort', S.seriesSort); } catch (err) {}
+          if (k === sortBy) {
+            S.seriesSortDir = sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            S.seriesSort = k;
+            S.seriesSortDir = k === 'name' ? 'asc' : 'desc';
+          }
+          try {
+            localStorage.setItem('bg_series_sort', S.seriesSort);
+            localStorage.setItem('bg_series_sort_dir', S.seriesSortDir);
+          } catch (err) {}
           sMenu.hidden = true;
           sBtn.setAttribute('aria-expanded', 'false');
           renderSeries();
@@ -9176,6 +9190,8 @@
       starTool.classList.toggle('on', S.fStar);
       starTool.hidden = (S.tab === 'series');
     }
+    const fltTool = $('toggleFilterBtn');
+    if (fltTool) fltTool.hidden = (S.tab === 'series');
     const sortWrap = $('seriesSortWrap');
     if (sortWrap) sortWrap.hidden = (S.tab !== 'series');
     $('toggleSearchBtn').classList.toggle('has-active', !!S.query.trim());
