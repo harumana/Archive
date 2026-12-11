@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.5';
+  const APP_VERSION = 'v2.2.6';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3823,37 +3823,51 @@
     const scoped = hasTopCh
       ? all.filter(p => p.ch === S.curCh || (tJas.length && tJas.some(j => p.members.indexOf(j) >= 0)))
       : all;
-    /* 라이버 칩 — 상단에서 '전체'일 때만 표시, 특정 라이버 선택 시 숨김 */
+    /* 라이버 칩 — 다중 선택(S.slLivers[]) + 전체 + ♥ + [▶ 이어듣기][🔀] */
     const likedList = loadLikedSongs();
     const present = mechaMembers.filter(n => scoped.some(p => p.members.indexOf(n) >= 0));
-    if (!S.slLiver) S.slLiver = 'mine';
-    if (S.slLiver === 'mine' && !scoped.some(setlistPerfIsMine)) S.slLiver = 'all';
+    if (!Array.isArray(S.slLivers)) S.slLivers = [];
     if (chipsEl) {
-      const likeChip = `<button type="button" class="cpill slg-like-chip${S.slLiver === 'liked' ? ' on' : ''}" data-liver="liked" title="저장한 곡">${likedList.length ? `♥ ${likedList.length}` : '♥'}</button>`;
+      const likeOn = S.slLiver === 'liked';
+      const allOn = !likeOn && !S.slLivers.length;
+      const likeChip = `<button type="button" class="cpill slg-like-chip${likeOn ? ' on' : ''}" data-liver="liked" title="저장한 곡">${likedList.length ? `♥ ${likedList.length}` : '♥'}</button>`;
       const qSpan = `<span class="slg-q-inline" id="slgQInline"></span>`;
       if (hasTopCh) {
-        chipsEl.innerHTML = `<button type="button" class="cpill${S.slLiver !== 'liked' ? ' on' : ''}" data-liver="all">전체</button>` + likeChip + qSpan;
+        chipsEl.innerHTML = `<button type="button" class="cpill${!likeOn ? ' on' : ''}" data-liver="all">전체</button>` + likeChip + qSpan;
         chipsEl.style.display = 'flex';
         chipsEl.querySelectorAll('[data-liver]').forEach(b => {
           b.onclick = () => { S.slLiver = b.dataset.liver; renderSlgList(); };
         });
       } else {
         chipsEl.style.display = 'flex';
-        let ch = `<button type="button" class="cpill${S.slLiver === 'mine' ? ' on' : ''}" data-liver="mine">내 채널</button>` +
-          `<button type="button" class="cpill${S.slLiver === 'all' ? ' on' : ''}" data-liver="all">전체</button>`;
-        if (present.length > 1) {
-          ch += present.map(n => `<button type="button" class="cpill${S.slLiver === n ? ' on' : ''}" data-liver="${esc(n)}" title="${esc(n)}">${esc(slgLiverLabel(n))}</button>`).join('');
+        let ch = `<button type="button" class="cpill${allOn ? ' on' : ''}" data-liver="all">전체</button>` + likeChip;
+        if (present.length > 0) {
+          ch += present.map(n => {
+            const on = !likeOn && S.slLivers.indexOf(n) >= 0;
+            return `<button type="button" class="cpill${on ? ' on' : ''}" data-liver="${esc(n)}" title="${esc(n)}">${esc(slgLiverLabel(n))}</button>`;
+          }).join('');
         }
-        ch += likeChip + qSpan;
+        ch += qSpan;
         chipsEl.innerHTML = ch;
         chipsEl.querySelectorAll('[data-liver]').forEach(b => {
-          b.onclick = () => { S.slLiver = b.dataset.liver; renderSlgList(); };
+          b.onclick = () => {
+            const v = b.dataset.liver;
+            if (v === 'all') { S.slLiver = 'all'; S.slLivers = []; }
+            else if (v === 'liked') { S.slLiver = (S.slLiver === 'liked') ? 'all' : 'liked'; }
+            else {
+              S.slLiver = 'all';
+              const idx = S.slLivers.indexOf(v);
+              if (idx >= 0) S.slLivers.splice(idx, 1);
+              else S.slLivers.push(v);
+            }
+            renderSlgList();
+          };
         });
       }
     }
     const basePerfs = S.slLiver === 'liked'
       ? (hasTopCh ? likedList.filter(p => p.ch === S.curCh || (tJas.length && tJas.some(j => (p.members || []).indexOf(j) >= 0))) : likedList)
-      : (hasTopCh ? scoped : scoped.filter(p => perfMatchesLiver(p, S.slLiver)));
+      : (hasTopCh ? scoped : (S.slLivers.length ? scoped.filter(p => S.slLivers.some(n => (p.members || []).indexOf(n) >= 0)) : scoped));
     const q = (S.slq || '').trim().toLowerCase();
     const qParts = q ? q.split(/\s+/).filter(Boolean) : [];
     const perfMatchesQ = p => {
