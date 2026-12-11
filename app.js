@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.0.7';
+  const APP_VERSION = 'v2.1.0';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -5193,16 +5193,9 @@
     if (it.title && mainTitle && mainTitle !== it.title) h += `<p class="sheet-rawtitle">${esc(it.title)}</p>`;
     else h += `<div style="height:6px"></div>`;
 
-    /* 액션 두 줄: 윗줄은 [유튜브][링크 복사], 아랫줄은 [未|完][보관함][별] … [Setlist] */
-    const canCopy = !it.isCustom || !!ytUrl;
+    /* 액션 한 줄: 왼쪽 [Setlist], 오른쪽 [🔖][☆][✓] (유튜브/링크 줄은 직재생에 포함되므로 제거) */
     const playId = playableVideoId(it);
     let topParts = '';
-    if (ytUrl) {
-      const ytIc = isYtUrl(ytUrl) ? YT_SVG : EXT_SVG;
-      const lbl = isYtUrl(ytUrl) ? (it.ph ? '예고 링크 열기' : '유튜브에서 열기') : '링크 열기';
-      topParts += `<a class="btn-ico primary" id="ytOpenBtn" data-yt="${esc(ytUrl)}" href="${esc(ytUrl)}" target="_blank" rel="noopener" aria-label="${lbl}" title="${lbl}">${ytIc}</a>`;
-    }
-    if (canCopy) topParts += `<button type="button" class="btn-ico" id="copyBtn" aria-label="링크 복사" title="링크 복사">${LINK_SVG}</button>`;
     if (it.isCustom) {
       topParts += `<button type="button" class="btn-watch" id="editCustomBtn">수정</button>`;
       topParts += `<button type="button" class="btn-danger" id="delCustomBtn">삭제</button>`;
@@ -5211,22 +5204,20 @@
       topParts += `<button type="button" class="btn-danger" id="delVideoBtn">삭제</button>`;
     }
 
+    const segCnt = playId ? segItemsFor(it).length : 0;
     let bottomParts = '';
-    if (!isMemo) {
-      /* 시청 상태: 未 | 完 2칸 세그먼트 — 본 뒤에는 자연스럽게 完을 누르게 */
-      bottomParts += `<div class="act-left">` +
-        `<div class="watch-seg" id="watchSeg" role="group" aria-label="시청 상태">` +
-        `<button type="button" class="ws-btn${watched ? '' : ' on'}" data-watch="0" aria-label="미시청" aria-pressed="${watched ? 'false' : 'true'}">未</button>` +
-        `<button type="button" class="ws-btn done${watched ? ' on' : ''}" data-watch="1" aria-label="시청 완료" aria-pressed="${watched ? 'true' : 'false'}">完</button>` +
-        `</div>` +
-        `<button type="button" class="btn-watch state bm${todo ? ' todo-on' : ''}" id="todoBtn" title="보관함 담기 · 볼 예정" aria-label="보관함 담기" aria-pressed="${todo ? 'true' : 'false'}">${BM_SVG}</button>` +
-        `</div>`;
+    if (playId) {
+      bottomParts += `<button type="button" class="setlist-btn" id="setlistBtn" aria-expanded="false" aria-controls="setlistPanel" title="Setlist · 구간 반복">Setlist${segCnt ? ` · ${segCnt}` : ''}</button>`;
     }
-    if (isMemo) bottomParts += `<div class="act-left">`;
+    bottomParts += `<div class="act-right">`;
+    if (!isMemo) {
+      bottomParts += `<button type="button" class="btn-watch state bm${todo ? ' todo-on' : ''}" id="todoBtn" title="보관함 담기 · 볼 예정" aria-label="보관함 담기" aria-pressed="${todo ? 'true' : 'false'}">${BM_SVG}</button>`;
+    }
     bottomParts += `<button type="button" class="btn-watch state${star ? ' star-on' : ''}" id="starBtn" title="즐겨찾기" aria-label="즐겨찾기 별" aria-pressed="${star ? 'true' : 'false'}">${STAR_SVG}</button>`;
-    if (isMemo) bottomParts += `</div>`;
-    /* Setlist — 영상이 있는 방송에만. 곡 아이콘 없이 글자만 */
-    if (playId) bottomParts += `<button type="button" class="setlist-btn" id="setlistBtn" aria-expanded="false" aria-controls="setlistPanel" title="Setlist · 구간 반복">Setlist</button>`;
+    if (!isMemo) {
+      bottomParts += `<button type="button" class="btn-watch state${watched ? ' done-on' : ''}" id="watchBtn" title="시청 완료" aria-label="시청 완료" aria-pressed="${watched ? 'true' : 'false'}">✓</button>`;
+    }
+    bottomParts += `</div>`;
 
     h += `<div class="sheet-actions">` +
       (topParts ? `<div class="act-row top">${topParts}</div>` : '') +
@@ -5281,14 +5272,9 @@
     });
 
     $('closeSheet').onclick = closeSheet;
-    const watchSeg = $('watchSeg');
-    if (watchSeg) {
-      watchSeg.querySelectorAll('[data-watch]').forEach(b => {
-        b.onclick = () => {
-          const want = b.dataset.watch === '1';
-          if (want !== isWatched(it.id)) { toggleWatched(it.id); openDetail(it); renderAll(); }
-        };
-      });
+    const watchBtnEl = $('watchBtn');
+    if (watchBtnEl) {
+      watchBtnEl.onclick = () => { toggleWatched(it.id); openDetail(it); renderAll(); };
     }
     const todoBtnEl = $('todoBtn');
     if (todoBtnEl) todoBtnEl.onclick = () => { toggleTodo(it.id); openDetail(it); renderAll(); };
@@ -7861,13 +7847,15 @@
     const starredClips = clipItems.filter(c => c.starred)
       .sort((a, b) => (a.watched ? 1 : 0) - (b.watched ? 1 : 0) || byNew(a, b));
 
-    const seg = ['later', 'star'].includes(S.inboxSeg) ? S.inboxSeg : 'later';
+    const seg = ['later', 'star', 'done'].includes(S.inboxSeg) ? S.inboxSeg : 'later';
+    const doneItems = Array.from(S.items.values()).filter(it => isWatched(it.id));
     const counts = {
       later: laterItems.length + unseenClips.length,
-      star: starredItems.length + starredClips.length
+      star: starredItems.length + starredClips.length,
+      done: doneItems.length
     };
 
-    const segHtml = [['later', '볼 예정'], ['star', '★ 즐겨찾기']]
+    const segHtml = [['later', '볼 예정'], ['star', '★ 즐겨찾기'], ['done', '✓ 시청 완료']]
       .map(([k, label]) => `<button type="button" data-seg="${k}" class="${seg === k ? 'on' : ''}" aria-pressed="${seg === k ? 'true' : 'false'}">${label}<em>${counts[k]}</em></button>`)
       .join('');
 
@@ -7887,11 +7875,15 @@
         sec('안 본 링크', unseenClips.length,
           links(unseenClips, '아직 안 본 링크가 없어요.<br>아래 입력창에 링크를 붙여 넣어 키리누키·쇼츠·X 글을 모아 두세요.')) +
         (S.inboxLoading ? `<p class="cf-hint">방송 정보를 불러오는 중…</p>` : '');
-    } else {
+    } else if (seg === 'star') {
       body = sec('즐겨찾기 방송', starredItems.length,
           casts(starredItems, '별표(★)를 찍어 둔 방송이 없어요.<br>방송 카드나 상세 화면의 <b>★</b>를 누르면 여기 모여요.')) +
         sec('즐겨찾기 링크', starredClips.length,
           links(starredClips, '별표(★)를 찍어 둔 링크가 없어요.<br>링크 카드의 <b>★</b>로 담아 두세요.')) +
+        (S.inboxLoading ? `<p class="cf-hint">방송 정보를 불러오는 중…</p>` : '');
+    } else {
+      body = sec('시청 완료 방송', doneItems.length,
+          casts(doneItems, '시청 완료(✓)로 표시한 방송이 아직 없어요.')) +
         (S.inboxLoading ? `<p class="cf-hint">방송 정보를 불러오는 중…</p>` : '');
     }
 

@@ -2628,11 +2628,12 @@ nav.chips.reordering .avchip:not(.dragging){opacity:.5}
 .act-row .btn-ico.primary svg{width:22px;height:22px}
 .act-row .btn-ico:active{transform:scale(.96)}
 .act-row.bottom{display:flex;align-items:center;gap:6px}
-.act-row.bottom .act-left{display:flex;align-items:center;gap:6px;min-width:0}
+.act-row.bottom .act-right{display:flex;align-items:center;gap:6px;margin-left:auto}
+.btn-watch.state.done-on{background:color-mix(in srgb,var(--accent) 18%,var(--bg2));color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 .act-row.bottom .btn-watch .st-svg{width:16px;height:16px;display:block;fill:none}
 .act-row.bottom .btn-watch.star-on .st-svg{fill:currentColor}
 .setlist-btn{
-  margin-left:auto;flex:0 0 auto;height:38px;padding:0 15px;border-radius:10px;
+  flex:0 0 auto;height:38px;padding:0 15px;border-radius:10px;
   background:var(--bg2);color:var(--ink);border:1px solid var(--line);
   font-size:12.5px;font-weight:700;letter-spacing:.01em;
 }
