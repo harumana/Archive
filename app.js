@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v134';
+  const APP_VERSION = 'v135';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3571,24 +3571,18 @@
         : '<div class="empty-state">묶을 수 있는 2화 이상 시리즈가 없어요.</div>';
       return;
     }
-    const sortBar =
-      `<div class="sr-sort-bar">` +
-      `<span class="sr-sort-wrap">` +
-      `<select id="seriesSortSel" class="sr-sort-sel" aria-label="시리즈 정렬">` +
-      [['recent', '최신순'], ['count', '편수 많은 순'], ['remain', '미시청 남은 순'], ['name', '가나다순']].map(([k, lbl]) =>
-        `<option value="${k}"${sortBy === k ? ' selected' : ''}>${lbl}</option>`
-      ).join('') +
-      `</select><span class="sr-sort-ar" aria-hidden="true">▾</span></span></div>`;
-    seriesBox.innerHTML = sortBar + list.map(g => {
+    seriesBox.innerHTML = list.map(g => {
       const ch = chObj({ch: g.ch});
       const eps = g.items.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
       const doneCnt = eps.filter(x => isWatched(x.id)).length;
+      const starCnt = eps.filter(x => isStar(x.id)).length;
       const pct = Math.round(doneCnt / eps.length * 100);
       const isOpen = !!S.expandedSeries[g.key];
       let html = `<div class="sr-card">`;
       html += `<div class="sr-head" data-skey="${esc(g.key)}">`;
       html += `<button type="button" class="sr-pin${favs.has(g.key) ? ' on' : ''}" data-sfav="${esc(g.key)}" aria-label="시리즈 고정" aria-pressed="${favs.has(g.key) ? 'true' : 'false'}">${pinIcon(favs.has(g.key))}</button>`;
       html += `<span class="sr-title">${esc(shortName(ch))} · ${esc(g.title)}</span>`;
+      if (starCnt > 0) html += `<span class="sr-star-cnt">★ ${starCnt}</span>`;
       html += `<span class="sr-meta">${doneCnt}/${eps.length}화 ${isOpen ? '▴' : '▾'}</span>`;
       html += `</div>`;
       html += `<div class="sr-bar"><div class="sr-fill" style="width:${pct}%"></div></div>`;
@@ -3609,11 +3603,14 @@
     }).join('');
 
     const sSel = $('seriesSortSel');
-    if (sSel) sSel.onchange = () => {
-      S.seriesSort = sSel.value;
-      try { localStorage.setItem('bg_series_sort', S.seriesSort); } catch (e) {}
-      renderSeries();
-    };
+    if (sSel) {
+      sSel.value = sortBy;
+      sSel.onchange = () => {
+        S.seriesSort = sSel.value;
+        try { localStorage.setItem('bg_series_sort', S.seriesSort); } catch (e) {}
+        renderSeries();
+      };
+    }
     seriesBox.querySelectorAll('[data-sfav]').forEach(el => {
       el.addEventListener('click', e => {
         e.stopPropagation();
@@ -9155,7 +9152,13 @@
       x.classList.toggle('on', on);
       if (x.getAttribute('role') === 'switch') x.setAttribute('aria-checked', on ? 'true' : 'false');
     });
-    $('toggleStarBtn')?.classList.toggle('on', S.fStar);
+    const starTool = $('toggleStarBtn');
+    if (starTool) {
+      starTool.classList.toggle('on', S.fStar);
+      starTool.hidden = (S.tab === 'series');
+    }
+    const sortWrap = $('seriesSortWrap');
+    if (sortWrap) sortWrap.hidden = (S.tab !== 'series');
     $('toggleSearchBtn').classList.toggle('has-active', !!S.query.trim());
     const anyFilter = S.curFilter !== 'all' || S.fTodo || S.curCat !== 'all' || !S.showShorts || S.doneOnly || !!S.curHash || !!S.query.trim();
     $('toggleFilterBtn').classList.toggle('has-active', anyFilter);
