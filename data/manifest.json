@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-12T00:06:28+09:00",
- "generated": "2026-12-12T00:06:28+09:00",
- "total": 21440,
+ "updated": "2026-12-12T00:48:24+09:00",
+ "generated": "2026-12-12T00:48:24+09:00",
+ "total": 21442,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -33,11 +33,11 @@
   },
   "facs": {
    "name": "팍투르즈",
-   "count": 23
+   "count": 24
   },
   "voltaction": {
    "name": "볼텍션",
-   "count": 1126
+   "count": 1127
   },
   "chronoir": {
    "name": "ChroNoiR",
