@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.11';
+  const APP_VERSION = 'v2.2.12';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -1648,7 +1648,10 @@
     if (!t) return '';
     const m = /^(\d{1,2}):(\d{2})$/.exec(t.trim());
     if (!m) return t;
-    const h = Number(m[1]) % 24, min = m[2];
+    let h = Number(m[1]) % 24, minNum = Number(m[2]);
+    if (minNum >= 58 && h < 23) { h += 1; minNum = 0; }
+    else if (minNum <= 2) { minNum = 0; }
+    const min = String(minNum).padStart(2, '0');
     const ap = h >= 12 ? 'PM' : 'AM';
     let h12 = h % 12;
     if (h12 === 0 && ap === 'PM') h12 = 12;
