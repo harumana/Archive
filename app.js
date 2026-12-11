@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v158';
+  const APP_VERSION = 'v159';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -4539,6 +4539,7 @@
     `</div>`;
   }
 
+  let detailOpenId = '';
   let segYtSeq = 0;   /* YT.Player 는 id 문자열을 받는다 — 매번 새 id 로 만든다 */
   function segDetach(){
     segStopTick();
@@ -4546,9 +4547,95 @@
     segState.player = null;
     segState.ready = false;
     if (p) { try { p.stopVideo(); } catch (e) {} try { p.destroy(); } catch (e) {} }
+    const dock = $('segYtDock');
+    if (dock) { dock.innerHTML = ''; dock.hidden = true; }
+    syncSegDockPos();
   }
   function segStopTick(){ if (segState.timer) { clearInterval(segState.timer); segState.timer = null; } }
   function segStartTick(){ segStopTick(); segState.timer = setInterval(segTick, 200); }
+
+  function syncSegDockPos(){
+    const dock = $('segYtDock');
+    const mini = $('segMini');
+    const active = !!(segState.player && segState.itemId && dock && dock.firstElementChild);
+    if (!active) {
+      if (dock) dock.hidden = true;
+      if (mini) mini.hidden = true;
+      document.body.classList.remove('has-seg-mini');
+      return;
+    }
+    const inDetail = !!(sheetBack && sheetBack.classList.contains('open') && detailOpenId === segState.itemId && $('heroThumb'));
+    if (inDetail) {
+      if (mini) mini.hidden = true;
+      document.body.classList.remove('has-seg-mini');
+      const host = $('heroThumb');
+      const r = host ? host.getBoundingClientRect() : null;
+      const sr = sheetEl ? sheetEl.getBoundingClientRect() : null;
+      if (r && r.width > 0 && r.height > 0) {
+        dock.hidden = false;
+        dock.style.left = r.left + 'px';
+        dock.style.top = r.top + 'px';
+        dock.style.width = r.width + 'px';
+        dock.style.height = r.height + 'px';
+        dock.style.zIndex = '62';
+        dock.style.borderRadius = '12px';
+        if (sr) {
+          const topC = Math.max(0, sr.top - r.top);
+          const botC = Math.max(0, r.bottom - sr.bottom);
+          dock.style.clipPath = (topC > 0 || botC > 0) ? `inset(${topC}px 0 ${botC}px 0 round 12px)` : '';
+        } else {
+          dock.style.clipPath = '';
+        }
+        return;
+      }
+    }
+    if (mini) mini.hidden = false;
+    document.body.classList.add('has-seg-mini');
+    const slot = $('segMiniSlot');
+    const mr = slot ? slot.getBoundingClientRect() : null;
+    if (mr && mr.width > 0 && mr.height > 0) {
+      dock.hidden = false;
+      dock.style.left = mr.left + 'px';
+      dock.style.top = mr.top + 'px';
+      dock.style.width = mr.width + 'px';
+      dock.style.height = mr.height + 'px';
+      dock.style.zIndex = '47';
+      dock.style.borderRadius = '7px';
+      dock.style.clipPath = '';
+    } else {
+      dock.hidden = true;
+    }
+  }
+
+  function wireSegMini(){
+    const info = $('segMiniInfo'), play = $('segMiniPlay'), next = $('segMiniNext'), close = $('segMiniClose');
+    if (info && !info.dataset.wired) {
+      info.dataset.wired = '1';
+      info.onclick = () => {
+        if (!segState.item) return;
+        segState.open = true;
+        openDetail(segState.item);
+      };
+    }
+    if (play && !play.dataset.wired) {
+      play.dataset.wired = '1';
+      play.onclick = toggleSegPlay;
+    }
+    if (next && !next.dataset.wired) {
+      next.dataset.wired = '1';
+      next.innerHTML = NEXT_SVG;
+      next.onclick = () => segAdvance(1);
+    }
+    if (close && !close.dataset.wired) {
+      close.dataset.wired = '1';
+      close.onclick = () => { segReset(); };
+    }
+    if (sheetEl && !sheetEl.dataset.segScroll) {
+      sheetEl.dataset.segScroll = '1';
+      sheetEl.addEventListener('scroll', syncSegDockPos, {passive: true});
+      window.addEventListener('resize', syncSegDockPos, {passive: true});
+    }
+  }
 
   function segNowTime(){
     const p = segState.player;
@@ -4564,16 +4651,18 @@
   }
 
   function mountSegPlayer(opts){
-    const host = $('heroThumb');
-    if (!host || !segState.vid) return;
+    const dock = $('segYtDock');
+    if (!dock || !segState.vid) return;
+    wireSegMini();
     const o = opts || {};
     const cur = segState.items[segState.idx] || {start: 0};
     const start = Math.max(0, Math.floor(o.time != null ? o.time : (cur.start || 0)));
     segDetach();
-    host.classList.add('playing', 'seg');
+    const host = $('heroThumb');
+    if (host) host.classList.add('playing', 'seg');
     segYtSeq += 1;
     const ytId = 'slYt' + segYtSeq;
-    host.innerHTML = `<div id="${ytId}" class="sl-yt"></div>`;
+    dock.innerHTML = `<div id="${ytId}" class="sl-yt"></div>`;
     const note = $('slNote');
     if (note) { note.hidden = true; note.textContent = ''; }
     loadYT().then(YT => {
@@ -4589,10 +4678,12 @@
             } catch (e) {}
             segStartTick();
             updateSegUI();
+            syncSegDockPos();
           },
           onStateChange: onSegState
         }
       });
+      syncSegDockPos();
     }).catch(() => segPlayerError());
   }
 
@@ -4663,14 +4754,19 @@
     const curEl = $('slCur'), durEl = $('slDur');
     if (curEl) curEl.textContent = fmtClock(Math.max(0, curT - s0));
     if (durEl) durEl.textContent = total > 0 ? fmtClock(total) : '0:00';
+    const mt = $('segMiniTitle'), ms = $('segMiniSub');
+    if (mt) mt.textContent = cur ? (cur.title || '구간') : '방송 전체';
+    if (ms) ms.textContent = (cur && cur.orig) ? cur.orig : (segState.item ? itemTitle(segState.item) : '');
     updateSegPlayIcon();
   }
 
   function updateSegPlayIcon(){
+    const html = segState.playing ? PAUSE_SVG : PLAY_SVG;
+    const lbl = segState.playing ? '일시정지' : '재생';
     const b = $('slPlay');
-    if (!b) return;
-    b.innerHTML = segState.playing ? PAUSE_SVG : PLAY_SVG;
-    b.setAttribute('aria-label', segState.playing ? '일시정지' : '재생');
+    if (b) { b.innerHTML = html; b.setAttribute('aria-label', lbl); }
+    const mb = $('segMiniPlay');
+    if (mb) { mb.innerHTML = html; mb.setAttribute('aria-label', lbl); }
   }
 
   function renderSegList(){
@@ -4785,12 +4881,13 @@
     const panel = $('setlistPanel');
     if (!panel) return;
     const o = opt || {};
+    const reuse = !!(segState.player && segState.ready && segState.itemId === it.id);
     segState.open = true;
     segState.itemId = it.id;
     segState.item = it;
     segState.vid = playableVideoId(it);
     segState.items = segItemsFor(it);
-    segState.idx = 0;
+    if (!reuse) segState.idx = 0;
     /* Setlist 둘러보기에서 특정 공연을 눌러 들어온 경우 그 구간부터 */
     if (o.target && segState.items.length) {
       const t = o.target;
@@ -4799,20 +4896,27 @@
         && (!t.title || s.title === t.title));
       if (k >= 0) segState.idx = k;
     }
-    segState.repeat = 'off';
-    segState.shuffle = false;
-    segState.playing = false;
-    segState.time = 0;
+    if (!reuse) {
+      segState.repeat = 'off';
+      segState.shuffle = false;
+      segState.playing = false;
+      segState.time = 0;
+    }
     panel.hidden = false;
     const btn = $('setlistBtn');
     if (btn) { btn.classList.add('is-on'); btn.setAttribute('aria-expanded', 'true'); }
-    const shuf = $('slShuffle'); if (shuf) shuf.classList.remove('is-on');
-    const rep = $('slRepeat'); if (rep) { rep.classList.remove('is-on'); rep.title = '반복: 꺼짐'; }
-    const one = $('slRepOne'); if (one) one.hidden = true;
+    const shuf = $('slShuffle'); if (shuf) shuf.classList.toggle('is-on', segState.shuffle);
+    const rep = $('slRepeat'); if (rep) { rep.classList.toggle('is-on', segState.repeat !== 'off'); rep.title = segState.repeat === 'off' ? '반복: 꺼짐' : (segState.repeat === 'all' ? '반복: 전체' : '반복: 한 구간'); }
+    const one = $('slRepOne'); if (one) one.hidden = segState.repeat !== 'one';
     renderSegList();
     updateSegUI();
     const cur = segState.items[segState.idx];
-    mountSegPlayer({time: cur ? cur.start : 0, play: !!o.play});
+    if (reuse) {
+      if (o.target) segSelect(segState.idx, o.play !== false);
+      syncSegDockPos();
+    } else {
+      mountSegPlayer({time: cur ? cur.start : 0, play: !!o.play});
+    }
     if (!setlistMap) {
       ensureSetlists().then(() => {
         if (!segState.open) return;
@@ -4870,7 +4974,7 @@
   function heroPlayNative(vid, it){
     const host = $('heroThumb');
     if (!host || !vid) return;
-    segDetach();
+    segReset();
     host.classList.remove('seg');
     host.classList.add('playing');
     host.onclick = null;
@@ -4977,10 +5081,10 @@
   /* ── 상세 시트 ──────────────────────────────────────── */
   function openDetail(it){
     if (tagEditOpenId && tagEditOpenId !== it.id) tagEditOpenId = '';
-    /* Setlist 패널이 열려 있던 그 방송이면 시트를 다시 그리면서도 재생 위치를 이어받는다 */
-    const reopenSeg = segState.open && segState.itemId === it.id;
-    const segResume = reopenSeg ? {time: segNowTime(), play: segState.playing} : null;
-    if (reopenSeg) segDetach(); else if (segState.open || segState.player) segReset();
+    detailOpenId = it.id;
+    /* 같은 방송의 Setlist 가 이미 재생 중이면 시트를 다시 그리면서도 재생기를 그대로 이어받는다 */
+    const sameSeg = !!(segState.player && segState.itemId === it.id);
+    const reopenSeg = sameSeg && segState.open;
     const ch = chObj(it);
     const watched = isWatched(it.id);
     const todo = isTodo(it.id);
@@ -5344,8 +5448,9 @@
       if (segState.idx >= segState.items.length) segState.idx = 0;
       renderSegList();
       updateSegUI();
-      mountSegPlayer({time: segResume.time, play: segResume.play});
     }
+    requestAnimationFrame(syncSegDockPos);
+    setTimeout(syncSegDockPos, 80);
   }
 
   /* ── 이미지 압축 ──────────────────────────────────────
@@ -7180,9 +7285,15 @@
 
   function closeSheet(){
     tagEditOpenId = '';
-    segReset();                   /* 상세를 닫으면 재생·구간 반복도 멈춘다 */
+    detailOpenId = '';
+    if (segState.player && segState.itemId) {
+      segState.open = false;      /* Setlist 재생 중이면 창을 닫아도 하단 미니 플레이어로 계속 재생 */
+    } else {
+      segReset();
+    }
     sheetBack.classList.remove('open');
     if (sheetEl) { sheetEl.style.transition = ''; sheetEl.style.transform = ''; sheetBack.style.backgroundColor = ''; }
+    syncSegDockPos();
     if (S.tab === 'inbox') renderInbox();
   }
 

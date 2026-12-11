@@ -350,7 +350,7 @@
   .sr-sort-wrap{position:relative;display:inline-flex;align-items:center}
   .sr-sort-wrap[hidden]{display:none}
   .sr-sort-sel{background:transparent;color:var(--ink2);border:1px solid color-mix(in srgb,var(--line) 55%,transparent);border-radius:7px;padding:3px 8px;font-size:10.5px;font-weight:600;line-height:1.3;cursor:pointer;white-space:nowrap}
-  .sr-sort-menu{position:absolute;top:calc(100% + 5px);left:0;min-width:124px;padding:4px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:60;display:flex;flex-direction:column;gap:2px}
+  .sr-sort-menu{position:absolute;top:calc(100% + 5px);right:0;left:auto;min-width:124px;padding:4px;border-radius:10px;background:var(--bg2);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:60;display:flex;flex-direction:column;gap:2px}
   .sr-sort-menu[hidden]{display:none}
   .sr-sort-opt{background:transparent;border:0;border-radius:7px;padding:6px 10px;font-size:11.5px;font-weight:600;color:var(--ink2);text-align:left;cursor:pointer;white-space:nowrap}
   .sr-sort-opt.on{background:var(--line);color:var(--ink);font-weight:700}
@@ -2657,6 +2657,49 @@ nav.chips.reordering .avchip:not(.dragging){opacity:.5}
 .hero-thumb.tap-play{cursor:pointer}
 .hero-thumb.playing{background:#000}
 .hero-thumb iframe{width:100%;height:100%;border:0;display:block}
+
+/* 하단 미니 플레이어 (상세 창 닫아도 Setlist 계속 재생) */
+.seg-mini{
+  position:fixed;left:0;right:0;bottom:calc(49px + env(safe-area-inset-bottom));z-index:46;
+  display:flex;align-items:center;gap:10px;padding:6px 10px 6px 12px;
+  background:color-mix(in srgb,var(--bg) 95%,transparent);
+  backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+  border-top:1px solid var(--line);
+  -webkit-user-select:none;user-select:none;
+}
+.seg-mini[hidden]{display:none}
+.seg-mini-slot{width:64px;height:36px;border-radius:7px;background:#000;flex:none;overflow:hidden}
+.seg-mini-info{
+  flex:1;min-width:0;text-align:left;display:flex;flex-direction:column;gap:2px;padding:2px 0;
+}
+.seg-mini-info b{
+  font-size:12.5px;font-weight:800;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.seg-mini-info span{
+  font-size:11px;font-weight:600;color:var(--ink3);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.seg-mini-btn{
+  width:34px;height:34px;border-radius:50%;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;color:var(--ink);
+}
+.seg-mini-btn svg{width:18px;height:18px;display:block;fill:currentColor}
+.seg-mini-btn:active{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.seg-mini-close{color:var(--ink3);font-size:14px;font-weight:700}
+.seg-yt-dock{position:fixed;overflow:hidden;background:#000}
+.seg-yt-dock[hidden]{display:none}
+.seg-yt-dock .sl-yt,.seg-yt-dock iframe{width:100%;height:100%;border:0;display:block}
+body.has-seg-mini .fab-add{bottom:calc(114px + env(safe-area-inset-bottom))}
+body.has-seg-mini .inbox-quick{bottom:calc(99px + env(safe-area-inset-bottom))}
+body.kb-open .seg-mini{display:none}
+@media (min-width:720px){
+  .seg-mini{
+    left:50%;right:auto;transform:translateX(-50%);width:min(520px,100%);
+    border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;
+    bottom:calc(52px + env(safe-area-inset-bottom));
+  }
+}
 
 /* Setlist & 구간 반복 */
 .setlist-panel{

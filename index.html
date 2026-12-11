@@ -64,16 +64,16 @@
         <button type="button" class="mode-btn on" data-sview="series" aria-pressed="true">시리즈</button>
         <button type="button" class="mode-btn" data-sview="setlist" aria-pressed="false">Setlist</button>
       </div>
-      <span class="sr-sort-wrap" id="seriesSortWrap" hidden>
-        <button type="button" id="seriesSortBtn" class="sr-sort-sel" aria-haspopup="listbox" aria-expanded="false">최신순 ↓</button>
-        <div class="sr-sort-menu" id="seriesSortMenu" role="listbox" hidden>
-          <button type="button" class="sr-sort-opt" data-ssort="recent">최신순</button>
-          <button type="button" class="sr-sort-opt" data-ssort="count">편수 많은 순</button>
-          <button type="button" class="sr-sort-opt" data-ssort="remain">미시청 남은 순</button>
-          <button type="button" class="sr-sort-opt" data-ssort="name">가나다순</button>
-        </div>
-      </span>
       <div class="row-tools">
+        <span class="sr-sort-wrap" id="seriesSortWrap" hidden>
+          <button type="button" id="seriesSortBtn" class="sr-sort-sel" aria-haspopup="listbox" aria-expanded="false">최신순 ↓</button>
+          <div class="sr-sort-menu" id="seriesSortMenu" role="listbox" hidden>
+            <button type="button" class="sr-sort-opt" data-ssort="recent">최신순</button>
+            <button type="button" class="sr-sort-opt" data-ssort="count">편수 많은 순</button>
+            <button type="button" class="sr-sort-opt" data-ssort="remain">미시청 남은 순</button>
+            <button type="button" class="sr-sort-opt" data-ssort="name">가나다순</button>
+          </div>
+        </span>
         <button type="button" class="tool-btn star-tool" id="toggleStarBtn" aria-label="즐겨찾기만 보기" title="즐겨찾기">★</button>
         <button type="button" class="tool-btn" id="toggleSearchBtn" aria-label="검색" title="검색"><span class="b-dot"></span>🔍</button>
         <button type="button" class="tool-btn" id="toggleFilterBtn" aria-label="필터" title="필터"><span class="b-dot"></span>필터</button>
@@ -187,6 +187,18 @@
     <span>가계부</span>
   </button>
 </nav>
+
+<div class="seg-mini" id="segMini" hidden>
+  <div class="seg-mini-slot" id="segMiniSlot"></div>
+  <button type="button" class="seg-mini-info" id="segMiniInfo" aria-label="재생 중인 Setlist 열기">
+    <b id="segMiniTitle"></b>
+    <span id="segMiniSub"></span>
+  </button>
+  <button type="button" class="seg-mini-btn" id="segMiniPlay" aria-label="재생"></button>
+  <button type="button" class="seg-mini-btn" id="segMiniNext" aria-label="다음 곡"></button>
+  <button type="button" class="seg-mini-btn seg-mini-close" id="segMiniClose" aria-label="재생 종료">✕</button>
+</div>
+<div class="seg-yt-dock" id="segYtDock" hidden></div>
 
 <div class="sheet-back" id="sheetBack">
   <div class="sheet" id="sheet" role="dialog" aria-modal="true">
