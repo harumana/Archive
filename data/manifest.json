@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-12T11:38:11+09:00",
- "generated": "2026-12-12T11:38:11+09:00",
- "total": 21483,
+ "updated": "2026-12-12T13:20:40+09:00",
+ "generated": "2026-12-12T13:20:40+09:00",
+ "total": 21490,
  "channels": {
   "mana": {
    "name": "히바치 마나",
-   "count": 1162
+   "count": 1163
   },
   "haru": {
    "name": "카이다 하루",
@@ -25,7 +25,7 @@
   },
   "kanato": {
    "name": "후우라 카나토",
-   "count": 1246
+   "count": 1247
   },
   "seraph": {
    "name": "세라프 다즐가든",
@@ -41,7 +41,7 @@
   },
   "chronoir": {
    "name": "ChroNoiR",
-   "count": 1238
+   "count": 1239
   },
   "rofmao": {
    "name": "로후마오",
@@ -73,11 +73,11 @@
   },
   "seitokai": {
    "name": "칠차원 학생회",
-   "count": 430
+   "count": 431
   },
   "collab": {
    "name": "공식·타 채널 콜라보",
-   "count": 2130
+   "count": 2132
   },
   "isumi": {
    "name": "시로세 이스미",
@@ -101,7 +101,7 @@
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
-   "count": 30
+   "count": 31
   }
  },
  "guests": {
@@ -118,6 +118,6 @@
   "reo": 28,
   "yuno": 37,
   "kuzuha": 1339,
-  "tsubasa": 3
+  "tsubasa": 5
  }
 }
