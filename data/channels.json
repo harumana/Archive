@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-12T13:20:23+09:00",
+ "updated": "2026-12-12T14:59:32+09:00",
  "channels": [
   {
    "id": "mana",
@@ -275,6 +275,18 @@
    "ytChannelId": "UCcswLVd6KGBf5mIdzeO83bA",
    "core": false,
    "avatar": "https://yt3.ggpht.com/ulpA8YaeJdR3MK14DBTL90y6GCkxg5oyBG-hUB3eT3slpkQfET-lSfrEbDzGeUBiS4i6m7827Cg=s240-c-k-c0x00ffffff-no-rj"
+  },
+  {
+   "id": "nagisatrout",
+   "name": "渚トラウト / Nagisa Trout【にじさんじ】",
+   "ja": "渚トラウト",
+   "emoji": "📺",
+   "color": "#77B6C2",
+   "unit": "",
+   "ytChannelId": "UCpjypWF_wNRs9_TrjjWngpQ",
+   "core": false,
+   "avatar": "",
+   "from": "subs:ogu"
   }
  ]
 }
