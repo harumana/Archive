@@ -4705,6 +4705,8 @@
       const sr = sheetEl ? sheetEl.getBoundingClientRect() : null;
       if (r && r.width > 0 && r.height > 0) {
         dock.hidden = false;
+        dock.style.opacity = '';
+        dock.style.pointerEvents = '';
         dock.style.left = r.left + 'px';
         dock.style.top = r.top + 'px';
         dock.style.width = r.width + 'px';
@@ -4727,6 +4729,8 @@
     const mr = slot ? slot.getBoundingClientRect() : null;
     if (mr && mr.width > 0 && mr.height > 0) {
       dock.hidden = false;
+      dock.style.opacity = '';
+      dock.style.pointerEvents = '';
       dock.style.left = mr.left + 'px';
       dock.style.top = mr.top + 'px';
       dock.style.width = mr.width + 'px';
@@ -4735,7 +4739,19 @@
       dock.style.borderRadius = '7px';
       dock.style.clipPath = '';
     } else {
-      dock.hidden = true;
+      /* 재생 중인데 미니바 자리가 0×0 (키보드가 열려 body.kb-open 으로 .seg-mini 가
+         display:none 인 순간 등) — display:none 을 걸면 iOS 가 유튜브 재생을 멈춘다.
+         재생기는 살려 두고 화면 밖 1×1 로 비켜 둔 뒤, 자리가 돌아오면 제자리로 옮긴다. */
+      dock.hidden = false;
+      dock.style.left = '-9999px';
+      dock.style.top = '0px';
+      dock.style.width = '1px';
+      dock.style.height = '1px';
+      dock.style.zIndex = '1';
+      dock.style.borderRadius = '0';
+      dock.style.clipPath = '';
+      dock.style.opacity = '0';
+      dock.style.pointerEvents = 'none';
     }
   }
 
