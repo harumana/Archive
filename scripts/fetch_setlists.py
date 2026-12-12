@@ -15,16 +15,24 @@
 4) 저장 전 `start` 초 오름차순 정렬 + 제목 뒤 `(가수명)`·`[3D Live]` 꼬리표 정리
    (가수는 `singers` 필드로 옮긴다 — 앱이 원곡 아래에 그대로 보여준다)
 5) 연주 방송 수집 (v2.2.20) — `歌枠` 말고도 제목에 🎻·🎹·🎸·演奏·弾き語り·弾いてみた·
-   ピアノ·バイオリン·アコギ 가 있는 연주·아사카츠 방송도 후보에 넣는다. 이쪽은 댓글·설명에
-   잡담 타임스탬프가 많으므로 **Holodex `songs` 만** 쓰고 설명·댓글은 읽지 않는다.
+   ピアノ·バイオリン·アコギ 가 있는 연주·아사카츠 방송도 후보에 넣는다. `朝活`·`雑談`·
+   `振り返り` 가 붙은 토크형만 Holodex `songs` 만 쓰고, 순수 `弾き語り`·연주 방송은
+   `歌枠` 처럼 songs → 설명 → 댓글 순으로 본다 (v2.2.21).
+6) 공통 정리 (v2.2.21) — 저장 직전 모든 행에서 보이지 않는 제어 문자(LRM·RLM·제로폭)를
+   지우고, `重大発表` 같은 비노래 챕터를 빼고, 같은 영상 안에서 start 45초 이내(앞 곡 end
+   뒤 45초 이내로 이어지는 조각 포함)이고 제목이 같거나 포함되는 중복을 하나로 병합한다
+   (`end`·`orig`·`singers`·`m` 는 합집합, 기존 정보는 잃지 않는다).
+7) 최근 방송 재수집 (v2.2.21) — 이미 저장된 영상이라도 최근 7일 이내 방송이거나 최근
+   14일 이내인데 곡이 2곡 이하(<=2)면 건너뛰지 않고 Holodex 를 다시 조회해, 새로 찾은
+   곡을 기존 곡과 중복 없이 더한다 (기존 곡은 지우지 않는다).
 
 사용법
   HOLODEX_API_KEY=... python3 scripts/fetch_setlists.py            # 새 노래방 영상 수집
   HOLODEX_API_KEY=... python3 scripts/fetch_setlists.py --dry-run  # 확인만
   python3 scripts/fetch_setlists.py --recheck                       # 이미 저장된 세트리스트에 필터 재적용
 """
-import os, sys, json, glob, re, time, urllib.request, urllib.error
-from datetime import datetime, timezone, timedelta
+import os, sys, json, glob, re, time, unicodedata, urllib.request, urllib.error
+from datetime import datetime, timezone, timedelta, date
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETLIST_PATH = os.path.join(BASE, "data", "setlists.json")
@@ -73,9 +81,20 @@ KARAOKE_RE = re.compile(r'歌枠|カラオケ|歌リレー|歌い続ける|100�
 KARAOKE_SKIP_RE = re.compile(
     r'歌ってみた|切り抜き|Shorts|#shorts|朝活|雑談|スパチャ|すぱちゃ|振り返り|同時視聴|Rain World', re.I)
 PERF_RE = re.compile(r'🎻|🎹|🎸|演奏|弾き語り|弾いてみた|ピアノ|バイオリン|ヴァイオリン|アコギ')
-PERF_SKIP_RE = re.compile(r'歌ってみた|#shorts|Shorts|同時視聴|Rain World', re.I)
+PERF_SKIP_RE = re.compile(r'歌ってみた|#shorts|Shorts|同時視聴|Rain World|雀魂|じゃんたま', re.I)
+# 곡 세트리스트가 아닌 연주·토크 방송 (연습·게임·해설·개봉·텍스트어드벤처 …)
+NONSONG_STREAM_RE = re.compile(
+    r'練習|れんしゅう|Practice|with\s*me|初見|耳コピ|音ゲー|実況|解説|開封|収益化|朗読|作業用|初配信'
+    r'|午前五時にピアノ|A\s*Dance\s*of\s*Fire|テキストアドベンチャー', re.I)
+# 영문 잡담 댓글(“brushing teeth brb” 같은)을 거른다 — 곡 행은 보통 'by · - · /' 로 아티스트를 붙인다
+EN_SEP_RE = re.compile(r'\s(?:by|BY)\s|\s-\s|\s/\s|\s＆\s|\s&\s')
 TALK_RE = re.compile(r'朝活|雑談|振り返り', re.I)
 SHORT_SEC = 65          # 이하 = 쇼츠·클립 (앱 isShort 과 같은 기준)
+
+# 자동 수집에서 뺄 영상 — 댓글이 곡 목록이 아니라 잡담·감상이라 세트리스트로 쓸 수 없다
+#   SNXZlOdKqpE: bday karaoke(EN). 댓글에 같은 곡이 '*곡* by …' / 'Song by …' 두 줄로 중복되고
+#   나머지는 감상 한 줄이라 곡 목록이 성립하지 않는다 (Holodex songs 도 없음).
+SKIP_VIDS = {'SNXZlOdKqpE'}
 
 # ── 필터 2: 남의 솔로 커버 ─────────────────────────────────────────
 COVER_SIGNAL_RE = re.compile(
@@ -92,8 +111,8 @@ TAG_ONLY_RE = re.compile(
 NON_SINGER_RE = re.compile(
     r'ver\.?|version|short|shorts|cover|arrange(?:ment|d)?|remix|edit|key\s*[-+]?\d*'
     r'|guitar|piano|violin|acoustic|inst|off\s*vocal|karaoke|produced|live|3d|chibi|dance'
-    r'|medley|remaster|バージョン|アレンジ|ショート|カバー|ギター|ピアノ|弾き語り|キー|替え歌'
-    r'|投稿|ワンコーラス|合作|縛り|#|【|】', re.I)
+    r'|medley|remaster|partial|verse|バージョン|アレンジ|ショート|カバー|ギター|ピアノ|弾き語り|キー|替え歌'
+    r'|投稿|ワンコーラス|コーラス|部分|サビ|合作|縛り|#|【|】', re.I)
 SINGER_LEAD_RE = re.compile(r'^(?:w/\s*|with\s+|ft\.?\s*|feat\.?\s*|＆|&)', re.I)
 SINGER_SPLIT_RE = re.compile(r'\s*(?:&|＆|、|,|\+|/|\s+と\s+|\s+x\s+|\s+ft\.?\s*|\s+feat\.?\s*)\s*')
 
@@ -110,6 +129,7 @@ def now_kst():
 
 
 def save_setlists(sl):
+    finalize_data(sl)
     with open(SETLIST_PATH, 'w', encoding='utf-8') as f:
         json.dump(sl, f, ensure_ascii=False, separators=(',', ':'))
 
@@ -132,6 +152,232 @@ def _norm(s):
 def _norm_loose(s):
     """구분자(×·/, 괄호)를 남기고 공백·대소문자만 다듬는다 — 한 글자 이름 경계 판정용."""
     return re.sub(r'\s+', '', str(s or '')).lower()
+
+
+# ── 공통 정리: 제어 문자 · 비노래 챕터 · 45초 내 중복 (v2.2.21) ──────────
+CTRL_RE = re.compile(r'[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]')
+MARK_RE = re.compile(r'[①②③④⑤⑥⑦⑧⑨⑩⑪⑫]')
+TAIL_META_RE = re.compile(r'\s*[\(（\[【][^()（）\[\]【】]{1,80}[\)）\]】]\s*$')
+FEAT_TAIL_RE = re.compile(r'\s+(?:feat\.?|ft\.?|with|w/)\s*.*$', re.I)
+# 한 곡을 나눠 부른 조각에 붙는 구간 표시 — 이 표시가 있을 때만 end~start 간격으로도 병합한다
+SEG_LABEL_RE = re.compile(
+    r'short\s*ver|partial|from\s+the\s+[a-z0-9\- ]{0,20}(?:verse|chorus|pre-chorus|bridge)'
+    r'|\(verse\)|\(chorus\)|\(pre-chorus\)|\(bridge\)|since|サビ|ワンコーラス|ラスサビ|大サビ'
+    r'|(?<!\d)1番|2番|(?<!\d)１番|２番|イントロ|アウトロ', re.I)
+# 원곡 표기가 있어도 노래가 아닌 챕터 (Holodex 가 'Huge announcement' 같은 원곡을 붙이기도 한다)
+NONSONG_STRICT = {
+    '重大発表', '重大告知', '告知', '告知タイム', 'お知らせ', 'おしらせ', '宣伝', '声入り', '配信開始',
+    'エンドトーク', 'オープニング', 'エンディング', '開始', '終了', 'おわり', 'mc', 'op', 'ed',
+    'opening', 'ending', 'announcement',
+}
+
+
+def strip_ctrl(s):
+    """보이지 않는 제어 문자(LRM/RLM/임베딩/제로폭/BOM)를 지운다."""
+    s = CTRL_RE.sub('', str(s or ''))
+    return ''.join(c for c in s if unicodedata.category(c) not in ('Cf', 'Cc'))
+
+
+def canon_title(t):
+    """중복 판정용 제목 — 꼬리표(버전·키·가수)·①②·구분자를 걷어낸다."""
+    s = strip_ctrl(t)
+    while True:
+        m = TAIL_META_RE.search(s)
+        if not m:
+            break
+        s = s[:m.start()].rstrip()
+    s = FEAT_TAIL_RE.sub('', s)
+    s = MARK_RE.sub('', s)
+    s = re.split(r'\s+/\s+', s)[0]      # ' 곡명 / 영문명' 의 번역·원곡 표기 부분은 뺀다
+    s = re.sub(r'[\s\u3000・·.,、。:：\-–—_/\\\'"`!！?？~〜&＆×()（）\[\]【】]', '', s).lower()
+    return s
+
+
+def _tkey(t):
+    s = strip_ctrl(t)
+    return re.sub(r'[\s\u3000【】\[\]（）()「」『』!！?？~〜・…:：\-–—]+', '', s).lower()
+
+
+def is_non_song_title(t):
+    """`重大発表！` 처럼 곡이 아닌 챕터인가 (원곡 표기와 무관하게 판정)."""
+    k = _tkey(t)
+    if not k:
+        return True
+    return k in NONSONG_STRICT
+
+
+def titles_are_dup(a, b):
+    """제목이 같거나, 짧은 쪽이 긴 쪽의 앞부분인가 (짧은 쪽 4자 이상).
+    `波に名前をつけること、`⊂`…僕らの呼吸に…`, `サウダージ`⊂`サウダージ ※마지막 음 주의` 같은
+    잘린·수식 붙은 중복을 잡고, `rain`⊂`rainbowgirl` 같은 다른 곡은 start 간격 조건이 막는다."""
+    ca, cb = canon_title(a), canon_title(b)
+    if not ca or not cb:
+        return False
+    if ca == cb:
+        return True
+    short, long_ = (ca, cb) if len(ca) <= len(cb) else (cb, ca)
+    return len(short) >= 4 and long_.startswith(short)
+
+
+def _time_close(a, b):
+    """start 차 45초 이내인가 (브리프 기준 — 같은 순간에 중복 등록된 행)."""
+    try:
+        return abs(int(a.get('start') or 0) - int(b.get('start') or 0)) <= 45
+    except (TypeError, ValueError):
+        return False
+
+
+def _span_inside(a, b):
+    """한 행의 구간 안에 다른 행의 시작이 들어 있는가 — 같은 곡을 나눠 적은 조각·중복."""
+    try:
+        sa, sb = int(a.get('start') or 0), int(b.get('start') or 0)
+    except (TypeError, ValueError):
+        return False
+    first, second = (a, b) if sa <= sb else (b, a)
+    s1, s2 = min(sa, sb), max(sa, sb)
+    e = first.get('end')
+    if e in (None, '') or s1 == s2:
+        return False
+    try:
+        return s2 < int(e)
+    except (TypeError, ValueError):
+        return False
+
+
+def _segment_pair(a, b):
+    """한 곡을 나눠 부른 조각 쌍인가 — 앞 행 end 뒤 45초 이내로 이어지고,
+    제목에 (short ver.)·(partial)·(Verse)·(Chorus) 같은 구간 표시가 붙어 있을 때만."""
+    try:
+        sa, sb = int(a.get('start') or 0), int(b.get('start') or 0)
+    except (TypeError, ValueError):
+        return False
+    first, second = (a, b) if sa <= sb else (b, a)
+    e = first.get('end')
+    if e in (None, ''):
+        return False
+    try:
+        if not 0 <= int(second.get('start') or 0) - int(e) <= 45:
+            return False
+    except (TypeError, ValueError):
+        return False
+    return bool(SEG_LABEL_RE.search(str(first.get('title') or ''))
+                or SEG_LABEL_RE.search(str(second.get('title') or '')))
+
+
+def _split_names(s):
+    return [p.strip() for p in re.split(r'\s*,\s*|\s*、\s*|\s*/\s*', strip_ctrl(s)) if p.strip()]
+
+
+def _merge_cluster(group, orig_vote=None):
+    """중복 묶음을 한 행으로 — 시작은 가장 이른 쪽, 끝은 가장 늦은 쪽, m 은 합집합."""
+    titles = [strip_ctrl(r.get('title')).strip() for r in group]
+    title = MARK_RE.sub('', min(titles, key=lambda t: (len(t), titles.index(t)))).strip()
+    origs = [strip_ctrl(r.get('orig')).strip() for r in group if strip_ctrl(r.get('orig')).strip()]
+    orig = ''
+    if origs:
+        votes = (orig_vote or {}).get(canon_title(title)) or {}
+        orig = max(origs, key=lambda o: (votes.get(o, 0), len(o), -origs.index(o)))
+    names = []
+    for r in group:
+        for nm in _split_names(r.get('singers')):
+            if nm not in names:
+                names.append(nm)
+    starts, ends = [], []
+    for r in group:
+        try:
+            starts.append(int(r.get('start') or 0))
+        except (TypeError, ValueError):
+            starts.append(0)
+        if r.get('end') not in (None, ''):
+            try:
+                ends.append(int(r['end']))
+            except (TypeError, ValueError):
+                pass
+    row = {'start': min(starts), 'end': None, 'orig': orig}
+    end = max(ends) if ends else None
+    if end is not None and end > row['start']:
+        row['end'] = end
+    row['m'] = sorted({i for r in group for i in (r.get('m') or [])})
+    if names:
+        row['singers'] = ', '.join(names)
+    row['title'] = title
+    return row
+
+
+def merge_dup_rows(rows, orig_vote=None):
+    """한 영상 안의 45초 내 동일곡 중복을 병합한다 (진짜 재창·메들리는 건드리지 않는다)."""
+    n = len(rows)
+    if n < 2:
+        return rows
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    order = sorted(range(n), key=lambda i: int(rows[i].get('start') or 0))
+    for a in range(len(order)):
+        i = order[a]
+        si = int(rows[i].get('start') or 0)
+        for b in range(a + 1, len(order)):
+            j = order[b]
+            sj = int(rows[j].get('start') or 0)
+            if sj - si > 950:
+                break
+            if find(i) == find(j):
+                continue
+            if not titles_are_dup(rows[i].get('title'), rows[j].get('title')):
+                continue
+            if _time_close(rows[i], rows[j]) or _segment_pair(rows[i], rows[j]) or _span_inside(rows[i], rows[j]):
+                parent[find(j)] = find(i)
+    groups = {}
+    for i in range(n):
+        groups.setdefault(find(i), []).append(i)
+    out = []
+    for idxs in groups.values():
+        idxs.sort(key=lambda i: int(rows[i].get('start') or 0))
+        out.append(rows[idxs[0]] if len(idxs) == 1 else _merge_cluster([rows[i] for i in idxs], orig_vote))
+    out.sort(key=lambda r: (int(r.get('start') or 0), canon_title(r.get('title'))))
+    return out
+
+
+def build_orig_votes(sl):
+    """제목별 원곡 표기 다수결 표 — 중복 병합 때 어느 orig 를 남길지 정한다."""
+    votes = {}
+    for rows in sl['videos'].values():
+        for r in rows:
+            o = strip_ctrl(r.get('orig')).strip()
+            k = canon_title(r.get('title'))
+            if not o or not k:
+                continue
+            votes.setdefault(k, {})
+            votes[k][o] = votes[k].get(o, 0) + 1
+    return votes
+
+
+def finalize_data(sl):
+    """저장 전 공통 정리 — 제어 문자·비노래 챕터·중복 병합, 곡수/영상수 재계산."""
+    votes = build_orig_votes(sl)
+    dropped_nonsong = dropped_dup = 0
+    for vid, rows in list(sl['videos'].items()):
+        kept = []
+        for r in rows:
+            for f in ('title', 'orig', 'singers'):
+                if isinstance(r.get(f), str):
+                    r[f] = strip_ctrl(r[f])
+            if is_non_song_title(r.get('title')):
+                dropped_nonsong += 1
+                print(f"  − [비노래 챕터] {vid} {r.get('start')} {str(r.get('title'))[:40]}")
+                continue
+            kept.append(r)
+        merged = merge_dup_rows(kept, votes)
+        dropped_dup += max(0, len(kept) - len(merged))
+        sl['videos'][vid] = merged
+    sl['videoCount'] = len(sl['videos'])
+    sl['songCount'] = sum(len(v) for v in sl['videos'].values())
+    return dropped_nonsong, dropped_dup
 
 
 # ── 라이버 이름 사전 ───────────────────────────────────────────────
@@ -291,6 +537,8 @@ def is_chat_row(row):
     orig = str(row.get('orig') or '').strip()
     if not title:
         return True
+    if is_non_song_title(title):
+        return True
     if orig:
         return bool(re.fullmatch(r'\s*(?:雑談|잡담|質問コーナー|トーク|休憩|挨拶|あいさつ)\s*', title))
     dur = seg_duration(row)
@@ -367,7 +615,14 @@ def parse_singers(title):
             t = t[:m.start()].rstrip()
             continue
         if NON_SINGER_RE.search(inner) or len(inner) > 60:
-            break                      # 판본·편곡·키 표시는 제목에 그대로 둔다
+            # 판본·키·편곡 표시는 곡 이름이 아니므로 떼어낸다 (short ver. · partial · [Key -1] …)
+            # 단 (short ver.)·(partial)·(Verse) 같은 '구간' 표시는 중복 병합에 쓰이므로 남긴다
+            if SEG_LABEL_RE.search(inner):
+                break
+            t = t[:m.start()].rstrip()
+            if len(t) < 2:
+                break
+            continue
         lead = SINGER_LEAD_RE.match(inner)
         if lead:
             duet = True          # w/ · with · feat. = 영상 주인과 함께 부른 곡
@@ -452,6 +707,110 @@ def video_member_idxs(rows):
     return seen
 
 
+def songs_only_for(title):
+    """토크형(朝活·雑談·振り返り)만 Holodex songs 만 본다 — 순수 弾き語り·연주 방송은 설명·댓글까지."""
+    return bool(TALK_RE.search(title)) and not KARAOKE_RE.search(title)
+
+
+def _vdate(s):
+    try:
+        return date.fromisoformat(str(s or '')[:10])
+    except ValueError:
+        return None
+
+
+def sources_from_hd(hd, songs_only):
+    """Holodex 응답 → [(출처, 행)] — songs → 설명 → 댓글 순으로 모은다."""
+    out = []
+    if hd.get('songs'):
+        rows = []
+        for s in hd['songs']:
+            row = {'title': s.get('name', '') or '', 'orig': s.get('original_artist', '') or '',
+                   'start': int(s.get('start') or 0)}
+            if s.get('end'):
+                row['end'] = int(s['end'])
+            if row['title']:
+                rows.append(row)
+        if rows:
+            out.append(('holodex', rows))
+    if not songs_only:
+        desc_rows = parse_ts_lines(hd.get('description', ''))
+        if desc_rows:
+            out.append(('desc', desc_rows))
+        best = []
+        for c in (hd.get('comments') or []):
+            c_rows = parse_ts_lines(c.get('message', ''))
+            if len(c_rows) > len(best):
+                best = c_rows
+        if len(best) >= 3:
+            out.append(('comment', best))
+    return out
+
+
+def looks_like_english_chat(title):
+    """英文 잠담 댓글 타임스탬프인가 (곡 행에는 보통 'by · - · /' 로 아티스트가 붙는다)."""
+    t = str(title or '').strip()
+    if not t or not re.search(r'[A-Za-z]', t):
+        return False
+    if re.search(r'[\u3040-\u30ff\u3400-\u9fff]', t):
+        return False
+    if EN_SEP_RE.search(t):
+        return False
+    return len(t.split()) >= 4
+
+
+def combine_sources(sources, base_idxs, video_title, m_keys, members, name_idx):
+    """출처를 합쳐 저장할 행을 만든다 — Holodex songs 가 5곡 이상이면 그것이 바탕이 된다."""
+    cleaned = []
+    for src, rows in sources:
+        if src != 'holodex':
+            if len(rows) >= 6 and sum(1 for r in rows if looks_like_english_chat(r.get('title'))) * 2 >= len(rows):
+                continue              # 영문 잡담 댓글 목록 — 세트리스트가 아니다
+            rows = [r for r in rows if not looks_like_english_chat(r.get('title'))]
+        with_m = [{**r, 'm': base_idxs} for r in rows]
+        if src != 'holodex' and looks_like_chapter_list(with_m):
+            continue
+        c, _ = clean_rows(with_m, video_title, m_keys, members, name_idx)
+        if c:
+            cleaned.append((src, merge_dup_rows(c)))
+    if not cleaned:
+        return []
+    base_i = None
+    for i, (src, rows) in enumerate(cleaned):
+        if src == 'holodex' and len(rows) >= 5:
+            base_i = i
+            break
+    if base_i is None:
+        base_i = max(range(len(cleaned)), key=lambda i: len(cleaned[i][1]))
+    out = [dict(r) for r in cleaned[base_i][1]]
+    for i, (src, rows) in enumerate(cleaned):
+        if i == base_i:
+            continue
+        for r in rows:
+            if src != 'holodex' and not str(r.get('orig') or '').strip():
+                continue      # 원곡 없는 잡담 타임스탬프가 섞이는 것을 막는다
+            hit = None
+            for o in out:
+                if titles_are_dup(o.get('title'), r.get('title')) and _time_close(o, r):
+                    hit = o
+                    break
+            if hit is None:
+                out.append(dict(r))
+                continue
+            if not str(hit.get('orig') or '').strip() and r.get('orig'):
+                hit['orig'] = r['orig']
+            if r.get('end'):
+                try:
+                    hit['end'] = (int(r['end']) if hit.get('end') in (None, '')
+                                  else max(int(hit['end']), int(r['end'])))
+                except (TypeError, ValueError):
+                    pass
+            hit['m'] = sorted(set(hit.get('m') or []) | set(r.get('m') or []))
+    out = merge_dup_rows(out)
+    out.sort(key=lambda x: int(x.get('start') or 0))
+    return out
+
+
 def main():
     dry = '--dry-run' in sys.argv
     recheck = '--recheck' in sys.argv
@@ -515,8 +874,7 @@ def main():
             sl['videos'].pop(vid, None)
             sl['meta'].pop(vid, None)
         sl['members'] = members
-        sl['videoCount'] = len(sl['videos'])
-        sl['songCount'] = sum(len(v) for v in sl['videos'].values())
+        finalize_data(sl)
         sl['generatedAt'] = now_kst().isoformat(timespec='seconds')
         print(f'재점검: 영상 {rechecked}건 / 뺀 곡 {recheck_dropped}건 / 영상 제거 {len(emptied)}건 '
               f'→ 총 {sl["videoCount"]}영상 · {sl["songCount"]}곡')
@@ -533,41 +891,45 @@ def main():
         print('[fetch_setlists] HOLODEX_API_KEY missing', file=sys.stderr)
         sys.exit(1)
 
+    def fetch_hd(vid):
+        for attempt in range(4):
+            try:
+                req = urllib.request.Request(f'https://holodex.net/api/v2/videos/{vid}?c=1',
+                                             headers={'X-APIKEY': key, 'User-Agent': 'Mozilla/5.0'})
+                return json.loads(urllib.request.urlopen(req, timeout=20).read().decode())
+            except urllib.error.HTTPError as e:
+                if e.code == 429 and attempt < 3:
+                    time.sleep(5 * (attempt + 1))       # 속도 제한 — 잠시 기다렸다 다시
+                    continue
+                print(f'  [err] {vid}: {e}')
+                return None
+            except Exception as e:
+                print(f'  [err] {vid}: {e}')
+                return None
+        return None
+
     cands = {}
     for p in sorted(glob.glob(os.path.join(CHANNELS_DIR, '*.json'))):
         d = load_json(p) or {}
         ch = d.get('id', '')
         for it in d.get('items', []):
             vid = it.get('id', '')
-            if not vid or vid in existing:
+            if not vid or vid in existing or vid in SKIP_VIDS:
                 continue
             t = it.get('title', '')
             if 'メン限' in t or 'メンバー限定' in t:
                 continue
+            if NONSONG_STREAM_RE.search(t):
+                continue                      # 연습·게임·해설 방송 — 세트리스트가 아니다
             if KARAOKE_RE.search(t) and not KARAOKE_SKIP_RE.search(t):
                 cands[vid] = (ch, it, False)          # 노래방·歌枠 — songs → 설명 → 댓글
             elif (PERF_RE.search(t) and not PERF_SKIP_RE.search(t)
                   and not is_short_dur(it.get('duration'))):
-                songs_only = bool(TALK_RE.search(t)) or not KARAOKE_RE.search(t)
-                cands[vid] = (ch, it, songs_only)     # 연주·아사카츠 — Holodex songs 만
+                # 순수 弾き語り·연주 방송도 설명·댓글까지 본다 (朝活·雑談·振り返り만 songs 만)
+                cands[vid] = (ch, it, songs_only_for(t))
 
     for vid, (ch, it, songs_only) in cands.items():
-        hd = None
-        for attempt in range(4):
-            try:
-                req = urllib.request.Request(f'https://holodex.net/api/v2/videos/{vid}?c=1',
-                                             headers={'X-APIKEY': key, 'User-Agent': 'Mozilla/5.0'})
-                hd = json.loads(urllib.request.urlopen(req, timeout=20).read().decode())
-                break
-            except urllib.error.HTTPError as e:
-                if e.code == 429 and attempt < 3:
-                    time.sleep(5 * (attempt + 1))       # 속도 제한 — 잠시 기다렸다 다시
-                    continue
-                print(f'  [err] {vid}: {e}')
-                break
-            except Exception as e:
-                print(f'  [err] {vid}: {e}')
-                break
+        hd = fetch_hd(vid)
         if hd is None:
             continue
 
@@ -596,35 +958,10 @@ def main():
             print(f'  · 건너뜀(타인 솔로 커버) {vid} {raw_t[:50]}')
             continue
 
-        parsed, src = [], ''
-        if hd.get('songs'):
-            src = 'holodex'
-            for s in hd['songs']:
-                row = {'title': s.get('name', ''), 'orig': s.get('original_artist', '') or '',
-                       'start': int(s.get('start') or 0), 'm': base_idxs}
-                if s.get('end'):
-                    row['end'] = int(s['end'])
-                if row['title']:
-                    parsed.append(row)
-        elif not songs_only:
-            desc_rows = parse_ts_lines(hd.get('description', ''))
-            if desc_rows:
-                src = 'desc'
-                parsed = [{**r, 'm': base_idxs} for r in desc_rows]
-            else:
-                for c in (hd.get('comments') or []):
-                    c_rows = parse_ts_lines(c.get('message', ''))
-                    if len(c_rows) >= 3:
-                        src = 'comment'
-                        parsed = [{**r, 'm': base_idxs} for r in c_rows]
-                        break
-
-        if not parsed or not base_idxs:
+        if not base_idxs:
             continue
-        if src != 'holodex' and looks_like_chapter_list(parsed):
-            print(f'  · 건너뜀(잡담 챕터 목록) {vid} {raw_t[:50]}')
-            continue
-        rows, dropped = clean_rows(parsed, raw_t, m_keys, members, name_idx)
+        sources = sources_from_hd(hd, songs_only)
+        rows = combine_sources(sources, base_idxs, raw_t, m_keys, members, name_idx)
         if not rows:
             print(f'  · 건너뜀(남은 곡 없음) {vid} {raw_t[:50]}')
             continue
@@ -632,20 +969,81 @@ def main():
         sl['meta'][vid] = {'d': it.get('date', ''), 't': raw_t}
         added_vids += 1
         added_songs += len(rows)
-        extra = f' (뺀 행 {len(dropped)})' if dropped else ''
-        print(f'  + {vid} [{src}] {len(rows)}곡{extra} — {raw_t[:45]}')
+        src = '+'.join(s for s, _ in sources)
+        print(f'  + {vid} [{src}] {len(rows)}곡 — {raw_t[:45]}')
         time.sleep(0.4)
         if not dry and added_vids % 25 == 0:
             save_setlists(sl)          # 오래 걸리는 백필 — 중간에 끊겨도 진행분은 남긴다
 
-    if added_vids:
-        sl['members'] = members
-        sl['videoCount'] = len(sl['videos'])
-        sl['songCount'] = sum(len(v) for v in sl['videos'].values())
-        sl['generatedAt'] = now_kst().isoformat(timespec='seconds')
-        if not dry:
-            save_setlists(sl)
-    print(f'Done: +{added_vids} videos / +{added_songs} songs '
+    # ── 최근 방송 재수집 (v2.2.21) ──────────────────────────────────
+    # 이미 저장된 영상이라도 최근 7일 이내, 또는 최근 14일 이내인데 곡이 2곡 이하면
+    # 건너뛰지 않고 다시 조회해 새로 찾은 곡을 더한다 (기존 곡은 지우지 않는다).
+    refetch, refetched, refetch_added = [], 0, 0
+    today = now_kst().date()
+    for vid, rows in sl['videos'].items():
+        d = _vdate((sl['meta'].get(vid) or {}).get('d'))
+        if not d:
+            continue
+        age = (today - d).days
+        if 0 <= age <= 7 or (8 <= age <= 14 and len(rows) <= 2):
+            refetch.append(vid)
+
+    for vid in refetch:
+        rows0 = sl['videos'].get(vid) or []
+        meta = sl['meta'].get(vid) or {}
+        raw_t = meta.get('t') or ''
+        hd = fetch_hd(vid)
+        if hd is None:
+            continue
+        raw_t = raw_t or hd.get('title') or ''
+        base_idxs = video_member_idxs(rows0)
+        if not base_idxs:
+            continue
+        m_keys = member_keys_of(base_idxs, members, name_idx, unit_map)
+        sources = sources_from_hd(hd, songs_only_for(raw_t))
+        new_rows = combine_sources(sources, base_idxs, raw_t, m_keys, members, name_idx)
+        added = 0
+        out = [dict(r) for r in rows0]
+        for r in new_rows:
+            hit = None
+            for o in out:
+                if titles_are_dup(o.get('title'), r.get('title')) and _time_close(o, r):
+                    hit = o
+                    break
+            if hit is None:
+                out.append(dict(r))
+                added += 1
+                continue
+            if not str(hit.get('orig') or '').strip() and r.get('orig'):
+                hit['orig'] = r['orig']
+            if r.get('end'):
+                try:
+                    hit['end'] = (int(r['end']) if hit.get('end') in (None, '')
+                                  else max(int(hit['end']), int(r['end'])))
+                except (TypeError, ValueError):
+                    pass
+            hit['m'] = sorted(set(hit.get('m') or []) | set(r.get('m') or []))
+        merged = merge_dup_rows(out)
+        merged.sort(key=lambda x: int(x.get('start') or 0))
+        if added or len(merged) != len(rows0):
+            sl['videos'][vid] = merged
+            if raw_t:
+                sl['meta'].setdefault(vid, {})
+                sl['meta'][vid]['t'] = raw_t
+            refetched += 1
+            refetch_added += max(0, len(merged) - len(rows0))
+            print(f'  ~ {vid} 재수집 {len(rows0)}→{len(merged)}곡 [{len(sources)}출처] — {raw_t[:45]}')
+        else:
+            print(f'  ~ {vid} 다시 봤지만 새 곡 없음 ({len(rows0)}곡) — {raw_t[:40]}')
+        time.sleep(0.4)
+
+    sl['members'] = members
+    sl['videoCount'] = len(sl['videos'])
+    sl['songCount'] = sum(len(v) for v in sl['videos'].values())
+    sl['generatedAt'] = now_kst().isoformat(timespec='seconds')
+    if (added_vids or refetched) and not dry:
+        save_setlists(sl)
+    print(f'Done: +{added_vids} videos / +{added_songs} songs · 재수집 {refetched}건(+{refetch_added}곡) '
           f'(total {sl["songCount"]} songs / {sl["videoCount"]} videos)')
 
 
@@ -670,6 +1068,11 @@ def parse_ts_lines(text):
         if ' / ' in after:
             p = after.split(' / ', 1)
             title, orig = p[0].strip(), p[1].strip()
+        elif re.search(r'/[\s　]', after):
+            # '곡명/ 아티스트' 처럼 슬래시 뒤에만 공백이 있는 표기 (댓글 세트리스트에서 흔하다)
+            p = re.split(r'/[\s　]', after, 1)
+            if len(p[0].strip()) >= 2 and len(p[1].strip()) <= 40:
+                title, orig = p[0].strip(), p[1].strip()
         elif ' - ' in after:
             p = after.split(' - ', 1)
             title, orig = p[0].strip(), p[1].strip()
