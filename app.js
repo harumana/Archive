@@ -2717,6 +2717,9 @@
   /* 월 달력·연 달력·시리즈가 같이 쓰는 공통 필터 (별표·시청·할일·태그·검색어 …) */
   function passCommonFilter(it, q){
     if (it.isCustom && it.kind === 'memo') return false;   /* 스크랩은 스크랩 탭에서만 */
+    /* 유튜브 주소·ID 를 넣으면 채널 범위·쇼츠 숨김을 넘어 그 영상 하나만 보여준다 (v2.2.18) */
+    const qVid = q ? ytVideoIdOf(S.query.trim()) : '';
+    if (qVid) return it.id === qVid;
     if (!matchItem(it)) return false;
     if (!S.showShorts && isShortOrClip(it)) return false;
     if (S.doneOnly && !(summaryText(it) || it.status === 'done')) return false;
@@ -2727,9 +2730,6 @@
     if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
     if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
     if (q) {
-      /* 유튜브 주소를 붙여넣으면 그 영상 하나만 (v2.2.18) */
-      const qVid = ytVideoIdOf(S.query.trim());
-      if (qVid) return it.id === qVid;
       const hay = [it.title, it.koTitle, itemTitle(it), it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' '), setlistHay(it.id)].join(' ');
       if (!hitSearch(hay, searchTermsCached(q))) return false;
     }
@@ -4042,7 +4042,8 @@
     const all = collectSetlistPerfs();
     const hasTopCh = !!(S.curCh && S.curCh !== 'all');
     const tJas = topChJaList();
-    const scoped = hasTopCh
+    const qVidScoped = ytVideoIdOf((S.slq || '').trim());   /* 주소를 넣으면 채널 범위를 넘어 그 영상만 */
+    const scoped = (hasTopCh && !qVidScoped)
       ? all.filter(p => p.ch === S.curCh || (tJas.length && tJas.some(j => p.members.indexOf(j) >= 0)))
       : all;
     /* 필터는 상단 한 줄로 — ♡ 토글이 '저장한 곡만', 나머지는 채널 칩·검색이 맡는다 */
@@ -4060,7 +4061,7 @@
       ? (hasTopCh ? likedList.filter(p => p.ch === S.curCh || (tJas.length && tJas.some(j => (p.members || []).indexOf(j) >= 0))) : likedList)
       : scoped;
     /* 쇼츠·클립은 기본으로 뺀다 — 시리즈 탭과 같은 규칙 (v2.2.18) */
-    const basePerfs = basePerfs0.filter(p => !slgPerfIsShortOrClip(p));
+    const basePerfs = basePerfs0.filter(p => !slgPerfIsShortOrClip(p) || (qVidScoped && p.vid === qVidScoped));
     const q = (S.slq || '').trim().toLowerCase();
     const qVid = ytVideoIdOf((S.slq || '').trim());
     const qParts = q ? q.split(/\s+/).filter(Boolean) : [];
