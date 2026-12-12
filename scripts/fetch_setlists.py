@@ -14,13 +14,16 @@
    다른 라이버의 솔로곡이면 그 곡만 뺀다. (듀엣·합창은 남긴다)
 4) 저장 전 `start` 초 오름차순 정렬 + 제목 뒤 `(가수명)`·`[3D Live]` 꼬리표 정리
    (가수는 `singers` 필드로 옮긴다 — 앱이 원곡 아래에 그대로 보여준다)
+5) 연주 방송 수집 (v2.2.20) — `歌枠` 말고도 제목에 🎻·🎹·🎸·演奏·弾き語り·弾いてみた·
+   ピアノ·バイオリン·アコギ 가 있는 연주·아사카츠 방송도 후보에 넣는다. 이쪽은 댓글·설명에
+   잡담 타임스탬프가 많으므로 **Holodex `songs` 만** 쓰고 설명·댓글은 읽지 않는다.
 
 사용법
   HOLODEX_API_KEY=... python3 scripts/fetch_setlists.py            # 새 노래방 영상 수집
   HOLODEX_API_KEY=... python3 scripts/fetch_setlists.py --dry-run  # 확인만
   python3 scripts/fetch_setlists.py --recheck                       # 이미 저장된 세트리스트에 필터 재적용
 """
-import os, sys, json, glob, re, time, urllib.request
+import os, sys, json, glob, re, time, urllib.request, urllib.error
 from datetime import datetime, timezone, timedelta
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -62,6 +65,18 @@ SENTENCE_MIN_WORDS = 5     # 또는 낱말 5개 이상
 MIN_SEG_SEC = 15           # 15초 미만 = 노래 구간이 아니다
 MAX_SEG_SEC = 900          # 15분 초과 = 노래 한 곡이 아니다
 
+# ── 후보 판별 (v2.2.20) ─────────────────────────────────────────────
+# 연주·아사카츠 방송은 제목에 🎻·🎹·🎸·演奏·弾き語り·弾いてみた·ピアノ·バイオリン·アコギ 가
+# 있는 경우도 후보에 넣는다. 이런 토크·연주 방송은 설명·댓글에 잡담 타임스탬프가 많으므로
+# Holodex songs 만 쓰고 설명·댓글 파싱은 타지 않는다 (songs_only).
+KARAOKE_RE = re.compile(r'歌枠|カラオケ|歌リレー|歌い続ける|100曲|50曲|30曲|20曲|karaoke|singing', re.I)
+KARAOKE_SKIP_RE = re.compile(
+    r'歌ってみた|切り抜き|Shorts|#shorts|朝活|雑談|スパチャ|すぱちゃ|振り返り|同時視聴|Rain World', re.I)
+PERF_RE = re.compile(r'🎻|🎹|🎸|演奏|弾き語り|弾いてみた|ピアノ|バイオリン|ヴァイオリン|アコギ')
+PERF_SKIP_RE = re.compile(r'歌ってみた|#shorts|Shorts|同時視聴|Rain World', re.I)
+TALK_RE = re.compile(r'朝活|雑談|振り返り', re.I)
+SHORT_SEC = 65          # 이하 = 쇼츠·클립 (앱 isShort 과 같은 기준)
+
 # ── 필터 2: 남의 솔로 커버 ─────────────────────────────────────────
 COVER_SIGNAL_RE = re.compile(
     r'歌ってみた|歌って踊ってみた|踊ってみた|歌みた|セルフカバー|カバー|(?<![a-z])cover(?![a-z])'
@@ -92,6 +107,22 @@ def load_json(path, default=None):
 
 def now_kst():
     return datetime.now(timezone(timedelta(hours=9)))
+
+
+def save_setlists(sl):
+    with open(SETLIST_PATH, 'w', encoding='utf-8') as f:
+        json.dump(sl, f, ensure_ascii=False, separators=(',', ':'))
+
+
+def is_short_dur(dur):
+    """'0:59' 같은 길이가 쇼츠·클립인가 (없으면 False — 아는 것만 짧다고 본다)."""
+    p = str(dur or '').split(':')
+    if len(p) != 2:
+        return False
+    try:
+        return int(p[0]) * 60 + int(p[1]) <= SHORT_SEC
+    except ValueError:
+        return False
 
 
 def _norm(s):
@@ -513,17 +544,31 @@ def main():
             t = it.get('title', '')
             if 'メン限' in t or 'メンバー限定' in t:
                 continue
-            if re.search(r'歌枠|カラオケ|歌リレー|歌い続ける|100曲|50曲|30曲|20曲|karaoke|singing', t, re.I) and not re.search(
-                    r'歌ってみた|切り抜き|Shorts|#shorts|朝活|雑談|スパチャ|すぱちゃ|振り返り|同時視聴|Rain World', t, re.I):
-                cands[vid] = (ch, it)
+            if KARAOKE_RE.search(t) and not KARAOKE_SKIP_RE.search(t):
+                cands[vid] = (ch, it, False)          # 노래방·歌枠 — songs → 설명 → 댓글
+            elif (PERF_RE.search(t) and not PERF_SKIP_RE.search(t)
+                  and not is_short_dur(it.get('duration'))):
+                songs_only = bool(TALK_RE.search(t)) or not KARAOKE_RE.search(t)
+                cands[vid] = (ch, it, songs_only)     # 연주·아사카츠 — Holodex songs 만
 
-    for vid, (ch, it) in cands.items():
-        try:
-            req = urllib.request.Request(f'https://holodex.net/api/v2/videos/{vid}?c=1',
-                                         headers={'X-APIKEY': key, 'User-Agent': 'Mozilla/5.0'})
-            hd = json.loads(urllib.request.urlopen(req, timeout=15).read().decode())
-        except Exception as e:
-            print(f'  [err] {vid}: {e}')
+    for vid, (ch, it, songs_only) in cands.items():
+        hd = None
+        for attempt in range(4):
+            try:
+                req = urllib.request.Request(f'https://holodex.net/api/v2/videos/{vid}?c=1',
+                                             headers={'X-APIKEY': key, 'User-Agent': 'Mozilla/5.0'})
+                hd = json.loads(urllib.request.urlopen(req, timeout=20).read().decode())
+                break
+            except urllib.error.HTTPError as e:
+                if e.code == 429 and attempt < 3:
+                    time.sleep(5 * (attempt + 1))       # 속도 제한 — 잠시 기다렸다 다시
+                    continue
+                print(f'  [err] {vid}: {e}')
+                break
+            except Exception as e:
+                print(f'  [err] {vid}: {e}')
+                break
+        if hd is None:
             continue
 
         raw_t = it.get('title') or hd.get('title') or ''
@@ -561,7 +606,7 @@ def main():
                     row['end'] = int(s['end'])
                 if row['title']:
                     parsed.append(row)
-        else:
+        elif not songs_only:
             desc_rows = parse_ts_lines(hd.get('description', ''))
             if desc_rows:
                 src = 'desc'
@@ -576,7 +621,7 @@ def main():
 
         if not parsed or not base_idxs:
             continue
-        if looks_like_chapter_list(parsed):
+        if src != 'holodex' and looks_like_chapter_list(parsed):
             print(f'  · 건너뜀(잡담 챕터 목록) {vid} {raw_t[:50]}')
             continue
         rows, dropped = clean_rows(parsed, raw_t, m_keys, members, name_idx)
@@ -589,7 +634,9 @@ def main():
         added_songs += len(rows)
         extra = f' (뺀 행 {len(dropped)})' if dropped else ''
         print(f'  + {vid} [{src}] {len(rows)}곡{extra} — {raw_t[:45]}')
-        time.sleep(0.15)
+        time.sleep(0.4)
+        if not dry and added_vids % 25 == 0:
+            save_setlists(sl)          # 오래 걸리는 백필 — 중간에 끊겨도 진행분은 남긴다
 
     if added_vids:
         sl['members'] = members
@@ -597,8 +644,7 @@ def main():
         sl['songCount'] = sum(len(v) for v in sl['videos'].values())
         sl['generatedAt'] = now_kst().isoformat(timespec='seconds')
         if not dry:
-            with open(SETLIST_PATH, 'w', encoding='utf-8') as f:
-                json.dump(sl, f, ensure_ascii=False, separators=(',', ':'))
+            save_setlists(sl)
     print(f'Done: +{added_vids} videos / +{added_songs} songs '
           f'(total {sl["songCount"]} songs / {sl["videoCount"]} videos)')
 

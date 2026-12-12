@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.19';
+  const APP_VERSION = 'v2.2.20';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -2162,8 +2162,15 @@
   }
   /* 클립 — 공식 채널이 올린 切り抜き(키리누키) 영상·kind:'clip' 짧은 하이라이트.
      '쇼츠 숨김' 스위치 하나로 쇼츠와 같이 접힌다 (v116). */
+  function isPerfCover(it){
+    /* 【演奏切り抜き】 한 곡 완곡 연주 커버 — 演奏切り抜き라도 65초(쇼츠 기준)를 넘으면 클립이 아니다 (v2.2.20) */
+    if (!/演奏切り抜き|演奏切抜き/.test(it.title || '')) return false;
+    const p = (it.duration || '').split(':').map(Number);
+    return p.length === 2 && !isNaN(p[0]) && !isNaN(p[1]) && (p[0] * 60 + p[1]) > 65;
+  }
   function isClip(it){
     if (it.kind === 'clip' || it.manualClip) return true;
+    if (isPerfCover(it)) return false;
     return /切り抜き|きりぬき|切りぬき/.test(it.title || '');
   }
   /* 쇼츠·클립을 함께 접는 판별 — 방송 달력·연 달력·시리즈 공통 */
@@ -3886,9 +3893,11 @@
   /* 歌 목록에서 쇼츠·클립을 기본 제외 — 원본 아이템이 있으면 isShortOrClip, 없으면 제목·방송명으로 (v2.2.18) */
   function slgPerfIsShortOrClip(p){
     const it = (S.items && S.items.get) ? S.items.get(p.vid) : null;
-    if (it && isShortOrClip(it)) return true;
-    const t = [it && it.title, p.bt, p.title].filter(Boolean).join(' ');
-    if (/#shorts?\b|切り抜き|きりぬき|切りぬき/i.test(t)) return true;
+    if (it) return isShortOrClip(it);
+    const t = [p.bt, p.title].filter(Boolean).join(' ');
+    if (/#shorts?\b/i.test(t)) return true;
+    /* 【演奏切り抜き】 완곡 연주 커버는 클립으로 보지 않는다 (v2.2.20) */
+    if (/切り抜き|きりぬき|切りぬき/i.test(t) && !/演奏切り抜き/.test(t)) return true;
     return false;
   }
 
