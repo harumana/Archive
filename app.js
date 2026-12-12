@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.16';
+  const APP_VERSION = 'v2.2.17';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -230,6 +230,8 @@
     return [];
   }
   function builtinEnabled(){ return !!activePreset(); }
+  /* 즨(@ogu) 님 프리셋으로 열렸나 — 공용 시트 구독 현황의 who를 가른다 */
+  function isOguUser(){ return activePreset() === PRESET_OGU; }
   function enableBuiltin(silent, name){
     const target = (name === PRESET_OGU || name === PRESET_JJOO) ? name : (activePreset() || PRESET_JJOO);
     localStorage.setItem(PRESET_KEY, target);
@@ -279,6 +281,7 @@
   function saveCustomChannels(arr){
     localStorage.setItem('bg_custom_ch', JSON.stringify(arr));
     scheduleSync(true);
+    scheduleSubsSync();
   }
   /* 내가 추가한 채널을 지운다 — 채널 목록·영상 캐시·최애에서 같이 빠진다 */
   function deleteCustomChannel(id){
@@ -4422,6 +4425,37 @@
     } catch (e) {}
   }
 
+  /* ── 구독 현황(켜 둔 라이버)을 공용 시트로 ────────────────
+     마루(쭈 님)와 이스밍(즨 님)이 서로 메시지를 주고받지 않고
+     시트의 Subs 탭만 보고 누가 어느 라이버를 챙길지 나눠 갖는다.
+     · 라이버를 켜고 끌 때(saveFav) · 커스텀 채널이 바뀔 때(saveCustomChannels)
+     · 앱을 열 때 1회(디바운스) 보낸다.
+     · 프리셋 없이 연 빈 화면은 누구의 구독도 아니므로 보내지 않고,
+       부팅이 끝나기 전(subsBooted=false)에는 빈 값으로 덮어쓰지 않는다. */
+  let subsTimer = null;
+  let subsBooted = false;
+  function subsWho(){ return isOguUser() ? 'ogu' : 'jjoo'; }
+  function subsCustomList(){
+    return customChannels().map(c => ({
+      id: c.id, channelId: c.channelId, name: c.name || '', handle: c.handle || '',
+      color: c.color || '', isUnit: !!c.isUnit
+    }));
+  }
+  function pushSubsNow(){
+    if (!SHARED_SETLIST_URL || !builtinEnabled()) return;
+    pushSharedSetlist({
+      action: 'sync_subs', who: subsWho(),
+      channels: Array.isArray(S.fav) ? S.fav.slice(0) : [],
+      customChannels: subsCustomList(),
+      updatedAt: new Date().toISOString()
+    });
+  }
+  function scheduleSubsSync(){
+    if (!subsBooted || !builtinEnabled()) return;
+    clearTimeout(subsTimer);
+    subsTimer = setTimeout(pushSubsNow, 1500);
+  }
+
   function ensureSetlists(){
     if (setlistMap) return Promise.resolve(setlistMap);
     if (setlistPromise) return setlistPromise;
@@ -4508,7 +4542,7 @@
       pushSharedSetlist({
         action: 'upsert', id: seg.id, videoId: vid, title: seg.title || '',
         orig: seg.orig || '', start: seg.start || 0, end: seg.end == null ? '' : seg.end,
-        singers: singer, addedBy: IS_OGU ? 'ogu' : 'jjoo', updatedAt: now
+        singers: singer, addedBy: isOguUser() ? 'ogu' : 'jjoo', updatedAt: now
       });
     }
     return ok;
@@ -6516,6 +6550,7 @@
   function saveFav(){
     localStorage.setItem('bg_fav_ch', JSON.stringify(S.fav));
     scheduleSync();
+    scheduleSubsSync();
   }
   function loadFav(){
     try {
@@ -7655,6 +7690,7 @@
             const fav = JSON.parse(localStorage.getItem('bg_fav_ch') || 'null');
             if (Array.isArray(fav) && fav.length) S.fav = fav;
           } catch (e) {}
+          scheduleSubsSync();
           renderChips();
           renderAll();
         } catch (e) {
@@ -11507,6 +11543,8 @@
     prefetchRest();
     refreshStaleCustom();
     registerSW();
+    subsBooted = true;            /* 여기서부터 켜고 끈 라이버가 공용 시트로 나간다 */
+    scheduleSubsSync();
     if (restoreSyncSession()) {
       drivePullThenPush().then(async ch => {
         /* 드라이브 백업이 기본 채널을 켜 두었다면(내 백업) 이 기기에서도 이어서 불러온다 */
@@ -11525,6 +11563,7 @@
             if (man) S.manifest = man;
             S.fav = loadFav();
             if (S.curCh !== 'all' && !S.chMap[S.curCh]) S.curCh = S.fav[0] || 'all';
+            scheduleSubsSync();
             applyChannelOverrides();
             try { await ensureScope(S.curCh); } catch (e) {}
             renderChips();
@@ -11537,6 +11576,7 @@
           S.fav = loadFav();
           if (!S.fav.length && customChannels().length) { S.fav = customChannels().map(c => c.id); saveFav(); }
           if (S.curCh !== 'all' && !S.chMap[S.curCh]) S.curCh = S.fav[0] || 'all';
+          scheduleSubsSync();
           refreshStaleCustom();
           renderChips(); renderAll();
         }
