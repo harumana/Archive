@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.18';
+  const APP_VERSION = 'v2.2.19';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -4904,6 +4904,7 @@
   }
 
   let detailOpenId = '';
+  let detailYtBase = '', detailYtId = '';   /* 상세 창 유튜브 바로가기 — 기본 주소와 그 영상 ID (v2.2.19) */
   let sheetMode = '';   /* '' | 'queue' — 지금 시트가 무엇을 그렸는지 */
   let segYtSeq = 0;   /* YT.Player 는 id 문자열을 받는다 — 매번 새 id 로 만든다 */
   function segDetach(){
@@ -4915,6 +4916,7 @@
     const dock = $('segYtDock');
     if (dock) { dock.innerHTML = ''; dock.hidden = true; }
     syncSegDockPos();
+    syncDetailYtLink();
   }
   function segStopTick(){ if (segState.timer) { clearInterval(segState.timer); segState.timer = null; } }
   function segStartTick(){ segStopTick(); segState.timer = setInterval(segTick, 200); }
@@ -5018,13 +5020,7 @@
       queueBtn.innerHTML = QUEUE_SVG;
       queueBtn.onclick = openQueueSheet;
     }
-    /* 미니바 반복 버튼 — 상세 창과 같은 segState.repeat 를 쓴다 (v2.2.18) */
-    const loopBtn = $('segMiniLoop');
-    if (loopBtn && !loopBtn.dataset.wired) {
-      loopBtn.dataset.wired = '1';
-      loopBtn.innerHTML = REPEAT_SVG + '<i class="seg-mini-loop-one" aria-hidden="true">1</i>';
-      loopBtn.onclick = cycleSegRepeat;
-    }
+    /* 상세 창과 같은 segState.repeat 를 쓴다 (v2.2.19 — 버튼은 대기열 시트 안) */
     syncSegRepeatUI();
     if (sheetEl && !sheetEl.dataset.segScroll) {
       sheetEl.dataset.segScroll = '1';
@@ -5175,6 +5171,7 @@
       }
     }
     updateSegPlayIcon();
+    syncDetailYtLink();
   }
 
   function updateSegPlayIcon(){
@@ -5359,13 +5356,17 @@
         `<span class="ss-headsub">${rows.length}곡</span>` +
         `<button type="button" class="sheet-close" id="qsClose" aria-label="닫기">✕</button></div>` +
       `<div class="qs-tools">` +
+        `<button type="button" class="qs-tool qs-rep${segState.repeat !== 'off' ? ' on' : ''}" id="qsRepeat" aria-pressed="${segState.repeat !== 'off' ? 'true' : 'false'}">${REPEAT_SVG}<span id="qsRepTxt">반복</span></button>` +
         `<button type="button" class="qs-tool${segState.shuffle ? ' on' : ''}" id="qsShuffle" aria-pressed="${segState.shuffle ? 'true' : 'false'}">${SHUF_SVG}<span>셔플</span></button>` +
         (rows.length > 1 ? `<button type="button" class="qs-tool" id="qsClear">비우기</button>` : '') +
       `</div>` +
       listHtml;
     if (sheetEl) sheetEl.scrollTop = 0;
+    syncSegRepeatUI();
     const cl = $('qsClose');
     if (cl) cl.onclick = closeSheet;
+    const rp = $('qsRepeat');
+    if (rp) rp.onclick = cycleSegRepeat;
     const sh = $('qsShuffle');
     if (sh) sh.onclick = () => {
       segState.shuffle = !segState.shuffle;
@@ -5483,21 +5484,24 @@
     updateSegUI(nt);
   }
 
-  /* 반복 상태를 상세 창(slRepeat)과 미니바(segMiniLoop)에 동시에 반영 — v2.2.18 */
+  /* 반복 상태를 상세 창(slRepeat)과 재생 대기열 시트(qsRepeat)에 함께 반영 — v2.2.19 */
   function syncSegRepeatUI(){
-    const on = segState.repeat !== 'off';
-    const label = segState.repeat === 'off' ? '반복: 꺼짐' : (segState.repeat === 'all' ? '반복: 전체' : '반복: 한 구간');
+    const rep = segState.repeat;
+    const on = rep !== 'off';
+    const label = rep === 'off' ? '반복: 꺼짐' : (rep === 'all' ? '반복: 전체' : '반복: 한 구간');
     const b = $('slRepeat');
     if (b) { b.classList.toggle('is-on', on); b.title = label; }
     const one = $('slRepOne');
-    if (one) one.hidden = segState.repeat !== 'one';
-    const m = $('segMiniLoop');
-    if (m) {
-      m.classList.toggle('is-on', on);
-      m.classList.toggle('is-one', segState.repeat === 'one');
-      m.title = label;
-      m.setAttribute('aria-label', label);
-      m.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (one) one.hidden = rep !== 'one';
+    const q = $('qsRepeat');
+    if (q) {
+      q.classList.toggle('is-on', on);
+      q.classList.toggle('is-one', rep === 'one');
+      q.title = label;
+      q.setAttribute('aria-label', label);
+      q.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const t = $('qsRepTxt');
+      if (t) t.textContent = rep === 'off' ? '반복' : (rep === 'all' ? '전체 반복' : '한 곡 반복');
     }
   }
 
@@ -5505,6 +5509,24 @@
     segState.repeat = segState.repeat === 'off' ? 'all' : (segState.repeat === 'all' ? 'one' : 'off');
     syncSegRepeatUI();
     toast(segState.repeat === 'off' ? '반복 꺼짐' : (segState.repeat === 'all' ? '전체 반복' : '한 구간 반복'));
+  }
+
+  /* 상세 창 유튜브 바로가기 주소 — 이 영상의 구간을 재생 중이면 그 곡 시작 지점에서 열린다 (v2.2.19) */
+  function ytLinkHref(base, playId){
+    base = String(base || '');
+    if (!base) return '';
+    if (!playId || !isYtUrl(base)) return base;
+    if (segState.vid !== playId || !segState.player) return base;
+    const cur = segState.items[segState.idx];
+    const start = cur ? Math.floor(Number(cur.start) || 0) : 0;
+    if (!(start > 0)) return base;
+    return base + (base.includes('?') ? '&' : '?') + 't=' + start + 's';
+  }
+  function syncDetailYtLink(){
+    const a = $('linkYtBtn');
+    if (!a || !detailYtBase) return;
+    const href = ytLinkHref(detailYtBase, detailYtId);
+    if (a.getAttribute('href') !== href) a.setAttribute('href', href);
   }
 
   function openSegPanel(it, opt){
@@ -5783,6 +5805,12 @@
       bottomParts += `<button type="button" class="setlist-btn" id="setlistBtn" aria-expanded="false" aria-controls="setlistPanel" title="Setlist · 구간 반복">Setlist${segCnt ? ` · ${segCnt}` : ''}</button>`;
     }
     bottomParts += `<div class="act-right">`;
+    /* 일반 영상의 유튜브 바로가기 — 🔖 왼쪽에 아이콘 하나. 구간을 재생 중이면 그 지점으로 (v2.2.19) */
+    detailYtBase = ''; detailYtId = '';
+    if (!it.isCustom && ytUrl) {
+      detailYtBase = ytUrl; detailYtId = playId;
+      bottomParts += `<a class="btn-watch state link-orig" id="linkYtBtn" href="${esc(ytLinkHref(ytUrl, playId))}" target="_blank" rel="noopener" aria-label="유튜브에서 열기" title="유튜브에서 열기">${YT_SVG}</a>`;
+    }
     /* 스크랩·메모의 원문 링크 — ☆ 왼쪽 자리에 선 링크 아이콘 + '원문' */
     if (it.isCustom && ytUrl) {
       bottomParts += `<a class="btn-watch state link-orig" id="linkOrigBtn" href="${esc(ytUrl)}" target="_blank" rel="noopener" title="원문 열기">${EXT_SVG}<span>원문</span></a>`;

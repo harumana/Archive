@@ -2708,15 +2708,6 @@ nav.chips.reordering .avchip:not(.dragging){opacity:.5}
 }
 .seg-mini-btn svg{width:18px;height:18px;display:block;fill:currentColor}
 .seg-mini-btn:active{background:color-mix(in srgb,var(--ink) 10%,transparent)}
-/* 미니바 반복 버튼 — 켜지면 강조, '한 구간'일 땐 작은 1 배지 (v2.2.18) */
-.seg-mini-loop{width:30px;height:30px;position:relative;color:var(--ink3)}
-.seg-mini-loop svg{width:17px;height:17px;fill:currentColor}
-.seg-mini-loop.is-on{color:var(--accent)}
-.seg-mini-loop .seg-mini-loop-one{
-  position:absolute;right:1px;bottom:0;display:none;
-  font-size:8px;font-weight:800;font-style:normal;line-height:1;color:var(--accent);
-}
-.seg-mini-loop.is-one .seg-mini-loop-one{display:block}
 .seg-mini-close{color:var(--ink3);font-size:14px;font-weight:700}
 .seg-yt-dock{position:fixed;overflow:hidden;background:#000}
 .seg-yt-dock[hidden]{display:none}
@@ -2949,10 +2940,9 @@ body.kb-open .seg-mini{display:none}
 /* 미니바 ≡ 대기열 버튼 — 컨트롤이 하나 늘어 제목 자리를 조금 넓힌다 */
 .seg-mini{gap:6px}
 @media (max-width:420px){
-  /* 390px 폭에서 반복 버튼이 더해져도 컨트롤이 넘치지 않게 간격을 줄인다 */
+  /* 390px 폭에서 ≡·⏸·⏭·✕ 네 버튼이 넘치지 않게 간격을 줄인다 */
   .seg-mini{gap:4px;padding-right:6px}
   .seg-mini-btn{width:32px;height:32px}
-  .seg-mini-loop{width:28px;height:28px}
   .seg-mini-slot{width:56px}
 }
 .seg-mini-queue{width:30px;height:30px}
@@ -2967,6 +2957,8 @@ body.kb-open .seg-mini{display:none}
 }
 .qs-tool .ui-ic{width:14px;height:14px}
 .qs-tool.on{background:color-mix(in srgb,var(--accent) 16%,var(--bg2));color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
+/* 대기열 시트 반복 버튼 — 꺼짐 → 전체 → 한 곡 순환, 켜짐 상태는 .qs-tool.on 과 같은 강조 (v2.2.19) */
+.qs-rep .ui-ic{fill:currentColor}
 .qs-list{display:flex;flex-direction:column;gap:1px;max-height:min(58dvh,420px);overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}
 .qs-row{display:flex;align-items:center;gap:2px;border-radius:10px}
 .qs-row.on{background:color-mix(in srgb,var(--accent) 11%,transparent);box-shadow:inset 2px 0 0 var(--accent)}
@@ -2994,3 +2986,8 @@ body.kb-open .seg-mini{display:none}
   color:var(--ink2);font-size:12px;font-weight:700;text-decoration:none;
 }
 .act-row.bottom .btn-watch.link-orig .ui-ic{width:14px;height:14px}
+/* 일반 영상 유튜브 바로가기 — 🔖 왼쪽 선 아이콘 하나만 (v2.2.19) */
+.act-row.bottom .btn-watch.link-orig#linkYtBtn{
+  width:42px;min-width:42px;padding:0;justify-content:center;
+}
+.act-row.bottom #linkYtBtn .ui-ic{width:17px;height:17px}
