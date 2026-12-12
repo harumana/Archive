@@ -2708,6 +2708,15 @@ nav.chips.reordering .avchip:not(.dragging){opacity:.5}
 }
 .seg-mini-btn svg{width:18px;height:18px;display:block;fill:currentColor}
 .seg-mini-btn:active{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+/* 미니바 반복 버튼 — 켜지면 강조, '한 구간'일 땐 작은 1 배지 (v2.2.18) */
+.seg-mini-loop{width:30px;height:30px;position:relative;color:var(--ink3)}
+.seg-mini-loop svg{width:17px;height:17px;fill:currentColor}
+.seg-mini-loop.is-on{color:var(--accent)}
+.seg-mini-loop .seg-mini-loop-one{
+  position:absolute;right:1px;bottom:0;display:none;
+  font-size:8px;font-weight:800;font-style:normal;line-height:1;color:var(--accent);
+}
+.seg-mini-loop.is-one .seg-mini-loop-one{display:block}
 .seg-mini-close{color:var(--ink3);font-size:14px;font-weight:700}
 .seg-yt-dock{position:fixed;overflow:hidden;background:#000}
 .seg-yt-dock[hidden]{display:none}
@@ -2882,6 +2891,18 @@ body.kb-open .seg-mini{display:none}
 .slg-count{font-size:11px;font-weight:700;color:var(--ink3);padding:0 2px 7px}
 .slg-count-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px 6px}
 .slg-count-row .slg-count{padding:0}
+/* 歌 검색 칩 — 검색창이 접혀 있을 때 개수 줄 왼쪽에 한 줄로 (v2.2.18) */
+.slg-count-row .slg-qchip{
+  display:inline-flex;align-items:center;gap:4px;max-width:56%;flex:0 1 auto;min-width:0;
+  height:22px;padding:0 7px 0 9px;border-radius:11px;
+  background:color-mix(in srgb,var(--ink) 8%,transparent);
+  color:var(--ink);font-size:11px;font-weight:700;line-height:1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.slg-count-row .slg-qchip span,.slg-count-row .slg-qchip{text-overflow:ellipsis}
+.slg-count-row .slg-qchip b{font-size:12px;font-weight:800;color:var(--ink3);padding-left:1px}
+.slg-count-row .slg-count{margin-right:auto}
+.slg-count-row .slg-qchip + .slg-count{margin-right:auto}
 .slg-card{background:var(--bg2);border-radius:11px;margin-bottom:6px;overflow:hidden}
 .slg-head{width:100%;display:flex;align-items:center;gap:8px;padding:10px 12px;text-align:left}
 .slg-head:active{background:color-mix(in srgb,var(--ink) 6%,transparent)}
@@ -2927,6 +2948,13 @@ body.kb-open .seg-mini{display:none}
 
 /* 미니바 ≡ 대기열 버튼 — 컨트롤이 하나 늘어 제목 자리를 조금 넓힌다 */
 .seg-mini{gap:6px}
+@media (max-width:420px){
+  /* 390px 폭에서 반복 버튼이 더해져도 컨트롤이 넘치지 않게 간격을 줄인다 */
+  .seg-mini{gap:4px;padding-right:6px}
+  .seg-mini-btn{width:32px;height:32px}
+  .seg-mini-loop{width:28px;height:28px}
+  .seg-mini-slot{width:56px}
+}
 .seg-mini-queue{width:30px;height:30px}
 .seg-mini-queue svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
 

@@ -1,5 +1,5 @@
 /* 아카이브 서비스 워커 — 앱 껍데기는 캐시, 데이터는 최신 우선(실패 시 캐시) */
-const VERSION = 'archive-v2.2.17';   // 캐시 이름(CACHE_NAME) — 앱을 고칠 때마다 올린다
+const VERSION = 'archive-v2.2.18';   // 캐시 이름(CACHE_NAME) — 앱을 고칠 때마다 올린다
 const SHELL = [
   './',
   'index.html',
@@ -42,8 +42,9 @@ self.addEventListener('fetch', event => {
 
   if (isData(url)) {
     // 데이터: 네트워크 우선, 실패하면 캐시
+    // HTTP 캐시(max-age)에 걸린 옛 data/*.json 이 남지 않게 no-store 로 매번 서버에서 받는다 (v2.2.18)
     event.respondWith(
-      fetch(req)
+      fetch(new Request(req, {cache: 'no-store'}))
         .then(res => {
           if (res && res.ok) {
             const copy = res.clone();

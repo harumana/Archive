@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.17';
+  const APP_VERSION = 'v2.2.18';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -2516,6 +2516,133 @@
     [['마인크래프트', '마크', '마이크라', 'マイクラ', 'minecraft'], ['니지멘마', '멘마', '맨마', 'にじメンマ', 'メンマ']]
   ];
   const squeezeQ = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+
+  /* ── 검색창에 유튜브 주소를 붙여넣어도 그 영상만 (v2.2.18) ─────────────
+     youtube.com/watch?v=… · youtu.be/… · /shorts/… · /live/… · /embed/… · ?si=… 모두 */
+  function ytVideoIdOf(q){
+    const s = String(q || '').trim();
+    if (!s) return '';
+    if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+    const m = s.match(/(?:youtu\.be\/|[?&]v=|youtube\.com\/(?:shorts|live|embed|v)\/|\/v\/)([A-Za-z0-9_-]{11})/i);
+    return m ? m[1] : '';
+  }
+
+  /* ── 가타카나 → 한글 음차 (v2.2.18) ─────────────
+     'ホシアイ' → '호시아이', 'アイドル' → '아이돌'. 일본어 제목·가수를 한글로 쳐도 걸리게.
+     ㆍン 은 앞 글자 받침(ㄴ/ㅇ)으로 붙인다 — 'レオン' 을 '레온'·'레옹' 둘 다 허용 */
+  const KANA_BASE = {
+    'ア':'아','イ':'이','ウ':'우','エ':'에','オ':'오','カ':'카','キ':'키','ク':'쿠','ケ':'케','コ':'코',
+    'サ':'사','シ':'시','ス':'스','セ':'セ','ソ':'소','タ':'타','チ':'치','ツ':'츠','テ':'테','ト':'토',
+    'ナ':'나','ニ':'니','ヌ':'누','ネ':'네','ノ':'노','ハ':'하','ヒ':'히','フ':'후','ヘ':'헤','ホ':'호',
+    'マ':'마','ミ':'미','ム':'무','メ':'메','モ':'モ','ヤ':'야','ユ':'유','ヨ':'요','ラ':'라','リ':'리',
+    'ル':'루','レ':'레','ロ':'로','ワ':'와','ヲ':'오','ヰ':'이','ヱ':'에','ガ':'가','ギ':'기','グ':'구',
+    'ゲ':'게','ゴ':'고','ザ':'자','ジ':'지','ズ':'즈','ゼ':'제','ゾ':'조','ダ':'다','ヂ':'지','ヅ':'즈',
+    'デ':'데','ド':'도','バ':'바','ビ':'비','ブ':'부','ベ':'베','ボ':'보','パ':'파','ピ':'피','プ':'푸',
+    'ペ':'페','ポ':'포','ヴ':'부','ァ':'아','ィ':'이','ゥ':'우','ェ':'에','ォ':'오','ャ':'야','ュ':'유',
+    'ョ':'요','ヮ':'와','ヵ':'카','ヶ':'케','ヂ':'지','ヽ':'','ヾ':'',
+    'あ':'아','い':'이','う':'우','え':'에','お':'오','か':'카','き':'키','く':'쿠','け':'케','こ':'코',
+    'さ':'사','し':'시','す':'스','せ':'세','そ':'소','た':'타','ち':'치','つ':'츠','て':'테','と':'토',
+    'な':'나','に':'니','ぬ':'누','ね':'네','の':'노','は':'하','ひ':'히','ふ':'후','へ':'헤','ほ':'호',
+    'ま':'마','み':'미','む':'무','め':'메','も':'모','や':'야','ゆ':'유','よ':'요','ら':'라','り':'리',
+    'る':'루','れ':'레','ろ':'로','わ':'와','を':'오','が':'가','ぎ':'기','ぐ':'구','げ':'게','ご':'고',
+    'ざ':'자','じ':'지','ず':'즈','ぜ':'제','ぞ':'조','だ':'다','ぢ':'지','づ':'즈','で':'데','ど':'도',
+    'ば':'바','び':'비','ぶ':'부','べ':'베','ぼ':'보','ぱ':'파','ぴ':'피','ぷ':'푸','ぺ':'페','ぽ':'포',
+    'ぁ':'아','ぃ':'이','ぅ':'우','ぇ':'에','ぉ':'오','ゃ':'야','ゅ':'유','ょ':'요','ゔ':'부'
+  };
+  const KANA_DIGRAPH = {
+    'キャ':'캬','キュ':'큐','キョ':'쿄','シャ':'샤','シュ':'슈','ショ':'쇼','チャ':'차','チュ':'추','チョ':'초',
+    'ニャ':'냐','ニュ':'뉴','ニョ':'뇨','ヒャ':'햐','ヒュ':'휴','ヒョ':'효','ミャ':'먀','ミュ':'뮤','ミョ':'묘',
+    'リャ':'랴','リュ':'류','リョ':'료','ギャ':'갸','ギュ':'규','ギョ':'교','ジャ':'자','ジュ':'주','ジョ':'조',
+    'ビャ':'뱌','ビュ':'뷰','ビョ':'뵤','ピャ':'퍄','ピュ':'퓨','ピョ':'표','ファ':'파','フィ':'피','フェ':'페',
+    'フォ':'포','ティ':'티','ディ':'디','デュ':'듀','トゥ':'투','ドゥ':'두','ツィ':'치','ウィ':'위','ウェ':'웨',
+    'ウォ':'워','シェ':'셰','ジェ':'제','チェ':'체','ツェ':'체','スィ':'시','ズィ':'지','ヴァ':'바','ヴィ':'비',
+    'ヴェ':'베','ヴォ':'보','きゃ':'캬','きゅ':'큐','きょ':'쿄','しゃ':'샤','しゅ':'슈','しょ':'쇼',
+    'ちゃ':'차','ちゅ':'추','ちょ':'초','にゃ':'냐','にゅ':'뉴','にょ':'뇨','りゃ':'랴','りゅ':'류','りょ':'료',
+    'じゃ':'자','じゅ':'주','じょ':'조','びゃ':'뱌','びゅ':'뷰','びょ':'뵤','ぴゃ':'퍄','ぴゅ':'퓨','ぴょ':'표'
+  };
+  function _addCoda(ch, jong){
+    const code = String(ch || '').charCodeAt(0) - 0xAC00;
+    if (!(code >= 0 && code < 11172)) return '';
+    if (code % 28) return '';
+    return String.fromCharCode(0xAC00 + Math.floor(code / 28) * 28 + jong);
+  }
+  function _kanaConv(src, jong){
+    const s = String(src || '');
+    let out = '';
+    for (let i = 0; i < s.length; i++) {
+      const two = s.slice(i, i + 2);
+      if (KANA_DIGRAPH[two]) { out += KANA_DIGRAPH[two]; i++; continue; }
+      const c = s[i];
+      if (c === 'ン' || c === 'ん') {
+        const t = _addCoda(out.slice(-1), jong);
+        out = t ? out.slice(0, -1) + t : out + (jong === 4 ? '은' : '응');
+        continue;
+      }
+      if (c === 'ッ' || c === 'っ' || c === 'ー' || c === '・' || c === 'ｰ') continue;
+      out += (KANA_BASE[c] != null ? KANA_BASE[c] : c);
+    }
+    return out;
+  }
+  const _kanaCache = new Map();
+  function kanaToHangul(src){
+    const s = String(src || '');
+    if (!/[\u3040-\u30ff]/.test(s)) return s;
+    const hit = _kanaCache.get(s);
+    if (hit != null) return hit;
+    const v = _kanaConv(s, 4);
+    if (_kanaCache.size > 4000) _kanaCache.clear();
+    _kanaCache.set(s, v);
+    return v;
+  }
+  /* ル 로 끝나는 말은 받침 ㄹ 로도 적는다 — 'アイドル' → '아이돌'(기본 변환은 '아이도루') */
+  function kanaToHangulCoda(src){
+    const s = String(src || '');
+    if (!/[\u3040-\u30ff]/.test(s)) return s;
+    let out = '';
+    for (let i = 0; i < s.length; i++) {
+      const two = s.slice(i, i + 2);
+      if (KANA_DIGRAPH[two] && two !== 'ル') { out += KANA_DIGRAPH[two]; i++; continue; }
+      const c = s[i];
+      if (c === 'ル' || c === 'る') {
+        const t = _addCoda(out.slice(-1), 8);
+        if (t) { out = out.slice(0, -1) + t; continue; }
+        out += '루';
+        continue;
+      }
+      out += (KANA_BASE[c] != null ? KANA_BASE[c] : c);
+    }
+    return out;
+  }
+  function kanaToHangulAlt(src){
+    const s = String(src || '');
+    if (!/[\u3040-\u30ff]/.test(s)) return s;
+    return _kanaConv(s, 21);
+  }
+  /* 한글 음차 비교를 느슨하게 — 받침 ㄴ/ㅇ 과 ㅗ/ㅛ · ㅓ/ㅕ · ㅏ/ㅑ · ㅜ/ㅠ · ㅔ/ㅖ 를 같은 것으로 본다 */
+  const _JUNG_SAME = {0:2,2:0,4:6,6:4,5:7,7:5,8:12,12:8,13:17,17:13,1:3,3:1};
+  function hangulLoose(s){
+    let out = '';
+    const src = String(s || '');
+    for (let i = 0; i < src.length; i++) {
+      const code = src.charCodeAt(i) - 0xAC00;
+      if (!(code >= 0 && code < 11172)) { out += src[i]; continue; }
+      let cho = Math.floor(code / 588), jung = Math.floor((code % 588) / 28), jong = code % 28;
+      if (_JUNG_SAME[jung] != null) jung = _JUNG_SAME[jung];
+      if (jong === 4) jong = 21;            /* 받침 ㄴ = ㅇ (레온 = 레옹) */
+      out += String.fromCharCode(0xAC00 + (cho * 21 + jung) * 28 + jong);
+    }
+    return out;
+  }
+  const _looseCache = new Map();
+  function hangulLooseCached(s){
+    const k = String(s || '');
+    const hit = _looseCache.get(k);
+    if (hit != null) return hit;
+    const v = hangulLoose(k);
+    if (_looseCache.size > 4000) _looseCache.clear();
+    _looseCache.set(k, v);
+    return v;
+  }
   let SEARCH_SYN_NORM = SEARCH_SYN_GROUPS.map(g => g.map(squeezeQ));
   let SEARCH_SYN_EXTRA_NORM = SEARCH_SYN_EXTRA.map(([k, v]) => [k.map(squeezeQ), v.map(squeezeQ)]);
   let searchTermsCache = { q: null, terms: [] };
@@ -2534,12 +2661,15 @@
     const nq = squeezeQ(q);
     if (!nq) return [];
     const out = [nq];
+    /* 묶음 안의 한 표현이 검색어를 '포함'하면 그 묶음 전체로 넓힌다
+       ('요네즈' → 米津玄師, '호시노' → 星野源 …). 짧은 검색어 하나로도 걸리게 (v2.2.18) */
+    const hitGroup = (arr) => arr.some(t => t && t.indexOf(nq) >= 0);
     SEARCH_SYN_NORM.forEach(g => {
-      if (g.indexOf(nq) < 0) return;
+      if (!hitGroup(g)) return;
       g.forEach(t => { if (t && out.indexOf(t) < 0) out.push(t); });
     });
     SEARCH_SYN_EXTRA_NORM.forEach(([k, v]) => {
-      if (k.indexOf(nq) < 0) return;
+      if (!hitGroup(k)) return;
       v.forEach(t => { if (t && out.indexOf(t) < 0) out.push(t); });
     });
     return out;
@@ -2555,7 +2685,20 @@
     const low = String(hay || '').toLowerCase();
     if (terms.some(t => low.indexOf(t) >= 0)) return true;
     const sq = squeezeQ(low);
-    return terms.some(t => sq.indexOf(t) >= 0);
+    if (terms.some(t => sq.indexOf(t) >= 0)) return true;
+    /* 한글로 친 검색어가 일본어(가타카나) 제목·가수에 걸리게 — 음차 변환 후 느슨 비교 (v2.2.18) */
+    const q0 = String((terms && terms[0]) || '');
+    if (/[가-힣]/.test(q0) && /[\u3040-\u30ff]/.test(low)) {
+      const ko = squeezeQ(kanaToHangul(sq));
+      if (ko && ko !== sq && terms.some(t => ko.indexOf(t) >= 0)) return true;
+      const koAlt = squeezeQ(kanaToHangulAlt(sq));
+      if (koAlt && terms.some(t => koAlt.indexOf(t) >= 0)) return true;
+      const koCoda = squeezeQ(kanaToHangulCoda(sq));
+      if (koCoda && terms.some(t => koCoda.indexOf(t) >= 0)) return true;
+      const looseHay = hangulLooseCached(ko + '\n' + koAlt + '\n' + koCoda + '\n' + sq);
+      if (terms.some(t => { const lt = hangulLooseCached(squeezeQ(t)); return lt && looseHay.indexOf(lt) >= 0; })) return true;
+    }
+    return false;
   }
 
   /* ── 필터 ─────────────────────────────────────────────
@@ -2584,6 +2727,9 @@
     if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
     if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
     if (q) {
+      /* 유튜브 주소를 붙여넣으면 그 영상 하나만 (v2.2.18) */
+      const qVid = ytVideoIdOf(S.query.trim());
+      if (qVid) return it.id === qVid;
       const hay = [it.title, it.koTitle, itemTitle(it), it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' '), setlistHay(it.id)].join(' ');
       if (!hitSearch(hay, searchTermsCached(q))) return false;
     }
@@ -3485,6 +3631,8 @@
     const favs = new Set(favSeries());
     const list = Object.values(groups).filter(g => g.items.length >= 2).filter(g => {
       if (!q) return true;
+      const qVid = ytVideoIdOf(S.query.trim());
+      if (qVid) return g.items.some(it => it.id === qVid);   /* 유튜브 주소 검색 (v2.2.18) */
       // 시리즈 이름이나 그 안의 방송 제목에 검색어(또는 그 동의어)가 걸리면 남긴다
       const terms = searchTermsCached(q);
       if (hitSearch(g.title, terms)) return true;
@@ -3649,6 +3797,22 @@
     'リュール・ファクトゥール': '뤼에르', 'ロビュスト・ファクトゥール': '로뷔스트',
     '叶': '카나에', '葛葉': '쿠즈하'
   };
+  /* 풀네임 — LIVER_DICT(라이버 사전 JSON)를 아직 못 받았거나 실패해도
+     '호', '호시', '호시루베 쇼' 처럼 성·풀네임 어느 쪽으로 쳐도 걸리게 같이 넣는다 (v2.2.18) */
+  const MECHA_KO_FULL = {
+    '緋八マナ': '히바치 마나', '星導ショウ': '호시루베 쇼', '伊波ライ': '이나미 라이',
+    '佐伯イッテツ': '사에키 잇테츠', '赤城ウェン': '아카기 웬', '宇佐美リト': '우사미 리토',
+    '叢雲カゲツ': '무라쿠모 카게츠', '小柳ロウ': '코야나기 로우', '甲斐田晴': '카이다 하루',
+    '神永タイガ': '카미나가 타이가', '山田龍一郎': '야마다 류이치로', 'Sonny Brisko': '써니 브리스코',
+    '風楽奏斗': '후우라 카나토', 'セラフ・ダズルガーデン': '세라프 다즐가든', '渡会雲雀': '와타라이 히바리',
+    '四季凪アキラ': '시키나기 아키라', '不破湊': '후와 미나토', '加賀美ハヤト': '카가미 하야토',
+    '剣持刀也': '켄모치 토야', '弦月藤士郎': '겐즈키 토지로', '長尾景': '나가오 케이',
+    '北見遊征': '키타미 유우세이', '魁星': '카이세이', '榊ネス': '사카키 네스',
+    '七瀬すず菜': '나나세 스즈나', '早乙女ベリー': '사오토메 베리', '雲母たまこ': '키라라 타마코',
+    '酒寄颯馬': '사카요리 소마', '渚トラウト': '나기사 트라우트', '城瀬いすみ': '시로세 이스미',
+    '皇れお': '스메라기 레오', '篠宮ゆの': '시노미야 유노', '花籠つばさ': '하나카고 츠바사',
+    'すぷれあ': '스프레아', '叶': '카나에', '葛葉': '쿠즈하'
+  };
 
   function seriesView(){
     if (S.seriesView) return S.seriesView;
@@ -3719,6 +3883,15 @@
     } catch (e) {}
     return out;
   }
+  /* 歌 목록에서 쇼츠·클립을 기본 제외 — 원본 아이템이 있으면 isShortOrClip, 없으면 제목·방송명으로 (v2.2.18) */
+  function slgPerfIsShortOrClip(p){
+    const it = (S.items && S.items.get) ? S.items.get(p.vid) : null;
+    if (it && isShortOrClip(it)) return true;
+    const t = [it && it.title, p.bt, p.title].filter(Boolean).join(' ');
+    if (/#shorts?\b|切り抜き|きりぬき|切りぬき/i.test(t)) return true;
+    return false;
+  }
+
   /* '내 채널' — 내 아카이브에 있는 방송이거나, 내가 켜 둔 개인 라이버의 곡 */
   function setlistPerfIsMine(p){
     if (p.user) return true;
@@ -3762,19 +3935,39 @@
               `<button type="button" class="sr-sort-opt${sort === 'count' ? ' on' : ''}" data-slsort="count">많이 부른 순</button>` +
             `</div>` +
           `</span>`;
-    const showSlSearch = !!(S.slSearchOpen || (S.slq || '').trim());
+    const showSlSearch = !!(S.slSearchOpen || '');
+    const qChip = !showSlSearch && (S.slq || '').trim()
+      ? `<button type="button" class="slg-qchip" id="slgQChip" aria-label="검색어 지우기">“${esc((S.slq || '').trim())}”<b aria-hidden="true">×</b></button>`
+      : '';
     box.innerHTML =
         `<div class="slg-tools" id="slgTools"${showSlSearch ? '' : ' hidden'}>` +
           `<div class="slg-search"><span class="slg-search-ic" aria-hidden="true">${SEARCH_SVG}</span>` +
           `<input type="text" id="slgQ" placeholder="곡 · 원곡 · 라이버 검색" autocomplete="off" enterkeyhint="search" value="${esc(S.slq || '')}">` +
           `</div>` +
         `</div>` +
-      `<div class="slg-count-row"><span class="slg-count" id="slgCount"></span>${sortHtml}</div>` +
+      `<div class="slg-count-row">${qChip}<span class="slg-count" id="slgCount"></span>${sortHtml}</div>` +
       `<div class="slg-list" id="slgList"></div>`;
     const inp = $('slgQ');
     if (inp) {
       inp.oninput = () => { S.slq = inp.value; renderSlgList(); };
-      inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
+      /* Enter — 키보드만 내리지 않고 검색창도 접는다. 검색어는 칩으로 남긴다 (v2.2.18) */
+      inp.onkeydown = e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          S.slq = inp.value;
+          inp.blur();
+          S.slSearchOpen = false;
+          renderSetlistBrowse();
+        }
+      };
+    }
+    const chipBtn = $('slgQChip');
+    if (chipBtn) {
+      chipBtn.onclick = () => {
+        S.slq = '';
+        renderSetlistBrowse();     /* 검색창은 접힌 채로, 결과만 전체로 */
+        renderSlgList();
+      };
     }
     const sBtn = $('slgSortBtn'), sMenu = $('slgSortMenu');
     if (sBtn && sMenu) {
@@ -3804,8 +3997,10 @@
 
   function slgLiverSearchText(n){
     const it = LIVER_DICT.liverByName.get(normName(n));
-    if (it) return [it.ja, it.ko, it.en].concat(it.aliases || []).filter(Boolean).join(' ');
-    return MECHA_KO[n] || n;
+    const full = MECHA_KO_FULL[n] || '';
+    const short = MECHA_KO[n] || '';
+    const base = [it && it.ja, it && it.ko, it && it.en].concat((it && it.aliases) || []).filter(Boolean).join(' ');
+    return [base, full, short, n, kanaToHangul(n || '')].filter(Boolean).join(' ');
   }
   function slgLiverLabel(n){
     const it = LIVER_DICT.liverByName.get(normName(n));
@@ -3861,13 +4056,17 @@
       likeBtn.setAttribute('aria-label', likedOn ? '전체 곡 보기' : '저장한 곡만 보기');
       likeBtn.onclick = () => { S.slLiver = likedOn ? 'all' : 'liked'; renderSlgList(); };
     }
-    const basePerfs = likedOn
+    const basePerfs0 = likedOn
       ? (hasTopCh ? likedList.filter(p => p.ch === S.curCh || (tJas.length && tJas.some(j => (p.members || []).indexOf(j) >= 0))) : likedList)
       : scoped;
+    /* 쇼츠·클립은 기본으로 뺀다 — 시리즈 탭과 같은 규칙 (v2.2.18) */
+    const basePerfs = basePerfs0.filter(p => !slgPerfIsShortOrClip(p));
     const q = (S.slq || '').trim().toLowerCase();
+    const qVid = ytVideoIdOf((S.slq || '').trim());
     const qParts = q ? q.split(/\s+/).filter(Boolean) : [];
     const perfMatchesQ = p => {
       if (!qParts.length) return true;
+      if (qVid) return p.vid === qVid;            /* 유튜브 주소·ID를 붙여넣으면 그 영상만 */
       const memArr = p.members || [];
       const memText = memArr.map(slgLiverSearchText).join(' ');
       const hay = [p.title, p.orig, memText, p.bt, p.singers].join(' ');
@@ -3899,7 +4098,7 @@
     const MAX = 500;
     const shown = groups.slice(0, MAX);
     const perfCnt = groups.reduce((n, g) => n + g.perfs.length, 0);
-    if (cntEl) cntEl.textContent = `${groups.length}곡 · ${perfCnt}번 공연`;
+    if (cntEl) cntEl.textContent = `${groups.length}종 · ${perfCnt}곡`;
     const flatQueue = [];
     shown.forEach(g => g.perfs.slice().sort((a, b) => (String(b.date).localeCompare(String(a.date))) || (a.start - b.start)).forEach(p => flatQueue.push(p)));
     setSlgHeaderQueue(flatQueue);
@@ -4818,6 +5017,14 @@
       queueBtn.innerHTML = QUEUE_SVG;
       queueBtn.onclick = openQueueSheet;
     }
+    /* 미니바 반복 버튼 — 상세 창과 같은 segState.repeat 를 쓴다 (v2.2.18) */
+    const loopBtn = $('segMiniLoop');
+    if (loopBtn && !loopBtn.dataset.wired) {
+      loopBtn.dataset.wired = '1';
+      loopBtn.innerHTML = REPEAT_SVG + '<i class="seg-mini-loop-one" aria-hidden="true">1</i>';
+      loopBtn.onclick = cycleSegRepeat;
+    }
+    syncSegRepeatUI();
     if (sheetEl && !sheetEl.dataset.segScroll) {
       sheetEl.dataset.segScroll = '1';
       sheetEl.addEventListener('scroll', syncSegDockPos, {passive: true});
@@ -5275,15 +5482,27 @@
     updateSegUI(nt);
   }
 
-  function cycleSegRepeat(){
-    segState.repeat = segState.repeat === 'off' ? 'all' : (segState.repeat === 'all' ? 'one' : 'off');
+  /* 반복 상태를 상세 창(slRepeat)과 미니바(segMiniLoop)에 동시에 반영 — v2.2.18 */
+  function syncSegRepeatUI(){
+    const on = segState.repeat !== 'off';
+    const label = segState.repeat === 'off' ? '반복: 꺼짐' : (segState.repeat === 'all' ? '반복: 전체' : '반복: 한 구간');
     const b = $('slRepeat');
-    if (b) {
-      b.classList.toggle('is-on', segState.repeat !== 'off');
-      b.title = segState.repeat === 'off' ? '반복: 꺼짐' : (segState.repeat === 'all' ? '반복: 전체' : '반복: 한 구간');
-    }
+    if (b) { b.classList.toggle('is-on', on); b.title = label; }
     const one = $('slRepOne');
     if (one) one.hidden = segState.repeat !== 'one';
+    const m = $('segMiniLoop');
+    if (m) {
+      m.classList.toggle('is-on', on);
+      m.classList.toggle('is-one', segState.repeat === 'one');
+      m.title = label;
+      m.setAttribute('aria-label', label);
+      m.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  function cycleSegRepeat(){
+    segState.repeat = segState.repeat === 'off' ? 'all' : (segState.repeat === 'all' ? 'one' : 'off');
+    syncSegRepeatUI();
     toast(segState.repeat === 'off' ? '반복 꺼짐' : (segState.repeat === 'all' ? '전체 반복' : '한 구간 반복'));
   }
 
@@ -5316,8 +5535,7 @@
     const btn = $('setlistBtn');
     if (btn) { btn.classList.add('is-on'); btn.setAttribute('aria-expanded', 'true'); }
     const shuf = $('slShuffle'); if (shuf) shuf.classList.toggle('is-on', segState.shuffle);
-    const rep = $('slRepeat'); if (rep) { rep.classList.toggle('is-on', segState.repeat !== 'off'); rep.title = segState.repeat === 'off' ? '반복: 꺼짐' : (segState.repeat === 'all' ? '반복: 전체' : '반복: 한 구간'); }
-    const one = $('slRepOne'); if (one) one.hidden = segState.repeat !== 'one';
+    syncSegRepeatUI();
     renderSegList();
     updateSegUI();
     const cur = segState.items[segState.idx];
@@ -10917,6 +11135,8 @@
 
   async function softRefresh(){
     toast('새로고침 중…');
+    /* 세트리스트·공용 시트 곡도 다시 불러온다 — 앱을 껐다 켜지 않아도 최신 (v2.2.18) */
+    setlistMap = null; setlistPromise = null;
     try {
       if ('serviceWorker' in navigator) {
         const reg = await navigator.serviceWorker.getRegistration();
@@ -10950,6 +11170,7 @@
       if (driveConnected()) {
         try { await drivePullThenPush(); mergeCustomChannels(); } catch (e) { syncState.err = (e && e.message) || '동기화 실패'; }
       }
+      await ensureSetlists().catch(() => {});   /* 새 setlists.json · 공용 시트 곡 반영 (v2.2.18) */
       renderChips();
       renderAll();
       toast(syncState.err ? `동기화 실패 · ${syncState.err}` : `${label} 최신으로 불러왔어요`);
@@ -10983,6 +11204,7 @@
     if (driveConnected()) {
       try { await drivePullThenPush(); mergeCustomChannels(); } catch (e) { syncState.err = (e && e.message) || '동기화 실패'; }
     }
+    await ensureSetlists().catch(() => {});   /* 새 setlists.json · 공용 시트 곡 반영 (v2.2.18) */
     renderChips();
     renderAll();
     toast('최신으로 불러왔어요' + (added ? ` · 새 방송 ${added}개` : ''));
@@ -11291,8 +11513,7 @@
       if (S.tab === 'series' && seriesView() === 'setlist') {
         S.slSearchOpen = !S.slSearchOpen;
         tsBtn.classList.toggle('on', S.slSearchOpen);
-        const tools = $('slgTools');
-        if (tools) tools.hidden = !(S.slSearchOpen || (S.slq || '').trim());
+        renderSetlistBrowse();      /* 검색창이 열리면 칩은 숨고, 접히면 다시 보인다 (v2.2.18) */
         if (S.slSearchOpen) { setTimeout(() => { const q = $('slgQ'); if (q) q.focus(); }, 50); }
         return;
       }
@@ -11534,6 +11755,7 @@
     bindEvents();
     ensureSetlists();   /* Setlist 곡 제목 검색 · 상세 패널용 — 백그라운드로 미리 받아 둔다 */
     initGestures();
+    wireSegMini();        /* 미니바 버튼(반복 포함)은 재생 전에도 아이콘이 보이게 부팅 때 한 번 연결한다 */
     initSheetGestures();
     initSortGuards();
     try { await ensureScope(S.curCh); } catch (e) { console.warn(e); }

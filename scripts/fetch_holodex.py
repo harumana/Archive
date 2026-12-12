@@ -933,6 +933,12 @@ def main():
             continue
         dur = d.get('d')
         plan = bool(official and (d.get('p') or is_official_plan(v.get('title'))))
+        # 공식 채널의 짧은 쇼츠·홍보 영상이라도 우리 라이버가 직접 걸린 영상이면 달력에 남긴다
+        # (예: cYP5lxMEKQ0 「Twinkle Gifts ~ウィンターデート2025~」 #緋八マナ)
+        ours_ment = {yt_by_pid[p] for p in PERSONAL_IDS if yt_by_pid.get(p)}
+        allow_short = bool(official and dur and 0 < int(dur) <= 65
+                           and (set(d.get('m') or []) | set(kw_guests.get(vid) or [])) & ours_ment
+                           and not is_clip_title(v.get('title')))
         if is_clip_title(v.get('title')):
             skip['클립(잘라내기)'] += 1
             continue
@@ -941,7 +947,7 @@ def main():
             if '#shorts' in str(v.get('title') or '').lower():
                 skip['쇼츠'] += 1
                 continue
-        else:
+        elif not allow_short:
             if is_short(v.get('title'), dur):
                 skip['쇼츠'] += 1
                 continue
