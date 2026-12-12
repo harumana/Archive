@@ -5805,9 +5805,10 @@
       bottomParts += `<button type="button" class="setlist-btn" id="setlistBtn" aria-expanded="false" aria-controls="setlistPanel" title="Setlist · 구간 반복">Setlist${segCnt ? ` · ${segCnt}` : ''}</button>`;
     }
     bottomParts += `<div class="act-right">`;
-    /* 일반 영상의 유튜브 바로가기 — 🔖 왼쪽에 아이콘 하나. 구간을 재생 중이면 그 지점으로 (v2.2.19) */
+    /* 일반 영상의 유튜브 바로가기 — 🔖 왼쪽에 아이콘 하나. 구간을 재생 중이면 그 지점으로 (v2.2.19)
+       예고(placeholder)·직접 추가 일정처럼 주소가 유튜브가 아니면 달지 않는다 */
     detailYtBase = ''; detailYtId = '';
-    if (!it.isCustom && ytUrl) {
+    if (!it.isCustom && ytUrl && isYtUrl(ytUrl)) {
       detailYtBase = ytUrl; detailYtId = playId;
       bottomParts += `<a class="btn-watch state link-orig" id="linkYtBtn" href="${esc(ytLinkHref(ytUrl, playId))}" target="_blank" rel="noopener" aria-label="유튜브에서 열기" title="유튜브에서 열기">${YT_SVG}</a>`;
     }
