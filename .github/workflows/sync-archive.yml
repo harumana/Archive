@@ -1,0 +1,80 @@
+name: 아카이브 자동 수집 (Subs → RSS → Holodex → Setlist)
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archive-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 체크아웃
+        uses: actions/checkout@v4
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 구독 시트(Subs) 채널 동기화
+        run: python3 scripts/sync_subs_channels.py --verbose
+
+      - name: 유튜브 RSS 수집
+        run: python3 scripts/fetch_rss.py
+
+      - name: 변경 감지
+        id: chk
+        run: |
+          if [ -n "$(git status --porcelain data)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "변경 있음:"
+            git status --porcelain data
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 수집 주기 판단
+        id: gate
+        run: |
+          M=$(date -u +%M); M=$((10#$M))
+          if [ "${{ steps.chk.outputs.changed }}" = "true" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "Holodex·Setlist: 변경 감지"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "Holodex·Setlist: 수동 실행"
+          elif { [ "$M" -ge 0 ] && [ "$M" -le 9 ]; } || { [ "$M" -ge 30 ] && [ "$M" -le 39 ]; }; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; echo "Holodex·Setlist: 30분 간격 (분 $M)"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "Holodex·Setlist: 쉼 (분 $M)"
+          fi
+
+      - name: Holodex 게스트·합방 수집
+        if: steps.gate.outputs.run == 'true'
+        env:
+          HOLODEX_API_KEY: ${{ secrets.HOLODEX_API_KEY }}
+        run: python3 scripts/fetch_holodex.py
+
+      - name: 세트리스트 수집
+        if: steps.gate.outputs.run == 'true'
+        env:
+          HOLODEX_API_KEY: ${{ secrets.HOLODEX_API_KEY }}
+        run: python3 scripts/fetch_setlists.py
+
+      - name: 변경분 커밋 · 푸시
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "변경 없음 — 커밋하지 않습니다."
+            exit 0
+          fi
+          git commit -m "chore: 자동 수집 $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M')"
+          git push
