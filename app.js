@@ -5137,6 +5137,8 @@
   }
   function openQueueSheet(){
     if (!segState.player) { toast('지금 재생 중인 대기열이 없어요'); return; }
+    /* 다른 시트(상세 등)가 열려 있으면 그 화면을 덮어쓰지 않는다 */
+    if (sheetBack.classList.contains('open') && sheetMode !== 'queue') return;
     if (sheetEl) { sheetEl.style.transition = ''; sheetEl.style.transform = ''; sheetEl.scrollTop = 0; }
     sheetBack.style.backgroundColor = '';
     renderQueueSheet();
