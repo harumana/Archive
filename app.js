@@ -5495,7 +5495,7 @@
     if (one) one.hidden = rep !== 'one';
     const q = $('qsRepeat');
     if (q) {
-      q.classList.toggle('is-on', on);
+      q.classList.toggle('on', on);
       q.classList.toggle('is-one', rep === 'one');
       q.title = label;
       q.setAttribute('aria-label', label);
@@ -6117,6 +6117,7 @@
       if (segState.idx >= segState.items.length) segState.idx = 0;
       renderSegList();
       updateSegUI();
+      syncSegRepeatUI();   /* 대기열 시트에서 바꾼 반복 상태를 상세 창에도 맞춘다 (v2.2.19) */
     }
     requestAnimationFrame(syncSegDockPos);
     setTimeout(syncSegDockPos, 80);
