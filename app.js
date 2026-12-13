@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.20';
+  const APP_VERSION = 'v2.2.22';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -3467,7 +3467,8 @@
         });
       }
       const coverSrc = dayPhotos[0] || (!isScrapCal && cover ? thumbSrc(cover) : '');
-      const hasDone = list.some(x => x.status === 'done');
+      /* 초록 요약 점 — 기본 파일의 status 뿐 아니라 드라이브에서 받아 온 요약(summaryText)도 본다 (v2.2.22) */
+      const hasDone = list.some(x => x.status === 'done' || !!summaryText(x));
       const hasStar = list.some(x => isStar(x.id));
       const hasMemo = dayHasMemo(list);
 
@@ -4241,7 +4242,7 @@
     const dStr = fmtDur(it.duration);
     const tagHtml = it.isCustom
       ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`
-      : (upcoming ? `<span class="tag up">예정</span>` : ((it.status === 'done' || sum) ? `<span class="tag done">요약</span>` : ''));
+      : ((it.status === 'done' || sum) ? `<span class="tag done">요약</span>` : (upcoming ? `<span class="tag up">예정</span>` : ''));
     /* Setlist 곡이 있는 방송은 카드에도 Setlist 배지를 먼저 */
     const catHtml = tagBadgesHtml(tags.slice(0, 3));
     const dateTxt = o.shortDate ? (it.date || '').slice(2).replace(/-/g, '') : (o.fullDate ? (it.date || '') : (it.date || '').slice(5).replace('-', '/'));
@@ -5772,7 +5773,7 @@
       `<span class="tag" style="background:${esc(ch.color)};color:#0b1116;padding:2px 7px;border-radius:6px">${esc(chLabel(it))}</span>` +
       (it.isCustom ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>` : '') +
       (isXPost ? `<span class="tag" style="background:var(--bg3);color:var(--ink2);padding:2px 7px;border-radius:6px">X</span>` : '') +
-      (isUpcoming(it) ? `<span class="tag up">예정</span>` : '') +
+      ((!summaryText(it) && isUpcoming(it)) ? `<span class="tag up">예정</span>` : '') +
       catBadges +
       (isMemo ? '' : `<button type="button" class="tag-edit-btn${tagOpen ? ' on' : ''}" id="tagEditBtn" aria-expanded="${tagOpen ? 'true' : 'false'}" aria-label="태그 수정">✎ 태그</button>`) +
       `<span style="font-size:12px;color:var(--ink3)">${esc(it.date)}${tStr ? ' · ' + esc(tStr) : ''}${dStr ? ' · ' + esc(dStr) : ''}</span>` +
