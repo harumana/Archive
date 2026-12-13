@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.23';
+  const APP_VERSION = 'v2.2.24';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -692,6 +692,7 @@
     });
     LIVER_DICT.retired = new Set(livers.filter(it => it.graduated).map(it => it.key));
     LIVER_DICT.loaded = livers.length > 0;
+    searchTermsCache = { q: null, terms: [] };
   }
   /* 졸업생인가 — 사전에 graduated:true 로 표시된 라이버 */
   function isRetiredLiver(it){
@@ -2748,6 +2749,18 @@
       if (!hitGroup(k)) return;
       v.forEach(t => { if (t && out.indexOf(t) < 0) out.push(t); });
     });
+    /* 라이버 사전 연동 — '카이다', '히바치', '트라우트'처럼 한글 성·이름으로 검색해도 일본어/영문 원문까지 같이 찾는다 */
+    if (LIVER_DICT.loaded && nq.length >= 2) {
+      LIVER_DICT.livers.forEach(lv => {
+        const ko = squeezeQ(lv.ko || '');
+        const ja = squeezeQ(lv._jaBase || lv.ja || '');
+        const en = squeezeQ(lv.en || '');
+        const hit = (ko && ko.indexOf(nq) >= 0) || (ja && ja.indexOf(nq) >= 0) || (en && en.indexOf(nq) >= 0)
+          || (Array.isArray(lv.aliases) && lv.aliases.some(a => { const sa = squeezeQ(a); return sa && sa.indexOf(nq) >= 0; }));
+        if (!hit) return;
+        [ja, ko, en].forEach(t => { if (t && out.indexOf(t) < 0) out.push(t); });
+      });
+    }
     return out;
   }
   function searchTermsCached(q){
@@ -2806,10 +2819,17 @@
     if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
     if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
     if (q) {
+      const ownLv = (LIVER_DICT.loaded && LIVER_DICT.chToKey && LIVER_DICT.chToKey.get(it.ch))
+        ? LIVER_DICT.liverByKey.get(LIVER_DICT.chToKey.get(it.ch)) : null;
+      const ownHay = `${TAB_NAMES[it.ch] || ''} ${SHORT_NAMES[it.ch] || ''} ${ownLv ? `${ownLv.ko || ''} ${ownLv.ja || ''}` : ''}`;
       const gHay = Array.isArray(it.guests) && it.guests.length
-        ? it.guests.map(g => `${g} ${TAB_NAMES[g] || ''} ${SHORT_NAMES[g] || ''} ${guestDisplayName(g)}`).join(' ')
+        ? it.guests.map(g => {
+            const lk = (LIVER_DICT.chToKey && LIVER_DICT.chToKey.get(g)) || g;
+            const lv = LIVER_DICT.loaded ? LIVER_DICT.liverByKey.get(lk) : null;
+            return `${g} ${TAB_NAMES[g] || ''} ${SHORT_NAMES[g] || ''} ${guestDisplayName(g)} ${lv ? `${lv.ko || ''} ${lv.ja || ''}` : ''}`;
+          }).join(' ')
         : '';
-      const hay = [it.title, it.koTitle, itemTitle(it), it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' '), setlistHay(it.id), gHay].join(' ');
+      const hay = [it.title, it.koTitle, itemTitle(it), it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' '), setlistHay(it.id), ownHay, gHay].join(' ');
       if (!hitSearch(hay, searchTermsCached(q))) return false;
     }
     return true;
