@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-13T05:05:09+09:00",
- "generated": "2026-12-13T05:05:09+09:00",
- "total": 21762,
+ "updated": "2026-12-13T13:27:49+09:00",
+ "generated": "2026-12-13T13:27:49+09:00",
+ "total": 21770,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -21,7 +21,7 @@
   },
   "kanae": {
    "name": "카나에",
-   "count": 5218
+   "count": 5223
   },
   "kanato": {
    "name": "후우라 카나토",
@@ -41,7 +41,7 @@
   },
   "chronoir": {
    "name": "ChroNoiR",
-   "count": 1239
+   "count": 1240
   },
   "rofmao": {
    "name": "로후마오",
@@ -73,7 +73,7 @@
   },
   "seitokai": {
    "name": "칠차원 학생회",
-   "count": 431
+   "count": 432
   },
   "collab": {
    "name": "공식·타 채널 콜라보",
@@ -97,7 +97,7 @@
   },
   "kuzuha": {
    "name": "쿠즈하",
-   "count": 920
+   "count": 921
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
