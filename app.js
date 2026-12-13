@@ -5,7 +5,7 @@
 
   /* ── 상수 ───────────────────────────────────────────── */
   // 화면에 보이는 앱 버전 — sw.js 의 VERSION(캐시 이름)과 같이 올린다
-  const APP_VERSION = 'v2.2.22';
+  const APP_VERSION = 'v2.2.23';
   // 드라이브 백업에 실어 보내는 숫자 버전 — 더 새 앱이 쓴 백업을 옛 앱이 덮어쓰지 않게 비교한다
   const APP_VER = appVerNumOf(APP_VERSION);
   const KIND_LABEL = {mengen:'멘겐', concert:'콘서트', goods:'굿즈/보이스', event:'이벤트', memo:'스크랩', etc:'일정'};
@@ -659,12 +659,30 @@
     LIVER_DICT.liverByYt = new Map();
     LIVER_DICT.unitByKey = new Map();
     LIVER_DICT.unitByName = new Map();
+    LIVER_DICT.keyToCh = new Map();
+    LIVER_DICT.chToKey = new Map();
     livers.forEach(it => {
       it._names = dictRowNames(it);
+      const jaBase = String(it.ja || '').replace(/[（(][^）)]*[）)]\s*$/, '').trim();
+      it._jaBase = jaBase;
+      if (jaBase && jaBase.length <= 2) {
+        const escRe = jaBase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        it._jaRe = new RegExp('(?:^|[\\s/／・,、&＆×x＋+【\\[「『(（])' + escRe + '(?:$|[\\s/／・,、&＆×x＋+】\\]」』)）])');
+      } else {
+        it._jaRe = null;
+      }
       LIVER_DICT.liverByKey.set(it.key, it);
       if (it.yt && !LIVER_DICT.liverByYt.has(it.yt)) LIVER_DICT.liverByYt.set(it.yt, it);
       it._names.forEach(n => { if (!LIVER_DICT.liverByName.has(n)) LIVER_DICT.liverByName.set(n, it); });
       if (!it.units) it.units = [];
+    });
+    Object.keys(SHORT_NAMES).forEach(cid => {
+      if (cid === 'collab') return;
+      const lv = LIVER_DICT.liverByName.get(normName(SHORT_NAMES[cid]));
+      if (lv && lv.key) {
+        if (!LIVER_DICT.keyToCh.has(lv.key)) LIVER_DICT.keyToCh.set(lv.key, cid);
+        if (!LIVER_DICT.chToKey.has(cid)) LIVER_DICT.chToKey.set(cid, lv.key);
+      }
     });
     units.forEach(it => {
       it._names = dictRowNames(it);
@@ -2141,14 +2159,65 @@
       return String(b.date || '').localeCompare(String(a.date || ''));
     })[0];
   }
+  function guestDisplayName(g){
+    const cid = (LIVER_DICT.keyToCh && LIVER_DICT.keyToCh.get(g)) || g;
+    const ch = S.chMap[cid];
+    if (ch) return tabName(ch);
+    if (TAB_NAMES[cid]) return TAB_NAMES[cid];
+    const lv = LIVER_DICT.loaded ? (LIVER_DICT.liverByKey.get(g) || LIVER_DICT.liverByKey.get(LIVER_DICT.chToKey && LIVER_DICT.chToKey.get(g))) : null;
+    if (lv) return lv.ko || lv.ja || g;
+    return SHORT_NAMES[cid] || SHORT_NAMES[g] || g;
+  }
+  function collabLiversOf(it){
+    if (!it) return [];
+    const seen = new Set();
+    const out = [];
+    const addKey = (raw) => {
+      if (!raw) return;
+      const cid = (LIVER_DICT.keyToCh && LIVER_DICT.keyToCh.get(raw)) || raw;
+      const lkey = (LIVER_DICT.chToKey && LIVER_DICT.chToKey.get(cid)) || raw;
+      if (seen.has(cid) || seen.has(lkey)) return;
+      seen.add(cid);
+      seen.add(lkey);
+      const name = guestDisplayName(raw);
+      if (name && !out.includes(name)) out.push(name);
+    };
+    if (it.ch && it.ch !== 'collab') {
+      seen.add(it.ch);
+      const ownKey = LIVER_DICT.chToKey && LIVER_DICT.chToKey.get(it.ch);
+      if (ownKey) seen.add(ownKey);
+    }
+    if (Array.isArray(it.guests)) it.guests.forEach(addKey);
+    const title = String(it.title || '');
+    if (title && LIVER_DICT.loaded) {
+      for (let i = 0; i < LIVER_DICT.livers.length; i++) {
+        const lv = LIVER_DICT.livers[i];
+        if (!lv._jaBase) continue;
+        if (seen.has(lv.key)) continue;
+        const cid = LIVER_DICT.keyToCh && LIVER_DICT.keyToCh.get(lv.key);
+        if (cid && seen.has(cid)) continue;
+        const hit = lv._jaRe ? lv._jaRe.test(title) : (lv._jaBase.length >= 3 && title.indexOf(lv._jaBase) >= 0);
+        if (hit) addKey(lv.key);
+      }
+    }
+    return out;
+  }
   function chLabel(it){
-    if (it.ch === 'collab' && Array.isArray(it.guests) && it.guests.length) {
-      return '콜라보 · ' + it.guests.map(g => SHORT_NAMES[g] || TAB_NAMES[g] || g).slice(0, 2).join(', ');
+    const searching = !!(S.query && S.query.trim());
+    if (it.ch === 'collab') {
+      const cols = collabLiversOf(it);
+      if (cols.length) return '콜라보 · ' + cols.slice(0, searching ? 3 : 2).join(', ') + (searching && cols.length > 3 ? ` 외 ${cols.length - 3}` : '');
     }
     const base = it.chName || shortName(chObj(it)) || TAB_NAMES[it.ch] || SHORT_NAMES[it.ch] || it.ch;
     if (S.curCh && S.curCh !== 'all' && it.ch !== S.curCh && Array.isArray(it.guests) && it.guests.includes(S.curCh)) {
       const gn = TAB_NAMES[S.curCh] || SHORT_NAMES[S.curCh] || S.curCh;
       return `${base} · ${gn} 출연`;
+    }
+    if (searching) {
+      const cols = collabLiversOf(it);
+      if (cols.length) {
+        return `${base} · ${cols.slice(0, 3).join(', ')}${cols.length > 3 ? ` 외 ${cols.length - 3}` : ''}`;
+      }
     }
     return base;
   }
@@ -2737,7 +2806,10 @@
     if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
     if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
     if (q) {
-      const hay = [it.title, it.koTitle, itemTitle(it), it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' '), setlistHay(it.id)].join(' ');
+      const gHay = Array.isArray(it.guests) && it.guests.length
+        ? it.guests.map(g => `${g} ${TAB_NAMES[g] || ''} ${SHORT_NAMES[g] || ''} ${guestDisplayName(g)}`).join(' ')
+        : '';
+      const hay = [it.title, it.koTitle, itemTitle(it), it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' '), setlistHay(it.id), gHay].join(' ');
       if (!hitSearch(hay, searchTermsCached(q))) return false;
     }
     return true;
