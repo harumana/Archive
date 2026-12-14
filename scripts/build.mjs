@@ -55,7 +55,10 @@ async function copyStatic() {
   await fs.cp(path.join(root, 'data'), path.join(dist, 'data'), { recursive: true });
 
   const sw = await fs.readFile(path.join(root, 'src/sw.js'), 'utf8');
-  await fs.writeFile(path.join(dist, 'sw.js'), sw.replace('__CACHE_NAME__', CACHE_NAME));
+  if (!sw.includes('__CACHE_NAME__')) throw new Error('sw.js template is missing the cache-name placeholder');
+  const stamped = sw.split('__CACHE_NAME__').join(CACHE_NAME);
+  if (stamped.includes('__CACHE_NAME__')) throw new Error('sw.js cache name was not stamped');
+  await fs.writeFile(path.join(dist, 'sw.js'), stamped);
 }
 
 export async function build({ minify = true } = {}) {

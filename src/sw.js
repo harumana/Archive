@@ -6,7 +6,8 @@
  * with `no-store` so the 30-minute pipeline output is never stale, and anything
  * on another origin (thumbnails, fonts) is left to the browser cache.
  *
- * `__CACHE_NAME__` is filled in by the build with the package version.
+ * The cache name placeholder on the VERSION line is stamped by the build with
+ * the package version, so every release starts from a clean cache.
  */
 const VERSION = '__CACHE_NAME__';
 
