@@ -1,4 +1,14 @@
+# dependencies
+node_modules/
+
+# build output (Cloudflare Pages builds this from src/)
+dist/
+
+# python
 __pycache__/
 *.pyc
+
+# local scratch
 .test-rss/
-.github/workflows/
+.cache/
+*.log
