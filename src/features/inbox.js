@@ -127,24 +127,42 @@ export function renderInbox(){
       if (!m) { toast('http로 시작하는 주소를 넣어 주세요'); if (qIn) qIn.focus(); return; }
       qBusy = true;
       if (qBtn) { qBtn.disabled = true; qBtn.textContent = '담는 중…'; }
+      const tid = tweetIdOf(raw);
       let info = null;
-      try { info = await fetchClipMeta(m.url); } catch (e) {}
+      try { info = tid ? await fetchTweetInfo(raw) : await fetchClipMeta(m.url); } catch (e) {}
+      const twInfo = (tid && info && info.id) ? info : null;
       const now = new Date().toISOString();
       const rec = {
         id: 'cl_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         url: m.url,
         kind: m.kind,
         videoId: m.videoId || '',
-        thumb: (info && info.thumb) || (m.videoId ? `https://i.ytimg.com/vi/${encodeURIComponent(m.videoId)}/mqdefault.jpg` : ''),
-        title: (info && info.title) || raw.replace(/^https?:\/\//, '').slice(0, 90),
-        channel: (info && info.author) || '',
+        thumb: (twInfo && ((twInfo.photos && twInfo.photos[0]) || twInfo.videoThumb)) ||
+          (info && info.thumb) ||
+          (m.videoId ? `https://i.ytimg.com/vi/${encodeURIComponent(m.videoId)}/mqdefault.jpg` : ''),
+        title: (twInfo && (tweetFirstLine(twInfo.text, 90) || twInfo.author)) ||
+          (info && info.title) ||
+          raw.replace(/^https?:\/\//, '').slice(0, 90),
+        channel: (twInfo && twInfo.author) || (info && info.author) || '',
         oshi: [],
         note: '',
         watched: false,
         addedAt: now,
         updatedAt: now
       };
-      if (info && info.tweet && info.tweet.id) {
+      if (twInfo) {
+        rec.tweet = {
+          id: String(twInfo.id),
+          author: twInfo.author || '',
+          handle: twInfo.handle || '',
+          text: twInfo.text || '',
+          photos: (twInfo.photos || []).slice(0, 4),
+          photoFull: (twInfo.photoFull || []).slice(0, 4),
+          videoThumb: twInfo.videoThumb || '',
+          quote: twInfo.quote || null,
+          date: twInfo.date || ''
+        };
+      } else if (info && info.tweet && info.tweet.id) {
         const tw = info.tweet;
         rec.tweet = {
           id: String(tw.id),
