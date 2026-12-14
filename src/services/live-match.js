@@ -4,12 +4,15 @@
  *
  * `features/live.js` uses this for broadcasts that are not started on my own
  * channel — a guest slot or a special on the official channel — so they still
- * land in the strip and the sheet.
+ * land in the strip and the sheet. Only channels switched on (in `S.fav`) take
+ * part: a channel I turned off is not mine for the strip, and its broadcasts
+ * stay in the `🌐 니지산지 지금 생방` list.
  */
 
 import { SHORT_NAMES } from '../core/constants.js';
-import { buildLiveTitleTokens, matchLiveTitle } from '../core/live-title.js';
+import { buildLiveTitleTokens, dictChannelNames, matchLiveTitle } from '../core/live-title.js';
 import { S } from '../core/store.js';
+import { isChannelOn } from './channel-model.js';
 import { LIVER_DICT } from './liver-dict.js';
 import { normName } from './x-post.js';
 
@@ -22,58 +25,23 @@ let table = null;
 let tableSig = '';
 const matchCache = new Map();
 
-/* Exact names and channel ids only: the dictionary's fuzzy lookup matches a
-   short alias inside a longer name (ROF-MAO contains mao), which is wrong here. */
-function dictLiverOf(c){
-  const yid = c.ytChannelId || c.channelId;
-  if (yid && LIVER_DICT.liverByYt && LIVER_DICT.liverByYt.has(yid)) return LIVER_DICT.liverByYt.get(yid);
-  const names = [c.ja, c.name, c.alias, SHORT_NAMES[c.id]];
-  for (const n of names) {
-    const hit = LIVER_DICT.liverByName.get(normName(n));
-    if (hit) return hit;
-  }
-  return null;
-}
-
-function dictUnitOf(c){
-  const yid = c.ytChannelId || c.channelId;
-  if (yid) {
-    const byYt = LIVER_DICT.units.find(u => u && u.yt && u.yt === yid);
-    if (byYt) return byYt;
-  }
-  const names = [c.ja, c.name, c.alias, SHORT_NAMES[c.id]];
-  for (const n of names) {
-    const hit = LIVER_DICT.unitByName.get(normName(n));
-    if (hit) return hit;
-  }
-  return null;
-}
-
+/* Names the dictionary knows for this channel. A unit channel keeps only the
+   unit's own names: its members' broadcasts are not unit broadcasts. */
 function dictNamesOf(c){
-  const out = [];
-  if (!LIVER_DICT.loaded || !c) return out;
-  const lv = dictLiverOf(c);
-  if (lv) {
-    [lv.ja, lv.en, lv.ko].forEach(n => { if (n) out.push(n); });
-    (lv.aliases || []).forEach(n => out.push(n));
-  }
-  const un = dictUnitOf(c);
-  if (un) {
-    [un.ja, un.en, un.ko].forEach(n => { if (n) out.push(n); });
-    (un.aliases || []).forEach(n => out.push(n));
-    /* A unit special often names one member instead of the unit. */
-    (un.members || []).forEach(key => {
-      const m = LIVER_DICT.liverByKey.get(key);
-      if (!m) return;
-      [m.ja, m.en].forEach(n => { if (n) out.push(n); });
-    });
-  }
-  return out;
+  if (!LIVER_DICT.loaded || !c) return [];
+  const names = [c.ja, c.name, c.alias, SHORT_NAMES[c.id]].map(normName).filter(Boolean);
+  const yid = c.ytChannelId || c.channelId || '';
+  return dictChannelNames(yid, names, LIVER_DICT);
+}
+
+/* The channels that count as mine here: switched on, in `S.fav`. */
+function onChannels(){
+  return (S.channels || []).filter(c => c && c.id && isChannelOn(c.id));
 }
 
 function signature(){
-  const chans = S.channels || [];
-  let sig = chans.map(c => c && [c.id, c.ytChannelId || c.channelId || '', c.alias || '', c.name || ''].join(':')).join('|');
+  const chans = onChannels();
+  let sig = chans.map(c => [c.id, c.ytChannelId || c.channelId || '', c.alias || '', c.name || ''].join(':')).join('|');
   sig += '#' + (LIVER_DICT.loaded ? `${LIVER_DICT.updated}:${LIVER_DICT.livers.length}` : '0');
   return sig;
 }
@@ -81,13 +49,13 @@ function signature(){
 function tokenTable(){
   const sig = signature();
   if (table && sig === tableSig) return table;
+  const chans = onChannels();
   const extras = new Map();
-  (S.channels || []).forEach(c => {
-    if (!c || !c.id) return;
+  chans.forEach(c => {
     const names = dictNamesOf(c);
     if (names.length) extras.set(c.id, names);
   });
-  table = buildLiveTitleTokens(S.channels || [], SHORT_NAMES, extras);
+  table = buildLiveTitleTokens(chans, SHORT_NAMES, extras);
   tableSig = sig;
   matchCache.clear();
   return table;

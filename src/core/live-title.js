@@ -76,6 +76,48 @@ function tokenOf(tok, kind){
 }
 
 /**
+ * Names the liver dictionary knows for one of my channels.
+ *
+ * A liver channel adds its own names. A unit channel adds the unit's names and
+ * aliases only — never its members': a unit special names the unit (`FAC2RS`,
+ * `#FAC2RS特番`), while a broadcast that names one member aired on that member,
+ * so taking the member's name made `長尾景` read as `VΔLZ (長尾景)` and hid the
+ * member's own channel. A member's broadcast matches only when that member is a
+ * channel of mine in its own right.
+ *
+ * @param {string} ytId  the channel's youtube id
+ * @param {Array<string>} normNames  the channel's own names, already normalised
+ * @param {Object} dict  liver dictionary maps: liverByYt, liverByName, units,
+ *   unitByName (keys normalised the same way)
+ * @returns {Array<string>} ja/en/ko names and aliases, unit members excluded
+ */
+export function dictChannelNames(ytId, normNames, dict){
+  const out = [];
+  if (!dict) return out;
+  const names = Array.isArray(normNames) ? normNames : [];
+
+  let lv = (ytId && dict.liverByYt && dict.liverByYt.get(ytId)) || null;
+  if (!lv && dict.liverByName) {
+    for (const n of names) { const hit = dict.liverByName.get(n); if (hit) { lv = hit; break; } }
+  }
+  if (lv) {
+    [lv.ja, lv.en, lv.ko].forEach(n => { if (n) out.push(n); });
+    (lv.aliases || []).forEach(n => out.push(n));
+  }
+
+  const units = Array.isArray(dict.units) ? dict.units : [];
+  let un = (ytId && units.find(u => u && u.yt && u.yt === ytId)) || null;
+  if (!un && dict.unitByName) {
+    for (const n of names) { const hit = dict.unitByName.get(n); if (hit) { un = hit; break; } }
+  }
+  if (un) {
+    [un.ja, un.en, un.ko].forEach(n => { if (n) out.push(n); });
+    (un.aliases || []).forEach(n => out.push(n));
+  }
+  return out;
+}
+
+/**
  * Build the title token table for a channel list.
  *
  * @param {Array} channels  my channels (objects with id/name/ja/alias)
