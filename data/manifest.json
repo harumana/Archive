@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-14T12:10:39+09:00",
- "generated": "2026-12-14T12:10:39+09:00",
- "total": 21794,
+ "updated": "2026-12-14T15:41:10+09:00",
+ "generated": "2026-12-14T15:41:10+09:00",
+ "total": 21795,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -89,7 +89,7 @@
   },
   "reo": {
    "name": "스메라기 레오",
-   "count": 591
+   "count": 592
   },
   "yuno": {
    "name": "시노미야 유노",
@@ -110,19 +110,19 @@
  },
  "guests": {
   "mana": 132,
-  "haru": 149,
+  "haru": 150,
   "taiga": 33,
   "sunny": 277,
   "kanae": 422,
   "kanato": 189,
   "seraph": 229,
   "facs": 2,
-  "isumi": 38,
+  "isumi": 39,
   "ryuichiro": 6,
   "reo": 28,
-  "yuno": 37,
+  "yuno": 38,
   "kuzuha": 1339,
-  "tsubasa": 8,
+  "tsubasa": 9,
   "nagisatrout": 239
  }
 }
