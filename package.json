@@ -1,6 +1,6 @@
 {
   "name": "niji-archive",
-  "version": "2.2.26",
+  "version": "2.2.27",
   "private": true,
   "type": "module",
   "description": "NIJI ARCHIVE — VTuber broadcast guide, watch log, and setlist PWA",
@@ -13,7 +13,7 @@
     "build": "node scripts/build.mjs",
     "preview": "node scripts/dev.mjs --built",
     "lint": "eslint src && node scripts/check-layers.mjs",
-    "test": "node scripts/test-ledger.mjs",
+    "test": "node scripts/test-ledger.mjs && node scripts/test-live-title.mjs",
     "check:layers": "node scripts/check-layers.mjs"
   },
   "dependencies": {

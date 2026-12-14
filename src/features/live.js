@@ -9,6 +9,7 @@ import { S } from '../core/store.js';
 import { TODAY, esc, pad2 } from '../core/utils/format.js';
 import { closeSheet } from './sheet.js';
 import { proxyBase } from '../services/custom-videos.js';
+import { liveSourceTag, matchLiveChannel } from '../services/live-match.js';
 
 const LIVE_TTL = 90 * 1000;
 
@@ -26,7 +27,21 @@ function liveMyMap(){
 function liveChName(item, map){
     const c = map && map.get(item.chId);
     if (c) return String(c.alias || SHORT_NAMES[c.id] || c.name || '').trim();
+    const g = matchLiveChannel(item);
+    if (g) {
+      const nm = String(g.alias || SHORT_NAMES[g.id] || g.name || '').trim();
+      const src = liveSourceTag(item);
+      return src ? `${nm} (${src})` : nm;
+    }
     return String(item.chName || '').split('/')[0].trim();
+  }
+
+/* The channel of mine a broadcast belongs to: the one that started it, or the
+   one named in the title of a guest slot / official special. */
+function liveMineCh(item, map){
+    const c = map && map.get(item.chId);
+    if (c) return c;
+    return matchLiveChannel(item);
   }
 
 function liveHM(iso){
@@ -86,7 +101,7 @@ function isAlwaysOnLive(item){
   }
 
 function liveFavRank(item, map){
-    const c = map && map.get(item.chId);
+    const c = liveMineCh(item, map);
     if (!c) return 9;
     const isFav = Array.isArray(S.fav) && S.fav.includes(c.id);
     if (isFav && !c.isUnit) return 0;
@@ -139,10 +154,10 @@ export function renderLiveStrip(){
     }
 
     const map = liveMyMap();
-    const mineLiveAll = sortMineLive(d.live.filter(x => map.has(x.chId)), map);
+    const mineLiveAll = sortMineLive(d.live.filter(x => liveMineCh(x, map)), map);
     const mineLive = mineLiveAll.filter(x => !isAlwaysOnLive(x));
     const mineStations = mineLiveAll.filter(x => isAlwaysOnLive(x));
-    const mineUp = sortMineUp(d.upcoming.filter(x => map.has(x.chId)), map);
+    const mineUp = sortMineUp(d.upcoming.filter(x => liveMineCh(x, map)), map);
     const lead = mineLive.length
       ? `<span class="ls-lead"><i class="ls-dot"></i>생방</span>`
       : (mineUp.length
@@ -244,12 +259,12 @@ function renderLiveSheet(){
       return;
     }
     const map = liveMyMap();
-    const mineLiveAll = sortMineLive(d.live.filter(x => map.has(x.chId)), map);
+    const mineLiveAll = sortMineLive(d.live.filter(x => liveMineCh(x, map)), map);
     const mineLive = mineLiveAll.filter(x => !isAlwaysOnLive(x));
     const mineStations = mineLiveAll.filter(x => isAlwaysOnLive(x));
-    const mineUp = sortMineUp(d.upcoming.filter(x => map.has(x.chId)), map);
-    const others = d.live.filter(x => !map.has(x.chId) && (!x.org || x.org === 'Nijisanji') && !isAlwaysOnLive(x));
-    const otherStations = d.live.filter(x => !map.has(x.chId) && (!x.org || x.org === 'Nijisanji') && isAlwaysOnLive(x));
+    const mineUp = sortMineUp(d.upcoming.filter(x => liveMineCh(x, map)), map);
+    const others = d.live.filter(x => !liveMineCh(x, map) && (!x.org || x.org === 'Nijisanji') && !isAlwaysOnLive(x));
+    const otherStations = d.live.filter(x => !liveMineCh(x, map) && (!x.org || x.org === 'Nijisanji') && isAlwaysOnLive(x));
     const f = LIVE.filter;
     const shown = others.filter(x => f === 'all' || x.branch === f);
 
