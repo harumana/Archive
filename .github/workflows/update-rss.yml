@@ -1,16 +1,17 @@
-name: RSS 자동 갱신
+name: RSS 자동 갱신 (수동 실행 전용)
 
-# 2시간마다 (KST 짝수 시 정각) — 크레딧 0원, GitHub Actions 무료
+# sync-archive.yml 이 Subs → RSS → Holodex → Setlist 를 모두 하므로 이 워크플로는
+# 자동으로 돌리지 않는다. 정기 실행을 두 개 켜 두면 같은 수집을 두 번 돌려
+# 비공개 저장소 Actions 무료 한도(월 2,000분)를 두 배로 쓴다.
+# RSS·Holodex 만 급히 한 번 돌려야 할 때 손으로 실행한다.
 on:
-  schedule:
-    - cron: '*/30 * * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: rss-update
+  group: archive-data          # sync-archive.yml 과 같은 그룹 — 동시에 푸시해 부딪히지 않게
   cancel-in-progress: false
 
 jobs:
@@ -43,4 +44,10 @@ jobs:
             exit 0
           fi
           git commit -m "chore: RSS 자동 갱신 $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M')"
-          git push
+          for i in 1 2 3; do
+            if git push; then exit 0; fi
+            echo "푸시 거절 — 원격을 받아 다시 시도합니다 ($i/3)"
+            git pull --rebase --autostash origin main || true
+          done
+          echo "푸시에 실패했습니다."
+          exit 1
