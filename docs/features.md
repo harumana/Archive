@@ -38,24 +38,28 @@
 ## 구조
 
 ```
-index.html / style.css / app.js   웹앱 본체 (PWA)
-ledger-core.js                    가계부 계산 코어(집계·정렬·환율·백업 병합) — 테스트는 scripts/test_ledger.py
-manifest.webmanifest, sw.js       홈 화면 추가 · 오프라인 캐시
-icons/                            앱 아이콘
+src/                              웹앱 소스 (ES 모듈)
+  core/                           상수·상태(store)·DOM 핸들·프리셋·가계부 계산 코어
+  services/                       데이터 계층 (api·채널·드라이브·사진·태그·셋리스트·가계부 저장)
+  features/                       화면 단위 모듈 (달력·리스트·셋리스트·보관함·스크랩·가계부·설정…)
+  app/                            부팅·이벤트·렌더 조정
+  styles/                         순서 고정 CSS 파셜 (main.css 가 순서대로 import)
+  sw.js                           서비스 워커 (캐시 이름은 빌드가 주입)
+index.html                        앱 껍데기 (빌드가 dist/ 로 복사)
+scripts/build.mjs                 esbuild 빌드 → dist/ (minified app.js·style.css + sw·data·icons)
+scripts/test-ledger.mjs           가계부 계산 코어 단위 테스트 (npm test)
+manifest.webmanifest, icons/      홈 화면 추가 · 앱 아이콘
 data/
   channels.json                   채널 메타(id, name, ja, emoji, color, unit, ytChannelId, core)
   channels/{id}.json              채널별 방송 배열
   guests/{id}.json                개인 채널별 '게스트로 나온 다른 채널 방송'
   setlists.json                   자동 Setlist — 영상ID별 곡 구간(title, orig, start, end, singers)
   manifest.json                   마지막 갱신 시각 + 채널별 건수
-scripts/
-  build_data.py                   기존 미니앱 data.js → data/ 분리 생성
-  fetch_rss.py                    유튜브 RSS로 새 영상 추가 (Actions에서 실행)
+scripts/fetch_rss.py              유튜브 RSS로 새 영상 추가 (Actions에서 실행)
 worker/                           Cloudflare Worker 프록시 (나만의 채널용, worker/README.md)
 
-(자동 갱신 워크플로는 `.github/workflows/update-rss.yml` — Pickle GitHub App에 Workflows 권한이 없어
-처음에 함께 올리지 못했습니다. 깃허브 웹에서 새 파일로 추가하거나 App 권한을 주면 매일 KST 07:00/22:00에 자동 실행됩니다.
-원본 파일: 이 저장소와 함께 전달된 `update-rss.yml`.)
+(자동 갱신 워크플로는 `.github/workflows/update-rss.yml` — 30분마다 data/ 만 커밋·푸시하면
+Cloudflare Pages 가 dist/ 로 다시 빌드해 최신 데이터를 서빙합니다.)
 ```
 
 ## 데이터 갱신
