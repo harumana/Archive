@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-14T18:31:02+09:00",
- "generated": "2026-12-14T18:31:02+09:00",
- "total": 21804,
+ "updated": "2026-12-14T19:31:15+09:00",
+ "generated": "2026-12-14T19:31:15+09:00",
+ "total": 21807,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -13,7 +13,7 @@
   },
   "taiga": {
    "name": "카미나가 타이가",
-   "count": 163
+   "count": 164
   },
   "sunny": {
    "name": "써니 브리스코",
@@ -25,7 +25,7 @@
   },
   "kanato": {
    "name": "후우라 카나토",
-   "count": 1247
+   "count": 1248
   },
   "seraph": {
    "name": "세라프 다즐가든",
@@ -97,7 +97,7 @@
   },
   "kuzuha": {
    "name": "쿠즈하",
-   "count": 927
+   "count": 928
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
@@ -122,7 +122,7 @@
   "reo": 28,
   "yuno": 38,
   "kuzuha": 1339,
-  "tsubasa": 9,
+  "tsubasa": 10,
   "nagisatrout": 239
  }
 }
