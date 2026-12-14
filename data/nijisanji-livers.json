@@ -2984,9 +2984,10 @@
   {
    "key": "kitami_yusei",
    "ja": "北見遊征",
-   "ko": "키타미 유우세이",
+   "ko": "키타미 유세이",
    "en": "Kitami Yusei",
    "aliases": [
+    "키타미 유세이",
     "키타미 유우세이",
     "北見遊征",
     "Kitami Yusei",
@@ -3258,6 +3259,7 @@
    "en": "Yuuhi Riri",
    "aliases": [
     "유우히 리리",
+    "유히 리리",
     "夕陽リリ",
     "Yuuhi Riri",
     "유우히",
@@ -4773,9 +4775,10 @@
   {
    "key": "ryushen",
    "ja": "緑仙",
-   "ko": "류셴",
+   "ko": "류센",
    "en": "Ryushen",
    "aliases": [
+    "류센",
     "류셴",
     "緑仙",
     "Ryushen",
