@@ -200,6 +200,7 @@ python3 scripts/build_data.py --src ../broadcast-guide   # 미니앱 원본에�
 - 칩을 누르면 제목·시청자수와 `유튜브에서 보기` 가 담긴 미리보기 시트가 열립니다. 맨 끝 `전체 ›` 는 전체보기 시트 **`Live Now`** — 위는 **`Favorites`**(⭐ 대신 선 아이콘, 내 최애 생방·예정), 아래는 **`All Streams`**(🌐 대신 선 아이콘, 동시시청자순, 전체/JP/EN 필터).
 - **숨긴 라이버**: `All Streams` 제목 오른쪽의 작은 톱니(설정) 아이콘을 누르면 숨김 패널이 열립니다(필터 알약은 오른쪽 그대로, 숨긴 라이버가 있으면 아이콘 옆에 숫자 배지). 라이버 사전에서 이름으로 찾아 추가하고, 숨김 목록의 항목을 누르면 바로 해제됩니다. 숨긴 라이버의 방송은 `All Streams` 에서만 빠지고, **제목에 내 최애·유닛 이름이 있어 `Favorites` 로 올라온 방송은 그대로 노출**됩니다("최애랑은 떠야지"). 목록은 `bg_blocked_livers`(yt 채널 ID 배열)에 저장돼 드라이브 백업·기기 간 동기화에 함께 실리고, 바꾸면 시트가 바로 다시 그려집니다. 규칙·테스트는 `src/core/live-block.js`·`scripts/test-live-block.mjs`.
 - **줄에 오르는 채널**: 라이버·직접 추가한 채널은 켜짐과 상관없이 오르고(켜 둔 채널이 위로 정렬), 유닛 채널은 **채널 설정에서 켜 둔 것만** 오릅니다 — 꺼 둔 `Speciale`·`VΔLZ`·`3SKM` 처럼은 생방이어도 내 줄에 안 뜨고 `🌐 니지산지 지금 생방` 에 남습니다. 켜고 끄면 새로고침 없이 다음 렌더에 바로 반영됩니다.
+- **상시 방송은 내 최애 유닛이면 `Favorites` 로**: `ChroNoiR Station`·`VOLTACTION Station` 같은 24시간 상시 방송은 유닛 채널을 꺼 두어도, 그 유닛에 내 최애가 있으면(`kanae` → `ChroNoiR`·`칠차원 학생회`, `kanato`/`seraph` → `VOLTACTION`, `mana` → `Oriens`, `haru` → `ROF-MAO`·`VΔLZ`, `taiga`/`ryuichiro` → `RhyZyGy`, `kuzuha` → `ChroNoiR`, `isumi`/`reo`/`yuno` → `すぷれあ`) **`Favorites` 아래 `상시` 줄과 상단 생방 줄**에 남고, 그 유닛의 일반 방송은 지금처럼 `All Streams` 에 남습니다. 내 최애가 없는 유닛(스페샬레 등)의 상시는 `All Streams` 맨 아래 `상시` 줄 그대로입니다. 판별은 `src/core/live-station.js`(`UNIT_MEMBERS`·유닛 채널의 `members`), 테스트는 `scripts/test-live-station.mjs`.
 
 - Holodex API 키는 프론트에 두지 않고 Worker(`/holodex/live`, 90초 캐시)가 대신 호출합니다(시크릿 `HOLODEX_API_KEY`). 90초마다, 그리고 앱으로 돌아올 때 조용히 새로고침합니다.
 

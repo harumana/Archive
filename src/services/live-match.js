@@ -6,7 +6,9 @@
  * channel — a guest slot, a collab partner's viewpoint, or a special on the
  * official channel — so they still land in the strip and the sheet. Only the
  * channels on my strip take part (`liveMineChannels`): a unit channel switched off
- * is not mine here, and its broadcasts stay in the `All Streams` list.
+ * is not mine here, and its broadcasts stay in the `All Streams` list. A station
+ * on such a unit channel is the one exception, and `core/live-station.js` keeps
+ * it under `Favorites`.
  */
 
 import { SHORT_NAMES } from '../core/constants.js';
@@ -29,7 +31,7 @@ const matchCache = new Map();
    The catalogue entries of the member channels I added (하나카고 츠바사, 渚トラウト)
    lost their `custom` flag, so `isSubChannel` alone reads them as units; the
    liver dictionary tells a liver's channel from a unit's. */
-function isUnitChannel(c){
+export function isUnitChannel(c){
   if (!c || !c.id || c.id === 'collab') return true;
   if (c.isUnit) return true;
   if (!isSubChannel(c)) return false;

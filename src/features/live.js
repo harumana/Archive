@@ -6,12 +6,13 @@ import { SHORT_NAMES, TAB_NAMES } from '../core/constants.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
 import { GEAR_SVG, GLOBE_SVG, PLACEHOLDER, STAR_SVG } from '../core/icons.js';
 import { normalizeBlocked, toggleLiveBlock, visibleLiveStreams } from '../core/live-block.js';
+import { isMineStation, stationYtIds } from '../core/live-station.js';
 import { capGuestLive, liveGuestLabel, liveNameList } from '../core/live-title.js';
 import { S } from '../core/store.js';
 import { TODAY, esc, pad2 } from '../core/utils/format.js';
 import { closeSheet } from './sheet.js';
 import { proxyBase } from '../services/custom-videos.js';
-import { liveMineChannels, liveSourceTag, matchLiveChannel, matchLiveChannels } from '../services/live-match.js';
+import { isUnitChannel, liveMineChannels, liveSourceTag, matchLiveChannel, matchLiveChannels } from '../services/live-match.js';
 import { LIVER_DICT, dictSearch } from '../services/liver-dict.js';
 
 const LIVE_TTL = 90 * 1000;
@@ -67,12 +68,23 @@ function liveGuestCh(item, map){
     return matchLiveChannel(item);
   }
 
+/* The unit channels that hold one of my livers (`ChroNoiR` for 카나에,
+   `VOLTACTION` for 카나토): their `… Station` streams stay under `Favorites` even
+   when the unit channel itself is switched off. */
+function liveStationIds(){
+    const personal = liveMineChannels().filter(c => !isUnitChannel(c)).map(c => c.id);
+    return stationYtIds(personal, S.channels || []);
+  }
+
 /* Item ids that belong on my strip: everything started on a channel of mine,
-   plus up to LIVE_GUEST_MAX guest viewpoints per channel of mine. */
-function liveMineIdsOf(list, map){
+   a station on a unit channel of mine, plus up to LIVE_GUEST_MAX guest
+   viewpoints per channel of mine. */
+function liveMineIdsOf(list, map, stationIds){
     const own = [], guests = [];
     (list || []).forEach(x => {
+      if (!x) return;
       if (map && map.has(x.chId)) own.push(x);
+      else if (isMineStation(x, stationIds, isAlwaysOnLive)) own.push(x);
       else if (liveGuestCh(x, map)) guests.push(x);
     });
     const guestChId = x => {
@@ -83,8 +95,9 @@ function liveMineIdsOf(list, map){
   }
 
 function liveMineIds(d, map){
-    const ids = liveMineIdsOf(d.live, map);
-    liveMineIdsOf(d.upcoming, map).forEach(id => ids.add(id));
+    const stationIds = liveStationIds();
+    const ids = liveMineIdsOf(d.live, map, stationIds);
+    liveMineIdsOf(d.upcoming, map, stationIds).forEach(id => ids.add(id));
     return ids;
   }
 
