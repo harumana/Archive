@@ -2,18 +2,16 @@
  * Detail sheet for one broadcast: metadata, actions, setlist editor, and hero player.
  */
 
-import { renderAll } from '../app/render.js';
 import { CAT_LABEL, KIND_LABEL } from '../core/constants.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
 import { BM_SVG, EXT_SVG, PLACEHOLDER, STAR_SVG, YT_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
-import { esc, fmtClock, fmtDur, fmtTime, isYtUrl, parseSegTime, parseTsSeconds, playableVideoId, thumbSrc, ytUrlOf } from '../core/utils/format.js';
+import { esc, fmtClock, fmtDur, fmtTime, isYtUrl, parseSegTime, parseTsSeconds, playableVideoId, ytUrlOf } from '../core/utils/format.js';
 import { getFiltered } from './filters.js';
 import { openAddForm, openVideoAddForm } from './forms.js';
 import { renderList } from './list.js';
 import { closeSegPanel, cycleSegRepeat, openSegPanel, renderSegList, segAdvance, segDurationOf, segItemsFor, segNowTime, segNudge, segPanelHtml, segPlayPause, segReset, segState, syncSegDockPos, syncSegRepeatUI, updateSegUI, ytLinkHref } from './player.js';
-import { memoShotsOf } from './scrap.js';
 import { copyPayload, copyText, pickleRequest } from './share.js';
 import { closeSheet } from './sheet.js';
 import { summarySectionHtml } from './summary.js';
@@ -21,12 +19,13 @@ import { markGone } from '../services/backup.js';
 import { chLabel, chObj, isUpcoming } from '../services/channel-model.js';
 import { deleteCustomVideo } from '../services/custom-videos.js';
 import { scheduleSync } from '../services/drive.js';
-import { getMemo, getTs, isStar, isTodo, isWatched, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
+import { getMemo, getTs, isStar, isTodo, isWatched, memoShotsOf, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
 import { forgetPhotos } from '../services/photos.js';
 import { saveUserSeg } from '../services/setlists.js';
 import { clearSummary, itemTitle, setSummary, summaryText } from '../services/summaries.js';
 import { clearUserTags, getTags, getUserTags, setUserTags, tagBadgesHtml, tagEditBoxHtml } from '../services/tags.js';
 import { isTweetImg, tweetFirstLine } from '../services/x-post.js';
+import { requestRender } from '../core/bus.js';
 
 export function heroImgHtml(it){
     const imgFit = it.isCustom ? 'object-fit:contain;background:#0e1014' : '';
@@ -281,11 +280,11 @@ export function openDetail(it){
     $('closeSheet').onclick = closeSheet;
     const watchBtnEl = $('watchBtn');
     if (watchBtnEl) {
-      watchBtnEl.onclick = () => { toggleWatched(it.id); openDetail(it); renderAll(); };
+      watchBtnEl.onclick = () => { toggleWatched(it.id); openDetail(it); requestRender(); };
     }
     const todoBtnEl = $('todoBtn');
-    if (todoBtnEl) todoBtnEl.onclick = () => { toggleTodo(it.id); openDetail(it); renderAll(); };
-    $('starBtn').onclick = () => { toggleStar(it.id); openDetail(it); renderAll(); };
+    if (todoBtnEl) todoBtnEl.onclick = () => { toggleTodo(it.id); openDetail(it); requestRender(); };
+    $('starBtn').onclick = () => { toggleStar(it.id); openDetail(it); requestRender(); };
 
     const ytOpenBtn = $('ytOpenBtn');
     if (ytOpenBtn) ytOpenBtn.addEventListener('click', () => {
@@ -311,7 +310,7 @@ export function openDetail(it){
       const applyTags = arr => {
         setUserTags(it.id, arr);
         openDetail(it);
-        renderAll();
+        requestRender();
       };
       tagBox.querySelectorAll('[data-tag-base]').forEach(b => {
         b.onclick = () => {
@@ -349,7 +348,7 @@ export function openDetail(it){
           if (!once) { once = true; tagResetBtn.textContent = '정말 자동 태그로?'; return; }
           clearUserTags(it.id);
           openDetail(it);
-          renderAll();
+          requestRender();
           toast('자동 태그로 되돌렸어요');
         };
       }
@@ -402,7 +401,7 @@ export function openDetail(it){
         if (!v) { toast('요약을 먼저 붙여넣어 주세요'); if (inp) inp.focus(); return; }
         if (!setSummary(it.id, v, 'paste')) { toast('저장하지 못했어요. 공간을 확인해 주세요.'); return; }
         openDetail(it);
-        renderAll();
+        requestRender();
         toast('요약을 저장했어요');
       };
     }
@@ -419,7 +418,7 @@ export function openDetail(it){
         }
         clearSummary(it.id);
         openDetail(it);
-        renderAll();
+        requestRender();
         toast(it.summary ? '원래 요약으로 되돌렸어요' : '요약을 지웠어요');
       };
     }
@@ -485,7 +484,7 @@ export function openDetail(it){
         markGone('custom_ev_' + it.id);
         scheduleSync(true);
         closeSheet();
-        renderAll();
+        requestRender();
       };
     }
 
@@ -498,7 +497,7 @@ export function openDetail(it){
         if (!vidConfirm) { vidConfirm = true; delVid.textContent = '정말 삭제?'; return; }
         deleteCustomVideo(it.id);
         closeSheet();
-        renderAll();
+        requestRender();
         toast('달력에서 뺐어요');
       };
     }

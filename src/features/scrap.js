@@ -5,7 +5,6 @@
 import { S } from '../core/store.js';
 import { isUpcoming, matchItem } from '../services/channel-model.js';
 import { allItems, extractHashtags, getMemo, isStar, isTodo, isWatched } from '../services/library.js';
-import { photoMap } from '../services/photos.js';
 import { hitSearch, searchTermsCached } from '../services/search.js';
 import { summaryText } from '../services/summaries.js';
 import { tagKeysOf } from '../services/tags.js';
@@ -91,14 +90,6 @@ export function memoEntriesViewed(opt){
     if (S.doneOnly) list = list.filter(e => !e.item || e.item.isCustom || summaryText(e.item) || e.item.status === 'done');
     if (S.curCat !== 'all') list = list.filter(e => !e.item || e.item.isCustom || tagKeysOf(e.item).has(S.curCat));
     return list;
-  }
-
-export function memoShotsOf(it){
-    if (!it || !it.isCustom) return [];
-    const ph = photoMap.get(it.id);
-    if (ph && ph.imgs && ph.imgs.length) return ph.imgs;
-    if (Array.isArray(it.imgs) && it.imgs.length) return it.imgs;
-    return it.customImg ? [it.customImg] : [];
   }
 
 export function dayHasMemo(list){

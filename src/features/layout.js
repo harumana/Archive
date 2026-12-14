@@ -2,12 +2,12 @@
  * Page chrome: header sizing, sticky month row, floating action button, and month shifting.
  */
 
-import { renderAll } from '../app/render.js';
 import { CAT_LABEL } from '../core/constants.js';
 import { $, epListEl } from '../core/dom.js';
 import { S } from '../core/store.js';
 import { TODAY, esc, pad2 } from '../core/utils/format.js';
 import { openAddChannelSheet } from './channels.js';
+import { requestRender } from '../core/bus.js';
 
 export function renderEmptyHome(){
     epListEl.innerHTML =
@@ -26,7 +26,7 @@ export function shiftMonth(delta){
     const dt = new Date(y, m - 1 + delta, 1);
     S.curMonth = `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}`;
     sessionStorage.setItem('bg_month', S.curMonth);
-    renderAll();
+    requestRender();
   }
 
 export function syncHeaderVar(){
@@ -86,7 +86,7 @@ export function gotoTodayInCalendar(){
     sessionStorage.setItem('bg_month', S.curMonth);
     S.selectedDay = TODAY;
     sessionStorage.setItem('bg_day', TODAY);
-    renderAll();
+    requestRender();
     window.scrollTo({top: 0, behavior: 'smooth'});
   }
 
@@ -120,7 +120,7 @@ export function renderActiveFilters(){
         else if (k === 'cat') S.curCat = 'all';
         else if (k === 'hash') S.curHash = '';
         else if (k === 'query') { S.query = ''; const si = $('searchInput'); if (si) si.value = ''; const sc = $('searchClr'); if (sc) sc.classList.remove('show'); }
-        renderAll();
+        requestRender();
       };
     });
   }

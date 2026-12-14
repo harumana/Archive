@@ -12,8 +12,9 @@
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
     "preview": "node scripts/dev.mjs --built",
-    "lint": "eslint src",
-    "test": "node scripts/test-ledger.mjs"
+    "lint": "eslint src && node scripts/check-layers.mjs",
+    "test": "node scripts/test-ledger.mjs",
+    "check:layers": "node scripts/check-layers.mjs"
   },
   "dependencies": {
     "esbuild": "^0.24.0"

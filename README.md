@@ -28,6 +28,7 @@ src/
 │   ├── constants.js        channel catalogs, presets, labels, storage keys
 │   ├── icons.js            inline SVG icon strings
 │   ├── store.js            `S` — the single mutable application state
+│   ├── bus.js              render/tab/zoom/refresh events (keeps layers one-way)
 │   ├── dom.js              cached DOM handles for the static shell
 │   ├── ui.js               loading bar, toast
 │   ├── presets.js          `?preset=jjoo` / `?preset=ogu` scope rules
@@ -74,6 +75,25 @@ src/
 
 State that more than one module writes lives on the shared store `S`
 (`src/core/store.js`); everything else stays module-private.
+
+### Layering
+
+Dependencies point one way:
+
+```
+app  →  features  →  services  →  core
+```
+
+- `core/` knows nothing above it (constants, state, DOM handles, pure utilities, the event bus).
+- `services/` may import `core/` only: data access, storage, sync.
+- `features/` may import `services/` and `core/`: one module per screen or sheet.
+- `app/` may import anything: boot, global events, render coordination.
+
+A screen that changes state never calls the renderer directly. It raises an
+intent on `core/bus.js` (`requestRender()`, `requestTab()`, `requestZoom()`,
+`requestRefresh()`, `requestLedgerRender()`) and `app/render.js` or
+`app/events.js` decides what to repaint. `npm run check:layers` (part of
+`npm run lint`) fails the build if an upward import creeps in.
 
 ## Commands
 

@@ -2,18 +2,16 @@
  * Settings screen: sections, toggles, channel management entry points, and sync controls.
  */
 
-import { setTab, softRefresh } from '../app/events.js';
-import { renderAll } from '../app/render.js';
 import { APP_VERSION } from '../core/constants.js';
 import { $ } from '../core/dom.js';
-import { builtinEnabled, disableBuiltin, enableBuiltin } from '../core/presets.js';
+import { builtinEnabled, enableBuiltin } from '../core/presets.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { TODAY, esc, fmtUpdated } from '../core/utils/format.js';
-import { loadFav, renderChips, saveFav, setSec, shareUrl } from './channels.js';
+import { renderChips, setSec, shareUrl } from './channels.js';
 import { copyText } from './share.js';
 import { closeSheet } from './sheet.js';
-import { applyChannelOverrides, customChannels, loadChannelOverrides, mergeCustomChannels, refreshStaleCustom } from '../services/channels.js';
+import { applyChannelOverrides, customChannels, disableBuiltin, loadChannelOverrides, loadFav, mergeCustomChannels, refreshStaleCustom, saveFav } from '../services/channels.js';
 import { loadClips, mergeClipsPayload, todoIds } from '../services/clips.js';
 import { CUSTOM_VID_KEY, mergeCustomVideos } from '../services/custom-videos.js';
 import { DRIVE_ON_KEY, TOKEN_KEY, driveConnected, drivePullThenPush, requestToken, syncState } from '../services/drive.js';
@@ -23,6 +21,7 @@ import { backupValueOf, storeCustomKey } from '../services/photos.js';
 import { scheduleSubsSync } from '../services/setlists.js';
 import { SUM_PREFIX, loadSummaries, normSummaryRec } from '../services/summaries.js';
 import { loadTags, normTagList, saveTagMap, userTagCount } from '../services/tags.js';
+import { requestRefresh, requestRender, requestTab } from '../core/bus.js';
 
 function settingsSectionsHtml(prevOpen){
     const p = prevOpen || {};
@@ -89,7 +88,7 @@ export function renderSettingsPage(){
     bindSettingsPage();
   }
 
-export function openSettingsSheet(){ setTab('settings'); }
+export function openSettingsSheet(){ requestTab('settings'); }
 
 function bindSettingsPage(){
     const root = $('settingsPage');
@@ -108,7 +107,7 @@ function bindSettingsPage(){
       exportBtn.href = URL.createObjectURL(blob);
     }
 
-    if ($('presetOff')) $('presetOff').onclick = () => { disableBuiltin(); renderChips(); renderAll(); renderSettingsPage(); toast('기본 채널을 화면에서 숨겼어요 (기록은 그대로)'); };
+    if ($('presetOff')) $('presetOff').onclick = () => { disableBuiltin(); renderChips(); requestRender(); renderSettingsPage(); toast('기본 채널을 화면에서 숨겼어요 (기록은 그대로)'); };
     if ($('presetOn')) $('presetOn').onclick = () => { enableBuiltin(true); toast('기본 채널을 다시 불러왔어요'); setTimeout(() => location.reload(), 350); };
 
     const driveMsg = $('driveMsg');
@@ -126,7 +125,7 @@ function bindSettingsPage(){
         if (!S.fav.length && customChannels().length) { S.fav = customChannels().map(c => c.id); saveFav(); }
         if (S.curCh !== 'all' && !S.chMap[S.curCh]) S.curCh = S.fav[0] || 'all';
         refreshStaleCustom();
-        renderChips(); renderAll(); renderSettingsPage();
+        renderChips(); requestRender(); renderSettingsPage();
         toast('구글 드라이브와 연결했어요');
       } catch (e) {
         setDriveMsg((e && e.message) || '연결하지 못했어요.', 'var(--sun)');
@@ -144,7 +143,7 @@ function bindSettingsPage(){
         if (!S.fav.length && customChannels().length) { S.fav = customChannels().map(c => c.id); saveFav(); }
         if (S.curCh !== 'all' && !S.chMap[S.curCh]) S.curCh = S.fav[0] || 'all';
         refreshStaleCustom();
-        renderChips(); renderAll(); renderSettingsPage();
+        renderChips(); requestRender(); renderSettingsPage();
         toast('드라이브와 동기화했어요');
       } catch (e) {
         setDriveMsg((e && e.message) || '동기화 실패', 'var(--sun)');
@@ -179,7 +178,7 @@ function bindSettingsPage(){
     if ($('dataRefresh')) $('dataRefresh').onclick = async () => {
       const b = $('dataRefresh');
       if (b) b.disabled = true;
-      await softRefresh();
+      await requestRefresh();
       renderSettingsPage();
     };
 
@@ -254,7 +253,7 @@ function bindSettingsPage(){
           } catch (e) {}
           scheduleSubsSync();
           renderChips();
-          renderAll();
+          requestRender();
         } catch (e) {
           const msg = $('backupMsg');
           if (msg) {

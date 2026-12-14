@@ -1,3 +1,4 @@
+import { EVENTS, on } from '../core/bus.js';
 /**
  * Top-level render coordinator: decides which screen and panes to repaint.
  */
@@ -16,6 +17,10 @@ import { renderLiveStrip } from '../features/live.js';
 import { memoEntriesViewed } from '../features/scrap.js';
 import { renderSeriesPage, seriesView } from '../features/series.js';
 import { isSubChannel, shortName, unitLabel } from '../services/channel-model.js';
+
+/** Screens and services ask for a repaint through the bus instead of importing this module. */
+on(EVENTS.RENDER, () => renderAll());
+on(EVENTS.LEDGER_RENDER, () => renderLedgerPage());
 
 export function renderAll(){
     document.querySelectorAll('.cpill[data-cat]').forEach(x => x.classList.toggle('on', x.dataset.cat === S.curCat));

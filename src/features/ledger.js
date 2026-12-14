@@ -6,14 +6,15 @@ import { $, sheetBack, sheetBody, sheetEl } from '../core/dom.js';
 import { LC } from '../core/ledger-core.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
-import { normHex, officialAvatarOf, paletteColor } from '../core/utils/color.js';
+import { normHex, paletteColor } from '../core/utils/color.js';
 import { TODAY, esc } from '../core/utils/format.js';
 import { sheetHeadHtml } from './channels.js';
 import { openLedgerSheet, openShipSheet } from './ledger-entry.js';
 import { closeSheet, openLgYmPicker } from './sheet.js';
 import { isSubChannel, shortName, subChannelOf, tabName, unitLabel, unitTokensOf } from '../services/channel-model.js';
 import { rerenderLedger, saveLedger, saveLedgerMeta, saveLedgerView } from '../services/ledger-store.js';
-import { LIVER_DICT, dictLabel, dictLiverFor, dictSearch, dictUnitChannelId, dictUnitFor, dictUnitOfLiver, getLiverAvatar, getLiverColor, getLiverLabel, isRetiredLiver } from '../services/liver-dict.js';
+import { getLiverAvatar, getLiverColor, getLiverLabel, officialAvatarOf } from '../services/liver-colors.js';
+import { LIVER_DICT, dictLabel, dictLiverFor, dictSearch, dictUnitChannelId, dictUnitFor, dictUnitOfLiver, isRetiredLiver } from '../services/liver-dict.js';
 import { normName } from '../services/x-post.js';
 
 export function lgCur(){ return LC.CUR.includes(S.ledger.cur) ? S.ledger.cur : 'JPY'; }

@@ -7,15 +7,17 @@ import { $, sheetBack, sheetBody, sheetEl } from '../core/dom.js';
 import { LC } from '../core/ledger-core.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
-import { normHex, officialAvatarOf, paletteColor } from '../core/utils/color.js';
+import { normHex, paletteColor } from '../core/utils/color.js';
 import { TODAY, esc } from '../core/utils/format.js';
 import { sheetHeadHtml } from './channels.js';
-import { lgCats, lgCur, lgFetchRate, lgFullName, lgLiverInfo, lgPlaces, lgRateFor, lgUsdRateFor, removeLedgerEntry, renderLedgerPage } from './ledger.js';
+import { lgCats, lgCur, lgFetchRate, lgFullName, lgLiverInfo, lgPlaces, lgRateFor, lgUsdRateFor, removeLedgerEntry } from './ledger.js';
 import { closeSheet } from './sheet.js';
 import { isSubChannel, shortName, tabName, unitOf } from '../services/channel-model.js';
 import { saveLedger, saveLedgerMeta, saveLedgerView } from '../services/ledger-store.js';
+import { officialAvatarOf } from '../services/liver-colors.js';
 import { LIVER_DICT, dictLabel, dictSearch, isRetiredLiver } from '../services/liver-dict.js';
 import { normName } from '../services/x-post.js';
+import { requestLedgerRender } from '../core/bus.js';
 
 export function openLedgerSheet(entry, presetDate){
     if (!sheetBody) return;
@@ -797,7 +799,7 @@ export function openLedgerSheet(entry, presetDate){
       S.ledger.day = rec.date;
       S.ledger.calMonth = rec.date.slice(0, 7);
       saveLedgerView();
-      renderLedgerPage();
+      requestLedgerRender();
       toast(entry ? '고쳤어요' : '기록했어요');
     };
     $('lgCancel').onclick = closeSheet;
@@ -846,7 +848,7 @@ export function openShipSheet(){
         rec.updatedAt = new Date().toISOString();
         saveLedger();
         openShipSheet();
-        renderLedgerPage();
+        requestLedgerRender();
       };
     });
   }

@@ -4,8 +4,8 @@
 
 import { LC } from '../core/ledger-core.js';
 import { S } from '../core/store.js';
-import { renderLedgerPage } from '../features/ledger.js';
 import { scheduleSync } from './drive.js';
+import { requestLedgerRender } from '../core/bus.js';
 
 export const LEDGER_KEY = 'bg_ledger';
 
@@ -113,4 +113,4 @@ export function saveLedgerView(){
     } catch (e) {}
   }
 
-export function rerenderLedger(){ saveLedgerView(); renderLedgerPage(); }
+export function rerenderLedger(){ saveLedgerView(); requestLedgerRender(); }

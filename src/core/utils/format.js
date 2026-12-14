@@ -4,7 +4,6 @@
  */
 
 import { KIND_COLOR, KIND_LABEL } from '../constants.js';
-import { memoShotsOf } from '../../features/scrap.js';
 
 export const pad2 = n => String(n).padStart(2, '0');
 
@@ -58,24 +57,11 @@ export function fmtUpdated(iso){
     return `${Number(m[2])}/${m[3]} ${m[4]}:${m[5]} 갱신`;
   }
 
-function customFallbackThumb(it){
+export function customFallbackThumb(it){
     const lbl = KIND_LABEL[it.kind] || '일정';
     const col = KIND_COLOR[it.kind] || '#64C8F0';
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="#181c24"/><rect x="0" y="0" width="320" height="6" fill="${col}"/><text x="160" y="98" text-anchor="middle" fill="${col}" font-size="26" font-weight="800" font-family="sans-serif">${lbl}</text></svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  }
-
-export function thumbSrc(it){
-
-    if (it && it.isCustom) {
-      const shots = memoShotsOf(it);
-      if (shots.length) return shots[0];
-    }
-    if (it && it.customImg) return it.customImg;
-    if (it && it.isCustom) return customFallbackThumb(it);
-    if (it && it.manual && it.manualThumb) return it.manualThumb;
-    if (it && it.thumb) return it.thumb;
-    return `https://i.ytimg.com/vi/${encodeURIComponent(it.id)}/mqdefault.jpg`;
   }
 
 export function ytUrlOf(it){

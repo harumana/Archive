@@ -2,21 +2,20 @@
  * Broadcast calendar: month grid, year heat-map, day strip, and anniversary markers.
  */
 
-import { setZoom } from '../app/events.js';
-import { renderAll } from '../app/render.js';
 import { ANNIS, KIND_LABEL } from '../core/constants.js';
 import { $, anniStripEl, calGridEl, grassBox, monthLabelEl } from '../core/dom.js';
 import { PLACEHOLDER } from '../core/icons.js';
 import { S } from '../core/store.js';
-import { TODAY, esc, fmtTime, pad2, thumbSrc } from '../core/utils/format.js';
+import { TODAY, esc, fmtTime, pad2 } from '../core/utils/format.js';
 import { openDetail } from './detail.js';
 import { passCommonFilter } from './filters.js';
 import { openAddForm } from './forms.js';
 import { gotoTodayInCalendar } from './layout.js';
-import { dayHasMemo, isMemoMode, layoutScrapMasonry, memoEntriesViewed, memoShotsOf } from './scrap.js';
+import { dayHasMemo, isMemoMode, layoutScrapMasonry, memoEntriesViewed } from './scrap.js';
 import { chLabel, coverOf, isChannelOn, tabName, watchUnitIds } from '../services/channel-model.js';
-import { allItems, findItemById, getMemo, isStar, isWatched, toggleWatched } from '../services/library.js';
+import { allItems, findItemById, getMemo, isStar, isWatched, memoShotsOf, thumbSrc, toggleWatched } from '../services/library.js';
 import { itemTitle, summaryText } from '../services/summaries.js';
+import { requestRender, requestZoom } from '../core/bus.js';
 
 export function renderAnni(){
     const watch = S.curCh === 'all' ? [] : watchUnitIds(S.curCh);
@@ -129,7 +128,7 @@ function renderDayLives(sourceItems, forceDate){
     html += '</div>';
     el.innerHTML = html;
     el.querySelectorAll('.dl-chk').forEach(btn => {
-      btn.addEventListener('click', e => { e.stopPropagation(); toggleWatched(btn.dataset.chk); renderAll(); });
+      btn.addEventListener('click', e => { e.stopPropagation(); toggleWatched(btn.dataset.chk); requestRender(); });
     });
     el.querySelectorAll('.dl-card').forEach(card => {
       card.addEventListener('click', () => {
@@ -293,8 +292,8 @@ export function renderGrass(scrap){
       `<i style="background:${baseCol}"></i> 많음</div></div>`;
     grassBox.innerHTML = h;
 
-    if ($('gmAll')) $('gmAll').onclick = () => { S.grassMode = 'all'; localStorage.setItem('bg_grass_mode', 'all'); renderAll(); };
-    if ($('gmWatch')) $('gmWatch').onclick = () => { S.grassMode = 'watched'; localStorage.setItem('bg_grass_mode', 'watched'); renderAll(); };
+    if ($('gmAll')) $('gmAll').onclick = () => { S.grassMode = 'all'; localStorage.setItem('bg_grass_mode', 'all'); requestRender(); };
+    if ($('gmWatch')) $('gmWatch').onclick = () => { S.grassMode = 'watched'; localStorage.setItem('bg_grass_mode', 'watched'); requestRender(); };
     if ($('monthTodayBtn')) $('monthTodayBtn').onclick = gotoTodayInCalendar;
     if ($('grassTodayBtn')) $('grassTodayBtn').onclick = gotoTodayInCalendar;
 
@@ -302,7 +301,7 @@ export function renderGrass(scrap){
       S.curMonth = `${year}-${pad2(m)}`;
       sessionStorage.setItem('bg_month', S.curMonth);
       S.selectedDay = '';
-      setZoom('month');
+      requestZoom('month');
     };
     grassBox.querySelectorAll('[data-gm]').forEach(el => {
       el.addEventListener('click', () => openMonth(el.dataset.gm));

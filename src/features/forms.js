@@ -2,8 +2,6 @@
  * Add/edit forms for manual events and videos, including image compression.
  */
 
-import { setTab } from '../app/events.js';
-import { renderAll } from '../app/render.js';
 import { KIND_LABEL } from '../core/constants.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
 import { PLACEHOLDER } from '../core/icons.js';
@@ -11,13 +9,15 @@ import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { TODAY, chipDate, esc, fmtDur } from '../core/utils/format.js';
 import { chipName, switchChannel } from './channels.js';
-import { isMemoMode, memoShotsOf } from './scrap.js';
+import { isMemoMode } from './scrap.js';
 import { closeSheet } from './sheet.js';
 import { clearGone } from '../services/backup.js';
 import { chLabel, isSubChannel, shortName, watchUnitIds } from '../services/channel-model.js';
 import { customVideoById, isPersonal, manualTargetsOf, upsertCustomVideo } from '../services/custom-videos.js';
+import { memoShotsOf } from '../services/library.js';
 import { compressImageFile, forgetPhotos, idbPhotoPut, photoMap, shrinkDataUrl, stripCustomForLocal } from '../services/photos.js';
 import { channelByTweetAuthor, fetchClipMeta, fetchTweetInfo, isTweetImg, parseClipUrl, tweetFirstLine, tweetIdOf } from '../services/x-post.js';
+import { requestRender, requestTab } from '../core/bus.js';
 
 export function openAddForm(defaultDate, editItem, opts){
     const o = opts || {};
@@ -247,7 +247,7 @@ export function openAddForm(defaultDate, editItem, opts){
         S.selectedDay = st.date; sessionStorage.setItem('bg_day', S.selectedDay);
         S.curMonth = st.date.slice(0, 7); sessionStorage.setItem('bg_month', S.curMonth);
         closeSheet();
-        renderAll();
+        requestRender();
         toast(kind === 'memo' ? '스크랩을 저장했어요' : '일정을 저장했어요');
       };
 
@@ -609,7 +609,7 @@ export function openVideoAddForm(opts){
       closeSheet();
       S.curMonth = st.date.slice(0, 7); sessionStorage.setItem('bg_month', S.curMonth);
       S.selectedDay = st.date; sessionStorage.setItem('bg_day', S.selectedDay);
-      if (S.tab !== 'cal') setTab('cal');
+      if (S.tab !== 'cal') requestTab('cal');
       const shown = S.curCh === 'all' || picked.includes(S.curCh) || watchUnitIds(S.curCh).includes(picked[0]);
       const names = picked.map(id => {
         const c = S.chMap[id];
@@ -617,7 +617,7 @@ export function openVideoAddForm(opts){
       });
       toast((edit ? '영상을 수정했어요' : '달력에 넣었어요') + ' · ' + names.slice(0, 2).join(', ') + (names.length > 2 ? ` 외 ${names.length - 2}` : ''));
       if (!shown && picked[0]) switchChannel(picked[0]);
-      else renderAll();
+      else requestRender();
     }
 
     render();

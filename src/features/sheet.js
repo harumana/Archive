@@ -2,16 +2,16 @@
  * Bottom sheet plumbing: open/close, gestures, and the year-month picker.
  */
 
-import { renderAll } from '../app/render.js';
 import { $, sheetBack, sheetEl } from '../core/dom.js';
 import { LC } from '../core/ledger-core.js';
 import { S } from '../core/store.js';
 import { TODAY, esc, pad2 } from '../core/utils/format.js';
 import { sheetHeadHtml } from './channels.js';
 import { renderInbox } from './inbox.js';
-import { clearLgSlide, renderLedgerCal, renderLedgerPage } from './ledger.js';
+import { clearLgSlide, renderLedgerCal } from './ledger.js';
 import { segReset, segState, syncSegDockPos } from './player.js';
 import { saveLedgerView } from '../services/ledger-store.js';
+import { requestLedgerRender, requestRender } from '../core/bus.js';
 
 export function closeSheet(){
     S.tagEditOpenId = '';
@@ -112,7 +112,7 @@ function openYmWheel(opt){
       if (o.onGo) { o.onGo(picked); return; }
       S.curMonth = picked;
       sessionStorage.setItem('bg_month', S.curMonth);
-      renderAll();
+      requestRender();
       window.scrollTo({top: 0, behavior: 'smooth'});
     };
   }
@@ -133,7 +133,7 @@ export function openLgYmPicker(){
         saveLedgerView();
         clearLgSlide();
         if (S.ledger.view === 'calendar' && $('lgCalInner')) renderLedgerCal();
-        else renderLedgerPage();
+        else requestLedgerRender();
         window.scrollTo({top: 0, behavior: 'smooth'});
       }
     });

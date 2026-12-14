@@ -2,24 +2,22 @@
  * Channel UI: the chip bar, channel picker, add/edit sheets, and favourites ordering.
  */
 
-import { renderAll } from '../app/render.js';
 import { $, chipsEl, editBack, editBody, editSheetEl, pickBack, pickBody, pickSheetEl, sheetBack } from '../core/dom.js';
-import { builtinEnabled, presetDefaultFav } from '../core/presets.js';
 import { S } from '../core/store.js';
 import { setLoading, toast } from '../core/ui.js';
-import { normHex, officialColorFor, paletteColor, pickChannelColor, refreshCustomChannel } from '../core/utils/color.js';
+import { normHex, paletteColor } from '../core/utils/color.js';
 import { esc } from '../core/utils/format.js';
 import { openVideoAddForm } from './forms.js';
 import { openSettingsSheet } from './settings.js';
 import { closeSheet } from './sheet.js';
 import { registerItems } from '../services/api.js';
 import { channelByToken, inUnitCalOn, isSubChannel, normKey, relatedSubChannels, shortName, subChannels, tabName, unitLabel, unitOf, unitScopeOn, unitTokensOf } from '../services/channel-model.js';
-import { customChannels, deleteCustomChannel, ensureScope, mergeCustomChannels, resetChannelOverride, saveChannelOverride, saveCustomChannels, storeCustomChannel } from '../services/channels.js';
+import { customChannels, deleteCustomChannel, ensureScope, mergeCustomChannels, refreshCustomChannel, resetChannelOverride, saveChannelOverride, saveCustomChannels, saveFav, storeCustomChannel } from '../services/channels.js';
 import { customCache, fetchAllCustom, isPersonal } from '../services/custom-videos.js';
-import { scheduleSync } from '../services/drive.js';
+import { officialColorFor, pickChannelColor } from '../services/liver-colors.js';
 import { LIVER_DICT, dictLabel, dictSearch, dictUnitFor, isRetiredLiver } from '../services/liver-dict.js';
-import { scheduleSubsSync } from '../services/setlists.js';
 import { normName } from '../services/x-post.js';
+import { requestRender } from '../core/bus.js';
 
 function avatarText(c){
     if (c && c.emoji && c.emoji !== '⭐') return c.emoji;
@@ -188,26 +186,8 @@ export async function switchChannel(cid){
     setLoading(true);
     try { await ensureScope(cid); } catch (e) { console.warn(e); }
     setLoading(false);
-    renderAll();
+    requestRender();
     window.scrollTo({top: 0, behavior: 'smooth'});
-  }
-
-export function saveFav(){
-    localStorage.setItem('bg_fav_ch', JSON.stringify(S.fav));
-    scheduleSync();
-    scheduleSubsSync();
-  }
-
-export function loadFav(){
-    try {
-      const raw = JSON.parse(localStorage.getItem('bg_fav_ch') || 'null');
-      if (Array.isArray(raw)) {
-        const ids = raw.filter(id => isPersonal(id) || isSubChannel(S.chMap[id]));
-        if (ids.length) return ids;
-      }
-    } catch (e) {}
-    if (!builtinEnabled()) return [];
-    return presetDefaultFav().slice();
   }
 
 export function shareUrl(){
@@ -316,7 +296,7 @@ function bindChRows(root, after){
           S.fav = S.fav.concat([id]);
           saveFav();
           renderChips();
-          renderAll();
+          requestRender();
           const c = S.chMap[id];
           toast((c ? shortName(c) : id) + ' 켰어요');
         }
@@ -474,7 +454,7 @@ function toggleFavChannel(id){
     }
     saveFav();
     renderChips();
-    renderAll();
+    requestRender();
     return true;
   }
 
@@ -488,7 +468,7 @@ function moveFav(id, dir){
     S.fav = arr;
     saveFav();
     renderChips();
-    renderAll();
+    requestRender();
     if (pickBack && pickBack.classList.contains('open')) renderChannelPicker();
     if (sheetBack.classList.contains('open')) openSettingsSheet();
   }
@@ -831,7 +811,7 @@ function bindChannelAdd(root, after){
         try {
           const res = await refreshCustomChannel(c, false);
           S.loadedCh.add(c.id);
-          renderAll();
+          requestRender();
           toast(`${c.name} 최신화 · 새 영상 ${res.added}개 (전체 ${res.total}개)`);
           ok = true;
         } catch (e) {
@@ -1009,7 +989,7 @@ function openChannelEdit(id){
           closeEditSheet();
           if (editOrigin === 'picker') renderChannelPicker();
           else if (sheetBack.classList.contains('open')) openSettingsSheet();
-          renderAll();
+          requestRender();
           toast(`${c.name} 전체 ${res.total}개 다시 받았어요`);
         } catch (e) {
           edFullBtn.disabled = false;
@@ -1033,7 +1013,7 @@ function openChannelEdit(id){
         if (editOrigin === 'picker') renderChannelPicker();
         else if (sheetBack.classList.contains('open')) openSettingsSheet();
         renderChips();
-        renderAll();
+        requestRender();
         toast(`${c.name} 채널을 삭제했어요`);
       };
     }
@@ -1065,7 +1045,7 @@ function openChannelEdit(id){
       if (editOrigin === 'picker') renderChannelPicker();
       else if (sheetBack.classList.contains('open')) openSettingsSheet();
       renderChips();
-      renderAll();
+      requestRender();
       toast('채널 정보를 저장했어요');
     };
     if ($('edReset')) $('edReset').onclick = () => {
@@ -1074,7 +1054,7 @@ function openChannelEdit(id){
       if (editOrigin === 'picker') renderChannelPicker();
       else if (sheetBack.classList.contains('open')) openSettingsSheet();
       renderChips();
-      renderAll();
+      requestRender();
       toast('기본값으로 되돌렸어요');
     };
   }

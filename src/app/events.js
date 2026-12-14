@@ -454,6 +454,13 @@ function bindBackdropClose(back, closeFn){
     });
   }
 
+import { EVENTS, on } from '../core/bus.js';
+
+/** Bus subscriptions for screen-level intents raised by features. */
+on(EVENTS.TAB, tab => setTab(tab));
+on(EVENTS.ZOOM, zoom => setZoom(zoom));
+on(EVENTS.REFRESH, () => softRefresh());
+
 export function bindEvents(){
     bindChipReorder();
 

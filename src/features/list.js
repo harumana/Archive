@@ -2,19 +2,19 @@
  * Episode list rendering: cards, their bindings, and the memo list variant.
  */
 
-import { renderAll } from '../app/render.js';
 import { KIND_LABEL } from '../core/constants.js';
 import { epListEl, listCountEl, listTitleEl } from '../core/dom.js';
 import { BM_SVG, PLACEHOLDER } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
-import { TODAY, esc, fmtDur, fmtTime, thumbSrc } from '../core/utils/format.js';
+import { TODAY, esc, fmtDur, fmtTime } from '../core/utils/format.js';
 import { openDetail } from './detail.js';
 import { chLabel, isUpcoming } from '../services/channel-model.js';
-import { extractHashtags, findItemById, getMemo, isStar, isTodo, isWatched, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
+import { extractHashtags, findItemById, getMemo, isStar, isTodo, isWatched, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
 import { itemTitle, summaryText } from '../services/summaries.js';
 import { getTags, tagBadgesHtml } from '../services/tags.js';
 import { isTweetImg, tweetFirstLine } from '../services/x-post.js';
+import { requestRender } from '../core/bus.js';
 
 export function epCardHtml(it, opt){
     const o = opt || {};
@@ -58,18 +58,18 @@ export function epCardHtml(it, opt){
 export function bindEpCards(root){
     if (!root) return;
     root.querySelectorAll('[data-star]').forEach(btn => {
-      btn.addEventListener('click', e => { e.stopPropagation(); toggleStar(btn.dataset.star); renderAll(); });
+      btn.addEventListener('click', e => { e.stopPropagation(); toggleStar(btn.dataset.star); requestRender(); });
     });
     root.querySelectorAll('[data-todo]').forEach(btn => {
       btn.addEventListener('click', e => {
         e.stopPropagation();
         toggleTodo(btn.dataset.todo);
         toast(isTodo(btn.dataset.todo) ? '보관함에 담았어요' : '보관함에서 뺐어요');
-        renderAll();
+        requestRender();
       });
     });
     root.querySelectorAll('[data-chk]').forEach(btn => {
-      btn.addEventListener('click', e => { e.stopPropagation(); toggleWatched(btn.dataset.chk); renderAll(); });
+      btn.addEventListener('click', e => { e.stopPropagation(); toggleWatched(btn.dataset.chk); requestRender(); });
     });
     root.querySelectorAll('.ep-card').forEach(card => {
       card.addEventListener('click', () => {

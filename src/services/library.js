@@ -4,9 +4,23 @@
  */
 
 import { S } from '../core/store.js';
+import { customFallbackThumb } from '../core/utils/format.js';
 import { customVideoById, liveCustomVideos, manualAugmentItem, manualItem } from './custom-videos.js';
 import { scheduleSync } from './drive.js';
 import { photoMap } from './photos.js';
+
+export function thumbSrc(it){
+
+    if (it && it.isCustom) {
+      const shots = memoShotsOf(it);
+      if (shots.length) return shots[0];
+    }
+    if (it && it.customImg) return it.customImg;
+    if (it && it.isCustom) return customFallbackThumb(it);
+    if (it && it.manual && it.manualThumb) return it.manualThumb;
+    if (it && it.thumb) return it.thumb;
+    return `https://i.ytimg.com/vi/${encodeURIComponent(it.id)}/mqdefault.jpg`;
+  }
 
 function hydrateCustom(obj){
     if (!obj || !obj.id) return obj;
@@ -115,4 +129,12 @@ export function toggleFavSeries(key){
 
 export function extractHashtags(str){
     return (str || '').match(/#[0-9A-Za-z가-힣ぁ-んァ-ヶ一-龥_]+/g) || [];
+  }
+
+export function memoShotsOf(it){
+    if (!it || !it.isCustom) return [];
+    const ph = photoMap.get(it.id);
+    if (ph && ph.imgs && ph.imgs.length) return ph.imgs;
+    if (Array.isArray(it.imgs) && it.imgs.length) return it.imgs;
+    return it.customImg ? [it.customImg] : [];
   }

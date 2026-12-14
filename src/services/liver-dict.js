@@ -6,7 +6,6 @@
 import { resetSearchTermsCache } from './search.js';
 import { APP_VERSION, SHORT_NAMES } from '../core/constants.js';
 import { S } from '../core/store.js';
-import { normHex } from '../core/utils/color.js';
 import { fetchJSON } from './api.js';
 import { searchTermsCache } from './search.js';
 import { normName } from './x-post.js';
@@ -165,28 +164,4 @@ export function dictSearch(q, kind){
     rows.sort((a, b) => (a.score - b.score)
       || String(a.it.ko || a.it.en || '').localeCompare(String(b.it.ko || b.it.en || ''), 'ko'));
     return rows.map(x => x.it);
-  }
-
-export function getLiverLabel(key, name){
-    const l = dictLiverFor(key, name);
-    if (l) return l.ko || l.en || l.ja || l.key;
-    const u = dictUnitFor(key, name);
-    if (u) return dictLabel(u, true);
-    return String(name || key || '').replace(/^(off|c|unit|yt_):/, '');
-  }
-
-export function getLiverColor(key, name){
-    const l = dictLiverFor(key, name);
-    if (l && normHex(l.color)) return normHex(l.color);
-    const u = dictUnitFor(key, name);
-    if (u && normHex(u.color)) return normHex(u.color);
-    return '';
-  }
-
-export function getLiverAvatar(key, name){
-    const l = dictLiverFor(key, name);
-    if (l && l.avatar) return l.avatar;
-    const u = dictUnitFor(key, name);
-    if (u && u.avatar) return u.avatar;
-    return '';
   }

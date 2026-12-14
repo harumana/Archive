@@ -3,17 +3,26 @@
  * favourites, and per-channel scope loading.
  */
 
-import { renderAll } from '../app/render.js';
-import { CATALOG_LIVER_IDS } from '../core/constants.js';
+import { CATALOG_LIVER_IDS, JJOO_CHANNEL_IDS, OGU_CHANNEL_IDS, PRESET_KEY } from '../core/constants.js';
 import { sheetBack } from '../core/dom.js';
+import { builtinEnabled, presetDefaultFav } from '../core/presets.js';
 import { S } from '../core/store.js';
-import { refreshCustomChannel } from '../core/utils/color.js';
-import { saveFav } from '../features/channels.js';
 import { loadChannel, loadGuest, registerItems } from './api.js';
-import { isChannelOn, watchUnitIds } from './channel-model.js';
-import { customCache, fetchAllCustom, toCustomItems } from './custom-videos.js';
+import { isChannelOn, isSubChannel, watchUnitIds } from './channel-model.js';
+import { customCache, fetchAllCustom, fetchCustomChannel, isPersonal, toCustomItems } from './custom-videos.js';
 import { scheduleSync } from './drive.js';
 import { scheduleSubsSync } from './setlists.js';
+import { requestRender } from '../core/bus.js';
+
+export function disableBuiltin(){
+    localStorage.setItem(PRESET_KEY, 'none');
+    const pids = new Set(JJOO_CHANNEL_IDS.concat(OGU_CHANNEL_IDS));
+    S.channels = S.channels.filter(c => !pids.has(c.id));
+    pids.forEach(id => { delete S.chMap[id]; S.loadedCh.delete(id); });
+    S.fav = S.fav.filter(id => !pids.has(id));
+    if (S.curCh !== 'all' && pids.has(S.curCh)) S.curCh = S.fav[0] || 'all';
+    saveFav();
+  }
 
 export function customChannels(){
     try {
@@ -68,6 +77,37 @@ export function deleteCustomChannel(id){
     return true;
   }
 
+export async function refreshCustomChannel(c, full, onProgress){
+    if (full) {
+      const got = await fetchAllCustom(c, onProgress);
+      const { items } = storeCustomChannel(c, got);
+      dropChannelItems(c.id);
+      registerItems(items);
+      return { added: items.length, total: items.length };
+    }
+
+    const data = await fetchCustomChannel(c, '', null, { days: 3650, maxPages: 1 });
+    const fresh = toCustomItems(c, data.videos);
+    const prev = customCache(c.channelId);
+    const prevItems = prev ? prev.items : [];
+    const byId = new Map(prevItems.map(x => [x.id, x]));
+    let added = 0;
+    fresh.forEach(it => {
+      const old = byId.get(it.id);
+      if (!old) { byId.set(it.id, it); added++; return; }
+      if (!old.time && it.time) old.time = it.time;
+      if (!old.duration && it.duration) old.duration = it.duration;
+    });
+    const merged = Array.from(byId.values()).sort((a, b) => String(b.date + (b.time || '')).localeCompare(String(a.date + (a.time || ''))));
+    try {
+      localStorage.setItem('ytch_' + c.channelId, JSON.stringify({
+        fetchedAt: new Date().toISOString(), name: c.name, count: merged.length, items: merged
+      }));
+    } catch (e) { console.warn('incremental save fail', e); }
+    registerItems(merged);
+    return { added, total: merged.length };
+  }
+
 export function storeCustomChannel(c, data){
     const items = toCustomItems(c, data.videos);
     let saved = true;
@@ -85,7 +125,7 @@ export function storeCustomChannel(c, data){
     return { items, saved };
   }
 
-export function dropChannelItems(cid){
+function dropChannelItems(cid){
     Array.from(S.items.keys()).forEach(k => {
       const it = S.items.get(k);
       if (it && it.ch === cid) S.items.delete(k);
@@ -161,7 +201,7 @@ export function refreshStaleCustom(){
           }
         } catch (e) { console.warn('custom refresh fail', c.id, e); }
       }
-      renderAll();
+      requestRender();
     }, {timeout: 4000});
   }
 
@@ -189,7 +229,7 @@ export function prefetchRest(){
     let i = 0;
     const step = () => {
       if (i >= rest.length) {
-        Promise.all(guests.map(loadGuest)).then(() => { if (!sheetBack.classList.contains('open')) renderAll(); });
+        Promise.all(guests.map(loadGuest)).then(() => { if (!sheetBack.classList.contains('open')) requestRender(); });
         return;
       }
       loadChannel(rest[i++]).then(() => idle(step, {timeout: 2000}));
@@ -249,4 +289,22 @@ export function resetChannelOverride(id){
     try { localStorage.setItem(CH_OVR_KEY, JSON.stringify(chOvr)); } catch (e) {}
     applyChannelOverride(id);
     scheduleSync();
+  }
+
+export function saveFav(){
+    localStorage.setItem('bg_fav_ch', JSON.stringify(S.fav));
+    scheduleSync();
+    scheduleSubsSync();
+  }
+
+export function loadFav(){
+    try {
+      const raw = JSON.parse(localStorage.getItem('bg_fav_ch') || 'null');
+      if (Array.isArray(raw)) {
+        const ids = raw.filter(id => isPersonal(id) || isSubChannel(S.chMap[id]));
+        if (ids.length) return ids;
+      }
+    } catch (e) {}
+    if (!builtinEnabled()) return [];
+    return presetDefaultFav().slice();
   }

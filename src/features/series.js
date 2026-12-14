@@ -2,7 +2,6 @@
  * Series view (the “리스트” tab): automatic series grouping and its sort controls.
  */
 
-import { renderAll } from '../app/render.js';
 import { $, seriesBox } from '../core/dom.js';
 import { S } from '../core/store.js';
 import { esc } from '../core/utils/format.js';
@@ -14,6 +13,7 @@ import { allItems, favSeries, findItemById, isStar, isWatched, pinIcon, toggleFa
 import { hitSearch, searchTermsCached } from '../services/search.js';
 import { itemTitle } from '../services/summaries.js';
 import { extractSeriesKey } from '../services/tags.js';
+import { requestRender } from '../core/bus.js';
 
 function renderSeries(){
     const pool = allItems().filter(it => {
@@ -149,14 +149,14 @@ function renderSeries(){
       btn.addEventListener('click', e => {
         e.stopPropagation();
         toggleStar(btn.dataset.srstar);
-        renderAll();
+        requestRender();
       });
     });
     seriesBox.querySelectorAll('[data-srchk]').forEach(btn => {
       btn.addEventListener('click', e => {
         e.stopPropagation();
         toggleWatched(btn.dataset.srchk);
-        renderAll();
+        requestRender();
       });
     });
     seriesBox.querySelectorAll('[data-vid]').forEach(el => {
@@ -240,7 +240,7 @@ export function renderSeriesPage(){
           b.onclick = () => {
             S.seriesView = b.dataset.sview === 'setlist' ? 'setlist' : 'series';
             try { localStorage.setItem('bg_series_view', S.seriesView); } catch (e) {}
-            renderAll();
+            requestRender();
           };
         });
       }

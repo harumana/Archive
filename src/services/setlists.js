@@ -3,12 +3,12 @@
  * per-channel subscription sync used by both presets.
  */
 
-import { renderAll } from '../app/render.js';
 import { builtinEnabled, isOguUser } from '../core/presets.js';
 import { S } from '../core/store.js';
 import { chObj } from './channel-model.js';
 import { customChannels } from './channels.js';
 import { scheduleSync } from './drive.js';
+import { requestRender } from '../core/bus.js';
 
 export const SEG_PREFIX = 'seg_';
 
@@ -85,7 +85,7 @@ export function ensureSetlists(){
         if (d && Array.isArray(d.members) && d.members.length) mechaMembers = d.members;
         if (sh && sh.ok && Array.isArray(sh.rows)) mergeSharedRows(sh.rows);
 
-        renderAll();
+        requestRender();
         return S.setlistMap;
       })
       .catch(() => { S.setlistMap = {}; return S.setlistMap; });

@@ -3,14 +3,7 @@
  * for readable text on generated quote cards.
  */
 
-import { SHORT_NAMES } from '../constants.js';
-import { S } from '../store.js';
 import { KANA_RE } from './text.js';
-import { registerItems } from '../../services/api.js';
-import { dropChannelItems, storeCustomChannel } from '../../services/channels.js';
-import { customCache, fetchAllCustom, fetchCustomChannel, proxyBase, toCustomItems } from '../../services/custom-videos.js';
-import { dictLiverFor, dictUnitFor } from '../../services/liver-dict.js';
-import { normName } from '../../services/x-post.js';
 
 const CC_PALETTE = ['#64C8F0', '#9B8CFF', '#F6A96B', '#7FD1AE', '#E48FB7', '#F2D16B', '#8FB3FF', '#C79B6B', '#86D3C4', '#D79BE8'];
 
@@ -33,34 +26,6 @@ export function normHex(v){
     return /^[0-9a-f]{6}$/i.test(s) ? '#' + s.toUpperCase() : '';
   }
 
-export function officialColorFor(...names){
-    const list = names.filter(Boolean).map(normName).filter(Boolean);
-    if (!list.length) return '';
-    for (const n of names) {
-      if (!n) continue;
-      const l = dictLiverFor(n);
-      if (l && normHex(l.color)) return normHex(l.color);
-      const u = dictUnitFor(n);
-      if (u && normHex(u.color)) return normHex(u.color);
-    }
-    for (const k of list) {
-      const mine = (S.channels || []).find(c => {
-        if (!c || !c.color) return false;
-        return [c.ja, c.name, c.alias, SHORT_NAMES[c.id]].filter(Boolean).map(normName).includes(k);
-      });
-      if (mine) return mine.color;
-    }
-    return '';
-  }
-
-export function officialAvatarOf(...names){
-    const l = dictLiverFor(...names);
-    if (l) return {ja: l.ja, color: normHex(l.color) || '', avatar: l.avatar || '', channel: l.yt ? 'https://www.youtube.com/channel/' + l.yt : '', ko: l.aliases || []};
-    const u = dictUnitFor(...names);
-    if (u) return {ja: u.ja, color: normHex(u.color) || '', avatar: u.avatar || '', channel: u.yt ? 'https://www.youtube.com/channel/' + u.yt : '', ko: u.aliases || []};
-    return null;
-  }
-
 function rgbToHslChannels(r, g, b){
     r /= 255; g /= 255; b /= 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
@@ -76,7 +41,7 @@ function rgbToHslChannels(r, g, b){
     return [h, s, l];
   }
 
-function adjustColor(r, g, b){
+export function adjustColor(r, g, b){
     let [h, s, l] = rgbToHslChannels(r, g, b);
     s = Math.max(0.45, Math.min(0.85, s + 0.15));
     l = Math.max(0.42, Math.min(0.68, l));
@@ -93,76 +58,6 @@ function adjustColor(r, g, b){
     else if (hue < 300) { rr = x; bb = c; }
     else { rr = c; bb = x; }
     return '#' + hex2((rr + m) * 255) + hex2((gg + m) * 255) + hex2((bb + m) * 255);
-  }
-
-export async function pickChannelColor(thumbUrl, seed){
-    const fallback = paletteColor(seed);
-    if (!thumbUrl) return fallback;
-    try {
-      const small = `${proxyBase()}/?img=${encodeURIComponent(String(thumbUrl).replace(/=s\d+.*$/, '=s88'))}`;
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      await new Promise((res, rej) => {
-        const t = setTimeout(() => rej(new Error('timeout')), 8000);
-        img.onload = () => { clearTimeout(t); res(); };
-        img.onerror = () => { clearTimeout(t); rej(new Error('load fail')); };
-        img.src = small;
-      });
-      const c = document.createElement('canvas');
-      c.width = 36; c.height = 36;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0, 36, 36);
-      const d = ctx.getImageData(0, 0, 36, 36).data;
-      const buckets = new Map();
-      for (let i = 0; i < d.length; i += 4) {
-        if (d[i + 3] < 200) continue;
-        const r = d[i], g = d[i + 1], b = d[i + 2];
-        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-        if (mx > 235 && mn > 195) continue;
-        if (mx < 45) continue;
-        const key = `${r >> 4}-${g >> 4}-${b >> 4}`;
-        const e = buckets.get(key) || { n: 0, r: 0, g: 0, b: 0 };
-        e.n++; e.r += r; e.g += g; e.b += b;
-        buckets.set(key, e);
-      }
-      let best = null;
-      buckets.forEach(e => { if (!best || e.n > best.n) best = e; });
-      if (!best) return fallback;
-      return adjustColor(best.r / best.n, best.g / best.n, best.b / best.n);
-    } catch (e) {
-      return fallback;
-    }
-  }
-
-export async function refreshCustomChannel(c, full, onProgress){
-    if (full) {
-      const got = await fetchAllCustom(c, onProgress);
-      const { items } = storeCustomChannel(c, got);
-      dropChannelItems(c.id);
-      registerItems(items);
-      return { added: items.length, total: items.length };
-    }
-
-    const data = await fetchCustomChannel(c, '', null, { days: 3650, maxPages: 1 });
-    const fresh = toCustomItems(c, data.videos);
-    const prev = customCache(c.channelId);
-    const prevItems = prev ? prev.items : [];
-    const byId = new Map(prevItems.map(x => [x.id, x]));
-    let added = 0;
-    fresh.forEach(it => {
-      const old = byId.get(it.id);
-      if (!old) { byId.set(it.id, it); added++; return; }
-      if (!old.time && it.time) old.time = it.time;
-      if (!old.duration && it.duration) old.duration = it.duration;
-    });
-    const merged = Array.from(byId.values()).sort((a, b) => String(b.date + (b.time || '')).localeCompare(String(a.date + (a.time || ''))));
-    try {
-      localStorage.setItem('ytch_' + c.channelId, JSON.stringify({
-        fetchedAt: new Date().toISOString(), name: c.name, count: merged.length, items: merged
-      }));
-    } catch (e) { console.warn('incremental save fail', e); }
-    registerItems(merged);
-    return { added, total: merged.length };
   }
 
 function hexToRgb(hex){

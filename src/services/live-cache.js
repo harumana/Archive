@@ -3,10 +3,9 @@
  */
 
 import { S } from '../core/store.js';
-import { refreshCustomChannel } from '../core/utils/color.js';
 import { loadChannel } from './api.js';
 import { shortName, unitOf } from './channel-model.js';
-import { customChannels } from './channels.js';
+import { customChannels, refreshCustomChannel } from './channels.js';
 import { fetchCustomChannel } from './custom-videos.js';
 
 const LIVE_KEY = 'ytlive_';

@@ -11,11 +11,11 @@ import { builtinEnabled, enableBuiltin, presetChannelIds, presetPersonalIds } fr
 import { S } from '../core/store.js';
 import { setLoading, toast } from '../core/ui.js';
 import { TODAY } from '../core/utils/format.js';
-import { initSortGuards, loadFav, renderChips, saveFav } from '../features/channels.js';
+import { initSortGuards, renderChips } from '../features/channels.js';
 import { wireSegMini } from '../features/player.js';
 import { renderSettingsPage } from '../features/settings.js';
 import { fetchJSON } from '../services/api.js';
-import { applyChannelOverrides, customChannels, ensureScope, loadChannelOverrides, mergeCustomChannels, prefetchRest, refreshStaleCustom, setCatalogLivers } from '../services/channels.js';
+import { applyChannelOverrides, customChannels, ensureScope, loadChannelOverrides, loadFav, mergeCustomChannels, prefetchRest, refreshStaleCustom, saveFav, setCatalogLivers } from '../services/channels.js';
 import { loadClips } from '../services/clips.js';
 import { isPersonal, loadCustomVideos } from '../services/custom-videos.js';
 import { driveConnected, drivePullThenPush, requestToken, restoreSyncSession } from '../services/drive.js';
