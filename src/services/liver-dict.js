@@ -7,7 +7,6 @@ import { resetSearchTermsCache } from './search.js';
 import { APP_VERSION, SHORT_NAMES } from '../core/constants.js';
 import { S } from '../core/store.js';
 import { fetchJSON } from './api.js';
-import { searchTermsCache } from './search.js';
 import { normName } from './x-post.js';
 
 export const LIVER_DICT = {
