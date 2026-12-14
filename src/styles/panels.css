@@ -423,6 +423,18 @@ flex:none;width:30px;height:30px;border-radius:9px;background:var(--bg);
 border:1px solid var(--line);color:var(--ink2);font-size:13px;font-weight:700;
 }
 .ch-row.on .ch-edit{border-color:color-mix(in srgb,var(--accent) 40%,transparent);color:var(--ink)}
+.ch-del{
+font:inherit;flex:none;width:24px;height:30px;display:grid;place-items:center;
+color:var(--ink3);background:none;border:0;border-radius:8px;
+font-size:14px;font-weight:700;line-height:1;
+}
+.ch-del:active{background:var(--bg2);color:var(--sun)}
+.ch-del.armed{
+width:auto;min-width:32px;padding:0 7px;flex:none;white-space:nowrap;
+font-size:10.5px;font-weight:800;line-height:1;color:var(--sun);
+background:color-mix(in srgb,var(--sun) 12%,transparent);
+box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sun) 40%,transparent);
+}
 .ch-sub{font-size:10.5px;font-weight:700;color:var(--ink3);margin:10px 0 4px;display:flex;align-items:center;gap:5px}
 .ch-sub em{font-style:normal;font-weight:600;color:var(--ink3);opacity:.75;font-size:10px}
 .pick-hint{font-size:10px;font-weight:600;color:var(--ink3);margin:7px 2px 0;line-height:1.45}

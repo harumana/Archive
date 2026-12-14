@@ -183,7 +183,7 @@ font-variant-numeric:tabular-nums;
 flex:0 0 auto;width:30px;height:30px;border-radius:8px;color:var(--ink3);
 font-size:13px;line-height:1;display:grid;place-items:center;
 }
-.sl-row-del.armed{color:var(--sun);font-size:10.5px;font-weight:800;width:auto;padding:0 6px}
+.sl-row-del.armed{color:var(--sun);font-size:10.5px;font-weight:800;width:auto;padding:0 6px;white-space:nowrap;flex:0 0 auto}
 .sl-empty{
 padding:11px 6px;border-radius:9px;background:var(--bg);
 font-size:11.5px;color:var(--ink3);line-height:1.55;text-align:center;

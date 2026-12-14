@@ -175,8 +175,12 @@ border-color:color-mix(in srgb,var(--ch-c,var(--accent)) 44%,transparent);color:
 .clip-acts .mini-act.del:active{color:var(--sun);border-color:color-mix(in srgb,var(--sun) 40%,transparent)}
 .mini-act.confirm{
 width:auto;min-width:26px;padding:0 7px;font-size:10px;font-weight:800;
+white-space:nowrap;flex-shrink:0;
 color:var(--sun);border-color:color-mix(in srgb,var(--sun) 45%,transparent);
 background:color-mix(in srgb,var(--sun) 10%,transparent);
+}
+.clip-acts .mini-act.confirm{
+grid-column:1 / -1;justify-self:stretch;width:auto;max-width:none;white-space:nowrap;
 }
 
 .mini-act .ck-svg{

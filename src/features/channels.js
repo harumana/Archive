@@ -264,6 +264,7 @@ function setRowHtml(c, on, opt){
       `</div>` +
       (opt.custom ? `<button type="button" class="ch-act" data-cc-refresh="${esc(c.id)}" aria-label="${esc(shortName(c))} 최신 영상 새로고침" title="최신 영상 새로고침">↻</button>` : '') +
       `<button type="button" class="ch-act" data-ch-edit="${esc(c.id)}" aria-label="${esc(shortName(c))} 편집" title="편집">✎</button>` +
+      (!on && opt.custom ? `<button type="button" class="ch-del" data-ch-del="${esc(c.id)}" aria-label="${esc(shortName(c))} 채널 삭제" title="채널 삭제">×</button>` : '') +
       ck +
     `</div>`;
   }
@@ -318,6 +319,32 @@ function bindChRows(root, after){
       b.onclick = (e) => { e.stopPropagation(); closeChannelPicker(); switchChannel(b.dataset.unit); };
     });
     root.querySelectorAll('[data-ch-edit]').forEach(b => { b.onclick = () => openChannelEdit(b.dataset.chEdit); });
+    root.querySelectorAll('[data-ch-del]').forEach(b => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const id = b.dataset.chDel;
+        const c = S.chMap[id];
+        if (b.dataset.armed !== '1') {
+          b.dataset.armed = '1';
+          b.textContent = '삭제?';
+          b.classList.add('armed');
+          if (b.armTimer) clearTimeout(b.armTimer);
+          b.armTimer = setTimeout(() => {
+            if (!b.isConnected) return;
+            b.dataset.armed = '';
+            b.textContent = '×';
+            b.classList.remove('armed');
+          }, 3000);
+          return;
+        }
+        if (b.armTimer) clearTimeout(b.armTimer);
+        if (!deleteCustomChannel(id)) { toast('채널을 지우지 못했어요'); return; }
+        renderChips();
+        requestRender();
+        if (after) after();
+        toast(`${c ? shortName(c) : id} 채널을 삭제했어요`);
+      };
+    });
     root.querySelectorAll('.ch-pick[role="button"]').forEach(el => {
       el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } };
     });
