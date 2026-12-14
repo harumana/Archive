@@ -89,8 +89,14 @@ function liveMineIds(d, map){
   }
 
 /* Livers hidden from `All Streams`, kept in `bg_blocked_livers` so the Drive
-   backup carries the list. A stream that belongs to my strip (`Favorites`) is
-   never hidden — the title named a favourite. */
+   backup carries the list. Read from storage at use time: a Drive restore can
+   write the key after the store was initialised. A stream that belongs to my
+   strip (`Favorites`) is never hidden — the title named a favourite. */
+function liveBlockedList(){
+    try { return normalizeBlocked(JSON.parse(localStorage.getItem('bg_blocked_livers') || '[]')); }
+    catch (e) { return normalizeBlocked(S.blockedLive); }
+  }
+
 function saveLiveBlocked(list){
     S.blockedLive = normalizeBlocked(list);
     try { localStorage.setItem('bg_blocked_livers', JSON.stringify(S.blockedLive)); } catch (e) {}
@@ -325,7 +331,7 @@ function renderLiveSheet(){
     const mineLive = mineLiveAll.filter(x => !isAlwaysOnLive(x));
     const mineStations = mineLiveAll.filter(x => isAlwaysOnLive(x));
     const mineUp = sortMineUp(d.upcoming.filter(x => ids.has(x.id)), map);
-    const blocked = normalizeBlocked(S.blockedLive);
+    const blocked = liveBlockedList();
     const others = visibleLiveStreams(
       d.live.filter(x => !ids.has(x.id) && (!x.org || x.org === 'Nijisanji') && !isAlwaysOnLive(x)),
       blocked, x => ids.has(x.id));
@@ -391,7 +397,7 @@ function liveBlockRow(it, on){
 
 function renderLiveBlockPanel(){
     if (!sheetBody) return;
-    const blocked = normalizeBlocked(S.blockedLive);
+    const blocked = liveBlockedList();
     const rows = blocked.map(id => {
       const lv = LIVER_DICT.liverByYt && LIVER_DICT.liverByYt.get(id);
       return liveBlockRow(lv ? Object.assign({yt: id}, lv) : {yt: id, ko: id}, true);
@@ -441,7 +447,7 @@ function renderLiveBlockPanel(){
         res.innerHTML = `<div class="lv-none">'${esc(term)}' 로 찾은 라이버가 없어요</div>`;
         return;
       }
-      const on = new Set(normalizeBlocked(S.blockedLive));
+      const on = new Set(liveBlockedList());
       res.innerHTML = list.map(it => liveBlockRow(it, on.has(it.yt))).join('');
       bindRows(res);
     };
