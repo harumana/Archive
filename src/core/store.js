@@ -8,7 +8,15 @@
  */
 
 import { DEFAULT_FAV } from './constants.js';
+import { normalizeBlocked } from './live-block.js';
 import { TODAY } from './utils/format.js';
+
+/* Livers hidden from the live sheet's `All Streams`, kept as yt channel ids so
+   the Drive backup (`bg_` keys) carries them between devices. */
+function readBlockedLive(){
+  try { return normalizeBlocked(JSON.parse(localStorage.getItem('bg_blocked_livers') || '[]')); }
+  catch (e) { return []; }
+}
 
 export const S = {
   // catalog + loaded data
@@ -32,6 +40,7 @@ export const S = {
   fStar: false,
   showShorts: localStorage.getItem('bg_show_shorts') !== '0',
   doneOnly: localStorage.getItem('bg_done_only') === '1',
+  blockedLive: readBlockedLive(),
   selectedDay: '',
   grassMode: localStorage.getItem('bg_grass_mode') || 'all',
   expandedSeries: {},

@@ -13,7 +13,7 @@
     "build": "node scripts/build.mjs",
     "preview": "node scripts/dev.mjs --built",
     "lint": "eslint src && node scripts/check-layers.mjs",
-    "test": "node scripts/test-ledger.mjs && node scripts/test-live-title.mjs",
+    "test": "node scripts/test-ledger.mjs && node scripts/test-live-title.mjs && node scripts/test-live-block.mjs",
     "check:layers": "node scripts/check-layers.mjs"
   },
   "dependencies": {

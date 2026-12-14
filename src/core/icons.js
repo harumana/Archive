@@ -19,6 +19,11 @@ export const EXT_SVG = SV('<path d="M14.2 3.8h6v6"/><path d="M20.2 3.8 11 13"/><
 
 export const STAR_SVG = SV('<path d="M12 3.6l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.9-5.4 2.9 1-6-4.3-4.2 6-.9z"/>', 'ui-ic st-svg');
 
+/* Small section marks for the live sheet (single-colour line art). */
+export const GLOBE_SVG = SV('<circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8"/><path d="M12 3.6c2.4 2.4 3.7 5.3 3.7 8.4s-1.3 6-3.7 8.4c-2.4-2.4-3.7-5.3-3.7-8.4S9.6 6 12 3.6z"/>');
+
+export const EYE_OFF_SVG = SV('<path d="M10.6 6.2A9.6 9.6 0 0 1 12 6.1c5 0 8.6 5.9 8.6 5.9a16 16 0 0 1-2.6 3.3"/><path d="M6.5 8A16.6 16.6 0 0 0 3.4 12S7 17.9 12 17.9a9 9 0 0 0 3.4-.7"/><path d="M10 10a2.9 2.9 0 0 0 4 4"/><path d="M3.8 3.8 20.2 20.2"/>');
+
 export const REQ_SVG = SV('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>');
 
 export const SHUF_SVG = SV('<path d="M3.6 6.4h3.1a4 4 0 0 1 3.3 1.8l5.2 8a4 4 0 0 0 3.3 1.8h1.9"/><path d="M17.6 3.8 20.8 6.4l-3.2 2.6"/><path d="M17.6 15.4 20.8 18l-3.2 2.6"/><path d="M3.6 17.6h3.1a4 4 0 0 0 3.3-1.8l.6-.9"/><path d="M13.4 9.1l.5-.8a4 4 0 0 1 3.3-1.8h1.9"/>');

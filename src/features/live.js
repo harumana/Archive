@@ -4,17 +4,19 @@
 
 import { SHORT_NAMES, TAB_NAMES } from '../core/constants.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
-import { PLACEHOLDER } from '../core/icons.js';
+import { EYE_OFF_SVG, GLOBE_SVG, PLACEHOLDER, STAR_SVG } from '../core/icons.js';
+import { normalizeBlocked, toggleLiveBlock, visibleLiveStreams } from '../core/live-block.js';
 import { capGuestLive, liveGuestLabel, liveNameList } from '../core/live-title.js';
 import { S } from '../core/store.js';
 import { TODAY, esc, pad2 } from '../core/utils/format.js';
 import { closeSheet } from './sheet.js';
 import { proxyBase } from '../services/custom-videos.js';
 import { liveMineChannels, liveSourceTag, matchLiveChannel, matchLiveChannels } from '../services/live-match.js';
+import { LIVER_DICT, dictSearch } from '../services/liver-dict.js';
 
 const LIVE_TTL = 90 * 1000;
 
-const LIVE = {data: null, at: 0, loading: false, err: '', filter: 'all'};
+const LIVE = {data: null, at: 0, loading: false, err: '', filter: 'all', blockPanel: false, blockQ: ''};
 
 function liveMyMap(){
     const m = new Map();
@@ -84,6 +86,20 @@ function liveMineIds(d, map){
     const ids = liveMineIdsOf(d.live, map);
     liveMineIdsOf(d.upcoming, map).forEach(id => ids.add(id));
     return ids;
+  }
+
+/* Livers hidden from `All Streams`, kept in `bg_blocked_livers` so the Drive
+   backup carries the list. A stream that belongs to my strip (`Favorites`) is
+   never hidden — the title named a favourite. */
+function saveLiveBlocked(list){
+    S.blockedLive = normalizeBlocked(list);
+    try { localStorage.setItem('bg_blocked_livers', JSON.stringify(S.blockedLive)); } catch (e) {}
+  }
+
+function liveBlockName(chId){
+    const lv = LIVER_DICT.liverByYt && LIVER_DICT.liverByYt.get(chId);
+    if (!lv) return String(chId || '');
+    return String(lv.ko || lv.en || lv.ja || chId || '').trim();
   }
 
 function liveHM(iso){
@@ -264,6 +280,7 @@ function openLivePreview(item){
 
 function openLiveSheet(){
     if (!sheetBody) return;
+    LIVE.blockPanel = false;
     loadLive(!LIVE.data);
     renderLiveSheet();
     sheetBack.classList.add('open');
@@ -292,9 +309,10 @@ function liveGrid(list, map){
 
 function renderLiveSheet(){
     if (!sheetBody) return;
+    if (LIVE.blockPanel) { renderLiveBlockPanel(); return; }
     const d = LIVE.data;
     if (!d) {
-      sheetBody.innerHTML = `<div id="liveSheetRoot"><div class="sheet-head"><h3 class="lv-h"><i class="ls-dot"></i>지금 뭐 볼까</h3>` +
+      sheetBody.innerHTML = `<div id="liveSheetRoot"><div class="sheet-head"><h3 class="lv-h"><i class="ls-dot"></i>Live Now</h3>` +
         `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
         `<div class="lv-none">${LIVE.err ? '생방 목록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.' : '생방 목록을 불러오는 중…'}</div></div>`;
       const c = $('closeSheet');
@@ -307,15 +325,20 @@ function renderLiveSheet(){
     const mineLive = mineLiveAll.filter(x => !isAlwaysOnLive(x));
     const mineStations = mineLiveAll.filter(x => isAlwaysOnLive(x));
     const mineUp = sortMineUp(d.upcoming.filter(x => ids.has(x.id)), map);
-    const others = d.live.filter(x => !ids.has(x.id) && (!x.org || x.org === 'Nijisanji') && !isAlwaysOnLive(x));
-    const otherStations = d.live.filter(x => !ids.has(x.id) && (!x.org || x.org === 'Nijisanji') && isAlwaysOnLive(x));
+    const blocked = normalizeBlocked(S.blockedLive);
+    const others = visibleLiveStreams(
+      d.live.filter(x => !ids.has(x.id) && (!x.org || x.org === 'Nijisanji') && !isAlwaysOnLive(x)),
+      blocked, x => ids.has(x.id));
+    const otherStations = visibleLiveStreams(
+      d.live.filter(x => !ids.has(x.id) && (!x.org || x.org === 'Nijisanji') && isAlwaysOnLive(x)),
+      blocked, x => ids.has(x.id));
     const f = LIVE.filter;
     const shown = others.filter(x => f === 'all' || x.branch === f);
 
     let html = `<div id="liveSheetRoot">` +
-      `<div class="sheet-head"><h3 class="lv-h"><i class="ls-dot"></i>지금 뭐 볼까</h3><button type="button" class="sheet-close" id="closeSheet">✕</button></div>`;
+      `<div class="sheet-head"><h3 class="lv-h"><i class="ls-dot"></i>Live Now</h3><button type="button" class="sheet-close" id="closeSheet">✕</button></div>`;
 
-    html += `<div class="live-sec"><div class="live-sec-h"><b>⭐ 내 최애 · 유닛</b>` +
+    html += `<div class="live-sec"><div class="live-sec-h"><b class="lv-sec-b">${STAR_SVG}Favorites</b>` +
       `<span>생방 ${mineLive.length} · 예정 ${mineUp.length}</span></div>`;
     if (!mineLive.length && !mineUp.length) {
       html += `<div class="lv-none">지금은 내 최애 생방·예정이 없어요</div>`;
@@ -329,11 +352,12 @@ function renderLiveSheet(){
     }
     html += `</div>`;
 
-    html += `<div class="live-sec"><div class="live-sec-h"><b>🌐 니지산지 지금 생방</b>` +
+    html += `<div class="live-sec"><div class="live-sec-h"><b class="lv-sec-b">${GLOBE_SVG}All Streams</b>` +
       `<span class="lv-filters">` +
         ['all', 'JP', 'EN'].map(k => `<button type="button" class="lv-f${f === k ? ' on' : ''}" data-lvf="${k}">${k === 'all' ? '전체' : k}</button>`).join('') +
+        `<button type="button" class="lv-block${blocked.length ? ' on' : ''}" id="lvBlockBtn" aria-label="숨긴 라이버 ${blocked.length}명 — 숨김 설정">${EYE_OFF_SVG}${blocked.length ? `<em>${blocked.length}</em>` : ''}</button>` +
       `</span></div>`;
-    if (!shown.length) html += `<div class="lv-none">지금은 다른 생방이 없어요</div>`;
+    if (!shown.length) html += `<div class="lv-none">${blocked.length ? '숨긴 라이버 말고는 지금 생방이 없어요' : '지금은 다른 생방이 없어요'}</div>`;
     else html += liveGrid(shown, map);
     if (otherStations.length && f !== 'EN') {
       html += `<div class="lv-station-row"><span class="lv-station-lbl">상시</span>` +
@@ -345,9 +369,83 @@ function renderLiveSheet(){
     sheetBody.innerHTML = html;
     const c = $('closeSheet');
     if (c) c.onclick = closeSheet;
+    const blockBtn = $('lvBlockBtn');
+    if (blockBtn) blockBtn.onclick = () => { LIVE.blockPanel = true; LIVE.blockQ = ''; renderLiveSheet(); };
     sheetBody.querySelectorAll('[data-lvf]').forEach(b => {
       b.onclick = () => { LIVE.filter = b.dataset.lvf; renderLiveSheet(); };
     });
+  }
+
+/* One row of the hidden-liver list — tap to hide or to bring a liver back. */
+function liveBlockRow(it, on){
+    const id = String(it.yt || it.key || '');
+    const name = String(it.ko || it.en || it.ja || it.key || '').trim() || id;
+    const subRaw = [it.ja, it.en].filter(Boolean).join(' · ');
+    const sub = subRaw && subRaw !== name ? subRaw : '';
+    return `<button type="button" class="lg-lv lvb-row${on ? ' on' : ''}" data-${on ? 'unblock' : 'block'}="${esc(id)}">` +
+      `<span class="lg-lv-av"><i style="background:${esc(it.color || 'var(--line)')}"></i>${it.avatar ? `<img src="${esc(it.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>` +
+      `<span class="lg-lv-nm"><b class="nm-k">${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>` +
+      `<span class="lvb-act">${on ? '해제' : '숨기기'}</span></button>`;
+  }
+
+function renderLiveBlockPanel(){
+    if (!sheetBody) return;
+    const blocked = normalizeBlocked(S.blockedLive);
+    const rows = blocked.map(id => {
+      const lv = LIVER_DICT.liverByYt && LIVER_DICT.liverByYt.get(id);
+      return liveBlockRow(lv ? Object.assign({yt: id}, lv) : {yt: id, ko: id}, true);
+    }).join('');
+    sheetBody.innerHTML = `<div id="liveSheetRoot">` +
+      `<div class="sheet-head"><h3 class="lv-h"><i class="ls-dot"></i>숨긴 라이버</h3><button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
+      `<div class="lv-block-tip">숨긴 라이버의 방송은 <b>All Streams</b> 에서 빠집니다. 제목에 내 최애·유닛 이름이 있어 <b>Favorites</b> 로 올라온 방송은 숨기지 않아요.</div>` +
+      (blocked.length
+        ? `<div class="live-sec"><div class="live-sec-h"><b>숨김 ${blocked.length}</b><span>누르면 해제</span></div><div class="lvb-list">${rows}</div></div>`
+        : `<div class="lv-none">아직 숨긴 라이버가 없어요</div>`) +
+      `<div class="live-sec"><div class="live-sec-h"><b>라이버 추가</b></div>` +
+        `<input id="lvBlockQ" class="lvb-q" type="search" placeholder="이름으로 찾기" autocomplete="off" enterkeyhint="search" value="${esc(LIVE.blockQ)}">` +
+        `<div id="lvBlockRes" class="lvb-list"><div class="lv-none">이름을 입력하면 라이버 사전에서 찾아 드려요</div></div>` +
+      `</div>` +
+      `<button type="button" class="lp-all" id="lvBlockBack">Live Now로 돌아가기</button></div>`;
+
+    const c = $('closeSheet');
+    if (c) c.onclick = closeSheet;
+    const back = $('lvBlockBack');
+    if (back) back.onclick = () => { LIVE.blockPanel = false; renderLiveSheet(); };
+
+    const bindRows = root => {
+      root.querySelectorAll('[data-block]').forEach(b => {
+        b.onclick = () => { saveLiveBlocked(toggleLiveBlock(S.blockedLive, b.dataset.block)); renderLiveSheet(); };
+      });
+      root.querySelectorAll('[data-unblock]').forEach(b => {
+        b.onclick = () => { saveLiveBlocked(toggleLiveBlock(S.blockedLive, b.dataset.unblock)); renderLiveSheet(); };
+      });
+    };
+    bindRows(sheetBody);
+
+    const q = $('lvBlockQ');
+    const res = $('lvBlockRes');
+    const showResults = () => {
+      if (!res) return;
+      const term = q ? q.value.trim() : '';
+      if (!LIVER_DICT.loaded) {
+        res.innerHTML = '<div class="lv-none">라이버 사전을 불러오지 못했어요.</div>';
+        return;
+      }
+      if (!term) {
+        res.innerHTML = '<div class="lv-none">이름을 입력하면 라이버 사전에서 찾아 드려요</div>';
+        return;
+      }
+      const list = dictSearch(term, 'liver').filter(it => it.yt).slice(0, 30);
+      if (!list.length) {
+        res.innerHTML = `<div class="lv-none">'${esc(term)}' 로 찾은 라이버가 없어요</div>`;
+        return;
+      }
+      const on = new Set(normalizeBlocked(S.blockedLive));
+      res.innerHTML = list.map(it => liveBlockRow(it, on.has(it.yt))).join('');
+      bindRows(res);
+    };
+    if (q) q.oninput = () => { LIVE.blockQ = q.value; showResults(); };
+    if (LIVE.blockQ) showResults();
   }
 
 document.addEventListener('visibilitychange', () => {
