@@ -6,7 +6,7 @@
  * channel — a guest slot, a collab partner's viewpoint, or a special on the
  * official channel — so they still land in the strip and the sheet. Only the
  * channels on my strip take part (`liveMineChannels`): a unit channel switched off
- * is not mine here, and its broadcasts stay in the `🌐 니지산지 지금 생방` list.
+ * is not mine here, and its broadcasts stay in the `All Streams` list.
  */
 
 import { SHORT_NAMES } from '../core/constants.js';
@@ -39,10 +39,10 @@ function isUnitChannel(c){
 }
 
 /**
- * The channels that count as mine on the live strip and in `⭐ 내 최애 · 유닛`:
+ * The channels that count as mine on the live strip and in `Favorites`:
  * my livers and custom channels always, a unit channel only while it is switched
  * on in the channel settings. A broadcast of a channel left off stays in the
- * `🌐 니지산지 지금 생방` list.
+ * `All Streams` list.
  */
 export function liveMineChannels(){
   return (S.channels || []).filter(c => c && c.id && c.id !== 'collab' && (isChannelOn(c.id) || !isUnitChannel(c)));

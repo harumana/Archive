@@ -59,7 +59,7 @@ function liveMineCh(item, map){
    mine — is welcome a few at a time: a two- to five-person collab puts each
    viewpoint on the strip. Past that (a large collab whose titles all list the
    same participants) only the most watched ones stay, so one event cannot fill
-   the strip; the rest stay in `🌐 니지산지 지금 생방`. */
+   the strip; the rest stay in `All Streams`. */
 const LIVE_GUEST_MAX = 5;
 
 function liveGuestCh(item, map){

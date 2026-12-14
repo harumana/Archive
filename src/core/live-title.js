@@ -235,7 +235,7 @@ export function matchLiveGuests(item, table){
  * A collab (two to five people) puts each viewpoint on the strip, which is what
  * the title match is for. Beyond that — a large collab whose titles all list the
  * same participants — only the most watched viewpoints stay, and the rest fall
- * back to `🌐 니지산지 지금 생방`. The cap is per channel of mine, so a tournament
+ * back to `All Streams`. The cap is per channel of mine, so a tournament
  * still shows every same-team viewpoint while one favourite cannot take the strip.
  *
  * @param {Array} items  guest items
