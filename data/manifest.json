@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-14T19:31:15+09:00",
- "generated": "2026-12-14T19:31:15+09:00",
- "total": 21807,
+ "updated": "2026-12-14T20:01:35+09:00",
+ "generated": "2026-12-14T20:01:35+09:00",
+ "total": 21809,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -41,7 +41,7 @@
   },
   "chronoir": {
    "name": "ChroNoiR",
-   "count": 1240
+   "count": 1241
   },
   "rofmao": {
    "name": "로후마오",
@@ -101,7 +101,7 @@
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
-   "count": 32
+   "count": 33
   },
   "nagisatrout": {
    "name": "渚トラウト / Nagisa Trout【にじさんじ】",
