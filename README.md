@@ -122,15 +122,22 @@ derived from `package.json` version — bump the version when shipping app chang
 
 ## Data pipeline
 
-`.github/workflows/update-rss.yml` runs every 30 minutes:
+`.github/workflows/sync-archive.yml` runs every 30 minutes:
 
 ```
-scripts/fetch_rss.py → scripts/fetch_holodex.py → commit data/ → push
+sync_subs_channels.py → fetch_rss.py → fetch_holodex.py → fetch_setlists.py → commit data/ → push
 ```
 
-Other collectors (`fetch_setlists.py`, `sync_subs_channels.py`, `build_data.py`)
-run on demand. The pipeline only writes under `data/`, so the app bundle is not
-rebuilt unnecessarily — Cloudflare still redeploys because the commit touches the
+GitHub's own scheduler is unreliable at this cadence (about half of the 30-minute
+slots were dropped), so an external timer (cron-job.org job `NIJI Archive Sync`)
+dispatches the workflow every 30 minutes and the workflow itself carries no
+`schedule`. Each run bills about one Actions minute, which keeps the private
+repository inside the 2,000-minute monthly allowance. `.github/workflows/update-rss.yml`
+is manual-only, kept for an RSS + Holodex refresh without the full sync; both
+workflows share the `archive-data` concurrency group so they never push at once.
+
+The pipeline only writes under `data/`, so the app bundle is not rebuilt
+unnecessarily — Cloudflare still redeploys because the commit touches the
 repository.
 
 ## Presets
