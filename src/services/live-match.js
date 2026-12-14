@@ -4,15 +4,15 @@
  *
  * `features/live.js` uses this for broadcasts that are not started on my own
  * channel — a guest slot or a special on the official channel — so they still
- * land in the strip and the sheet. Only channels switched on (in `S.fav`) take
- * part: a channel I turned off is not mine for the strip, and its broadcasts
- * stay in the `🌐 니지산지 지금 생방` list.
+ * land in the strip and the sheet. Only the channels on my strip take part
+ * (`liveMineChannels`): a unit channel switched off is not mine here, and its
+ * broadcasts stay in the `🌐 니지산지 지금 생방` list.
  */
 
 import { SHORT_NAMES } from '../core/constants.js';
 import { buildLiveTitleTokens, dictChannelNames, matchLiveTitle } from '../core/live-title.js';
 import { S } from '../core/store.js';
-import { isChannelOn } from './channel-model.js';
+import { isChannelOn, isSubChannel } from './channel-model.js';
 import { LIVER_DICT } from './liver-dict.js';
 import { normName } from './x-post.js';
 
@@ -25,6 +25,29 @@ let table = null;
 let tableSig = '';
 const matchCache = new Map();
 
+/* A unit channel (Speciale, VΔLZ, 3SKM, …), as opposed to a liver's own channel.
+   The catalogue entries of the member channels I added (하나카고 츠바사, 渚トラウト)
+   lost their `custom` flag, so `isSubChannel` alone reads them as units; the
+   liver dictionary tells a liver's channel from a unit's. */
+function isUnitChannel(c){
+  if (!c || !c.id || c.id === 'collab') return true;
+  if (c.isUnit) return true;
+  if (!isSubChannel(c)) return false;
+  if (!LIVER_DICT.loaded) return true;
+  const yid = c.ytChannelId || c.channelId;
+  return !(yid && LIVER_DICT.liverByYt && LIVER_DICT.liverByYt.has(yid));
+}
+
+/**
+ * The channels that count as mine on the live strip and in `⭐ 내 최애 · 유닛`:
+ * my livers and custom channels always, a unit channel only while it is switched
+ * on in the channel settings. A broadcast of a channel left off stays in the
+ * `🌐 니지산지 지금 생방` list.
+ */
+export function liveMineChannels(){
+  return (S.channels || []).filter(c => c && c.id && c.id !== 'collab' && (isChannelOn(c.id) || !isUnitChannel(c)));
+}
+
 /* Names the dictionary knows for this channel. A unit channel keeps only the
    unit's own names: its members' broadcasts are not unit broadcasts. */
 function dictNamesOf(c){
@@ -34,13 +57,8 @@ function dictNamesOf(c){
   return dictChannelNames(yid, names, LIVER_DICT);
 }
 
-/* The channels that count as mine here: switched on, in `S.fav`. */
-function onChannels(){
-  return (S.channels || []).filter(c => c && c.id && isChannelOn(c.id));
-}
-
 function signature(){
-  const chans = onChannels();
+  const chans = liveMineChannels();
   let sig = chans.map(c => [c.id, c.ytChannelId || c.channelId || '', c.alias || '', c.name || ''].join(':')).join('|');
   sig += '#' + (LIVER_DICT.loaded ? `${LIVER_DICT.updated}:${LIVER_DICT.livers.length}` : '0');
   return sig;
@@ -49,7 +67,7 @@ function signature(){
 function tokenTable(){
   const sig = signature();
   if (table && sig === tableSig) return table;
-  const chans = onChannels();
+  const chans = liveMineChannels();
   const extras = new Map();
   chans.forEach(c => {
     const names = dictNamesOf(c);

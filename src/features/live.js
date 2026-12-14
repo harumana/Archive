@@ -9,8 +9,7 @@ import { S } from '../core/store.js';
 import { TODAY, esc, pad2 } from '../core/utils/format.js';
 import { closeSheet } from './sheet.js';
 import { proxyBase } from '../services/custom-videos.js';
-import { isChannelOn } from '../services/channel-model.js';
-import { liveSourceTag, matchLiveChannel } from '../services/live-match.js';
+import { liveMineChannels, liveSourceTag, matchLiveChannel } from '../services/live-match.js';
 
 const LIVE_TTL = 90 * 1000;
 
@@ -18,8 +17,7 @@ const LIVE = {data: null, at: 0, loading: false, err: '', filter: 'all'};
 
 function liveMyMap(){
     const m = new Map();
-    (S.channels || []).forEach(c => {
-      if (!c.id || !isChannelOn(c.id)) return;
+    liveMineChannels().forEach(c => {
       const yid = c.ytChannelId || c.channelId;
       if (yid) m.set(yid, c);
     });
