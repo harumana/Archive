@@ -58,8 +58,9 @@ data/
 scripts/fetch_rss.py              유튜브 RSS로 새 영상 추가 (Actions에서 실행)
 worker/                           Cloudflare Worker 프록시 (나만의 채널용, worker/README.md)
 
-(자동 갱신 워크플로는 `.github/workflows/update-rss.yml` — 30분마다 data/ 만 커밋·푸시하면
-Cloudflare Pages 가 dist/ 로 다시 빌드해 최신 데이터를 서빙합니다.)
+(자동 갱신 워크플로는 `.github/workflows/sync-archive.yml` — 외부 타이머(cron-job.org)가 30분마다
+깨워 data/ 만 커밋·푸시하면 Cloudflare Pages 가 dist/ 로 다시 빌드해 최신 데이터를 서빙합니다.
+`update-rss.yml` 은 RSS·Holodex 만 손으로 돌릴 때 쓰는 수동 실행 전용입니다.)
 ```
 
 ## 데이터 갱신
