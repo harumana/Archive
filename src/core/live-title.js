@@ -25,6 +25,14 @@ const GENERIC = new Set([
 const DELIM = '\\s/／・,、&＆×＋+#＃【\\[「『(（〈《{｛\\-·:：|｜;；"\'”’!?！？〜~';
 const DELIM_CLASS = '[' + DELIM + ']';
 
+/* Korean titles glue a particle to the name (`마나와`, `마나가`, `하루랑`), so a
+   Korean name also ends at a particle. Longer particles first. */
+const KO_PARTICLE = '이랑|하고|에서|에게|한테|부터|까지|보다|처럼|같이|님|군|씨|랑|와|과|은|는|을|를|이|가|도|만|의|에|야|아|짱';
+
+/* Japanese titles do the same (`マナと`, `マナの雑談`) and do not use spaces, so a
+   short kana name may also end at a particle with any character after it. */
+const JA_PARTICLE = 'さん|ちゃん|くん|君|氏|と|の|は|が|を|に|で|へ|や|も|から|まで';
+
 function escRe(s){
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -65,13 +73,13 @@ function tokenOf(tok, kind){
     const flags = /[a-z]/.test(tok) ? '' : 'i';
     return {key: tok.toLowerCase(), re: new RegExp(`(?:^|[^A-Za-z0-9])${escRe(tok)}(?:$|[^A-Za-z0-9])`, flags)};
   }
-  if (kind === 'ko') return {key: tok, re: new RegExp(`(?:^|[^가-힣])${escRe(tok)}(?:$|[^가-힣])`)};
+  if (kind === 'ko') return {key: tok, re: new RegExp(`(?:^|[^가-힣])${escRe(tok)}(?:$|[^가-힣]|(?:${KO_PARTICLE})(?:$|[^가-힣]))`)};
   /* Japanese: a full name may sit inside a title as-is; a single kanji or a
      two-kana short name needs a delimiter on both sides so マナ matches
      【マナ】 but not マナー, and 叶 matches 【叶/にじさんじ】 but not 紅葉. */
   const narrow = tok.length <= 1 || (tok.length === 2 && isAllKana(tok));
   return narrow
-    ? {key: tok, re: new RegExp(`(?:^|${DELIM_CLASS})${escRe(tok)}(?:$|${DELIM_CLASS})`)}
+    ? {key: tok, re: new RegExp(`(?:^|${DELIM_CLASS})${escRe(tok)}(?:$|${DELIM_CLASS}|(?:${JA_PARTICLE}))`)}
     : {key: tok, re: new RegExp(escRe(tok))};
 }
 
@@ -162,12 +170,118 @@ export function buildLiveTitleTokens(channels, shortNames, extra){
   return {tokens, myIds};
 }
 
-/** The first (longest) channel whose name appears in the title, or null. */
+/* The first (longest) channel whose name appears in the title, or null. */
 export function matchLiveTitle(title, table){
+  return matchLiveTitles(title, table)[0] || null;
+}
+
+/**
+ * Every channel of mine whose name appears in the title, longest name first.
+ *
+ * A collab title often names more than one of my channels (`마나・ハルと`,
+ * `【甲斐田晴/緋八マナ】`), and the strip should say both rather than only the
+ * longest name. One channel matched through two of its names counts once.
+ *
+ * @param {string} title
+ * @param {Object} table the table `buildLiveTitleTokens` built
+ * @returns {Array} my channels, no duplicates, longest name first
+ */
+export function matchLiveTitles(title, table){
   const t = String(title == null ? '' : title).normalize('NFKC');
-  if (!t || !table || !table.tokens || !table.tokens.length) return null;
+  if (!t || !table || !table.tokens || !table.tokens.length) return [];
+  const out = [];
+  const seen = new Set();
   for (let i = 0; i < table.tokens.length; i++) {
-    if (table.tokens[i].re.test(t)) return table.tokens[i].ch;
+    const tk = table.tokens[i];
+    if (seen.has(tk.ch.id)) continue;
+    if (!tk.re.test(t)) continue;
+    seen.add(tk.ch.id);
+    out.push(tk.ch);
   }
-  return null;
+  return out;
+}
+
+/**
+ * The channel of mine a broadcast airs for as a guest slot, or null.
+ *
+ * A stream started on one of my channels joins by its channel id, not by title,
+ * so that check comes first — and only those streams keep riding on my strip
+ * whatever their title says. Everything else is a guest slot: another channel's
+ * stream whose title names a channel or unit of mine.
+ *
+ * No title is refused here on its wording. A large collab (VCR GTA, a tournament)
+ * also keeps its same-team viewpoints — what keeps one event from flooding the
+ * strip is the per-channel cap in `capGuestLive`, not a keyword.
+ *
+ * @param {Object} item  `{chId, title}` of a Holodex live/upcoming item
+ * @param {Object} table the table `buildLiveTitleTokens` built
+ * @returns {Object|null} my channel, or null when it is not a guest slot of mine
+ */
+export function matchLiveGuest(item, table){
+  if (!item || !item.title) return null;
+  return matchLiveGuests(item, table)[0] || null;
+}
+
+/** `matchLiveGuest` as a list — every channel of mine the title names. */
+export function matchLiveGuests(item, table){
+  if (!item || !item.title) return [];
+  if (!table || !table.myIds || table.myIds.has(item.chId)) return [];
+  return matchLiveTitles(item.title, table);
+}
+
+/**
+ * Keep at most `max` guest viewpoints per channel of mine.
+ *
+ * A collab (two to five people) puts each viewpoint on the strip, which is what
+ * the title match is for. Beyond that — a large collab whose titles all list the
+ * same participants — only the most watched viewpoints stay, and the rest fall
+ * back to `🌐 니지산지 지금 생방`. The cap is per channel of mine, so a tournament
+ * still shows every same-team viewpoint while one favourite cannot take the strip.
+ *
+ * @param {Array} items  guest items
+ * @param {Function} keyOf  item → my channel id (falsy to leave it alone)
+ * @param {number} max  how many per channel id
+ * @returns {Array} the kept items, in the order they came in
+ */
+export function capGuestLive(items, keyOf, max){
+  const list = Array.isArray(items) ? items : [];
+  const limit = Math.max(1, Number(max) || 1);
+  const byKey = new Map();
+  list.forEach(x => {
+    const k = keyOf ? keyOf(x) : '';
+    if (!k) return;
+    if (!byKey.has(k)) byKey.set(k, []);
+    byKey.get(k).push(x);
+  });
+  const keep = new Set();
+  byKey.forEach(arr => {
+    arr.slice().sort((a, b) =>
+      (Number(b.views) || 0) - (Number(a.views) || 0)
+      || (Date.parse(a.actual || a.start || '') || 0) - (Date.parse(b.actual || b.start || '') || 0)
+      || String(a.id || '').localeCompare(String(b.id || ''))
+    ).slice(0, limit).forEach(x => keep.add(x));
+  });
+  return list.filter(x => {
+    const k = keyOf ? keyOf(x) : '';
+    return !k || keep.has(x);
+  });
+}
+
+/** `카이다 하루(마나)` — where it airs, then the channel(s) of mine it belongs to. */
+export function liveGuestLabel(source, name){
+  const s = String(source == null ? '' : source).trim();
+  const n = String(name == null ? '' : name).trim();
+  if (!s) return n;
+  if (!n) return s;
+  return `${s}(${n})`;
+}
+
+/** `마나`, `하루 · 마나`, `하루 · 마나 외 2` — the strip stays one pill wide. */
+export function liveNameList(names, max){
+  const list = (Array.isArray(names) ? names : [names])
+    .map(n => String(n == null ? '' : n).trim()).filter(Boolean);
+  const cap = Math.max(1, Number(max) || 2);
+  if (!list.length) return '';
+  if (list.length <= cap) return list.join(' · ');
+  return `${list.slice(0, cap).join(' · ')} 외 ${list.length - cap}`;
 }

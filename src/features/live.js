@@ -2,14 +2,15 @@
  * Live now: the live strip, live sheet, and upcoming list refresh.
  */
 
-import { SHORT_NAMES } from '../core/constants.js';
+import { SHORT_NAMES, TAB_NAMES } from '../core/constants.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
 import { PLACEHOLDER } from '../core/icons.js';
+import { capGuestLive, liveGuestLabel, liveNameList } from '../core/live-title.js';
 import { S } from '../core/store.js';
 import { TODAY, esc, pad2 } from '../core/utils/format.js';
 import { closeSheet } from './sheet.js';
 import { proxyBase } from '../services/custom-videos.js';
-import { liveMineChannels, liveSourceTag, matchLiveChannel } from '../services/live-match.js';
+import { liveMineChannels, liveSourceTag, matchLiveChannel, matchLiveChannels } from '../services/live-match.js';
 
 const LIVE_TTL = 90 * 1000;
 
@@ -27,21 +28,62 @@ function liveMyMap(){
 function liveChName(item, map){
     const c = map && map.get(item.chId);
     if (c) return String(c.alias || SHORT_NAMES[c.id] || c.name || '').trim();
-    const g = matchLiveChannel(item);
-    if (g) {
-      const nm = String(g.alias || SHORT_NAMES[g.id] || g.name || '').trim();
+    const gs = matchLiveChannels(item);
+    if (gs.length) {
+      const nm = liveNameList(gs.map(liveMineName), 2);
       const src = liveSourceTag(item);
-      return src ? `${nm} (${src})` : nm;
+      return src ? liveGuestLabel(src, nm) : nm;
     }
     return String(item.chName || '').split('/')[0].trim();
   }
 
+/* A channel of mine inside a guest label: the name the user set, else the Korean
+   tab name, so `카이다 하루(마나)` rather than `甲斐田晴(緋八マナ)`. A unit keeps
+   its own name (FAC2RS, VΔLZ). */
+function liveMineName(c){
+    if (!c) return '';
+    return String(c.alias || TAB_NAMES[c.id] || SHORT_NAMES[c.id] || c.name || '').trim();
+  }
+
 /* The channel of mine a broadcast belongs to: the one that started it, or the
-   one named in the title of a guest slot / official special. */
+   one named in the title of a guest slot / collab partner's viewpoint. */
 function liveMineCh(item, map){
     const c = map && map.get(item.chId);
     if (c) return c;
     return matchLiveChannel(item);
+  }
+
+/* A guest viewpoint — another channel's stream whose title names a channel of
+   mine — is welcome a few at a time: a two- to five-person collab puts each
+   viewpoint on the strip. Past that (a large collab whose titles all list the
+   same participants) only the most watched ones stay, so one event cannot fill
+   the strip; the rest stay in `🌐 니지산지 지금 생방`. */
+const LIVE_GUEST_MAX = 5;
+
+function liveGuestCh(item, map){
+    if (!item || (map && map.has(item.chId))) return null;
+    return matchLiveChannel(item);
+  }
+
+/* Item ids that belong on my strip: everything started on a channel of mine,
+   plus up to LIVE_GUEST_MAX guest viewpoints per channel of mine. */
+function liveMineIdsOf(list, map){
+    const own = [], guests = [];
+    (list || []).forEach(x => {
+      if (map && map.has(x.chId)) own.push(x);
+      else if (liveGuestCh(x, map)) guests.push(x);
+    });
+    const guestChId = x => {
+      const c = liveGuestCh(x, map);
+      return c ? c.id : '';
+    };
+    return new Set(own.concat(capGuestLive(guests, guestChId, LIVE_GUEST_MAX)).map(x => x.id));
+  }
+
+function liveMineIds(d, map){
+    const ids = liveMineIdsOf(d.live, map);
+    liveMineIdsOf(d.upcoming, map).forEach(id => ids.add(id));
+    return ids;
   }
 
 function liveHM(iso){
@@ -154,10 +196,11 @@ export function renderLiveStrip(){
     }
 
     const map = liveMyMap();
-    const mineLiveAll = sortMineLive(d.live.filter(x => liveMineCh(x, map)), map);
+    const ids = liveMineIds(d, map);
+    const mineLiveAll = sortMineLive(d.live.filter(x => ids.has(x.id)), map);
     const mineLive = mineLiveAll.filter(x => !isAlwaysOnLive(x));
     const mineStations = mineLiveAll.filter(x => isAlwaysOnLive(x));
-    const mineUp = sortMineUp(d.upcoming.filter(x => liveMineCh(x, map)), map);
+    const mineUp = sortMineUp(d.upcoming.filter(x => ids.has(x.id)), map);
     const lead = mineLive.length
       ? `<span class="ls-lead"><i class="ls-dot"></i>생방</span>`
       : (mineUp.length
@@ -259,12 +302,13 @@ function renderLiveSheet(){
       return;
     }
     const map = liveMyMap();
-    const mineLiveAll = sortMineLive(d.live.filter(x => liveMineCh(x, map)), map);
+    const ids = liveMineIds(d, map);
+    const mineLiveAll = sortMineLive(d.live.filter(x => ids.has(x.id)), map);
     const mineLive = mineLiveAll.filter(x => !isAlwaysOnLive(x));
     const mineStations = mineLiveAll.filter(x => isAlwaysOnLive(x));
-    const mineUp = sortMineUp(d.upcoming.filter(x => liveMineCh(x, map)), map);
-    const others = d.live.filter(x => !liveMineCh(x, map) && (!x.org || x.org === 'Nijisanji') && !isAlwaysOnLive(x));
-    const otherStations = d.live.filter(x => !liveMineCh(x, map) && (!x.org || x.org === 'Nijisanji') && isAlwaysOnLive(x));
+    const mineUp = sortMineUp(d.upcoming.filter(x => ids.has(x.id)), map);
+    const others = d.live.filter(x => !ids.has(x.id) && (!x.org || x.org === 'Nijisanji') && !isAlwaysOnLive(x));
+    const otherStations = d.live.filter(x => !ids.has(x.id) && (!x.org || x.org === 'Nijisanji') && isAlwaysOnLive(x));
     const f = LIVE.filter;
     const shown = others.filter(x => f === 'all' || x.branch === f);
 

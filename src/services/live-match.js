@@ -3,14 +3,14 @@
  * dictionary knows for them, cached until either changes.
  *
  * `features/live.js` uses this for broadcasts that are not started on my own
- * channel — a guest slot or a special on the official channel — so they still
- * land in the strip and the sheet. Only the channels on my strip take part
- * (`liveMineChannels`): a unit channel switched off is not mine here, and its
- * broadcasts stay in the `🌐 니지산지 지금 생방` list.
+ * channel — a guest slot, a collab partner's viewpoint, or a special on the
+ * official channel — so they still land in the strip and the sheet. Only the
+ * channels on my strip take part (`liveMineChannels`): a unit channel switched off
+ * is not mine here, and its broadcasts stay in the `🌐 니지산지 지금 생방` list.
  */
 
 import { SHORT_NAMES } from '../core/constants.js';
-import { buildLiveTitleTokens, dictChannelNames, matchLiveTitle } from '../core/live-title.js';
+import { buildLiveTitleTokens, dictChannelNames, matchLiveGuests } from '../core/live-title.js';
 import { S } from '../core/store.js';
 import { isChannelOn, isSubChannel } from './channel-model.js';
 import { LIVER_DICT } from './liver-dict.js';
@@ -81,21 +81,26 @@ function tokenTable(){
 
 /** The channel of mine this broadcast belongs to by its title, or null. */
 export function matchLiveChannel(item){
-  if (!item || !item.title) return null;
-  const t = tokenTable();
-  if (t.myIds.has(item.chId)) return null;
-  const key = `${item.chId || ''}|${item.title}`;
-  if (matchCache.has(key)) return matchCache.get(key);
-  const ch = matchLiveTitle(item.title, t);
-  if (matchCache.size >= CACHE_MAX) matchCache.clear();
-  matchCache.set(key, ch);
-  return ch;
+  return matchLiveChannels(item)[0] || null;
 }
 
-/** Where a matched broadcast actually airs — `공식`, or the channel's owner. */
+/** Every channel of mine the broadcast's title names, longest name first. */
+export function matchLiveChannels(item){
+  if (!item || !item.title) return [];
+  const t = tokenTable();
+  if (t.myIds.has(item.chId)) return [];
+  const key = `${item.chId || ''}|${item.title}`;
+  if (matchCache.has(key)) return matchCache.get(key);
+  const chs = matchLiveGuests(item, t);
+  if (matchCache.size >= CACHE_MAX) matchCache.clear();
+  matchCache.set(key, chs);
+  return chs;
+}
+
+/** Where a matched broadcast actually airs — `니지산지 공식`, or its channel's owner. */
 export function liveSourceTag(item){
   if (!item) return '';
-  if (OFFICIAL_CHANNEL_IDS.has(item.chId)) return '공식';
+  if (OFFICIAL_CHANNEL_IDS.has(item.chId)) return '니지산지 공식';
   const lv = LIVER_DICT.liverByYt && LIVER_DICT.liverByYt.get(item.chId);
   const nm = lv ? String(lv.ko || lv.en || lv.ja || '').trim() : '';
   return nm || String(item.chName || '').split('/')[0].trim();
