@@ -4,7 +4,7 @@
 
 import { SHORT_NAMES, TAB_NAMES } from '../core/constants.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
-import { EYE_OFF_SVG, GLOBE_SVG, PLACEHOLDER, STAR_SVG } from '../core/icons.js';
+import { GEAR_SVG, GLOBE_SVG, PLACEHOLDER, STAR_SVG } from '../core/icons.js';
 import { normalizeBlocked, toggleLiveBlock, visibleLiveStreams } from '../core/live-block.js';
 import { capGuestLive, liveGuestLabel, liveNameList } from '../core/live-title.js';
 import { S } from '../core/store.js';
@@ -352,10 +352,11 @@ function renderLiveSheet(){
     }
     html += `</div>`;
 
-    html += `<div class="live-sec"><div class="live-sec-h"><b class="lv-sec-b">${GLOBE_SVG}All Streams</b>` +
+    html += `<div class="live-sec"><div class="live-sec-h"><span class="lv-sec-l"><b class="lv-sec-b">${GLOBE_SVG}All Streams</b>` +
+      `<button type="button" class="lv-block${blocked.length ? ' on' : ''}" id="lvBlockBtn" aria-label="숨긴 라이버 ${blocked.length}명 — 숨김 설정">${GEAR_SVG}${blocked.length ? `<em>${blocked.length}</em>` : ''}</button>` +
+      `</span>` +
       `<span class="lv-filters">` +
         ['all', 'JP', 'EN'].map(k => `<button type="button" class="lv-f${f === k ? ' on' : ''}" data-lvf="${k}">${k === 'all' ? '전체' : k}</button>`).join('') +
-        `<button type="button" class="lv-block${blocked.length ? ' on' : ''}" id="lvBlockBtn" aria-label="숨긴 라이버 ${blocked.length}명 — 숨김 설정">${EYE_OFF_SVG}${blocked.length ? `<em>${blocked.length}</em>` : ''}</button>` +
       `</span></div>`;
     if (!shown.length) html += `<div class="lv-none">${blocked.length ? '숨긴 라이버 말고는 지금 생방이 없어요' : '지금은 다른 생방이 없어요'}</div>`;
     else html += liveGrid(shown, map);
