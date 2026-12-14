@@ -1,0 +1,398 @@
+/**
+ * Setlist browser: per-song performance groups, liver filters, and card rendering.
+ */
+
+import { $, seriesBox, sheetEl } from '../core/dom.js';
+import { LIKE_ON_SVG, LIKE_SVG, PLAY_SVG, SEARCH_SVG, SHUF_SVG } from '../core/icons.js';
+import { S } from '../core/store.js';
+import { esc, fmtClock, playableVideoId } from '../core/utils/format.js';
+import { kanaToHangul, ytVideoIdOf } from '../core/utils/text.js';
+import { openDetail } from './detail.js';
+import { isLikedSong, loadLikedSongs, mountSegPlayer, openSegPanel, segItemsFor, segState, syncSegDockPos, toggleLikedSong, updateSegUI } from './player.js';
+import { MECHA_CH, MECHA_KO, MECHA_KO_FULL } from './series.js';
+import { isShortOrClip } from '../services/channel-model.js';
+import { isPersonal } from '../services/custom-videos.js';
+import { findItemById } from '../services/library.js';
+import { LIVER_DICT } from '../services/liver-dict.js';
+import { hitSearch, searchTermsCached } from '../services/search.js';
+import { SEG_PREFIX, mechaMembers, segRecOf, setlistsOf } from '../services/setlists.js';
+import { itemTitle } from '../services/summaries.js';
+import { normName } from '../services/x-post.js';
+
+function setlistPerf(vid, s, user){
+    const it = S.items.get(vid) || null;
+    const meta = S.setlistMeta[vid] || {};
+    const names = Array.isArray(s.m) ? s.m.map(i => mechaMembers[i]).filter(Boolean) : [];
+    return {
+      vid: vid,
+      title: String(s.title || s.t || '').trim(),
+      orig: String(s.orig || s.o || '').trim(),
+      start: Number(s.start != null ? s.start : s.s) || 0,
+      end: (s.end != null && s.end !== '') ? Number(s.end) : ((s.e != null && s.e !== '') ? Number(s.e) : null),
+      singers: String(s.singers || ''),
+      members: names,
+      date: (it && it.date) || meta.d || '',
+      bt: it ? itemTitle(it) : String(meta.t || ''),
+      ch: (it && it.ch) || '',
+      user: !!user
+    };
+  }
+
+function collectSetlistPerfs(){
+    const out = [];
+    if (S.setlistMap) {
+      Object.keys(S.setlistMap).forEach(vid => {
+        (S.setlistMap[vid] || []).forEach(s => out.push(setlistPerf(vid, s, false)));
+      });
+    }
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || k.indexOf(SEG_PREFIX) !== 0) continue;
+        const vid = k.slice(SEG_PREFIX.length);
+        if (!/^[A-Za-z0-9_-]{11}$/.test(vid)) continue;
+        segRecOf(vid).items.filter(s => s && s.id && !s.deletedAt).forEach(s => {
+          out.push(setlistPerf(vid, {title: s.title || '내 구간', orig: '', start: s.start, end: s.end, singers: '', m: []}, true));
+        });
+      }
+    } catch (e) {}
+    return out;
+  }
+
+function slgPerfIsShortOrClip(p){
+    const it = (S.items && S.items.get) ? S.items.get(p.vid) : null;
+    if (it) return isShortOrClip(it);
+    const t = [p.bt, p.title].filter(Boolean).join(' ');
+    if (/#shorts?\b/i.test(t)) return true;
+
+    if (/切り抜き|きりぬき|切りぬき/i.test(t) && !/演奏切り抜き/.test(t)) return true;
+    return false;
+  }
+
+function setlistPerfIsMine(p){
+    if (p.user) return true;
+    const it = S.items.get(p.vid);
+    if (it && it.ch && S.chMap[it.ch]) return true;
+    return p.members.some(n => {
+      const c = MECHA_CH[n];
+      return !!(c && S.chMap[c] && isPersonal(c));
+    });
+  }
+
+function perfMatchesLiver(p, liver){
+    if (!liver || liver === 'all') return true;
+    if (liver === 'mine') return setlistPerfIsMine(p);
+    return p.members.indexOf(liver) >= 0;
+  }
+
+function setlistGroups(perfs){
+    const map = new Map();
+    perfs.forEach(p => {
+      if (!p.title) return;
+      const key = p.title.toLowerCase();
+      let g = map.get(key);
+      if (!g) { g = {key: key, title: p.title, orig: '', members: new Set(), perfs: []}; map.set(key, g); }
+      if (!g.orig && p.orig) g.orig = p.orig;
+      p.members.forEach(n => g.members.add(n));
+      g.perfs.push(p);
+    });
+    return Array.from(map.values());
+  }
+
+function slgLatest(g){ return g.perfs.reduce((m, p) => ((p.date || '') > m ? (p.date || '') : m), ''); }
+
+export function renderSetlistBrowse(){
+    const box = seriesBox;
+    if (!box) return;
+    const sort = S.slSort || (S.slSort = (() => { try { return localStorage.getItem('bg_sl_sort') || 'recent'; } catch (e) { return 'recent'; } })());
+    const sortHtml =
+          `<span class="slg-sort-wrap" id="slgSortWrap">` +
+            `<button type="button" id="slgSortBtn" class="sr-sort-sel" aria-haspopup="listbox" aria-expanded="false">${sort === 'name' ? '가나다순' : (sort === 'count' ? '많이 부른 순' : '최신순')} ▾</button>` +
+            `<div class="sr-sort-menu" id="slgSortMenu" role="listbox" hidden>` +
+              `<button type="button" class="sr-sort-opt${sort === 'recent' ? ' on' : ''}" data-slsort="recent">최신순</button>` +
+              `<button type="button" class="sr-sort-opt${sort === 'name' ? ' on' : ''}" data-slsort="name">가나다순</button>` +
+              `<button type="button" class="sr-sort-opt${sort === 'count' ? ' on' : ''}" data-slsort="count">많이 부른 순</button>` +
+            `</div>` +
+          `</span>`;
+    const showSlSearch = !!(S.slSearchOpen || '');
+    const qChip = !showSlSearch && (S.slq || '').trim()
+      ? `<button type="button" class="slg-qchip" id="slgQChip" aria-label="검색어 지우기">“${esc((S.slq || '').trim())}”<b aria-hidden="true">×</b></button>`
+      : '';
+    box.innerHTML =
+        `<div class="slg-tools" id="slgTools"${showSlSearch ? '' : ' hidden'}>` +
+          `<div class="slg-search"><span class="slg-search-ic" aria-hidden="true">${SEARCH_SVG}</span>` +
+          `<input type="text" id="slgQ" placeholder="곡 · 원곡 · 라이버 검색" autocomplete="off" enterkeyhint="search" value="${esc(S.slq || '')}">` +
+          `</div>` +
+        `</div>` +
+      `<div class="slg-count-row">${qChip}<span class="slg-count" id="slgCount"></span>${sortHtml}</div>` +
+      `<div class="slg-list" id="slgList"></div>`;
+    const inp = $('slgQ');
+    if (inp) {
+      inp.oninput = () => { S.slq = inp.value; renderSlgList(); };
+
+      inp.onkeydown = e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          S.slq = inp.value;
+          inp.blur();
+          S.slSearchOpen = false;
+          renderSetlistBrowse();
+        }
+      };
+    }
+    const chipBtn = $('slgQChip');
+    if (chipBtn) {
+      chipBtn.onclick = () => {
+        S.slq = '';
+        renderSetlistBrowse();
+        renderSlgList();
+      };
+    }
+    const sBtn = $('slgSortBtn'), sMenu = $('slgSortMenu');
+    if (sBtn && sMenu) {
+      sBtn.onclick = ev => {
+        ev.stopPropagation();
+        const open = sMenu.hidden;
+        sMenu.hidden = !open;
+        sBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+      document.addEventListener('click', function closeSlgSort(ev){
+        if (!sMenu.isConnected) { document.removeEventListener('click', closeSlgSort); return; }
+        if (!sMenu.hidden && !sMenu.contains(ev.target) && ev.target !== sBtn) {
+          sMenu.hidden = true;
+          sBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+    box.querySelectorAll('[data-slsort]').forEach(b => {
+      b.onclick = () => {
+        S.slSort = b.dataset.slsort;
+        try { localStorage.setItem('bg_sl_sort', S.slSort); } catch (e) {}
+        renderSetlistBrowse();
+      };
+    });
+    renderSlgList();
+  }
+
+function slgLiverSearchText(n){
+    const it = LIVER_DICT.liverByName.get(normName(n));
+    const full = MECHA_KO_FULL[n] || '';
+    const short = MECHA_KO[n] || '';
+    const base = [it && it.ja, it && it.ko, it && it.en].concat((it && it.aliases) || []).filter(Boolean).join(' ');
+    return [base, full, short, n, kanaToHangul(n || '')].filter(Boolean).join(' ');
+  }
+
+function slgLiverLabel(n){
+    const it = LIVER_DICT.liverByName.get(normName(n));
+    return (it && it.ko) || MECHA_KO[n] || n;
+  }
+
+export function topChJaList(){
+    if (!S.curCh || S.curCh === 'all') return [];
+    const ch = S.chMap[S.curCh];
+    const it = LIVER_DICT.liverByKey.get(S.curCh) || (ch && LIVER_DICT.liverByName.get(normName(ch.name)));
+    if (it && it.ja) return [it.ja];
+    const u = LIVER_DICT.unitByKey.get(S.curCh) || (ch && LIVER_DICT.unitByName.get(normName(ch.name)));
+    if (u && Array.isArray(u.members)) {
+      return u.members.map(k => { const m = LIVER_DICT.liverByKey.get(k); return m && m.ja; }).filter(Boolean);
+    }
+    return [];
+  }
+
+function setSlgHeaderQueue(queue){
+    const arr = Array.isArray(queue) ? queue : [];
+    const pb = $('slgPlayBtn'), sb = $('slgShufBtn');
+    if (pb) {
+      pb.innerHTML = PLAY_SVG;
+      pb.disabled = !arr.length;
+      pb.classList.toggle('is-off', !arr.length);
+      pb.onclick = () => { if (arr.length) playQueueFromList(arr, 0, false); };
+    }
+    if (sb) {
+      sb.innerHTML = SHUF_SVG;
+      sb.disabled = !arr.length;
+      sb.classList.toggle('is-off', !arr.length);
+      sb.onclick = () => { if (arr.length) playQueueFromList(arr, Math.floor(Math.random() * arr.length), true); };
+    }
+  }
+
+function renderSlgList(){
+    const listEl = $('slgList'), cntEl = $('slgCount');
+    if (!listEl) return;
+    const all = collectSetlistPerfs();
+    const hasTopCh = !!(S.curCh && S.curCh !== 'all');
+    const tJas = topChJaList();
+    const qVidScoped = ytVideoIdOf((S.slq || '').trim());
+    const scoped = (hasTopCh && !qVidScoped)
+      ? all.filter(p => p.ch === S.curCh || (tJas.length && tJas.some(j => p.members.indexOf(j) >= 0)))
+      : all;
+
+    const likedList = loadLikedSongs();
+    const likedOn = S.slLiver === 'liked';
+    const likeBtn = $('toggleLikeSongsBtn');
+    if (likeBtn) {
+      likeBtn.innerHTML = likedOn ? LIKE_ON_SVG : LIKE_SVG;
+      likeBtn.classList.toggle('on', likedOn);
+      likeBtn.setAttribute('aria-pressed', likedOn ? 'true' : 'false');
+      likeBtn.setAttribute('aria-label', likedOn ? '전체 곡 보기' : '저장한 곡만 보기');
+      likeBtn.onclick = () => { S.slLiver = likedOn ? 'all' : 'liked'; renderSlgList(); };
+    }
+    const basePerfs0 = likedOn
+      ? (hasTopCh ? likedList.filter(p => p.ch === S.curCh || (tJas.length && tJas.some(j => (p.members || []).indexOf(j) >= 0))) : likedList)
+      : scoped;
+
+    const basePerfs = basePerfs0.filter(p => !slgPerfIsShortOrClip(p) || (qVidScoped && p.vid === qVidScoped));
+    const q = (S.slq || '').trim().toLowerCase();
+    const qVid = ytVideoIdOf((S.slq || '').trim());
+    const qParts = q ? q.split(/\s+/).filter(Boolean) : [];
+    const perfMatchesQ = p => {
+      if (!qParts.length) return true;
+      if (qVid) return p.vid === qVid;
+      const memArr = p.members || [];
+      const memText = memArr.map(slgLiverSearchText).join(' ');
+      const hay = [p.title, p.orig, memText, p.bt, p.singers].join(' ');
+      return qParts.every(pt => {
+        if (pt === '솔로' || pt === '1인') return memArr.length === 1;
+        if (pt === '듀엣' || pt === '2인') return memArr.length === 2;
+        if (pt === '3인') return memArr.length === 3;
+        if (pt === '4인') return memArr.length === 4;
+        if (pt === '단체') return memArr.length >= 4;
+        return hitSearch(hay, searchTermsCached(pt));
+      });
+    };
+    const perfs = qParts.length ? basePerfs.filter(perfMatchesQ) : basePerfs;
+    let groups = setlistGroups(perfs);
+    const sort = S.slSort || 'recent';
+    groups.sort((a, b) => {
+      if (sort === 'name') return a.title.localeCompare(b.title, 'ja');
+      if (sort === 'count') return (b.perfs.length - a.perfs.length) || slgLatest(b).localeCompare(slgLatest(a));
+      return slgLatest(b).localeCompare(slgLatest(a)) || a.title.localeCompare(b.title, 'ja');
+    });
+    if (!groups.length) {
+      if (cntEl) cntEl.textContent = '';
+      listEl.innerHTML = `<div class="empty-state">${q || likedOn
+        ? '이 조건에 맞는 곡이 없어요.'
+        : (S.setlistMap ? 'Setlist 곡이 아직 없어요.' : 'Setlist 를 불러오는 중…')}</div>`;
+      setSlgHeaderQueue([]);
+      return;
+    }
+    const MAX = 500;
+    const shown = groups.slice(0, MAX);
+    const perfCnt = groups.reduce((n, g) => n + g.perfs.length, 0);
+    if (cntEl) cntEl.textContent = `${groups.length}종 · ${perfCnt}곡`;
+    const flatQueue = [];
+    shown.forEach(g => g.perfs.slice().sort((a, b) => (String(b.date).localeCompare(String(a.date))) || (a.start - b.start)).forEach(p => flatQueue.push(p)));
+    setSlgHeaderQueue(flatQueue);
+    listEl.innerHTML = shown.map(g => slgCardHtml(g)).join('') +
+      (groups.length > MAX ? `<div class="slg-more">${groups.length - MAX}곡 더 있어요 · 검색으로 좁혀 보세요</div>` : '');
+    listEl.querySelectorAll('[data-g]').forEach(b => {
+      b.onclick = () => {
+        const k = b.dataset.g;
+        S.slgOpen = S.slgOpen || {};
+        S.slgOpen[k] = !S.slgOpen[k];
+        renderSlgList();
+      };
+    });
+    listEl.querySelectorAll('[data-perf]').forEach(b => {
+      b.onclick = () => {
+        const idx = flatQueue.findIndex(x => x.vid === b.dataset.vid && Math.floor(x.start) === Math.floor(Number(b.dataset.start) || 0));
+        openSetlistPerf({
+          vid: b.dataset.vid,
+          start: Number(b.dataset.start) || 0,
+          end: b.dataset.end === '' ? null : Number(b.dataset.end),
+          title: b.dataset.title || ''
+        }, flatQueue, idx >= 0 ? idx : 0);
+      };
+    });
+    listEl.querySelectorAll('[data-like-perf]').forEach(b => {
+      b.onclick = ev => {
+        ev.stopPropagation();
+        const vid = b.dataset.vid, start = Number(b.dataset.start) || 0;
+        const found = flatQueue.find(x => x.vid === vid && Math.floor(x.start) === Math.floor(start)) || {
+          vid, start, end: b.dataset.end === '' ? null : Number(b.dataset.end), title: b.dataset.title || '', orig: b.dataset.orig || '', bt: b.dataset.bt || '', date: b.dataset.date || ''
+        };
+        toggleLikedSong(found);
+        renderSlgList();
+      };
+    });
+  }
+
+function slgCardHtml(g){
+    const open = !!(S.slgOpen && S.slgOpen[g.key]);
+    const perfs = g.perfs.slice().sort((a, b) => (String(b.date).localeCompare(String(a.date))) || (a.start - b.start));
+    const memAll = Array.from(g.members).map(slgLiverLabel);
+    const mem = memAll.slice(0, 3).join(' · ') + (memAll.length > 3 ? ` 외 ${memAll.length - 3}` : '');
+    const sub = [g.orig, mem].filter(Boolean).join(' · ');
+    let h = `<div class="slg-card${open ? ' open' : ''}">` +
+      `<button type="button" class="slg-head" data-g="${esc(g.key)}" aria-expanded="${open}">` +
+        `<span class="slg-t"><b>${esc(g.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>` +
+        `<span class="slg-c">${perfs.length}회</span>` +
+      `</button>`;
+    if (open) {
+      h += `<div class="slg-perfs">` + perfs.map(p => {
+        const d = p.date ? p.date.slice(2).replace(/-/g, '') : '';
+        const bt = p.bt || (p.user ? '내 구간' : '유튜브');
+        const liked = isLikedSong(p.vid, p.start);
+        return `<div class="slg-perf-wrap">` +
+          `<button type="button" class="slg-perf" data-perf="1" data-vid="${esc(p.vid)}" data-start="${p.start}" data-end="${p.end == null ? '' : p.end}" data-title="${esc(p.title)}" title="${esc(bt)}">` +
+            `<span class="slg-pd">${esc(d)}</span>` +
+            `<span class="slg-pb">${esc(bt)}</span>` +
+            `<span class="slg-pt">${esc(fmtClock(p.start))}</span>` +
+          `</button>` +
+          `<button type="button" class="sl-like-btn${liked ? ' on' : ''}" data-like-perf="1" data-vid="${esc(p.vid)}" data-start="${p.start}" data-end="${p.end == null ? '' : p.end}" data-title="${esc(p.title)}" data-orig="${esc(p.orig || '')}" data-bt="${esc(bt)}" data-date="${esc(p.date || '')}" aria-label="저장한 곡">${liked ? '♥' : '♡'}</button>` +
+        `</div>`;
+      }).join('') + `</div>`;
+    }
+    return h + `</div>`;
+  }
+
+export function setlistSyntheticItem(vid){
+    const meta = S.setlistMeta[vid] || {};
+    const songs = setlistsOf(vid);
+    const names = [];
+    songs.forEach(s => (s.m || []).forEach(i => { const n = mechaMembers[i]; if (n && names.indexOf(n) < 0) names.push(n); }));
+    let ch = '';
+    for (const n of names) { const c = MECHA_CH[n]; if (c && S.chMap[c]) { ch = c; break; } }
+    return {
+      id: vid, ch: ch, chName: ch ? '' : '유튜브',
+      date: meta.d || '', title: meta.t || '', duration: '', status: '', src: 'setlist'
+    };
+  }
+
+function openSetlistPerf(p, queue, qIdx){
+    if (!p || !p.vid) return;
+    segState.queue = (Array.isArray(queue) && queue.length) ? queue : null;
+    segState.queueIdx = typeof qIdx === 'number' ? qIdx : 0;
+    const it = findItemById(p.vid) || setlistSyntheticItem(p.vid);
+    openDetail(it);
+    openSegPanel(it, {target: {start: p.start, end: p.end, title: p.title}, play: true});
+    if (sheetEl) sheetEl.scrollTop = 0;
+  }
+
+function playQueueFromList(queue, startIdx, shuffle){
+    if (!Array.isArray(queue) || !queue.length) return;
+    const idx = Math.max(0, Math.min(startIdx || 0, queue.length - 1));
+    const p = queue[idx];
+    if (!p || !p.vid) return;
+    const it = findItemById(p.vid) || setlistSyntheticItem(p.vid);
+    segState.queue = queue;
+    segState.queueIdx = idx;
+    segState.shuffle = !!shuffle;
+    segState.repeat = 'all';
+    segState.open = false;
+    segState.itemId = it.id;
+    segState.item = it;
+    segState.vid = playableVideoId(it) || p.vid;
+    segState.items = segItemsFor(it);
+    const k = segState.items.findIndex(s => Math.floor(s.start) === Math.floor(p.start));
+    segState.idx = k >= 0 ? k : 0;
+    const start = Math.max(0, Math.floor(p.start || 0));
+    segState.time = start;
+    segState.playing = true;
+    const mini = $('segMini');
+    if (mini) mini.hidden = false;
+    document.body.classList.add('has-seg-mini');
+    updateSegUI();
+    mountSegPlayer({time: start, play: true});
+    requestAnimationFrame(syncSegDockPos);
+  }

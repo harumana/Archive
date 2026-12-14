@@ -1,0 +1,347 @@
+/**
+ * Tagging: auto tags from title keywords, series detection, and user-defined tags.
+ */
+
+import { CAT_LABEL, SHORT_NAMES, TAB_NAMES } from '../core/constants.js';
+import { S } from '../core/store.js';
+import { esc } from '../core/utils/format.js';
+import { scheduleSync } from './drive.js';
+import { allItems, getCustomItems } from './library.js';
+import { hasSetlist } from './setlists.js';
+
+export const TAG_KEY = 'bg_tags';
+
+const CAT_ORDER = ['song', 'talk', 'game', 'collab', 'mengen'];
+
+const BASE_LABELS = CAT_ORDER.map(k => CAT_LABEL[k]);
+
+const BASE_KEY = {};
+
+CAT_ORDER.forEach(k => { BASE_KEY[CAT_LABEL[k]] = k; });
+
+const UNIT_CH_IDS = ['oriens', 'rofmao', 'vdlz', 'rhyzygy', 'chronoir', 'seitokai', 'voltaction', 'speciale', 'skm', 'splare'];
+
+function normTagKey(s){ return String(s == null ? '' : s).toLowerCase().replace(/[\s·・.,|/()\[\]{}【】『』「」\-_～~!?！？]/g, ''); }
+
+function orderTags(arr){
+    const base = [], extra = [];
+    (arr || []).forEach(t => { if (BASE_KEY[t]) base.push(t); else extra.push(t); });
+    base.sort((a, b) => CAT_ORDER.indexOf(BASE_KEY[a]) - CAT_ORDER.indexOf(BASE_KEY[b]));
+    return base.concat(extra).filter((t, i, a) => a.indexOf(t) === i);
+  }
+
+export function normTagList(arr){
+    const out = [];
+    (Array.isArray(arr) ? arr : []).forEach(x => {
+      const v = String(x == null ? '' : x).trim().replace(/^#+/, '').slice(0, 20);
+      if (v && !out.includes(v) && out.length < 12) out.push(v);
+    });
+    return orderTags(out);
+  }
+
+let tagMap = null;
+
+export function loadTags(force){
+    if (tagMap && !force) return tagMap;
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(TAG_KEY) || '{}'); } catch (e) { o = null; }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) o = {};
+    const out = {};
+    Object.keys(o).forEach(id => {
+      if (!Array.isArray(o[id])) return;
+      out[id] = normTagList(o[id]);
+    });
+    tagMap = out;
+    return tagMap;
+  }
+
+export function saveTagMap(silent){
+    try { localStorage.setItem(TAG_KEY, JSON.stringify(tagMap || {})); } catch (e) { console.warn('tag save fail', e); }
+    if (!silent) scheduleSync();
+  }
+
+export function getUserTags(id){ const m = loadTags(); return Array.isArray(m[id]) ? m[id].slice() : null; }
+
+export function setUserTags(id, arr){
+    const m = loadTags();
+    m[id] = normTagList(arr);
+    saveTagMap();
+    return m[id];
+  }
+
+export function clearUserTags(id){
+    const m = loadTags();
+    delete m[id];
+    saveTagMap();
+  }
+
+export function userTagCount(){ return Object.keys(loadTags()).length; }
+
+const ASAKATSU_RE = /朝活|朝カツ|朝雑談|朝配信|朝枠|ニチアサ|아사카츠|니치아사|아침\s*방송|아침\s*잡담|아침\s*활동/i;
+
+let CAT_KW = {mengen: [], song: [], talk: [], game: [], collab: []};
+
+let CAT_RE = {song: [], talk: [], game: [], collab: [], mengen: []};
+
+let SERIES_JUNK_NORM = new Set();
+
+export async function loadTagRules(){
+    try {
+      const res = await fetch('data/tag-rules.json', {cache: 'no-store'});
+      if (!res.ok) return;
+      const d = await res.json();
+      if (d.catKw) CAT_KW = d.catKw;
+      if (d.catRe) {
+        const nextRe = {};
+        Object.keys(d.catRe).forEach(k => {
+          nextRe[k] = (d.catRe[k] || []).map(p => new RegExp(p));
+        });
+        CAT_RE = nextRe;
+      }
+      if (Array.isArray(d.seriesJunk)) SERIES_JUNK_NORM = new Set(d.seriesJunk.map(normTagKey));
+      autoTagCache.clear();
+    } catch (e) {}
+  }
+
+const autoTagCache = new Map();
+
+function baseTagsOf(it){
+    const t = ((it.title || '') + ' ' + (it.koTitle || '')).toLowerCase();
+    const hit = c => (CAT_KW[c] || []).some(k => t.includes(k)) || (CAT_RE[c] || []).some(re => re.test(t));
+    const has = {};
+    CAT_ORDER.forEach(c => { has[c] = hit(c); });
+
+    if (it.mengen === true || it.src === 'mo') has.mengen = true;
+    const chMeta = S.chMap[it.ch];
+    const isUnitCh = UNIT_CH_IDS.includes(it.ch) || !!(chMeta && chMeta.isUnit);
+    if (it.ch === 'collab' || (Array.isArray(it.guests) && it.guests.length > 0) || (isUnitCh && !has.mengen)) has.collab = true;
+
+    if (!has.talk && /おはよう|오하요/.test(t)) {
+      const hh = Number(String(it.time || '').slice(0, 2));
+      const morningTime = String(it.time || '').length >= 2 && hh >= 4 && hh <= 11;
+      if (morningTime || /雑談|ざつだん|朝/.test(t)) has.talk = true;
+    }
+
+    if (has.collab && it.ch !== 'collab' && !(Array.isArray(it.guests) && it.guests.length) && !isUnitCh) {
+      const raw = (it.title || '') + ' ' + (it.koTitle || '');
+      const asakatsu = ASAKATSU_RE.test(raw);
+      const realCollab = /オフコラボ|コラボ配信|합방|\bw\s*\//i.test(raw) || /×/.test(raw);
+      if (asakatsu && !realCollab) has.collab = false;
+    }
+
+    if (!has.song && !has.talk && !has.game && !has.collab) has[has.mengen || it.isCustomCh ? 'talk' : 'game'] = true;
+    return CAT_ORDER.filter(c => has[c]).map(c => CAT_LABEL[c]);
+  }
+
+const BASE_NORM = new Set(BASE_LABELS.map(normTagKey));
+
+const CH_NAME_STATIC = ['にじさんじ', '니지산지', 'nijisanji', 'nijisanji en', 'anycolor', 'にじさんじen'];
+
+let chNameNormCache = { n: -1, set: null };
+
+function channelNameNorms(){
+    if (chNameNormCache.n === S.channels.length && chNameNormCache.set) return chNameNormCache.set;
+    const set = new Set(CH_NAME_STATIC.map(normTagKey));
+    S.channels.forEach(c => {
+      [c.name, c.unit, c.alias, SHORT_NAMES[c.id], TAB_NAMES[c.id], c.id].forEach(v => { if (v) set.add(normTagKey(v)); });
+    });
+    chNameNormCache = { n: S.channels.length, set };
+    return set;
+  }
+
+let seriesFreqCache = { n: -1, map: {} };
+
+function cleanSeriesLabel(raw){
+    return String(raw || '')
+      .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+      .replace(/[#＃]/g, '')
+      .replace(/[（(][^)）]*[)）]/g, ' ')
+      .replace(/[『』「」]/g, '')
+      .replace(/[\s|]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+function seriesFreqMap(){
+    const n = S.items.size + getCustomItems().length;
+    if (seriesFreqCache.n === n) return seriesFreqCache.map;
+    const map = {};
+    allItems().forEach(it => {
+      if (it.isCustom) return;
+      const k = cleanSeriesLabel(extractSeriesKey(it));
+      const nk = normTagKey(k);
+      if (!nk) return;
+      if (!map[nk]) map[nk] = { count: 0, forms: {} };
+      map[nk].count++;
+      map[nk].forms[k] = (map[nk].forms[k] || 0) + 1;
+    });
+    Object.values(map).forEach(entry => {
+      entry.best = Object.entries(entry.forms).sort((a, b) => {
+        if (b[1] !== a[1]) return b[1] - a[1];
+        const aMixed = /[a-z]/.test(a[0]) && /[A-Z]/.test(a[0]) ? 1 : 0;
+        const bMixed = /[a-z]/.test(b[0]) && /[A-Z]/.test(b[0]) ? 1 : 0;
+        return bMixed - aMixed;
+      })[0][0];
+    });
+    seriesFreqCache = { n, map };
+    if (typeof autoTagCache !== 'undefined') autoTagCache.clear();
+    return map;
+  }
+
+function seriesTagOf(it){
+    if (it.isCustom) return '';
+    const k = cleanSeriesLabel(extractSeriesKey(it));
+    if (!k || k.length > 20) return '';
+    const n = normTagKey(k);
+    if (n.length < 2) return '';
+    if (BASE_NORM.has(n) || SERIES_JUNK_NORM.has(n) || channelNameNorms().has(n)) return '';
+    const entry = seriesFreqMap()[n];
+    if (!entry || entry.count < 2) return '';
+    return entry.best || k;
+  }
+
+function autoTags(it){
+    if (it.isCustom) return [CAT_LABEL[it.kind === 'mengen' ? 'mengen' : 'talk']];
+    const key = it.id + '|' + (it.title || '') + '|' + (it.koTitle || '');
+    let base = autoTagCache.get(key);
+    if (!base) {
+      base = baseTagsOf(it);
+      if (autoTagCache.size > 4000) autoTagCache.clear();
+      autoTagCache.set(key, base);
+    }
+    const s = seriesTagOf(it);
+    return s ? base.concat([s]) : base.slice();
+  }
+
+export function getTags(it){
+    const mine = getUserTags(it.id);
+    const out = mine ? mine.slice() : autoTags(it);
+    if (!it.isCustom && hasSetlist(it) && !out.includes(CAT_LABEL.song)) {
+      out.unshift(CAT_LABEL.song);
+    }
+    return out;
+  }
+
+export function tagKeysOf(it){
+    const keys = new Set();
+    getTags(it).forEach(t => {
+      const k = BASE_KEY[t] || BASE_KEY[String(t).replace(/\s*[（(][^)）]*[)）]\s*$/, '').trim()];
+      if (k) keys.add(k);
+    });
+    return keys;
+  }
+
+export function tagBadgesHtml(tags){
+    return (tags || []).map(t => `<span class="tag ${BASE_KEY[t] ? 'cat' : 'ser'}">${esc(t)}</span>`).join('');
+  }
+
+export function tagEditBoxHtml(it, tags, isMine){
+    const base = CAT_ORDER.map(k => {
+      const on = tags.includes(CAT_LABEL[k]);
+      return `<button type="button" class="tagchip${on ? ' on' : ''}" data-tag-base="${k}" aria-pressed="${on ? 'true' : 'false'}">${esc(CAT_LABEL[k])}</button>`;
+    }).join('');
+    const extraHtml = tags.filter(t => !BASE_KEY[t]).map(t =>
+      `<span class="tagchip extra">${esc(t)}<button type="button" class="tagchip-x" data-tag-del="${esc(t)}" aria-label="${esc(t)} 빼기">×</button></span>`
+    ).join('');
+    return `<div class="tag-edit-box" id="tagEditBox">` +
+      `<h4>태그 수정 <small>${isMine ? '내가 고친 태그' : '자동 태그'}</small></h4>` +
+      `<div class="tag-row">${base}</div>` +
+      (extraHtml ? `<div class="tag-row">${extraHtml}</div>` : '') +
+      `<div class="tag-add-row">` +
+        `<input type="text" id="tagInput" class="f-in sm" placeholder="태그 직접 추가 (예: 아사카츠, 기념)" maxlength="20" enterkeyhint="done" autocomplete="off">` +
+        `<button type="button" class="tag-add-btn" id="tagAdd">추가</button>` +
+      `</div>` +
+      `<div class="tag-edit-actions">` +
+        (isMine
+          ? `<button type="button" class="tag-mini" id="tagReset">자동 태그로 되돌리기</button>`
+          : `<span class="tag-hint">제목과 시리즈에서 자동으로 붙은 태그예요</span>`) +
+        `<button type="button" class="tag-mini" id="tagDone">닫기</button>` +
+      `</div>` +
+      `</div>`;
+  }
+
+export function extractSeriesKey(it){
+    const raw = (it.title || '').trim();
+
+    if (it.mengen === true || it.src === 'mo') return '멘겐';
+    if (/メン限|メンバー限定|メンバーシップ限定|メンバーシップ|멘겐|멤버십\s*한정|멤버\s*한정|멤버한정/.test(raw)) return '멘겐';
+    if (ASAKATSU_RE.test(raw)) return '아사카츠 (아침방송)';
+    const m = /^(?:[#＃]?\d+|最終回|第?\d+[話回]|part\.?\s*\d+)?\s*【([^】]+)】/i.exec(raw);
+    if (m) {
+      const k = m[1]
+        .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+        .replace(/[#＃]\s*[0-9]+.*/g, '')
+        .replace(/[（(][^)）]*[)）]/g, '')
+        .replace(/^[#＃]+/, '')
+        .replace(/[\s|]+$/g, '')
+        .trim();
+      if (/(?:^|[\/\s・])(?:チル|深夜の|朝)?\s*apex(?:\s*legends)?(?:$|[\/\s・])/i.test(k)) return 'Apex Legends';
+      if (/(?:^|[\/\s・])(?:minecraft|マイクラ|マインクラフト)(?:$|[\/\s・])/i.test(k)) return 'Minecraft';
+      if (/(?:^|[\/\s・])(?:valorant|ヴァロラント)(?:$|[\/\s・])/i.test(k)) return 'VALORANT';
+      if (/(?:^|[\/\s・])(?:スト6|ストリートファイター\s*6|street\s*fighter\s*6|sf6)(?:$|[\/\s・])/i.test(k)) return 'STREET FIGHTER 6';
+      if (/(?:^|[\/\s・])(?:スプラトゥーン\s*3|スプラ\s*3|splatoon\s*3)(?:$|[\/\s・])/i.test(k)) return 'Splatoon 3';
+      if (/^(?:スプラトゥーン\s*2|スプラ\s*2|splatoon\s*2)$/i.test(k)) return 'Splatoon 2';
+      if (/^(?:ow\s*2?|オーバーウォッチ\s*2?|overwatch\s*2?)$/i.test(k)) return 'Overwatch 2';
+      if (/^(?:lol|league\s*of\s*legends)$/i.test(k)) return 'League of Legends';
+      if (/^(?:pok[eé]mon\s*champions|ポケモンチャンピオンズ)$/i.test(k)) return 'Pokémon Champions';
+      if (/^(?:pok[eé]mon\s*legends\s*z-?a|ポケモンレジェンズ\s*z-?a)$/i.test(k)) return 'Pokémon LEGENDS Z-A';
+      if (/^(?:モンスターハンター\s*ワイルズ|モンハン\s*ワイルズ|monster\s*hunter\s*wilds)$/i.test(k)) return 'Monster Hunter Wilds';
+      if (/^(?:エルデンリング\s*ナイトレイン|elden\s*ring\s*nightreign)$/i.test(k)) return 'ELDEN RING NIGHTREIGN';
+      if (/^(?:マリオカート\s*8\s*dx|マリカ\s*8\s*dx)$/i.test(k)) return 'マリオカート8DX';
+      if (/^(?:zelda\s*botw|ゼルダの伝説\s*ブレス\s*オブ\s*ザ\s*ワイルド)$/i.test(k)) return 'ZELDA BOTW';
+      if (/^(?:バイオハザード\s*re:?2|biohazard\s*re:?2)$/i.test(k)) return 'バイオハザード RE:2';
+      if (/^(?:バイオ\s*7|biohazard\s*7.*)$/i.test(k)) return 'バイオ7';
+      if (/^silent\s*hill\s*2$/i.test(k)) return 'SILENT HILL 2';
+      if (/^dark\s*souls\s*(?:iii|ⅲ|3)$/i.test(k)) return 'DARK SOULS III';
+      if (/^(?:タルコフ|escape\s*from\s*tarkov)$/i.test(k)) return 'Escape from Tarkov';
+      if (/^(?:ピクミン\s*2|pikmin\s*2)$/i.test(k)) return 'ピクミン2';
+      if (/^(?:ゼンゼロ|ゼンレスゾーンゼロ)$/i.test(k)) return 'ゼンレスゾーンゼロ';
+      if (/^(?:マリオカート\s*8\s*dx|マリカ\s*8(?:\s*dx)?)$/i.test(k)) return 'マリオカート8DX';
+      if (/^(?:vcr\s*rust)$/i.test(k)) return 'VCR RUST';
+      if (k.length >= 2) return k;
+    }
+    const clean = raw.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[#＃]\s*[0-9]+/g, '').trim();
+
+    if (/にじクアドラ/.test(clean)) {
+      if (/\bvalorant\b|ヴァロラント/i.test(clean)) return 'VALORANT';
+      if (/\bapex\b|エーペックス/i.test(clean)) return 'Apex Legends';
+      if (/league\s*of\s*legends|\bLoL\b/i.test(clean)) return 'League of Legends';
+      return '에이펙스/롤 #にじクアドラ';
+    }
+    if (/\bapex\b|エーペックス/i.test(clean)) return 'Apex Legends';
+    if (/minecraft|マイクラ|マインクラフト/i.test(clean)) return 'Minecraft';
+    if (/\bvalorant\b|ヴァロラント/i.test(clean)) return 'VALORANT';
+    if (/スト6|ストリートファイター\s*6|street\s*fighter\s*6/i.test(clean)) return 'STREET FIGHTER 6';
+    if (/スプラトゥーン\s*3|splatoon\s*3/i.test(clean)) return 'Splatoon 3';
+    if (/オーバーウォッチ\s*2|overwatch\s*2|\bow2\b/i.test(clean)) return 'Overwatch 2';
+    if (/league\s*of\s*legends|にじlol|\bLoL\b/i.test(clean)) return 'League of Legends';
+    if (/モンスターハンター\s*ワイルズ|モンハン\s*ワイルズ|monster\s*hunter\s*wilds/i.test(clean)) return 'Monster Hunter Wilds';
+    if (/에덴|elden ring/i.test(clean)) return 'ELDEN RING';
+    if (/원신|原神/.test(clean)) return '원신';
+    if (/madtown/i.test(clean)) return 'MADTOWN';
+    if (/newtown/i.test(clean)) return 'NEWTOWN';
+    if (/ストグラ/.test(clean)) return 'ストグラ';
+    if (/vcr\s*rust/i.test(clean)) return 'VCR RUST';
+    if (/vcr\s*gta/i.test(clean)) return 'VCR GTA';
+    if (/にじgta/i.test(clean)) return 'にじGTA';
+    if (/にじark/i.test(clean)) return 'にじARK';
+    if (/\bark\b/i.test(clean)) return 'ARK';
+    if (/\bpubg\b/i.test(clean)) return 'PUBG';
+    if (/マリカにじさんじ杯/.test(clean)) return 'マリカにじさんじ杯';
+    if (/マリオカート\s*8|マリカ\s*8/i.test(clean)) return 'マリオカート8DX';
+    if (/マリオカート|mario\s*kart/i.test(clean)) return 'マリオカート';
+    if (/雀魂/.test(clean)) return '雀魂';
+    if (/\bltk\b/i.test(clean)) return 'LTK';
+    if (/v最|vtuber最協/i.test(clean)) return 'V最';
+    if (/ポケモン|pok[eé]mon/i.test(clean)) return 'ポケモン';
+    if (/ブレス\s*オブ\s*ザ\s*ワイルド|botw/i.test(clean)) return 'ZELDA BOTW';
+    if (/ティアーズ\s*オブ\s*ザ\s*キングダム|totk/i.test(clean)) return 'ZELDA TOTK';
+    if (/ゼルダ|zelda/i.test(clean)) return 'ゼルダの伝説';
+    if (/バイオハザード|biohazard|resident\s*evil/i.test(clean)) return 'バイオハザード';
+    if (/崩壊.*スターレイル|スタレ/.test(clean)) return '崩壊：スターレイル';
+    if (/dead\s*by\s*daylight|\bdbd\b/i.test(clean)) return 'Dead by Daylight';
+    if (/fields of mistria/i.test(clean)) return 'Fields of Mistria';
+    if (/vsf renovation/i.test(clean)) return 'VSF RENOVATION';
+    if (/surgetown/i.test(clean)) return 'SurgeTown';
+    return '';
+  }

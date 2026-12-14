@@ -1,0 +1,252 @@
+/**
+ * Channel management: custom channel storage, catalog merging, overrides,
+ * favourites, and per-channel scope loading.
+ */
+
+import { renderAll } from '../app/render.js';
+import { CATALOG_LIVER_IDS } from '../core/constants.js';
+import { sheetBack } from '../core/dom.js';
+import { S } from '../core/store.js';
+import { refreshCustomChannel } from '../core/utils/color.js';
+import { saveFav } from '../features/channels.js';
+import { loadChannel, loadGuest, registerItems } from './api.js';
+import { isChannelOn, watchUnitIds } from './channel-model.js';
+import { customCache, fetchAllCustom, toCustomItems } from './custom-videos.js';
+import { scheduleSync } from './drive.js';
+import { scheduleSubsSync } from './setlists.js';
+
+export function customChannels(){
+    try {
+      const arr = JSON.parse(localStorage.getItem('bg_custom_ch') || '[]');
+      const list = Array.isArray(arr) ? arr.filter(c => c && c.id && c.channelId) : [];
+      let changed = false;
+      const migKey = 'bg_mig_kuzuha_v40';
+      const needFix = !localStorage.getItem(migKey);
+      list.forEach(c => {
+        if (needFix && /kuzuha|葛葉|쿠즈하/i.test((c.name || '') + ' ' + (c.alias || '') + ' ' + (c.handle || ''))) {
+          c.isUnit = false;
+          c.members = [];
+          c.group = '';
+          changed = true;
+          try {
+            const ov = JSON.parse(localStorage.getItem('bg_ch_ovr') || '{}');
+            if (ov && ov[c.id]) { delete ov[c.id].isUnit; delete ov[c.id].members; delete ov[c.id].group; localStorage.setItem('bg_ch_ovr', JSON.stringify(ov)); }
+          } catch (_) {}
+        }
+        if (!c.isUnit && Array.isArray(c.members) && c.members.length) {
+          c.members = [];
+          changed = true;
+        }
+      });
+      if (needFix) localStorage.setItem(migKey, '1');
+      if (changed) localStorage.setItem('bg_custom_ch', JSON.stringify(list));
+      return list;
+    } catch (e) { return []; }
+  }
+
+export function saveCustomChannels(arr){
+    localStorage.setItem('bg_custom_ch', JSON.stringify(arr));
+    scheduleSync(true);
+    scheduleSubsSync();
+  }
+
+export function deleteCustomChannel(id){
+    const c = customChannels().find(x => x.id === id);
+    if (!c) return false;
+    saveCustomChannels(customChannels().filter(x => x.id !== id));
+    try { localStorage.removeItem('ytch_' + c.channelId); } catch (e) {}
+    S.channels = S.channels.filter(x => x.id !== id);
+    delete S.chMap[id];
+    dropChannelItems(id);
+    S.fav = S.fav.filter(x => x !== id);
+    if (!S.fav.length) S.fav = ['mana'];
+    saveFav();
+    if (S.curCh === id) {
+      S.curCh = S.fav[0];
+      sessionStorage.setItem('bg_ch', S.curCh);
+    }
+    return true;
+  }
+
+export function storeCustomChannel(c, data){
+    const items = toCustomItems(c, data.videos);
+    let saved = true;
+    try {
+      localStorage.setItem('ytch_' + c.channelId, JSON.stringify({
+        fetchedAt: new Date().toISOString(),
+        name: (data.channel && data.channel.title) || c.name,
+        count: items.length,
+        items
+      }));
+    } catch (e) {
+      saved = false;
+      console.warn('custom save fail', e);
+    }
+    return { items, saved };
+  }
+
+export function dropChannelItems(cid){
+    Array.from(S.items.keys()).forEach(k => {
+      const it = S.items.get(k);
+      if (it && it.ch === cid) S.items.delete(k);
+    });
+  }
+
+let CATALOG_LIVER_BY_YT = new Map();
+
+export function setCatalogLivers(list){
+    CATALOG_LIVER_BY_YT = new Map();
+    (list || []).forEach(c => {
+      const yid = c && (c.ytChannelId || c.channelId);
+      if (yid) CATALOG_LIVER_BY_YT.set(yid, c.id);
+    });
+  }
+
+export function normalizeCustomChannels(){
+    let list = null;
+    try { list = JSON.parse(localStorage.getItem('bg_custom_ch') || '[]'); } catch (e) { return []; }
+    if (!Array.isArray(list) || !list.length || !CATALOG_LIVER_BY_YT.size) return [];
+    const bad = new Set();
+    const keep = list.filter(c => {
+      if (!c || !c.channelId) return true;
+      const catId = CATALOG_LIVER_BY_YT.get(c.channelId);
+      if (catId && CATALOG_LIVER_IDS.has(catId) && c.isUnit) { bad.add(c.id); return false; }
+      return true;
+    });
+    if (!bad.size) return [];
+    try {
+      localStorage.setItem('bg_custom_ch', JSON.stringify(keep));
+      const favRaw = JSON.parse(localStorage.getItem('bg_fav_ch') || 'null');
+      if (Array.isArray(favRaw)) {
+        const fav2 = favRaw.filter(id => !bad.has(id));
+        if (fav2.length !== favRaw.length) localStorage.setItem('bg_fav_ch', JSON.stringify(fav2));
+      }
+    } catch (e) { return []; }
+    console.warn('dropped stale custom channel records', Array.from(bad));
+    return Array.from(bad);
+  }
+
+export function mergeCustomChannels(){
+    const dropped = normalizeCustomChannels();
+    if (dropped.length) {
+      const gone = new Set(dropped);
+      S.channels = S.channels.filter(c => !gone.has(c.id));
+      dropped.forEach(id => { delete S.chMap[id]; });
+    }
+    customChannels().forEach(c => {
+      if (!S.chMap[c.id]) { S.channels.push(c); S.chMap[c.id] = c; }
+      applyChannelOverride(c.id);
+      const cache = customCache(c.channelId);
+      if (cache) registerItems(cache.items);
+    });
+  }
+
+export function refreshStaleCustom(){
+    const list = customChannels().filter(c => isChannelOn(c.id));
+    if (!list.length) return;
+    const idle = window.requestIdleCallback || (cb => setTimeout(cb, 800));
+    idle(async () => {
+      for (const c of list) {
+        const cache = customCache(c.channelId);
+        const age = cache ? Date.now() - new Date(cache.fetchedAt).getTime() : Infinity;
+        if (age < 12 * 3600 * 1000) continue;
+        try {
+          if (!cache) {
+            const got = await fetchAllCustom(c);
+            const { items } = storeCustomChannel(c, got);
+            dropChannelItems(c.id);
+            registerItems(items);
+          } else {
+            await refreshCustomChannel(c, false);
+          }
+        } catch (e) { console.warn('custom refresh fail', c.id, e); }
+      }
+      renderAll();
+    }, {timeout: 4000});
+  }
+
+export const allChannelIds = () => S.channels.map(c => c.id);
+
+function scopeChannels(ch){
+    if (ch === 'all') return allChannelIds();
+    const ids = new Set([ch]);
+    watchUnitIds(ch).forEach(id => ids.add(id));
+    return allChannelIds().filter(id => ids.has(id));
+  }
+
+export async function ensureScope(ch){
+    await Promise.all(scopeChannels(ch).map(loadChannel));
+    if (ch !== 'all' && CATALOG_LIVER_IDS.has(ch)) await loadGuest(ch);
+  }
+
+export async function ensureAll(){ await Promise.all(allChannelIds().map(loadChannel)); }
+
+export function prefetchRest(){
+    if (!S.channels.length) return;
+    const idle = window.requestIdleCallback || (cb => setTimeout(cb, 400));
+    const rest = allChannelIds().filter(id => !S.loadedCh.has(id));
+    const guests = Array.from(CATALOG_LIVER_IDS).filter(id => S.chMap[id] && !S.loadedGuest.has(id));
+    let i = 0;
+    const step = () => {
+      if (i >= rest.length) {
+        Promise.all(guests.map(loadGuest)).then(() => { if (!sheetBack.classList.contains('open')) renderAll(); });
+        return;
+      }
+      loadChannel(rest[i++]).then(() => idle(step, {timeout: 2000}));
+    };
+    idle(step, {timeout: 2000});
+  }
+
+const CH_OVR_KEY = 'bg_ch_override';
+
+export let chOvr = {};
+
+export function loadChannelOverrides(){
+    try { chOvr = JSON.parse(localStorage.getItem(CH_OVR_KEY) || '{}') || {}; } catch (e) { chOvr = {}; }
+    return chOvr;
+  }
+
+function channelOverride(id){ return chOvr[id] || null; }
+
+function applyChannelOverride(id){
+    const c = S.chMap[id] || S.channels.find(x => x.id === id);
+    if (!c) return c;
+    if (c._baseColor === undefined) {
+      c._baseColor = c.color;
+      c._baseName = c.name;
+      c._baseIsUnit = !!c.isUnit;
+      c._baseGroup = c.group || '';
+      c._baseMembers = Array.isArray(c.members) ? c.members.slice() : null;
+    }
+    const ov = chOvr[id] || {};
+    c.alias = ov.alias || '';
+    c.color = ov.color || c._baseColor;
+    c.isUnit = (ov.isUnit !== undefined) ? !!ov.isUnit : c._baseIsUnit;
+    c.group = ov.group || c._baseGroup || '';
+    c.members = Array.isArray(ov.members) ? ov.members.slice() : (c._baseMembers || []);
+    return c;
+  }
+
+export function applyChannelOverrides(){ S.channels.forEach(c => applyChannelOverride(c.id)); }
+
+export function saveChannelOverride(id, patch){
+    const cur = Object.assign({}, chOvr[id] || {});
+    if ('alias' in patch) { const a = String(patch.alias || '').trim().slice(0, 40); if (a) cur.alias = a; else delete cur.alias; }
+    if ('color' in patch) { const cl = String(patch.color || ''); if (/^#[0-9a-f]{6}$/i.test(cl)) cur.color = cl.toLowerCase(); else delete cur.color; }
+    if ('isUnit' in patch) { cur.isUnit = !!patch.isUnit; }
+    if ('group' in patch) { const g = String(patch.group || '').trim().slice(0, 30); if (g) cur.group = g; else delete cur.group; }
+    if ('members' in patch) { const m = (patch.members || []).filter(Boolean).slice(0, 20); if (m.length) cur.members = m; else delete cur.members; }
+    if ('inUnitCal' in patch) { if (patch.inUnitCal === false) cur.inUnitCal = false; else delete cur.inUnitCal; }
+    if ('unitScope' in patch) { if (patch.unitScope === false) cur.unitScope = false; else delete cur.unitScope; }
+    if (Object.keys(cur).length) chOvr[id] = cur; else delete chOvr[id];
+    try { localStorage.setItem(CH_OVR_KEY, JSON.stringify(chOvr)); } catch (e) {}
+    applyChannelOverride(id);
+    scheduleSync();
+  }
+
+export function resetChannelOverride(id){
+    delete chOvr[id];
+    try { localStorage.setItem(CH_OVR_KEY, JSON.stringify(chOvr)); } catch (e) {}
+    applyChannelOverride(id);
+    scheduleSync();
+  }

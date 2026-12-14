@@ -1,0 +1,118 @@
+/**
+ * Item repository: assembles the visible item list from loaded channels, guests,
+ * and custom videos, and owns the per-item user flags (watched/todo/star/memo).
+ */
+
+import { S } from '../core/store.js';
+import { customVideoById, liveCustomVideos, manualAugmentItem, manualItem } from './custom-videos.js';
+import { scheduleSync } from './drive.js';
+import { photoMap } from './photos.js';
+
+function hydrateCustom(obj){
+    if (!obj || !obj.id) return obj;
+    const ph = photoMap.get(obj.id);
+    if (!ph || !ph.imgs || !ph.imgs.length) return obj;
+    return Object.assign({}, obj, {imgs: ph.imgs, customImg: ''});
+  }
+
+export function getCustomItems(){
+    const arr = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('custom_ev_')) {
+        try {
+          const obj = JSON.parse(localStorage.getItem(k) || 'null');
+          if (obj && obj.id) arr.push(hydrateCustom(obj));
+        } catch (e) {}
+      }
+    }
+    return arr;
+  }
+
+export function allItems(){
+    const memo = getCustomItems();
+    const live = liveCustomVideos();
+    let base;
+    if (!live.length) {
+      base = Array.from(S.items.values());
+    } else {
+
+      const rest = new Map(live.map(v => [v.id, v]));
+      base = [];
+      S.items.forEach((it, id) => {
+        const v = rest.get(id);
+        if (!v) { base.push(it); return; }
+        rest.delete(id);
+        base.push(manualAugmentItem(it, v));
+      });
+      rest.forEach(v => base.push(manualItem(v)));
+    }
+    return memo.length ? base.concat(memo) : base;
+  }
+
+export function findItemById(id){
+    const v = customVideoById(id);
+    const local = S.items.get(id);
+    if (local) return v ? manualAugmentItem(local, v) : local;
+    if (v) return manualItem(v);
+    return getCustomItems().find(x => x.id === id);
+  }
+
+export function isWatched(id){ return localStorage.getItem('watched_' + id) === '1'; }
+
+export function isTodo(id){ return localStorage.getItem('todo_' + id) === '1'; }
+
+export function isStar(id){ return localStorage.getItem('star_' + id) === '1'; }
+
+export function getMemo(id){ return localStorage.getItem('memo_' + id) || ''; }
+
+export function getTs(id){ return localStorage.getItem('ts_' + id) || ''; }
+
+export function toggleWatched(id){
+    if (isWatched(id)) localStorage.removeItem('watched_' + id);
+    else { localStorage.setItem('watched_' + id, '1'); localStorage.removeItem('todo_' + id); }
+    scheduleSync();
+  }
+
+export function toggleTodo(id){
+    if (isTodo(id)) localStorage.removeItem('todo_' + id);
+    else localStorage.setItem('todo_' + id, '1');
+    scheduleSync();
+  }
+
+export function toggleStar(id){
+    if (isStar(id)) localStorage.removeItem('star_' + id);
+    else localStorage.setItem('star_' + id, '1');
+    scheduleSync();
+  }
+
+const FAV_SERIES_KEY = 'bg_fav_series';
+
+export function pinIcon(on){
+    return '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M6.1 1.9h3.8"/>' +
+      '<path d="M7 1.9v4.3L4.7 9.1h6.6L9 6.2V1.9"' + (on ? ' fill="currentColor" fill-opacity=".2"' : '') + '/>' +
+      '<path d="M8 9.1v5"/>' +
+      '</svg>';
+  }
+
+export function favSeries(){
+    try {
+      const a = JSON.parse(localStorage.getItem(FAV_SERIES_KEY) || '[]');
+      return Array.isArray(a) ? a.filter(x => typeof x === 'string') : [];
+    } catch (e) { return []; }
+  }
+
+export function toggleFavSeries(key){
+    const a = favSeries();
+    const i = a.indexOf(key);
+    if (i >= 0) a.splice(i, 1); else a.push(key);
+    try { localStorage.setItem(FAV_SERIES_KEY, JSON.stringify(a.slice(-400))); } catch (e) {}
+    scheduleSync();
+    return i < 0;
+  }
+
+export function extractHashtags(str){
+    return (str || '').match(/#[0-9A-Za-z가-힣ぁ-んァ-ヶ一-龥_]+/g) || [];
+  }

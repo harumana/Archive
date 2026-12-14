@@ -1,0 +1,324 @@
+/**
+ * Broadcast calendar: month grid, year heat-map, day strip, and anniversary markers.
+ */
+
+import { setZoom } from '../app/events.js';
+import { renderAll } from '../app/render.js';
+import { ANNIS, KIND_LABEL } from '../core/constants.js';
+import { $, anniStripEl, calGridEl, grassBox, monthLabelEl } from '../core/dom.js';
+import { PLACEHOLDER } from '../core/icons.js';
+import { S } from '../core/store.js';
+import { TODAY, esc, fmtTime, pad2, thumbSrc } from '../core/utils/format.js';
+import { openDetail } from './detail.js';
+import { passCommonFilter } from './filters.js';
+import { openAddForm } from './forms.js';
+import { gotoTodayInCalendar } from './layout.js';
+import { dayHasMemo, isMemoMode, layoutScrapMasonry, memoEntriesViewed, memoShotsOf } from './scrap.js';
+import { chLabel, coverOf, isChannelOn, tabName, watchUnitIds } from '../services/channel-model.js';
+import { allItems, findItemById, getMemo, isStar, isWatched, toggleWatched } from '../services/library.js';
+import { itemTitle, summaryText } from '../services/summaries.js';
+
+export function renderAnni(){
+    const watch = S.curCh === 'all' ? [] : watchUnitIds(S.curCh);
+    const pool = ANNIS.filter(a => {
+      if (S.curCh === 'all') return isChannelOn(a.ch);
+      return a.ch === S.curCh || watch.includes(a.ch);
+    });
+    if (!pool.length) { anniStripEl.style.display = 'none'; return; }
+    const now = new Date(TODAY + 'T00:00:00');
+    let best = null;
+    pool.forEach(a => {
+      const y = Number(TODAY.slice(0, 4));
+      let dt = new Date(`${y}-${a.md}T00:00:00`);
+      if (dt < now) dt = new Date(`${y + 1}-${a.md}T00:00:00`);
+      const diff = Math.round((dt - now) / 86400000);
+      const nth = a.isDebut && a.year ? (dt.getFullYear() - a.year) : 0;
+      if (diff <= 30 && (!best || diff < best.diff)) best = Object.assign({diff, nth}, a);
+    });
+    if (best) {
+      anniStripEl.style.display = '';
+      const dTxt = best.diff === 0 ? '오늘!' : `D-${best.diff}`;
+      const title = best.isDebut && best.nth > 0 ? `${best.label} ${best.nth}주년` : best.label;
+      anniStripEl.innerHTML =
+        `<span>${best.icon} 다가오는 기념일 · <b>${esc(title)}</b> (${best.md.replace('-', '/')})</span>` +
+        `<b>${dTxt}</b>`;
+      return;
+    }
+
+    const debut = S.curCh !== 'all' && ANNIS.find(a => a.ch === S.curCh && a.isDebut && a.year);
+    if (debut) {
+      const d0 = new Date(`${debut.year}-${debut.md}T00:00:00`);
+      const days = Math.round((now - d0) / 86400000) + 1;
+      if (days > 0) {
+        anniStripEl.style.display = '';
+        anniStripEl.innerHTML =
+          `<span>${debut.icon} <b>${esc(debut.label)}</b> (${debut.year}.${debut.md.replace('-', '.')})</span>` +
+          `<b>D+${days.toLocaleString()}</b>`;
+        return;
+      }
+    }
+    anniStripEl.style.display = 'none';
+  }
+
+function renderDayLives(sourceItems, forceDate){
+    const el = $('dayLives');
+    if (!el) return;
+    const ds = forceDate || S.selectedDay || (S.curMonth === TODAY.slice(0, 7) ? TODAY : '');
+    if (!ds || (!forceDate && !ds.startsWith(S.curMonth))) { el.innerHTML = ''; return; }
+
+    if (isMemoMode()) {
+      const rows = sourceItems.filter(x => x.date === ds).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      const mm = Number(ds.slice(5, 7)), dd = Number(ds.slice(8, 10));
+      let h = `<div class="dl-head"><b>${mm}/${dd} · 스크랩 ${rows.length}개</b></div>`;
+      if (!rows.length) {
+        h += '<div class="dl-empty">이 날 스크랩이 아직 없어요 · 오른쪽 아래 ＋로 바로 남겨요.</div>';
+      } else {
+
+        h += '<div class="dl-list">' + rows.map(r => {
+          const note = r.note != null ? r.note : (r.isCustom ? (r.summary || '') : getMemo(r.id));
+          const title = r.title || r.koTitle || '메모';
+          const shots = memoShotsOf(r);
+          const shot = shots[0] || '';
+          const more = shots.length > 1 ? `<span class="dl-memo-more">＋${shots.length - 1}</span>` : '';
+          const noteTxt = (note || '').replace(/[ \t]+$/gm, '').trim();
+          const metaBits = [];
+          if (r.ch && S.chMap[r.ch]) metaBits.push(tabName(S.chMap[r.ch]));
+          else if (r.chName) metaBits.push(r.chName);
+          if (r.time) metaBits.push(fmtTime(r.time) || r.time);
+          const meta = metaBits.length ? `<em class="dl-memo-meta">${esc(metaBits.join(' · '))}</em>` : '';
+          return `<div class="dl-memo${shot ? ' has-shot' : ''}" data-mid="${esc(r.id)}">` +
+            (shot ? `<div class="dl-memo-shot"><img src="${esc(shot)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">${more}</div>` : '') +
+            `<div class="dl-memo-body">${meta}<b>${esc(title)}</b>` +
+            `<span>${esc(noteTxt || '사진만 있는 메모')}</span></div></div>`;
+        }).join('') + '</div>';
+      }
+      el.innerHTML = h;
+      layoutScrapMasonry();
+      el.querySelectorAll('.dl-memo').forEach(card => {
+        card.addEventListener('click', () => {
+          const it = findItemById(card.dataset.mid);
+          if (it) openDetail(it);
+        });
+      });
+      return;
+    }
+    const list = sourceItems.filter(x => x.date === ds).sort((x, y) => (x.time || '').localeCompare(y.time || ''));
+    const mm = Number(ds.slice(5, 7)), dd = Number(ds.slice(8, 10));
+    const md = ds.slice(5);
+    const dayAnnis = ANNIS.filter(a => a.md === md && (S.curCh === 'all' || a.ch === S.curCh || watchUnitIds(S.curCh).includes(a.ch)));
+    const anniStr = dayAnnis.map(a => ` ${a.icon} ${a.label}`).join('');
+    let html = `<div class="dl-head"><b>${mm}/${dd} · ${list.length}개${esc(anniStr)}</b></div>`;
+    if (!list.length) {
+      html += '<div class="dl-empty">잡힌 일정이 없어요 · 오른쪽 아래 ＋로 영상을 넣어요.</div>';
+      el.innerHTML = html;
+      return;
+    }
+    html += '<div class="dl-grid">';
+    list.forEach(it => {
+      const w = isWatched(it.id);
+      const tStr = fmtTime(it.time);
+      html += `<div class="dl-card" data-id="${esc(it.id)}">`;
+      html += `<div class="dl-thumb"><img src="${thumbSrc(it)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
+      if (tStr) html += `<span class="dl-tm">${esc(tStr)}</span>`;
+      html += `<button type="button" class="dl-chk${w ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="체크">✓</button>`;
+      html += `</div>`;
+      if (S.curCh === 'all' || watchUnitIds(S.curCh).length) html += `<div class="dl-name">${esc(chLabel(it))}</div>`;
+      html += `<div class="dl-title">${it.isCustom ? '[' + esc(KIND_LABEL[it.kind] || '일정') + '] ' : ''}${esc(itemTitle(it))}</div>`;
+      html += `</div>`;
+    });
+    html += '</div>';
+    el.innerHTML = html;
+    el.querySelectorAll('.dl-chk').forEach(btn => {
+      btn.addEventListener('click', e => { e.stopPropagation(); toggleWatched(btn.dataset.chk); renderAll(); });
+    });
+    el.querySelectorAll('.dl-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const it = findItemById(card.dataset.id);
+        if (it) openDetail(it);
+      });
+    });
+  }
+
+export function renderCalendar(items){
+    const [y, m] = S.curMonth.split('-').map(Number);
+    monthLabelEl.textContent = `${y}.${pad2(m)}`;
+
+    const byDay = {};
+    items.forEach(it => {
+      if (!it.date || !it.date.startsWith(S.curMonth)) return;
+      const d = Number(it.date.slice(8, 10));
+      (byDay[d] = byDay[d] || []).push(it);
+    });
+
+    const firstDow = new Date(y, m - 1, 1).getDay();
+    const lastDay = new Date(y, m, 0).getDate();
+    let html = '';
+    for (let i = 0; i < firstDow; i++) html += '<div class="day-cell empty"></div>';
+
+    for (let d = 1; d <= lastDay; d++) {
+      const ds = `${y}-${pad2(m)}-${pad2(d)}`;
+      const md = ds.slice(5);
+      const dow = (firstDow + d - 1) % 7;
+      const list = byDay[d] || [];
+      const dayAnni = ANNIS.find(a => a.md === md && (S.curCh === 'all' || a.ch === S.curCh || watchUnitIds(S.curCh).includes(a.ch)));
+      const cls = ['day-cell'];
+      if (dow === 0) cls.push('sun');
+      if (dow === 6) cls.push('sat');
+      if (ds === TODAY) cls.push('today');
+      if (list.length) cls.push('has');
+
+      const cover = coverOf(list);
+
+      const isScrapCal = isMemoMode();
+      const dayPhotos = [];
+      if (isScrapCal && list.length) {
+        const seen = new Set();
+        list.forEach(x => {
+          const arr = memoShotsOf(x);
+          const s = arr[0] || x.customImg || '';
+          if (s && !seen.has(s) && dayPhotos.length < 4) { seen.add(s); dayPhotos.push(s); }
+        });
+      }
+      const coverSrc = dayPhotos[0] || (!isScrapCal && cover ? thumbSrc(cover) : '');
+
+      const hasDone = list.some(x => x.status === 'done' || !!summaryText(x));
+      const hasStar = list.some(x => isStar(x.id));
+      const hasMemo = dayHasMemo(list);
+
+      html += `<div class="${cls.join(' ')}" data-day="${ds}">`;
+      html += `<div class="day-num"><span class="d">${d}</span>`;
+      if (list.length > 1) html += `<span class="cnt-badge">${list.length}</span>`;
+      else if (dayAnni) html += `<span style="font-size:10px">${dayAnni.icon}</span>`;
+      html += `</div>`;
+      if (isScrapCal && list.length && !dayPhotos.length) {
+
+        html += `<div class="day-nophoto" aria-hidden="true">♥</div>`;
+      } else if (coverSrc || dayPhotos.length) {
+        html += `<div class="thumb-stack">`;
+        if (isScrapCal && dayPhotos.length >= 2) {
+          const gCls = dayPhotos.length === 2 ? 'g2' : (dayPhotos.length === 3 ? 'g3' : 'g4');
+          html += `<div class="cal-photo-grid ${gCls}">` +
+            dayPhotos.map(s => `<img src="${esc(s)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`).join('') +
+            `</div>`;
+        } else {
+          html += `<img src="${esc(coverSrc)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
+        }
+        if (hasDone) html += `<span class="done-dot"></span>`;
+        if (hasStar) html += `<span class="star-mark">★</span>`;
+        if (list.every(x => isWatched(x.id))) html += `<span class="w-mark">✓</span>`;
+        html += `</div>`;
+      }
+      if (hasMemo) html += `<span class="memo-mark" title="메모 있음"></span>`;
+      html += `</div>`;
+    }
+
+    calGridEl.innerHTML = html;
+    calGridEl.querySelectorAll('.day-cell:not(.empty)').forEach(cell => {
+      cell.addEventListener('click', () => {
+        S.selectedDay = cell.dataset.day;
+        sessionStorage.setItem('bg_day', S.selectedDay);
+        calGridEl.querySelectorAll('.day-cell.sel').forEach(c => c.classList.remove('sel'));
+        cell.classList.add('sel');
+
+        if (isMemoMode() && !items.some(x => x.date === S.selectedDay)) {
+          openAddForm(S.selectedDay, null, {kind: 'memo'});
+          return;
+        }
+        renderDayLives(items);
+      });
+    });
+    if (S.selectedDay) {
+      const sel = calGridEl.querySelector(`.day-cell[data-day="${S.selectedDay}"]`);
+      if (sel) sel.classList.add('sel');
+    }
+    renderDayLives(items);
+  }
+
+export function renderGrass(scrap){
+    const year = (S.curMonth || TODAY.slice(0, 7)).slice(0, 4);
+    monthLabelEl.textContent = `${year}년`;
+    const ch = S.chMap[S.curCh];
+    const baseCol = S.curCh === 'all' ? '#64C8F0' : ((ch && ch.color) || '#64C8F0');
+    const yearItems = scrap
+      ? memoEntriesViewed({prefix: year}).map(e => e.item)
+      : (() => {
+          const q = S.query.trim().toLowerCase();
+          return allItems().filter(it => {
+            if (!it.date || !it.date.startsWith(year + '-')) return false;
+            return passCommonFilter(it, q);
+          });
+        })();
+    const byDay = {};
+    yearItems.forEach(it => { if (it && it.date) (byDay[it.date] = byDay[it.date] || []).push(it); });
+
+    const backToToday = year !== TODAY.slice(0, 4);
+    let h = '';
+    if (!scrap || backToToday) {
+
+      h += `<div class="grass-head">` + (scrap ? '' : `<div class="seg zoom-pill gm-seg" role="group" aria-label="잔디 보기 — 전체 · 시청완료">` +
+        `<button type="button" class="mode-btn${S.grassMode === 'all' ? ' on' : ''}" id="gmAll" aria-pressed="${S.grassMode !== 'watched'}">전체</button>` +
+        `<button type="button" class="mode-btn${S.grassMode === 'watched' ? ' on' : ''}" id="gmWatch" aria-pressed="${S.grassMode === 'watched'}">시청완료</button>` +
+        `</div>`) +
+        (backToToday ? `<button type="button" class="lg-today on grass-today" id="grassTodayBtn" aria-label="오늘로 돌아오기" title="오늘로 돌아오기"><span class="lg-today-ico" aria-hidden="true">↺</span>오늘</button>` : '') +
+        `</div>`;
+    }
+    h += `<div class="grass-months">`;
+    for (let m = 1; m <= 12; m++) {
+      const mKey = `${year}-${pad2(m)}`;
+      const firstDow = new Date(Number(year), m - 1, 1).getDay();
+      const lastDay = new Date(Number(year), m, 0).getDate();
+      let mCount = 0, cells = '';
+      for (let i = 0; i < firstDow; i++) cells += `<div class="g-cell empty"></div>`;
+      for (let d = 1; d <= lastDay; d++) {
+        const ds = `${mKey}-${pad2(d)}`;
+        const list = byDay[ds] || [];
+        const cnt = (!scrap && S.grassMode === 'watched') ? list.filter(x => isWatched(x.id)).length : list.length;
+        mCount += cnt;
+        let bg = '';
+        if (cnt === 1) bg = `background:color-mix(in srgb,${baseCol} 42%,transparent)`;
+        else if (cnt === 2) bg = `background:color-mix(in srgb,${baseCol} 72%,transparent)`;
+        else if (cnt >= 3) bg = `background:${baseCol}`;
+        const cls = ['g-cell'];
+        if (ds === TODAY) cls.push('today');
+        if (ds === S.selectedDay) cls.push('sel');
+        cells += `<div class="${cls.join(' ')}" data-gday="${ds}" style="${bg}" title="${ds} · ${cnt}건"></div>`;
+      }
+      h += `<div class="gm-card"><div class="gm-title" data-gm="${m}" role="button" tabindex="0" aria-label="${year}년 ${m}월 달력 열기">${m}월<i class="gm-go" aria-hidden="true">›</i><span>${mCount}</span></div><div class="gm-grid">${cells}</div></div>`;
+    }
+    h += `</div>`;
+    h += `<div class="grass-legend"><span>${scrap ? '칸을 누르면 그날 스크랩 · 빈 칸은 새 스크랩' : '칸을 누르면 그날 방송이 아래에 떠요'}</span>` +
+      `<div class="grass-scale">적음 <i style="background:var(--line)"></i>` +
+      `<i style="background:color-mix(in srgb,${baseCol} 42%,transparent)"></i>` +
+      `<i style="background:color-mix(in srgb,${baseCol} 72%,transparent)"></i>` +
+      `<i style="background:${baseCol}"></i> 많음</div></div>`;
+    grassBox.innerHTML = h;
+
+    if ($('gmAll')) $('gmAll').onclick = () => { S.grassMode = 'all'; localStorage.setItem('bg_grass_mode', 'all'); renderAll(); };
+    if ($('gmWatch')) $('gmWatch').onclick = () => { S.grassMode = 'watched'; localStorage.setItem('bg_grass_mode', 'watched'); renderAll(); };
+    if ($('monthTodayBtn')) $('monthTodayBtn').onclick = gotoTodayInCalendar;
+    if ($('grassTodayBtn')) $('grassTodayBtn').onclick = gotoTodayInCalendar;
+
+    const openMonth = (m) => {
+      S.curMonth = `${year}-${pad2(m)}`;
+      sessionStorage.setItem('bg_month', S.curMonth);
+      S.selectedDay = '';
+      setZoom('month');
+    };
+    grassBox.querySelectorAll('[data-gm]').forEach(el => {
+      el.addEventListener('click', () => openMonth(el.dataset.gm));
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMonth(el.dataset.gm); } });
+    });
+    grassBox.querySelectorAll('[data-gday]').forEach(el => {
+      el.addEventListener('click', () => {
+        const ds = el.dataset.gday;
+        S.selectedDay = ds;
+        sessionStorage.setItem('bg_day', ds);
+        grassBox.querySelectorAll('.g-cell.sel').forEach(c => c.classList.remove('sel'));
+        el.classList.add('sel');
+
+        if (scrap && !(byDay[ds] || []).length) { openAddForm(ds, null, {kind: 'memo'}); return; }
+        renderDayLives(yearItems, S.selectedDay);
+      });
+    });
+    renderDayLives(yearItems, S.selectedDay || TODAY);
+  }

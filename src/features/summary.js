@@ -1,0 +1,95 @@
+/**
+ * Detail-sheet summary body: quote rendering, colour placement, and section HTML.
+ */
+
+import { REQ_SVG } from '../core/icons.js';
+import { quoteEdgeColors, splitQuotePair } from '../core/utils/color.js';
+import { esc } from '../core/utils/format.js';
+import { KANA_RE } from '../core/utils/text.js';
+import { chObj } from '../services/channel-model.js';
+import { summaryRec, summaryText } from '../services/summaries.js';
+
+function quoteItemHtml(q, edge){
+    const orig = q.ja || q.en || '';
+    let inner = '';
+    if (orig) inner += `<div class="${q.ja ? 'q-ja' : 'q-line'}">${esc(orig)}</div>`;
+    if (q.ko) inner += `<div class="${orig ? 'q-ko' : 'q-line'}">${esc(q.ko)}</div>`;
+    const style = edge ? ` style="--q-edge:${esc(edge.light)};--q-edge-dark:${esc(edge.dark)}"` : '';
+    return `<div class="q-item"${style}>${inner}</div>`;
+  }
+
+function summaryBodyHtml(text, color){
+    const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    const blocks = [];
+    let buf = [], quotes = [];
+    const flushText = () => {
+      while (buf.length && !buf[buf.length - 1].trim()) buf.pop();
+      while (buf.length && !buf[0].trim()) buf.shift();
+      if (buf.length) blocks.push({t: 'text', lines: buf});
+      buf = [];
+    };
+    const flushQuotes = () => {
+      if (quotes.length) blocks.push({t: 'quotes', lines: quotes});
+      quotes = [];
+    };
+    lines.forEach(raw => {
+      const m = raw.match(/^\s*│\s?(.*)$/);
+      if (m) {
+        flushText();
+        const body = m[1].trim();
+        if (body) quotes.push(body);
+        return;
+      }
+      flushQuotes();
+      buf.push(raw);
+    });
+    flushText();
+    flushQuotes();
+    const edge = quoteEdgeColors(color);
+    return blocks.map(b => {
+      if (b.t === 'text') return `<p class="sum-text">${esc(b.lines.join('\n'))}</p>`;
+      const items = [];
+      for (let i = 0; i < b.lines.length; i++) {
+        const cur = b.lines[i], nxt = b.lines[i + 1];
+        const pair = splitQuotePair(cur);
+        if (pair) { items.push({ja: pair[0], ko: pair[1]}); continue; }
+        if (KANA_RE.test(cur) && nxt && !KANA_RE.test(nxt)) { items.push({ja: cur, ko: nxt}); i++; continue; }
+        items.push({ko: cur});
+      }
+      return items.map(q => quoteItemHtml(q, edge)).join('');
+    }).join('');
+  }
+
+export function summarySectionHtml(it){
+    if (it.isCustom) {
+      return it.summary ? `<div class="note-box"><h4>메모</h4><p style="white-space:pre-wrap">${esc(it.summary)}</p></div>` : '';
+    }
+    const rec = summaryRec(it.id);
+    const sum = summaryText(it);
+    const rich = !rec && it.status === 'done';
+
+    let h = `<div class="note-box sum-box" id="sumBox">` +
+      `<div class="sum-head"><span class="sum-label">방송 요약</span><span class="sum-tools">` +
+      (it.ph ? '' : `<button type="button" class="sum-tool" id="pickleBtn" title="피클에게 이 방송 요약을 부탁하는 글을 복사">${REQ_SVG}<span>요청 복사</span></button>`) +
+      `<button type="button" class="sum-tool primary" id="sumEditBtn">${sum ? '요약 편집' : '＋ 요약 입력'}</button>` +
+      `</span></div>`;
+    if (sum) h += summaryBodyHtml(sum, chObj(it).color);
+    if (rich && it.bullets && it.bullets.length) h += `<ul class="note-list">` + it.bullets.map(b => `<li>${esc(b)}</li>`).join('') + `</ul>`;
+    if (rich && it.quotes && it.quotes.length) {
+      const edge = quoteEdgeColors(chObj(it).color);
+      h += it.quotes.map(q => quoteItemHtml(q, edge)).join('');
+    }
+    h += `</div>`;
+
+    h += `<div class="note-box sum-box sum-edit" id="sumEditBox" style="display:none">` +
+      `<h4>요약 붙여넣기 · 직접 입력</h4>` +
+      `<textarea id="sumInput" class="f-in sm sum-input" rows="4" placeholder="피클이나 다른 AI에게 받은 요약을 그대로 붙여넣어 주세요">${esc(rec ? rec.text : (it.summary || ''))}</textarea>` +
+      `<div class="note-edit-actions">` +
+      `<button type="button" class="btn-mini primary" id="sumSave">저장</button>` +
+      `<button type="button" class="btn-mini" id="sumCancel">취소</button>` +
+      (rec ? `<button type="button" class="btn-mini" id="sumClear">${it.summary ? '원래 요약으로' : '지우기'}</button>` : '') +
+      `</div>` +
+      `<p class="sum-hint">저장하면 내 드라이브 archive-backup.json 의 summaries 에도 함께 담겨요.</p>` +
+      `</div>`;
+    return h;
+  }

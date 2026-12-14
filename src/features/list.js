@@ -1,0 +1,167 @@
+/**
+ * Episode list rendering: cards, their bindings, and the memo list variant.
+ */
+
+import { renderAll } from '../app/render.js';
+import { KIND_LABEL } from '../core/constants.js';
+import { epListEl, listCountEl, listTitleEl } from '../core/dom.js';
+import { BM_SVG, PLACEHOLDER } from '../core/icons.js';
+import { S } from '../core/store.js';
+import { toast } from '../core/ui.js';
+import { TODAY, esc, fmtDur, fmtTime, thumbSrc } from '../core/utils/format.js';
+import { openDetail } from './detail.js';
+import { chLabel, isUpcoming } from '../services/channel-model.js';
+import { extractHashtags, findItemById, getMemo, isStar, isTodo, isWatched, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
+import { itemTitle, summaryText } from '../services/summaries.js';
+import { getTags, tagBadgesHtml } from '../services/tags.js';
+import { isTweetImg, tweetFirstLine } from '../services/x-post.js';
+
+export function epCardHtml(it, opt){
+    const o = opt || {};
+    const title = itemTitle(it);
+    const watched = isWatched(it.id);
+    const todo = isTodo(it.id);
+    const star = isStar(it.id);
+    const memo = getMemo(it.id);
+    const sum = summaryText(it);
+    const upcoming = isUpcoming(it);
+    const tags = getTags(it);
+    const tStr = fmtTime(it.time);
+    const dStr = fmtDur(it.duration);
+    const tagHtml = it.isCustom
+      ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`
+      : ((it.status === 'done' || sum) ? `<span class="tag done">요약</span>` : (upcoming ? `<span class="tag up">예정</span>` : ''));
+
+    const catHtml = tagBadgesHtml(tags.slice(0, 3));
+    const dateTxt = o.shortDate ? (it.date || '').slice(2).replace(/-/g, '') : (o.fullDate ? (it.date || '') : (it.date || '').slice(5).replace('-', '/'));
+    return `<div class="ep-card" data-vid="${esc(it.id)}">` +
+      `<div class="ep-thumb"><img src="${thumbSrc(it)}"${isTweetImg(thumbSrc(it)) ? ' referrerpolicy="no-referrer"' : ''} data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
+      (dStr ? `<span class="dur">${esc(dStr)}</span>` : '') +
+      `</div>` +
+      `<div class="ep-meta">` +
+      `<div class="ep-top"><span class="ep-ch">${esc(chLabel(it))}</span>` +
+      `<span>${esc(dateTxt)}${tStr ? ' ' + esc(tStr) : ''}</span>` +
+      tagHtml + catHtml +
+      (todo ? `<span class="tag todo" title="보관함">${BM_SVG}</span>` : '') +
+      `</div>` +
+      `<div class="ep-title">${esc(title)}</div>` +
+      (memo ? `<div class="ep-memo">💬 ${esc(memo)}</div>` : (sum ? `<div class="ep-sum">${esc(sum)}</div>` : '')) +
+      `</div>` +
+      `<div class="ep-btns">` +
+        `<button type="button" class="mini-act star${star ? ' on' : ''}" data-star="${esc(it.id)}" aria-label="즐겨찾기 별" title="즐겨찾기">★</button>` +
+        `<button type="button" class="mini-act bm${todo ? ' on' : ''}" data-todo="${esc(it.id)}" aria-label="보관함 담기" aria-pressed="${todo ? 'true' : 'false'}" title="보관함 담기">${BM_SVG}</button>` +
+        `<button type="button" class="mini-act chk${watched ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="시청 완료" title="시청 완료">完</button>` +
+      `</div>` +
+      `</div>`;
+  }
+
+export function bindEpCards(root){
+    if (!root) return;
+    root.querySelectorAll('[data-star]').forEach(btn => {
+      btn.addEventListener('click', e => { e.stopPropagation(); toggleStar(btn.dataset.star); renderAll(); });
+    });
+    root.querySelectorAll('[data-todo]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        toggleTodo(btn.dataset.todo);
+        toast(isTodo(btn.dataset.todo) ? '보관함에 담았어요' : '보관함에서 뺐어요');
+        renderAll();
+      });
+    });
+    root.querySelectorAll('[data-chk]').forEach(btn => {
+      btn.addEventListener('click', e => { e.stopPropagation(); toggleWatched(btn.dataset.chk); renderAll(); });
+    });
+    root.querySelectorAll('.ep-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const it = findItemById(card.dataset.vid);
+        if (it) openDetail(it);
+      });
+    });
+  }
+
+export function renderList(items){
+    const sorted = items.slice().sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+    listCountEl.textContent = `${sorted.length}건`;
+    listTitleEl.textContent = S.curHash ? `${S.curHash} 모아보기` : (S.query.trim() ? '검색 결과' : ((S.tab === 'cal' && S.zoom === 'year') ? `${S.curMonth.slice(0, 4)}년 목록` : `${Number(S.curMonth.slice(5))}월 목록`));
+
+    if (!sorted.length) {
+      epListEl.innerHTML = '<div class="empty-state">조건에 맞는 기록이 없어요.</div>';
+      return;
+    }
+    epListEl.innerHTML = sorted.map(it => epCardHtml(it)).join('');
+    bindEpCards(epListEl);
+  }
+
+export function renderMemoList(entries, opt){
+    const o = opt || {};
+    const q = S.query.trim();
+    listCountEl.textContent = `${entries.length}건`;
+    listTitleEl.textContent = S.curHash ? `${S.curHash} 모아보기` : (q ? '스크랩 검색 결과' : (o.byMonth ? `${(S.curMonth || TODAY).slice(0, 4)}년 스크랩` : '내 스크랩'));
+    if (!entries.length) {
+      epListEl.innerHTML =
+        '<div class="empty-state">아직 모은 스크랩이 없어요.<br>오른쪽 아래 <b>＋</b> 로 트윗 캡처·메모를 남겨 보세요.</div>';
+      return;
+    }
+    const DOW = ['일','월','화','수','목','금','토'];
+    const monthCounts = {};
+    if (o.byMonth) entries.forEach(e => { const mk = (e.date || '').slice(0, 7); monthCounts[mk] = (monthCounts[mk] || 0) + 1; });
+    let lastDay = '';
+    let lastMonth = '';
+    epListEl.innerHTML = entries.map(e => {
+      let head = '';
+      if (o.byMonth) {
+        const mk = (e.date || '').slice(0, 7);
+        if (mk && mk !== lastMonth) {
+          lastMonth = mk;
+          lastDay = '';
+          head += `<div class="memo-month">${Number(mk.slice(5, 7))}월 스크랩 <em>${monthCounts[mk] || 0}개</em></div>`;
+        }
+      }
+      if (e.date !== lastDay) {
+        lastDay = e.date;
+        const dt = new Date(e.date + 'T00:00:00');
+        const dow = isNaN(dt.getTime()) ? '' : ` (${DOW[dt.getDay()]})`;
+        head += `<div class="memo-day">${esc(e.date.replace(/-/g, '.'))}${dow}</div>`;
+      }
+      const ch = e.ch ? (S.chMap[e.ch] ? chLabel({ch: e.ch}) : e.ch) : '';
+      const kindTag = e.custom
+        ? `<span class="tag custom">${esc(KIND_LABEL.memo)}</span>`
+        : '<span class="tag cat">한줄 후기</span>';
+      const tags = extractHashtags(e.note).slice(0, 4)
+        .map(t => `<span class="tag cat">${esc(t)}</span>`).join('');
+
+      const noteBody = tags ? (e.note || '').replace(/#[0-9A-Za-z가-힣ぁ-んァ-ヶ一-龥_]+/g, '').replace(/[ \t]+$/gm, '').trim() : (e.note || '');
+      const tw = e.tweet || null;
+      const fulls = (tw && tw.photoFull && tw.photoFull.length) ? tw.photoFull : [];
+      const shots = tw
+        ? ''
+        : ((e.imgs && e.imgs.length)
+          ? `<div class="mc-shots">` + e.imgs.slice(0, 2).map((src, i) =>
+              `<img src="${esc(src)}" alt="" loading="lazy"${isTweetImg(src) ? ' referrerpolicy="no-referrer"' : ''}${fulls[i] ? ` data-full="${esc(fulls[i])}"` : ''}>`).join('') +
+            (e.imgs.length > 2 ? `<span class="more">+${e.imgs.length - 2}</span>` : '') + `</div>`
+          : (e.custom ? '' : `<div class="mc-shots"><img src="${thumbSrc(e.item)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy"></div>`));
+      const quote = tw && tw.quote
+        ? `<div class="mc-quote">↪ <b>@${esc(tw.quote.handle || '')}</b> ${esc(tweetFirstLine(tw.quote.text, 70))}</div>` : '';
+      const titleHtml = tw && tw.handle
+        ? `${esc(e.title)} <span class="mc-handle">@${esc(tw.handle)}</span>`
+        : esc(e.title);
+      const body = `<div class="mc-top">${ch ? `<span class="mc-ch">${esc(ch)}</span>` : ''}${kindTag}</div>` +
+        `<div class="mc-title">${titleHtml}</div>` +
+        (noteBody ? `<div class="mc-note">${esc(noteBody)}</div>` : '') +
+        quote +
+        (tags ? `<div class="mc-tags">${tags}</div>` : '');
+      const grid = (tw && e.imgs && e.imgs.length)
+        ? `<div class="mc-grid n${Math.min(4, e.imgs.length)}">` + e.imgs.slice(0, 4).map((src, i) =>
+            `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer"${fulls[i] ? ` data-full="${esc(fulls[i])}"` : ''}>`).join('') + `</div>`
+        : '';
+      return head + `<div class="memo-card${tw ? ' tw-card' : ''}" data-mid="${esc(e.id)}"><div style="min-width:0">${body}${grid}</div>${shots}</div>`;
+    }).join('');
+    epListEl.querySelectorAll('.memo-card').forEach(card => {
+      card.addEventListener('click', ev => {
+        const im = ev.target && ev.target.closest ? ev.target.closest('img[data-full]') : null;
+        if (im) { ev.stopPropagation(); window.open(im.dataset.full, '_blank', 'noopener'); return; }
+        const it = findItemById(card.dataset.mid);
+        if (it) openDetail(it);
+      });
+    });
+  }

@@ -1,0 +1,52 @@
+/**
+ * Inline SVG icon strings used across list rows, cards, and sheets.
+ * All icons are single-colour line art that inherit `currentColor`.
+ */
+
+export const BM_SVG = '<svg class="bm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.7 3.9h10.6a1.5 1.5 0 0 1 1.5 1.5v15.2L12 16.4 5.2 20.6V5.4a1.5 1.5 0 0 1 1.5-1.5z"/></svg>';
+
+export const CK_SVG = '<svg class="ck-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.3 12.7 10 17.4 18.7 6.9"/></svg>';
+
+export const ED_SVG = '<svg class="ed-svg solid" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.9 20.1l1.1-4.3L15.3 5.5a1.9 1.9 0 0 1 2.6 0l.6.6a1.9 1.9 0 0 1 0 2.6L8.2 19z"/></svg>';
+
+const SV = (body, cls) => `<svg class="${cls || 'ui-ic'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+
+export const YT_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.4" y="5.2" width="19.2" height="13.6" rx="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.4 9.2 15.4 12l-5 2.8z" fill="currentColor" stroke="none"/></svg>';
+
+const LINK_SVG = SV('<path d="M10.3 13.7a3.9 3.9 0 0 0 5.5 0l2.2-2.2a3.9 3.9 0 0 0-5.5-5.5l-1 1"/><path d="M13.7 10.3a3.9 3.9 0 0 0-5.5 0l-2.2 2.2a3.9 3.9 0 0 0 5.5 5.5l1-1"/>');
+
+export const EXT_SVG = SV('<path d="M14.2 3.8h6v6"/><path d="M20.2 3.8 11 13"/><path d="M18.6 14v5.2a1.4 1.4 0 0 1-1.4 1.4H4.8a1.4 1.4 0 0 1-1.4-1.4V7.4A1.4 1.4 0 0 1 4.8 6h5.2"/>');
+
+export const STAR_SVG = SV('<path d="M12 3.6l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.9-5.4 2.9 1-6-4.3-4.2 6-.9z"/>', 'ui-ic st-svg');
+
+export const REQ_SVG = SV('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>');
+
+export const SHUF_SVG = SV('<path d="M3.6 6.4h3.1a4 4 0 0 1 3.3 1.8l5.2 8a4 4 0 0 0 3.3 1.8h1.9"/><path d="M17.6 3.8 20.8 6.4l-3.2 2.6"/><path d="M17.6 15.4 20.8 18l-3.2 2.6"/><path d="M3.6 17.6h3.1a4 4 0 0 0 3.3-1.8l.6-.9"/><path d="M13.4 9.1l.5-.8a4 4 0 0 1 3.3-1.8h1.9"/>');
+
+export const PREV_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.6 5.4 9.4 12l9.2 6.6z" fill="currentColor"/><path d="M6 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+export const NEXT_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.4 5.4 14.6 12l-9.2 6.6z" fill="currentColor"/><path d="M18 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+export const PLAY_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7.6 4.9 19 12 7.6 19.1z" fill="currentColor"/></svg>';
+
+export const PAUSE_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.4" y="4.9" width="3.7" height="14.2" rx="1.2" fill="currentColor"/><rect x="13.9" y="4.9" width="3.7" height="14.2" rx="1.2" fill="currentColor"/></svg>';
+
+export const BACK10_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.2a7.1 7.1 0 1 1-6.7 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 2.3v5.9L7.4 5.2z" fill="currentColor"/><text x="12.4" y="16.4" text-anchor="middle" font-size="7.6" font-weight="800" fill="currentColor" stroke="none">10</text></svg>';
+
+export const FWD10_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(24,0) scale(-1,1)"><path d="M12 5.2a7.1 7.1 0 1 1-6.7 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 2.3v5.9L7.4 5.2z" fill="currentColor"/></g><text x="12.4" y="16.4" text-anchor="middle" font-size="7.6" font-weight="800" fill="currentColor" stroke="none">10</text></svg>';
+
+export const REPEAT_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z" fill="currentColor"/></svg>';
+
+export const SEARCH_SVG = SV('<circle cx="10.8" cy="10.8" r="6.2"/><path d="M15.4 15.4 20.6 20.6"/>');
+
+export const LIKE_SVG = SV('<path d="M12 20.1S4.4 15.7 4.4 10.7a4.3 4.3 0 0 1 7.6-2.9 4.3 4.3 0 0 1 7.6 2.9c0 5-7.6 9.4-7.6 9.4z"/>');
+
+export const LIKE_ON_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.1S4.4 15.7 4.4 10.7a4.3 4.3 0 0 1 7.6-2.9 4.3 4.3 0 0 1 7.6 2.9c0 5-7.6 9.4-7.6 9.4z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+
+export const QUEUE_SVG = '<svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7.2h16"/><path d="M4 12h12"/><path d="M4 16.8h8"/></svg>';
+
+export const PLACEHOLDER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">' +
+    '<rect width="320" height="180" fill="#1a1e27"/>' +
+    '<path d="M140 66l34 24-34 24z" fill="#3a4150"/></svg>'
+  );

@@ -1,7 +1,14 @@
-/* 가계부 코어(ledger-core.js) 단위 테스트 본문 — quickjs 에서 globalThis.LedgerCore 를 쓰고 돈다.
-   실행: python3 scripts/test_ledger.py   (archive-web 디렉터리 기준) */
-var L = globalThis.LedgerCore;
-var __pass = 0, __fail = [], __log = [];
+/**
+ * Ledger core unit tests.
+ *
+ * Run: npm test  (node scripts/test-ledger.mjs)
+ */
+import { LC as L } from '../src/core/ledger-core.js';
+
+let __pass = 0;
+const __fail = [];
+const __log = [];
+
 
 function ok(cond, name, extra) {
   if (cond) { __pass++; __log.push('PASS ' + name); }
@@ -454,6 +461,8 @@ function valueOfKRW(e) { return L.krwOf(e); }
   eq(L.normEntry({id: 'long', date: '2026-12-10', commonUnit: 'x'.repeat(60)}).commonUnit.length, 40, '공통: commonUnit 40자 제한');
 })();
 
-globalThis.__TEST_LOG = __log;
-globalThis.__TEST_PASS = __pass;
-globalThis.__TEST_FAIL = __fail;
+
+for (const line of __log) console.log(line);
+console.log(`
+${__fail.length ? '✗' : '✓'} ${__pass} passed, ${__fail.length} failed`);
+if (__fail.length) process.exit(1);
