@@ -1,6 +1,6 @@
 {
   "name": "niji-archive",
-  "version": "2.2.31",
+  "version": "2.2.32",
   "private": true,
   "type": "module",
   "description": "NIJI ARCHIVE — VTuber broadcast guide, watch log, and setlist PWA",

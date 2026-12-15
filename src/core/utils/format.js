@@ -57,10 +57,18 @@ export function fmtUpdated(iso){
     return `${Number(m[2])}/${m[3]} ${m[4]}:${m[5]} 갱신`;
   }
 
+function xmlEsc(s){
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
 export function customFallbackThumb(it){
     const lbl = KIND_LABEL[it.kind] || '일정';
     const col = KIND_COLOR[it.kind] || '#64C8F0';
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="#181c24"/><rect x="0" y="0" width="320" height="6" fill="${col}"/><text x="160" y="98" text-anchor="middle" fill="${col}" font-size="26" font-weight="800" font-family="sans-serif">${lbl}</text></svg>`;
+    const raw = String((it && (it.title || it.koTitle)) || '').trim();
+    const cut = raw.length > 15 ? raw.slice(0, 14) + '…' : raw;
+    const main = xmlEsc(cut || lbl);
+    const mainSize = main.length > 11 ? 19 : 24;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="#181c24"/><rect x="0" y="0" width="320" height="6" fill="${col}"/><text x="160" y="94" text-anchor="middle" fill="${col}" font-size="${mainSize}" font-weight="800" font-family="sans-serif">${main}</text><text x="160" y="124" text-anchor="middle" fill="#8b93a3" font-size="14" font-weight="600" font-family="sans-serif">${xmlEsc(lbl)}</text></svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 

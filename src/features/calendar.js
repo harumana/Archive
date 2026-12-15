@@ -166,7 +166,9 @@ export function renderCalendar(items){
       if (ds === TODAY) cls.push('today');
       if (list.length) cls.push('has');
 
-      const cover = coverOf(list);
+      // 직접 추가한 일정 중 실제 이미지가 없는 건 썸네일 대신 제목을 보여 준다.
+      const visualList = list.filter(x => !x.isCustom || memoShotsOf(x).length || x.customImg);
+      const cover = coverOf(visualList);
 
       const isScrapCal = isMemoMode();
       const dayPhotos = [];
@@ -207,7 +209,7 @@ export function renderCalendar(items){
         if (list.every(x => isWatched(x.id))) html += `<span class="w-mark">✓</span>`;
         html += `</div>`;
       } else if (!isScrapCal && list.length) {
-        const shortTitle = String(list[0].koTitle || list[0].title || '').trim();
+        const shortTitle = String(itemTitle(list[0]) || '').trim();
         if (shortTitle) html += `<div class="day-title">${esc(shortTitle)}</div>`;
       }
       if (hasMemo) html += `<span class="memo-mark" title="메모 있음"></span>`;
