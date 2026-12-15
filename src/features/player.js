@@ -266,19 +266,24 @@ export function mountSegPlayer(opts){
     loadYT().then(YT => {
       if (!document.getElementById(ytId)) return;
       segState.player = new YT.Player(ytId, {
-        playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+        videoId: segState.vid,
+        playerVars: {
+          playsinline: 1, rel: 0, modestbranding: 1,
+          start: start,
+          origin: (typeof location !== 'undefined' && location.origin) ? location.origin : undefined
+        },
         events: {
           onReady: ev => {
             segState.ready = true;
             try {
               if (o.play) ev.target.loadVideoById({ videoId: segState.vid, startSeconds: start });
-              else ev.target.cueVideoById({ videoId: segState.vid, startSeconds: start });
             } catch (e) {}
             segStartTick();
             updateSegUI();
             syncSegDockPos();
           },
-          onStateChange: onSegState
+          onStateChange: onSegState,
+          onError: () => segPlayerError()
         }
       });
       syncSegDockPos();
