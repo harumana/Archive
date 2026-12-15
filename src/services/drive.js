@@ -25,7 +25,7 @@ export const TOKEN_KEY = 'bg_g_session';
 
 export const DRIVE_ON_KEY = 'bg_drive_on';
 
-export const SYNC_KEY_RE = /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|seg_|bg_)/;
+export const SYNC_KEY_RE = /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|seg_|bg_|liked_songs_)/;
 
 export const syncState = { token: '', exp: 0, fileId: '', scopeIdx: 0, lastSaved: 0, busy: false, err: '', note: '', remoteVer: 0, gis: null };
 
@@ -205,6 +205,24 @@ function mergeRemote(remote){
           try { localStorage.setItem(k, JSON.stringify(stripCustomForLocal(robj))); changed = true; } catch (e) {}
         } else if (!hadPhotos && photoMap.has(robj.id)) {
           if (refreshCustomKey(k)) changed = true;
+        }
+        return;
+      }
+      if (k === 'liked_songs_v1') {
+        let rArr = null; try { rArr = JSON.parse(keys[k] || 'null'); } catch (e) { rArr = null; }
+        if (!Array.isArray(rArr)) return;
+        let lArr = []; try { lArr = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { lArr = []; }
+        if (!Array.isArray(lArr)) lArr = [];
+        const keyOf = x => String((x && x.vid) || '') + '@' + Math.floor(Number(x && x.start) || 0);
+        const seen = new Set(lArr.map(keyOf));
+        let added = false;
+        rArr.forEach(x => {
+          if (!x || !x.vid) return;
+          const xk = keyOf(x);
+          if (!seen.has(xk)) { seen.add(xk); lArr.push(x); added = true; }
+        });
+        if (added) {
+          try { localStorage.setItem(k, JSON.stringify(lArr)); changed = true; } catch (e) {}
         }
         return;
       }

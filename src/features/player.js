@@ -12,6 +12,7 @@ import { heroImgHtml, openDetail } from './detail.js';
 import { setlistSyntheticItem, topChJaList } from './setlist.js';
 import { closeSheet } from './sheet.js';
 import { findItemById } from '../services/library.js';
+import { scheduleSync } from '../services/drive.js';
 import { deleteUserSeg, ensureSetlists, setlistsOf, userSegsOf } from '../services/setlists.js';
 import { itemTitle } from '../services/summaries.js';
 import { loadYT } from '../services/youtube.js';
@@ -52,6 +53,7 @@ export function toggleLikedSong(song){
       ch: song.ch || ''
     });
     try { localStorage.setItem('liked_songs_v1', JSON.stringify(arr)); } catch (e) {}
+    scheduleSync();
     toast(exists ? '저장한 곡에서 뺐어요' : '♥ 저장한 곡에 담았어요');
     return !exists;
   }
