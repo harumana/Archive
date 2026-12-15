@@ -112,12 +112,39 @@ export function segPanelHtml(){
   }
 
 let segYtSeq = 0;
+let segWakeLock = null;
+let segWakeWired = false;
+
+async function syncWakeLock(){
+    const want = !!(segState.playing && !document.hidden);
+    if (!want) {
+      if (segWakeLock) {
+        const wl = segWakeLock;
+        segWakeLock = null;
+        try { await wl.release(); } catch (e) {}
+      }
+      return;
+    }
+    if (segWakeLock || !(navigator.wakeLock && navigator.wakeLock.request)) return;
+    try {
+      const wl = await navigator.wakeLock.request('screen');
+      if (!segState.playing || document.hidden) { try { await wl.release(); } catch (e) {} return; }
+      segWakeLock = wl;
+      wl.addEventListener('release', () => { if (segWakeLock === wl) segWakeLock = null; });
+    } catch (e) {}
+    if (!segWakeWired) {
+      segWakeWired = true;
+      document.addEventListener('visibilitychange', syncWakeLock);
+    }
+  }
 
 function segDetach(){
     segStopTick();
     const p = segState.player;
     segState.player = null;
     segState.ready = false;
+    segState.playing = false;
+    syncWakeLock();
     if (p) { try { p.stopVideo(); } catch (e) {} try { p.destroy(); } catch (e) {} }
     const dock = $('segYtDock');
     if (dock) { dock.innerHTML = ''; dock.hidden = true; }
@@ -392,6 +419,7 @@ function updateSegPlayIcon(){
     if (b) { b.innerHTML = html; b.setAttribute('aria-label', lbl); }
     const mb = $('segMiniPlay');
     if (mb) { mb.innerHTML = html; mb.setAttribute('aria-label', lbl); }
+    syncWakeLock();
   }
 
 export function renderSegList(){
