@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-15T19:01:27+09:00",
- "generated": "2026-12-15T19:01:27+09:00",
- "total": 21839,
+ "updated": "2026-12-15T19:31:30+09:00",
+ "generated": "2026-12-15T19:31:30+09:00",
+ "total": 21841,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -29,7 +29,7 @@
   },
   "seraph": {
    "name": "세라프 다즐가든",
-   "count": 1142
+   "count": 1143
   },
   "facs": {
    "name": "팍투르즈",
@@ -101,7 +101,7 @@
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
-   "count": 33
+   "count": 34
   },
   "nagisatrout": {
    "name": "渚トラウト / Nagisa Trout【にじさんじ】",
@@ -110,17 +110,17 @@
  },
  "guests": {
   "mana": 132,
-  "haru": 151,
+  "haru": 152,
   "taiga": 33,
   "sunny": 278,
   "kanae": 422,
-  "kanato": 190,
+  "kanato": 191,
   "seraph": 230,
   "facs": 3,
-  "isumi": 40,
+  "isumi": 41,
   "ryuichiro": 6,
   "reo": 28,
-  "yuno": 39,
+  "yuno": 40,
   "kuzuha": 1339,
   "tsubasa": 12,
   "nagisatrout": 239
