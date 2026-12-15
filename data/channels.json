@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15T20:01:16+09:00",
+ "updated": "2026-12-15T20:29:48+09:00",
  "channels": [
   {
    "id": "mana",
@@ -287,6 +287,17 @@
    "core": false,
    "avatar": "",
    "from": "subs:ogu"
+  },
+  {
+   "id": "skiphix",
+   "name": "스키픽스",
+   "ja": "SKI:PHIX",
+   "emoji": "✦",
+   "color": "#7BA8E0",
+   "unit": "SHICS",
+   "ytChannelId": "UCYdhSFt8rz4K8K4tXs8b-7g",
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/wxYoyAvZrHeFOuSvhh2t_nn_kiLtpm735cfEaG-yCPSCa9Q-2GGAmaBuGlgcHzFTwwZzQIWQHu0=s176-c-k-c0x00ffffff-no-rj"
   }
  ]
 }

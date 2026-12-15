@@ -13,7 +13,7 @@ export const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6',
 
 export const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
 
-export const PERSONAL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs'];
+export const PERSONAL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs', 'skiphix'];
 
 export const PROXY_BASE = 'https://archive-yt-proxy.hrmnt8687.workers.dev';
 
@@ -23,7 +23,7 @@ export const PRESET_JJOO = 'jjoo';
 
 export const PRESET_OGU = 'ogu';
 
-export const JJOO_CHANNEL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs', 'voltaction', 'chronoir', 'rofmao', 'oriens', 'rhyzygy', 'vdlz', 'speciale', 'skm', 'splare', 'seitokai', 'collab'];
+export const JJOO_CHANNEL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs', 'skiphix', 'voltaction', 'chronoir', 'rofmao', 'oriens', 'rhyzygy', 'vdlz', 'speciale', 'skm', 'splare', 'seitokai', 'collab'];
 
 export const OGU_CHANNEL_IDS = ['isumi', 'ryuichiro', 'taiga', 'reo', 'yuno', 'facs', 'kuzuha', 'rhyzygy', 'splare', 'chronoir'];
 
@@ -38,7 +38,7 @@ export const DEFAULT_FAV = ['mana', 'haru', 'taiga', 'sunny', 'kanae'];
 export const UNIT_MEMBERS = {
     mana: ['mana', 'oriens'], haru: ['haru', 'rofmao', 'vdlz'], taiga: ['taiga', 'rhyzygy'],
     kanae: ['kanae', 'chronoir', 'seitokai'], kanato: ['kanato', 'voltaction'], seraph: ['seraph', 'voltaction'],
-    sunny: ['sunny'], facs: ['facs'],
+    sunny: ['sunny'], facs: ['facs'], skiphix: ['skiphix'],
     isumi: ['isumi', 'splare'], reo: ['reo', 'splare'], yuno: ['yuno', 'splare'],
     ryuichiro: ['ryuichiro', 'rhyzygy'], kuzuha: ['kuzuha', 'chronoir']
   };
