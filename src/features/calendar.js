@@ -206,6 +206,9 @@ export function renderCalendar(items){
         if (hasStar) html += `<span class="star-mark">★</span>`;
         if (list.every(x => isWatched(x.id))) html += `<span class="w-mark">✓</span>`;
         html += `</div>`;
+      } else if (!isScrapCal && list.length) {
+        const shortTitle = String(list[0].koTitle || list[0].title || '').trim();
+        if (shortTitle) html += `<div class="day-title">${esc(shortTitle)}</div>`;
       }
       if (hasMemo) html += `<span class="memo-mark" title="메모 있음"></span>`;
       html += `</div>`;
