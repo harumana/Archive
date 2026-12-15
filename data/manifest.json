@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-15T22:02:03+09:00",
- "generated": "2026-12-15T22:02:03+09:00",
- "total": 21863,
+ "updated": "2026-12-15T23:31:50+09:00",
+ "generated": "2026-12-15T23:31:50+09:00",
+ "total": 21867,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -77,7 +77,7 @@
   },
   "collab": {
    "name": "공식·타 채널 콜라보",
-   "count": 2373
+   "count": 2374
   },
   "isumi": {
    "name": "시로세 이스미",
@@ -85,11 +85,11 @@
   },
   "ryuichiro": {
    "name": "야마다 류이치로",
-   "count": 170
+   "count": 171
   },
   "reo": {
    "name": "스메라기 레오",
-   "count": 592
+   "count": 593
   },
   "yuno": {
    "name": "시노미야 유노",
@@ -101,7 +101,7 @@
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
-   "count": 34
+   "count": 35
   },
   "nagisatrout": {
    "name": "渚トラウト / Nagisa Trout【にじさんじ】",
@@ -126,7 +126,7 @@
   "reo": 28,
   "yuno": 40,
   "kuzuha": 1339,
-  "tsubasa": 12,
+  "tsubasa": 13,
   "nagisatrout": 239,
   "skiphix": 0
  }
