@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-15T17:01:03+09:00",
- "generated": "2026-12-15T17:01:03+09:00",
- "total": 21831,
+ "updated": "2026-12-15T18:31:24+09:00",
+ "generated": "2026-12-15T18:31:24+09:00",
+ "total": 21838,
  "channels": {
   "mana": {
    "name": "히바치 마나",
-   "count": 1166
+   "count": 1167
   },
   "haru": {
    "name": "카이다 하루",
@@ -21,7 +21,7 @@
   },
   "kanae": {
    "name": "카나에",
-   "count": 5238
+   "count": 5239
   },
   "kanato": {
    "name": "후우라 카나토",
@@ -45,7 +45,7 @@
   },
   "rofmao": {
    "name": "로후마오",
-   "count": 619
+   "count": 620
   },
   "oriens": {
    "name": "오리엔스",
@@ -65,7 +65,7 @@
   },
   "skm": {
    "name": "3SKM",
-   "count": 490
+   "count": 491
   },
   "splare": {
    "name": "스프레아",
@@ -77,7 +77,7 @@
   },
   "collab": {
    "name": "공식·타 채널 콜라보",
-   "count": 2371
+   "count": 2372
   },
   "isumi": {
    "name": "시로세 이스미",
@@ -85,7 +85,7 @@
   },
   "ryuichiro": {
    "name": "야마다 류이치로",
-   "count": 168
+   "count": 169
   },
   "reo": {
    "name": "스메라기 레오",
@@ -97,7 +97,7 @@
   },
   "kuzuha": {
    "name": "쿠즈하",
-   "count": 930
+   "count": 931
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
@@ -112,7 +112,7 @@
   "mana": 132,
   "haru": 151,
   "taiga": 33,
-  "sunny": 277,
+  "sunny": 278,
   "kanae": 422,
   "kanato": 190,
   "seraph": 230,
