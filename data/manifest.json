@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-16T07:01:43+09:00",
- "generated": "2026-12-16T07:01:43+09:00",
- "total": 21868,
+ "updated": "2026-12-16T12:30:52+09:00",
+ "generated": "2026-12-16T12:30:52+09:00",
+ "total": 21873,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -41,7 +41,7 @@
   },
   "chronoir": {
    "name": "ChroNoiR",
-   "count": 1242
+   "count": 1243
   },
   "rofmao": {
    "name": "로후마오",
@@ -65,7 +65,7 @@
   },
   "skm": {
    "name": "3SKM",
-   "count": 491
+   "count": 492
   },
   "splare": {
    "name": "스프레아",
@@ -97,7 +97,7 @@
   },
   "kuzuha": {
    "name": "쿠즈하",
-   "count": 931
+   "count": 934
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
