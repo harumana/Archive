@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-16T19:01:52+09:00",
- "generated": "2026-12-16T19:01:52+09:00",
- "total": 21891,
+ "updated": "2026-12-16T19:31:11+09:00",
+ "generated": "2026-12-16T19:31:11+09:00",
+ "total": 21892,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -105,7 +105,7 @@
   },
   "nagisatrout": {
    "name": "渚トラウト / Nagisa Trout【にじさんじ】",
-   "count": 30
+   "count": 31
   },
   "skiphix": {
    "name": "스키픽스",
