@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-16T20:01:45+09:00",
- "generated": "2026-12-16T20:01:45+09:00",
- "total": 21893,
+ "updated": "2026-12-16T20:31:41+09:00",
+ "generated": "2026-12-16T20:31:41+09:00",
+ "total": 21895,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -9,7 +9,7 @@
   },
   "haru": {
    "name": "카이다 하루",
-   "count": 2525
+   "count": 2526
   },
   "taiga": {
    "name": "카미나가 타이가",
@@ -37,7 +37,7 @@
   },
   "voltaction": {
    "name": "볼텍션",
-   "count": 1131
+   "count": 1132
   },
   "chronoir": {
    "name": "ChroNoiR",
