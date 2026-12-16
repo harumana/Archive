@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-16T17:31:03+09:00",
- "generated": "2026-12-16T17:31:03+09:00",
- "total": 21884,
+ "updated": "2026-12-16T18:01:43+09:00",
+ "generated": "2026-12-16T18:01:43+09:00",
+ "total": 21886,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -37,7 +37,7 @@
   },
   "voltaction": {
    "name": "볼텍션",
-   "count": 1129
+   "count": 1131
   },
   "chronoir": {
    "name": "ChroNoiR",
