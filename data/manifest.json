@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-16T18:01:43+09:00",
- "generated": "2026-12-16T18:01:43+09:00",
- "total": 21886,
+ "updated": "2026-12-16T18:31:24+09:00",
+ "generated": "2026-12-16T18:31:24+09:00",
+ "total": 21890,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -65,7 +65,7 @@
   },
   "skm": {
    "name": "3SKM",
-   "count": 492
+   "count": 493
   },
   "splare": {
    "name": "스프레아",
@@ -85,7 +85,7 @@
   },
   "ryuichiro": {
    "name": "야마다 류이치로",
-   "count": 171
+   "count": 172
   },
   "reo": {
    "name": "스메라기 레오",
@@ -97,11 +97,11 @@
   },
   "kuzuha": {
    "name": "쿠즈하",
-   "count": 937
+   "count": 938
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
-   "count": 35
+   "count": 36
   },
   "nagisatrout": {
    "name": "渚トラウト / Nagisa Trout【にじさんじ】",
@@ -115,14 +115,14 @@
  "guests": {
   "mana": 132,
   "haru": 153,
-  "taiga": 33,
+  "taiga": 34,
   "sunny": 278,
   "kanae": 422,
   "kanato": 191,
   "seraph": 231,
   "facs": 3,
   "isumi": 41,
-  "ryuichiro": 6,
+  "ryuichiro": 7,
   "reo": 28,
   "yuno": 40,
   "kuzuha": 1339,
