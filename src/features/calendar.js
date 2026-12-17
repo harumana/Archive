@@ -183,7 +183,7 @@ export function renderCalendar(items){
       }
       const coverSrc = dayPhotos[0] || (!isScrapCal && cover ? thumbSrc(cover) : '');
 
-      const hasDone = list.some(x => x.status === 'done' || !!summaryText(x));
+      const hasDone = list.some(x => !!summaryText(x));
       const hasStar = list.some(x => isStar(x.id));
       const hasMemo = dayHasMemo(list);
 

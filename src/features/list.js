@@ -31,7 +31,7 @@ export function epCardHtml(it, opt){
     const dStr = fmtDur(it.duration);
     const tagHtml = it.isCustom
       ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`
-      : ((it.status === 'done' || sum) ? `<span class="tag done">요약</span>` : (upcoming ? `<span class="tag up">예정</span>` : ''));
+      : (sum ? `<span class="tag done">요약</span>` : (upcoming ? `<span class="tag up">예정</span>` : ''));
 
     const catHtml = tagBadgesHtml(tags.slice(0, 3));
     const dateTxt = o.shortDate ? (it.date || '').slice(2).replace(/-/g, '') : (o.fullDate ? (it.date || '') : (it.date || '').slice(5).replace('-', '/'));

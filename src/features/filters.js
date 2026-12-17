@@ -31,7 +31,7 @@ export function passCommonFilter(it, q){
     if (qVid) return it.id === qVid;
     if (!matchItem(it)) return false;
     if (!S.showShorts && isShortOrClip(it)) return false;
-    if (S.doneOnly && !(summaryText(it) || it.status === 'done')) return false;
+    if (S.doneOnly && !summaryText(it)) return false;
     if (S.curFilter === 'watched' && !isWatched(it.id)) return false;
     if (S.curFilter === 'unwatched' && (isWatched(it.id) || isUpcoming(it))) return false;
     if (S.fTodo && !isTodo(it.id)) return false;
