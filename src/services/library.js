@@ -43,6 +43,37 @@ export function getCustomItems(){
     return arr;
   }
 
+function hhmmToMin(t){
+    const m = /^(\d{1,2}):(\d{2})/.exec(String(t || ''));
+    return m ? (Number(m[1]) * 60 + Number(m[2])) : null;
+  }
+
+function scheduleMatchedByReal(sc, realList){
+    if (!sc) return false;
+    if (sc.videoId && realList.some(v => v && v.id === sc.videoId)) return true;
+    const scChs = new Set([sc.ch].concat(Array.isArray(sc.targets) ? sc.targets : []).filter(Boolean));
+    const scMin = hhmmToMin(sc.time);
+    const kws = Array.isArray(sc.matchKeywords) ? sc.matchKeywords.map(k => String(k).toLowerCase()) : [];
+    return realList.some(v => {
+      if (!v || v.isCustom || v.isSchedule) return false;
+      if (v.date !== sc.date) return false;
+      const vChHit = scChs.has(v.ch) || (Array.isArray(v.guests) && v.guests.some(g => scChs.has(g)));
+      if (!vChHit) return false;
+      const vMin = hhmmToMin(v.time);
+      if (scMin != null && vMin != null && Math.abs(vMin - scMin) <= 90) return true;
+      if (kws.length) {
+        const ttl = String(v.title || '').toLowerCase();
+        if (kws.some(k => ttl.includes(k))) return true;
+      }
+      return false;
+    });
+  }
+
+function activeSchedules(realList){
+    const list = Array.isArray(S.schedules) ? S.schedules : [];
+    return list.filter(sc => sc && sc.id && !scheduleMatchedByReal(sc, realList));
+  }
+
 export function allItems(){
     const memo = getCustomItems();
     const live = liveCustomVideos();
@@ -61,7 +92,9 @@ export function allItems(){
       });
       rest.forEach(v => base.push(manualItem(v)));
     }
-    return memo.length ? base.concat(memo) : base;
+    const scheds = activeSchedules(base);
+    const out = scheds.length ? base.concat(scheds) : base;
+    return memo.length ? out.concat(memo) : out;
   }
 
 export function findItemById(id){
@@ -69,6 +102,8 @@ export function findItemById(id){
     const local = S.items.get(id);
     if (local) return v ? manualAugmentItem(local, v) : local;
     if (v) return manualItem(v);
+    const sched = (Array.isArray(S.schedules) ? S.schedules : []).find(x => x && x.id === id);
+    if (sched) return sched;
     return getCustomItems().find(x => x.id === id);
   }
 

@@ -132,18 +132,21 @@ export async function boot(){
 
     try {
       if (builtinEnabled()) {
-        const [chDoc, man] = await Promise.all([
+        const [chDoc, man, scheds] = await Promise.all([
           fetchJSON('data/channels.json?v=' + APP_VERSION),
-          fetchJSON('data/manifest.json?v=' + APP_VERSION).catch(() => null)
+          fetchJSON('data/manifest.json?v=' + APP_VERSION).catch(() => null),
+          fetchJSON('data/schedules.json?v=' + APP_VERSION).catch(() => [])
         ]);
         const allow = new Set(presetChannelIds());
         S.channels = (chDoc.channels || []).filter(c => allow.has(c.id));
         setCatalogLivers(chDoc.channels || []);
         S.manifest = man;
+        S.schedules = Array.isArray(scheds) ? scheds : [];
         S.channels.forEach(c => { if (SHORT_NAMES[c.id]) c.name = SHORT_NAMES[c.id]; S.chMap[c.id] = c; });
       } else {
         S.channels = [];
         S.manifest = null;
+        S.schedules = await fetchJSON('data/schedules.json?v=' + APP_VERSION).catch(() => []);
       }
       mergeCustomChannels();
       applyChannelOverrides();

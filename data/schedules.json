@@ -1,0 +1,61 @@
+[
+  {
+    "id": "sched_20261227_0130_kanato",
+    "ch": "kanato",
+    "targets": [
+      "kanato"
+    ],
+    "date": "2026-12-27",
+    "time": "01:30",
+    "title": "24시간 라디오 릴레이 【H&K 미드나이트 레디오】",
+    "summary": "01:30~02:30 카나토 × 와타라이 히바리",
+    "thumb": "data/assets/radio-24h-2026.jpg",
+    "matchKeywords": [
+      "라디오",
+      "ラジオ",
+      "H&K",
+      "24時間"
+    ],
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261227_0230_mana",
+    "ch": "mana",
+    "targets": [
+      "mana"
+    ],
+    "date": "2026-12-27",
+    "time": "02:30",
+    "title": "24시간 라디오 릴레이 【리토와 마나는 떠들고 싶어!】",
+    "summary": "02:30~04:30 마나 × 우사미 리토",
+    "thumb": "data/assets/radio-24h-2026.jpg",
+    "matchKeywords": [
+      "라디오",
+      "ラジオ",
+      "リト",
+      "マナ",
+      "24時間"
+    ],
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261227_0430_tsubasa",
+    "ch": "yt_UCcswLVd6KGBf5mIdzeO83bA",
+    "targets": [
+      "yt_UCcswLVd6KGBf5mIdzeO83bA",
+      "yt_UCo96eJdTpPOrxHFztYajbtg"
+    ],
+    "date": "2026-12-27",
+    "time": "04:30",
+    "title": "24시간 라디오 릴레이 【3C 라디오】",
+    "summary": "04:30~06:00 하나카고 츠바사 × 시노미야 유노",
+    "thumb": "data/assets/radio-24h-2026.jpg",
+    "matchKeywords": [
+      "라디오",
+      "ラジオ",
+      "3C",
+      "24時間"
+    ],
+    "isSchedule": true
+  }
+]

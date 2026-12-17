@@ -23,6 +23,7 @@ export const S = {
   channels: [],
   chMap: {},
   manifest: null,
+  schedules: [],
   items: new Map(),
   loadedCh: new Set(),
   loadedGuest: new Set(),
