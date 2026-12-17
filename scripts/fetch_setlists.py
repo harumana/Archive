@@ -1085,5 +1085,25 @@ def parse_ts_lines(text):
     return rows
 
 
+def refresh_song_readings():
+    """곡 검색 읽기 인덱스(data/setlist-search-index.json)를 새 세트리스트에 맞춰 갱신한다.
+
+    pykakasi·hanja 가 없으면 건너뛴다(수집 자체는 계속). 그때는 README 대신 이 줄이 남는다.
+    """
+    try:
+        import pykakasi  # noqa: F401
+        import hanja  # noqa: F401
+    except ImportError:
+        print('[song-readings] pykakasi/hanja 없음 — 곡 검색 인덱스는 건너뜁니다 (pip install pykakasi hanja)')
+        return
+    try:
+        import build_song_readings
+        build_song_readings.write_index()
+        print('[song-readings] 곡 검색 인덱스 확인 완료')
+    except Exception as e:
+        print(f'[song-readings] 인덱스 생성 실패: {e}')
+
+
 if __name__ == '__main__':
     main()
+    refresh_song_readings()

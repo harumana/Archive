@@ -284,6 +284,22 @@ def coverage(data, texts):
             print(f'  {label}: {len(arr)} — {arr[:8]}')
 
 
+def write_index(data=None):
+    """인덱스를 파일로 쓴다(수집 스크립트에서도 부른다). 곡 목록이 그대로면 파일을 건드리지 않는다."""
+    if data is None:
+        data, _ = build()
+    try:
+        with open(OUT, encoding='utf-8') as f:
+            if (json.load(f).get('rows') or []) == data['rows']:
+                return OUT
+    except Exception:
+        pass
+    with open(OUT, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+        f.write('\n')
+    return OUT
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='setlists.json 과 인덱스가 같은 곡 집합인지 확인')
@@ -321,12 +337,9 @@ def main():
         coverage(cur, texts)
         return 0
 
-    with open(OUT, 'w', encoding='utf-8') as f:
-        json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
-        f.write('\n')
-    size = os.path.getsize(OUT)
+    write_index(data)
     if not args.quiet:
-        print(f'{os.path.relpath(OUT, ROOT)} — {len(data["rows"])}개 항목, {size / 1024:.0f}KB')
+        print(f'{os.path.relpath(OUT, ROOT)} — {len(data["rows"])}개 항목, {os.path.getsize(OUT) / 1024:.0f}KB')
     coverage(data, texts)
     return 0
 
