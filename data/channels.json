@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17T12:31:06+09:00",
+ "updated": "2026-12-17T13:02:22+09:00",
  "channels": [
   {
    "id": "mana",
@@ -298,6 +298,42 @@
    "ytChannelId": "UCYdhSFt8rz4K8K4tXs8b-7g",
    "core": false,
    "avatar": "https://yt3.googleusercontent.com/wxYoyAvZrHeFOuSvhh2t_nn_kiLtpm735cfEaG-yCPSCa9Q-2GGAmaBuGlgcHzFTwwZzQIWQHu0=s176-c-k-c0x00ffffff-no-rj"
+  },
+  {
+   "id": "usamirito",
+   "name": "우사미 리토",
+   "ja": "우사미 리토",
+   "emoji": "📺",
+   "color": "#FAC31E",
+   "unit": "",
+   "ytChannelId": "UCambvP8yxNDot4FzQc9cgiw",
+   "core": false,
+   "avatar": "",
+   "from": "subs:jjoo"
+  },
+  {
+   "id": "saikiittetsu",
+   "name": "사이키 잇테츠",
+   "ja": "사이키 잇테츠",
+   "emoji": "📺",
+   "color": "#8C4664",
+   "unit": "",
+   "ytChannelId": "UCy8P3o5XlMpJGQY4WugzdNA",
+   "core": false,
+   "avatar": "",
+   "from": "subs:jjoo"
+  },
+  {
+   "id": "akagiwen",
+   "name": "아카기 웬",
+   "ja": "아카기 웬",
+   "emoji": "📺",
+   "color": "#FF8C9B",
+   "unit": "",
+   "ytChannelId": "UC1vawzfbCnRpHT9SJ5pHlHw",
+   "core": false,
+   "avatar": "",
+   "from": "subs:jjoo"
   }
  ]
 }
