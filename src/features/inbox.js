@@ -7,6 +7,7 @@ import { CK_SVG, ED_SVG, PLACEHOLDER } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { esc } from '../core/utils/format.js';
+import { safeImgUrl, safeUrl } from '../core/utils/url.js';
 import { chipName, sheetHeadHtml } from './channels.js';
 import { bindEpCards, epCardHtml } from './list.js';
 import { closeSheet } from './sheet.js';
@@ -18,7 +19,7 @@ function clipCardHtml(c){
     const src = clipSrcLabel(c);
     const tw = c.tweet || null;
     const thumb = c.thumb
-      ? `<img src="${esc(c.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="${PLACEHOLDER}">`
+      ? `<img src="${esc(safeImgUrl(c.thumb))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="${PLACEHOLDER}">`
       : `<span class="clip-src-ic">${esc(src)}</span>`;
     const oshi = (c.oshi || []).map(id => {
       const ch = S.chMap[id];
@@ -31,7 +32,7 @@ function clipCardHtml(c){
       ? `<div class="mc-quote">↪ <b>@${esc(tw.quote.handle || '')}</b> ${esc(tweetFirstLine(tw.quote.text, 60))}</div>` : '';
     const extra = tw && tw.photos && tw.photos.length > 1
       ? `<div class="clip-shots">` + tw.photos.slice(1, 4).map((u, i) =>
-          `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-full="${esc((tw.photoFull || [])[i + 1] || u)}">`).join('') + `</div>`
+          `<img src="${esc(safeImgUrl(u))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-full="${esc(safeImgUrl((tw.photoFull || [])[i + 1] || u))}">`).join('') + `</div>`
       : '';
     return `<div class="clip-card${c.watched ? ' seen' : ''}" data-clip="${esc(c.id)}">` +
       `<div class="clip-thumb">${thumb}</div>` +
@@ -211,12 +212,13 @@ export function renderInbox(){
       b.onclick = e => { e.stopPropagation(); askDeleteClip(b.dataset.clipdel, b); };
     });
     page.querySelectorAll('.clip-card img[data-full]').forEach(im => {
-      im.onclick = ev => { ev.stopPropagation(); window.open(im.dataset.full, '_blank', 'noopener'); };
+      im.onclick = ev => { ev.stopPropagation(); const u = safeImgUrl(im.dataset.full); if (u) window.open(u, '_blank', 'noopener'); };
     });
     page.querySelectorAll('.clip-card').forEach(card => {
       card.onclick = () => {
         const c = clipById(card.dataset.clip);
-        if (c && c.url) window.open(c.url, '_blank', 'noopener');
+        const u = safeUrl(c && c.url);
+        if (u) window.open(u, '_blank', 'noopener');
       };
     });
   }
@@ -361,7 +363,7 @@ export function openClipSheet(clip){
       if (!pv) return;
       if (!thumb) { pv.innerHTML = ''; return; }
       pv.innerHTML =
-        `<div class="cf-thumb"><img src="${esc(thumb)}" alt="" referrerpolicy="no-referrer" data-fallback="${PLACEHOLDER}"></div>` +
+        `<div class="cf-thumb"><img src="${esc(safeImgUrl(thumb))}" alt="" referrerpolicy="no-referrer" data-fallback="${PLACEHOLDER}"></div>` +
         `<div class="cf-pv-t"><b>${esc((titleIn && titleIn.value.trim()) || '제목 없음')}</b>` +
         `<small>${esc((tweet && tweet.handle ? '@' + tweet.handle : (chIn && chIn.value.trim())) || (meta && meta.kind === 'youtube' ? 'YouTube' : '링크'))}</small></div>`;
     };

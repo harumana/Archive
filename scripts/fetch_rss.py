@@ -22,6 +22,8 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from collector_guard import load_items, save_guarded
+
 KST = timezone(timedelta(hours=9))
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data'
@@ -354,12 +356,23 @@ def main():
         return 0
 
     now = now_kst()
+    # 저장 직전 가드 — 스키마 위반이나 급감이면 그 채널 파일은 손대지 않는다
+    blocked = []
+    stored = {}
     for ch in channels:
         cid = ch['id']
-        save_json(DATA / 'channels' / (cid + '.json'), {'id': cid, 'items': store.get(cid, [])}, compact=True)
+        path = DATA / 'channels' / (cid + '.json')
+        doc = {'id': cid, 'items': store.get(cid, [])}
+        if save_guarded(path, doc, channel_id=cid, write=lambda p, o: save_json(p, o, compact=True)):
+            stored[cid] = doc['items']
+        else:
+            blocked.append(cid)
+            stored[cid] = load_items(path) or []
+    if blocked:
+        print(f'가드로 저장을 건너뛴 채널 {len(blocked)}개: ' + ', '.join(blocked), file=sys.stderr)
 
-    # 게스트 인덱스 재계산
-    all_items = [it for items in store.values() for it in items]
+    # 게스트 인덱스 재계산 (가드로 건너뛴 채널은 디스크에 있는 내용 그대로)
+    all_items = [it for items in stored.values() for it in items]
     guest_counts = {}
     personal_ids = personal_channel_ids(channels)
     for pid in personal_ids:
@@ -373,7 +386,7 @@ def main():
         'updated': now.isoformat(),
         'generated': now.isoformat(),
         'total': len(all_items),
-        'channels': {c['id']: {'name': c['name'], 'count': len(store.get(c['id'], []))} for c in channels},
+        'channels': {c['id']: {'name': c['name'], 'count': len(stored.get(c['id'], []))} for c in channels},
         'guests': guest_counts,
     }
     save_json(DATA / 'manifest.json', manifest)

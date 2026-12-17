@@ -10,6 +10,7 @@ import { isMineStation, stationYtIds } from '../core/live-station.js';
 import { capGuestLive, liveGuestLabel, liveNameList } from '../core/live-title.js';
 import { S } from '../core/store.js';
 import { TODAY, esc, pad2 } from '../core/utils/format.js';
+import { safeImgUrl, safeUrl } from '../core/utils/url.js';
 import { closeSheet } from './sheet.js';
 import { proxyBase } from '../services/custom-videos.js';
 import { isUnitChannel, liveMineChannels, liveSourceTag, matchLiveChannel, matchLiveChannels } from '../services/live-match.js';
@@ -285,11 +286,11 @@ function openLivePreview(item){
     const v = liveViews(item.views);
     sheetBody.innerHTML =
       `<div class="sheet-head"><h3 class="lv-h"><i class="ls-dot${isLive ? '' : ' up'}"></i>${isLive ? '생방 중' : '예정'}</h3><button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
-      `<a class="lp-thumb" href="${esc(liveWatchUrl(item.id))}" target="_blank" rel="noopener">` +
-        `<img src="${esc(liveThumb(item.id))}" data-fallback="${PLACEHOLDER}" alt=""></a>` +
+      `<a class="lp-thumb" href="${esc(safeUrl(liveWatchUrl(item.id)))}" target="_blank" rel="noopener">` +
+        `<img src="${esc(safeImgUrl(liveThumb(item.id)))}" data-fallback="${PLACEHOLDER}" alt=""></a>` +
       `<div class="lp-title">${esc(item.title || '제목 없음')}</div>` +
       `<div class="lp-sub">${esc(nm)} · ${esc(liveWhen(item))}${v ? ` · <b class="v">${esc(v)}명</b> 시청` : ''}</div>` +
-      `<a class="lp-open" href="${esc(liveWatchUrl(item.id))}" target="_blank" rel="noopener">▶ 유튜브에서 보기</a>` +
+      `<a class="lp-open" href="${esc(safeUrl(liveWatchUrl(item.id)))}" target="_blank" rel="noopener">▶ 유튜브에서 보기</a>` +
       `<button type="button" class="lp-all" id="lpAll">생방 전체 보기</button>`;
     sheetBack.classList.add('open');
     $('closeSheet').onclick = closeSheet;
@@ -311,8 +312,8 @@ function liveCard(item, map){
     const isLive = item.status === 'live';
     const v = liveViews(item.views);
     const when = isLive ? 'LIVE' : (liveWhen(item) || '예정');
-    return `<a class="lv-card" href="${esc(liveWatchUrl(item.id))}" target="_blank" rel="noopener">` +
-      `<span class="lv-thumb"><img src="${esc(liveThumb(item.id))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
+    return `<a class="lv-card" href="${esc(safeUrl(liveWatchUrl(item.id)))}" target="_blank" rel="noopener">` +
+      `<span class="lv-thumb"><img src="${esc(safeImgUrl(liveThumb(item.id)))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
         `<b class="lv-badge${isLive ? '' : ' up'}">${esc(when)}</b>` +
         (v ? `<span class="lv-views">${esc(v)}명</span>` : '') +
       `</span>` +
@@ -366,7 +367,7 @@ function renderLiveSheet(){
     }
     if (mineStations.length) {
       html += `<div class="lv-station-row"><span class="lv-station-lbl">상시</span>` +
-        mineStations.map(x => `<a class="lv-station-chip" href="${esc(liveWatchUrl(x.id))}" target="_blank" rel="noopener">${esc(liveChName(x, map))} Station</a>`).join('') +
+        mineStations.map(x => `<a class="lv-station-chip" href="${esc(safeUrl(liveWatchUrl(x.id)))}" target="_blank" rel="noopener">${esc(liveChName(x, map))} Station</a>`).join('') +
         `</div>`;
     }
     html += `</div>`;
@@ -381,7 +382,7 @@ function renderLiveSheet(){
     else html += liveGrid(shown, map);
     if (otherStations.length && f !== 'EN') {
       html += `<div class="lv-station-row"><span class="lv-station-lbl">상시</span>` +
-        otherStations.map(x => `<a class="lv-station-chip" href="${esc(liveWatchUrl(x.id))}" target="_blank" rel="noopener">${esc(liveChName(x, map))}</a>`).join('') +
+        otherStations.map(x => `<a class="lv-station-chip" href="${esc(safeUrl(liveWatchUrl(x.id)))}" target="_blank" rel="noopener">${esc(liveChName(x, map))}</a>`).join('') +
         `</div>`;
     }
     html += `</div></div>`;
@@ -403,7 +404,7 @@ function liveBlockRow(it, on){
     const subRaw = [it.ja, it.en].filter(Boolean).join(' · ');
     const sub = subRaw && subRaw !== name ? subRaw : '';
     return `<button type="button" class="lg-lv lvb-row${on ? ' on' : ''}" data-${on ? 'unblock' : 'block'}="${esc(id)}">` +
-      `<span class="lg-lv-av"><i style="background:${esc(it.color || 'var(--line)')}"></i>${it.avatar ? `<img src="${esc(it.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>` +
+      `<span class="lg-lv-av"><i style="background:${esc(it.color || 'var(--line)')}"></i>${it.avatar ? `<img src="${esc(safeImgUrl(it.avatar))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-imgerr="hide">` : ''}</span>` +
       `<span class="lg-lv-nm"><b class="nm-k">${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>` +
       `<span class="lvb-act">${on ? '해제' : '숨기기'}</span></button>`;
   }

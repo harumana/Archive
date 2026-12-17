@@ -7,6 +7,7 @@ import { S } from '../core/store.js';
 import { setLoading, toast } from '../core/ui.js';
 import { normHex, paletteColor } from '../core/utils/color.js';
 import { esc } from '../core/utils/format.js';
+import { safeImgUrl } from '../core/utils/url.js';
 import { openVideoAddForm } from './forms.js';
 import { openSettingsSheet } from './settings.js';
 import { closeSheet } from './sheet.js';
@@ -36,7 +37,7 @@ export function chipName(c){
 
 function avHtml(c){
     const col = (c && c.color) || '#64C8F0';
-    if (c && c.avatar) return `<span class="av has-img" style="--c:${esc(col)}"><i class="av-fb">${esc(avatarText(c))}</i><img src="${esc(c.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`;
+    if (c && c.avatar) return `<span class="av has-img" style="--c:${esc(col)}"><i class="av-fb">${esc(avatarText(c))}</i><img src="${esc(safeImgUrl(c.avatar))}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`;
     return `<span class="av" style="--c:${esc(col)}">${esc(avatarText(c))}</span>`;
   }
 
@@ -663,7 +664,7 @@ function bindChannelAdd(root, after){
         const label = dictLabel(it, isUnit);
         const sub = normName(subRaw) === normName(label) ? '' : subRaw;
         return `<button type="button" class="lg-lv cc-dict-row${st.cls === 'have' ? ' on' : ''}" data-dict-add="${esc(it.key)}" data-dict-kind="${isUnit ? 'unit' : 'liver'}"${st.cls === 'have' || st.cls === 'none' ? ' aria-disabled="true"' : ''}>
-          <span class="lg-lv-av"><i style="background:${esc(normHex(it.color) || paletteColor(it.key))}"></i>${it.avatar ? `<img src="${esc(it.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
+          <span class="lg-lv-av"><i style="background:${esc(normHex(it.color) || paletteColor(it.key))}"></i>${it.avatar ? `<img src="${esc(safeImgUrl(it.avatar))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-imgerr="hide">` : ''}</span>
           <span class="lg-lv-nm"><b class="nm-k">${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>
           <span class="lg-lv-ck${st.cls ? ' ' + st.cls : ''}">${esc(st.text)}</span>
         </button>`;
@@ -889,7 +890,7 @@ function openChannelEdit(id){
     const curColor = /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#64C8F0';
     const unitToggle = {t: '유닛 · 그룹 달력으로 보여주기', e: '켜면 유닛 달력에도 이 채널이 함께 떠요.'};
     editBody.innerHTML = sheetHeadHtml('채널 편집', '') +
-      `<div class="ed-hero"><span class="ed-av${c.avatar ? ' has-img' : ''}" id="edAv" style="--c:${esc(curColor)}">${c.avatar ? `<i class="av-fb">${esc(avatarText(c))}</i><img src="${esc(c.avatar)}" alt="" referrerpolicy="no-referrer">` : esc(avatarText(c))}</span>` +
+      `<div class="ed-hero"><span class="ed-av${c.avatar ? ' has-img' : ''}" id="edAv" style="--c:${esc(curColor)}">${c.avatar ? `<i class="av-fb">${esc(avatarText(c))}</i><img src="${esc(safeImgUrl(c.avatar))}" alt="" referrerpolicy="no-referrer">` : esc(avatarText(c))}</span>` +
         `<div class="ed-hero-t"><b id="edNameShown">${esc(shortName(c))}</b>` +
         `<small>${esc(c.ytName || c.handle || baseName)}</small></div></div>` +
       `<label class="ed-label" for="edName">이름(별칭) <span>비우면 기본 이름</span></label>` +

@@ -9,6 +9,7 @@ import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { normHex, paletteColor } from '../core/utils/color.js';
 import { TODAY, esc } from '../core/utils/format.js';
+import { safeImgUrl } from '../core/utils/url.js';
 import { sheetHeadHtml } from './channels.js';
 import { lgCats, lgCur, lgFetchRate, lgFullName, lgLiverInfo, lgPlaces, lgRateFor, lgUsdRateFor, removeLedgerEntry } from './ledger.js';
 import { closeSheet } from './sheet.js';
@@ -476,7 +477,7 @@ export function openLedgerSheet(entry, presetDate){
         ? list.map(c => {
             const on = d.livers.includes(c.key);
             return `<button type="button" class="lg-lv${on ? ' on' : ''}${c.commonUnit ? ' lg-lv-common' : ''}" data-lv="${esc(c.key)}"${c.commonUnit ? ` data-cu="${esc(c.commonUnit)}"` : ''}>
-              <span class="lg-lv-av"><i style="background:${esc(c.color)}"></i>${c.avatar ? `<img src="${esc(c.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
+              <span class="lg-lv-av"><i style="background:${esc(c.color)}"></i>${c.avatar ? `<img src="${esc(safeImgUrl(c.avatar))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-imgerr="hide">` : ''}</span>
               <span class="lg-lv-nm">${esc(c.name)}${c.ja || c.sub ? `<small>${esc([c.ja, c.sub].filter(Boolean).join(' · '))}</small>` : ''}</span>
               <span class="lg-lv-ck">${on ? '✓' : ''}</span>
             </button>`;

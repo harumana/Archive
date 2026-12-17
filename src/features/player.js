@@ -8,6 +8,7 @@ import { BACK10_SVG, FWD10_SVG, NEXT_SVG, PAUSE_SVG, PLAY_SVG, PREV_SVG, QUEUE_S
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { esc, fmtClock, isYtUrl, playableVideoId } from '../core/utils/format.js';
+import { safeUrl } from '../core/utils/url.js';
 import { heroImgHtml, openDetail } from './detail.js';
 import { setlistSyntheticItem, topChJaList } from './setlist.js';
 import { closeSheet } from './sheet.js';
@@ -767,7 +768,8 @@ function syncDetailYtLink(){
     const a = $('linkYtBtn');
     if (!a || !S.detailYtBase) return;
     const href = ytLinkHref(S.detailYtBase, S.detailYtId);
-    if (a.getAttribute('href') !== href) a.setAttribute('href', href);
+    const safe = safeUrl(href) || '#';
+    if (a.getAttribute('href') !== safe) a.setAttribute('href', safe);
   }
 
 export function openSegPanel(it, opt){

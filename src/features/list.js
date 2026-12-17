@@ -8,6 +8,7 @@ import { BM_SVG, PLACEHOLDER } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { TODAY, esc, fmtDur, fmtTime } from '../core/utils/format.js';
+import { safeImgUrl } from '../core/utils/url.js';
 import { openDetail } from './detail.js';
 import { chLabel, isUpcoming } from '../services/channel-model.js';
 import { extractHashtags, findItemById, getMemo, isStar, isTodo, isWatched, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
@@ -35,7 +36,7 @@ export function epCardHtml(it, opt){
     const catHtml = tagBadgesHtml(tags.slice(0, 3));
     const dateTxt = o.shortDate ? (it.date || '').slice(2).replace(/-/g, '') : (o.fullDate ? (it.date || '') : (it.date || '').slice(5).replace('-', '/'));
     return `<div class="ep-card" data-vid="${esc(it.id)}">` +
-      `<div class="ep-thumb"><img src="${thumbSrc(it)}"${isTweetImg(thumbSrc(it)) ? ' referrerpolicy="no-referrer"' : ''} data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
+      `<div class="ep-thumb"><img src="${esc(safeImgUrl(thumbSrc(it)))}"${isTweetImg(thumbSrc(it)) ? ' referrerpolicy="no-referrer"' : ''} data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
       (dStr ? `<span class="dur">${esc(dStr)}</span>` : '') +
       `</div>` +
       `<div class="ep-meta">` +
@@ -137,9 +138,9 @@ export function renderMemoList(entries, opt){
         ? ''
         : ((e.imgs && e.imgs.length)
           ? `<div class="mc-shots">` + e.imgs.slice(0, 2).map((src, i) =>
-              `<img src="${esc(src)}" alt="" loading="lazy"${isTweetImg(src) ? ' referrerpolicy="no-referrer"' : ''}${fulls[i] ? ` data-full="${esc(fulls[i])}"` : ''}>`).join('') +
+              `<img src="${esc(safeImgUrl(src))}" alt="" loading="lazy"${isTweetImg(src) ? ' referrerpolicy="no-referrer"' : ''}${fulls[i] ? ` data-full="${esc(safeImgUrl(fulls[i]))}"` : ''}>`).join('') +
             (e.imgs.length > 2 ? `<span class="more">+${e.imgs.length - 2}</span>` : '') + `</div>`
-          : (e.custom ? '' : `<div class="mc-shots"><img src="${thumbSrc(e.item)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy"></div>`));
+          : (e.custom ? '' : `<div class="mc-shots"><img src="${esc(safeImgUrl(thumbSrc(e.item)))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy"></div>`));
       const quote = tw && tw.quote
         ? `<div class="mc-quote">↪ <b>@${esc(tw.quote.handle || '')}</b> ${esc(tweetFirstLine(tw.quote.text, 70))}</div>` : '';
       const titleHtml = tw && tw.handle
@@ -152,14 +153,14 @@ export function renderMemoList(entries, opt){
         (tags ? `<div class="mc-tags">${tags}</div>` : '');
       const grid = (tw && e.imgs && e.imgs.length)
         ? `<div class="mc-grid n${Math.min(4, e.imgs.length)}">` + e.imgs.slice(0, 4).map((src, i) =>
-            `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer"${fulls[i] ? ` data-full="${esc(fulls[i])}"` : ''}>`).join('') + `</div>`
+            `<img src="${esc(safeImgUrl(src))}" alt="" loading="lazy" referrerpolicy="no-referrer"${fulls[i] ? ` data-full="${esc(safeImgUrl(fulls[i]))}"` : ''}>`).join('') + `</div>`
         : '';
       return head + `<div class="memo-card${tw ? ' tw-card' : ''}" data-mid="${esc(e.id)}"><div style="min-width:0">${body}${grid}</div>${shots}</div>`;
     }).join('');
     epListEl.querySelectorAll('.memo-card').forEach(card => {
       card.addEventListener('click', ev => {
         const im = ev.target && ev.target.closest ? ev.target.closest('img[data-full]') : null;
-        if (im) { ev.stopPropagation(); window.open(im.dataset.full, '_blank', 'noopener'); return; }
+        if (im) { ev.stopPropagation(); const u = safeImgUrl(im.dataset.full); if (u) window.open(u, '_blank', 'noopener'); return; }
         const it = findItemById(card.dataset.mid);
         if (it) openDetail(it);
       });

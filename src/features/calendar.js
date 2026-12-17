@@ -7,6 +7,7 @@ import { $, anniStripEl, calGridEl, grassBox, monthLabelEl } from '../core/dom.j
 import { PLACEHOLDER } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { TODAY, esc, fmtTime, pad2 } from '../core/utils/format.js';
+import { safeImgUrl } from '../core/utils/url.js';
 import { openDetail } from './detail.js';
 import { passCommonFilter } from './filters.js';
 import { openAddForm } from './forms.js';
@@ -86,7 +87,7 @@ function renderDayLives(sourceItems, forceDate){
           if (r.time) metaBits.push(fmtTime(r.time) || r.time);
           const meta = metaBits.length ? `<em class="dl-memo-meta">${esc(metaBits.join(' · '))}</em>` : '';
           return `<div class="dl-memo${shot ? ' has-shot' : ''}" data-mid="${esc(r.id)}">` +
-            (shot ? `<div class="dl-memo-shot"><img src="${esc(shot)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">${more}</div>` : '') +
+            (shot ? `<div class="dl-memo-shot"><img src="${esc(safeImgUrl(shot))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">${more}</div>` : '') +
             `<div class="dl-memo-body">${meta}<b>${esc(title)}</b>` +
             `<span>${esc(noteTxt || '사진만 있는 메모')}</span></div></div>`;
         }).join('') + '</div>';
@@ -117,7 +118,7 @@ function renderDayLives(sourceItems, forceDate){
       const w = isWatched(it.id);
       const tStr = fmtTime(it.time);
       html += `<div class="dl-card" data-id="${esc(it.id)}">`;
-      html += `<div class="dl-thumb"><img src="${thumbSrc(it)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
+      html += `<div class="dl-thumb"><img src="${esc(safeImgUrl(thumbSrc(it)))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
       if (tStr) html += `<span class="dl-tm">${esc(tStr)}</span>`;
       html += `<button type="button" class="dl-chk${w ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="체크">✓</button>`;
       html += `</div>`;
@@ -199,10 +200,10 @@ export function renderCalendar(items){
         if (isScrapCal && dayPhotos.length >= 2) {
           const gCls = dayPhotos.length === 2 ? 'g2' : (dayPhotos.length === 3 ? 'g3' : 'g4');
           html += `<div class="cal-photo-grid ${gCls}">` +
-            dayPhotos.map(s => `<img src="${esc(s)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`).join('') +
+            dayPhotos.map(s => `<img src="${esc(safeImgUrl(s))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`).join('') +
             `</div>`;
         } else {
-          html += `<img src="${esc(coverSrc)}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
+          html += `<img src="${esc(safeImgUrl(coverSrc))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
         }
         if (hasDone) html += `<span class="done-dot"></span>`;
         if (hasStar) html += `<span class="star-mark">★</span>`;

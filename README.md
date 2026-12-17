@@ -140,6 +140,29 @@ The pipeline only writes under `data/`, so the app bundle is not rebuilt
 unnecessarily — Cloudflare still redeploys because the commit touches the
 repository.
 
+### Collector guard
+
+Every `data/channels/*.json` write goes through `scripts/collector_guard.py`
+(`save_guarded`). It checks two things before overwriting:
+
+- **schema** — `items` is a list and every item has a non-empty `id`, `title`, `date` (`YYYY-MM-DD`);
+- **sudden drop** — a file that held 5+ items cannot fall to 0 or lose more than 50%.
+
+A blocked file is left untouched and the run carries a `::warning::` annotation
+plus a step-summary line; the other channels still update. `build_data.py --force`
+(or `allow_shrink=True`) is the deliberate way past it for a full rebuild.
+`npm test` runs `scripts/test_collector_guard.py`.
+
+## Security notes
+
+- `index.html` carries a `Content-Security-Policy` meta tag. Inline scripts and
+  inline event handlers are not allowed — images use `data-imgerr="hide|retry"`
+  and one capture-phase listener (`src/core/img-error.js`) instead. A new external
+  API or host has to be added to `connect-src` there.
+- Every URL that reaches `href`/`src` or `window.open` goes through
+  `src/core/utils/url.js` (`safeUrl` / `safeImgUrl`): only `http:`, `https:`,
+  `/…`, `./…`, `#…` (plus `data:image/…` and `blob:` for images) survive.
+
 ## Presets
 
 The default URL is an empty shell; a preset or a Drive backup decides what loads.

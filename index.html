@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 콘텐츠 보안 정책 — 인라인 스크립트·이벤트 핸들러는 쓰지 않는다(이미지 실패 처리는 data-imgerr).
+     바깥으로 나가는 요청은 아래 호스트만 허용한다. 새 API 를 붙이면 여기에 호스트를 더한다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com https://www.youtube.com https://i.ytimg.com https://noembed.com https://script.google.com https://script.googleusercontent.com https://api.frankfurter.app https://api.frankfurter.dev https://archive-yt-proxy.hrmnt8687.workers.dev; frame-src https://www.youtube.com https://accounts.google.com; media-src 'self' blob: https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <title>NIJI ARCHIVE</title>
 <meta name="description" content="최애 버튜버 방송 편성표와 시청 기록 아카이브">

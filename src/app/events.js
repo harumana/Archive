@@ -5,6 +5,7 @@
 import { renderAll } from './render.js';
 import { CATALOG_LIVER_IDS } from '../core/constants.js';
 import { $, editBack, editSheetEl, grassBox, pickBack, pickSheetEl, sheetBack, sheetEl, syncTimeEl } from '../core/dom.js';
+import { installImgErrorHandler } from '../core/img-error.js';
 import { LC } from '../core/ledger-core.js';
 import { builtinEnabled } from '../core/presets.js';
 import { S } from '../core/store.js';
@@ -463,6 +464,7 @@ on(EVENTS.REFRESH, () => softRefresh());
 
 export function bindEvents(){
     bindChipReorder();
+    installImgErrorHandler();
 
     window.addEventListener('resize', () => { syncHeaderVar(); });
     window.addEventListener('orientationchange', () => setTimeout(() => { syncHeaderVar(); }, 160));

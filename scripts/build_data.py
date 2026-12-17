@@ -14,7 +14,10 @@ import argparse
 import json
 import os
 import re
+import sys
 from datetime import datetime, timedelta, timezone
+
+from collector_guard import save_guarded
 
 KST = timezone(timedelta(hours=9))
 
@@ -50,10 +53,17 @@ def sort_items(items):
                   reverse=True)
 
 
+def write_compact(path, obj):
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(',', ':'))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--src', default='../broadcast-guide')
     ap.add_argument('--out', default='data')
+    ap.add_argument('--force', action='store_true',
+                    help='가드를 무시하고 전량 재생성 (급감·빈 결과도 저장)')
     args = ap.parse_args()
 
     src = args.src
@@ -129,15 +139,23 @@ def main():
     manifest_channels = {}
     total = 0
     written_ids = {}
+    blocked = []
     for ch in channels:
         cid = ch['id']
         items = sort_items(by_ch.get(cid, []))
+        path = os.path.join(out_data, 'channels', cid + '.json')
+        ok = save_guarded(path, {'id': cid, 'items': items}, channel_id=cid,
+                          allow_shrink=args.force, allow_empty=args.force,
+                          write=write_compact)
+        if not ok:
+            blocked.append(cid)
+            continue
         total += len(items)
-        with open(os.path.join(out_data, 'channels', cid + '.json'), 'w', encoding='utf-8') as f:
-            json.dump({'id': cid, 'items': items}, f, ensure_ascii=False, separators=(',', ':'))
         manifest_channels[cid] = {'name': ch['name'], 'count': len(items)}
         for it in items:
             written_ids[it['id']] = cid
+    if blocked:
+        print(f'가드로 저장을 건너뛴 채널 {len(blocked)}개: ' + ', '.join(blocked), file=sys.stderr)
 
     # 게스트 인덱스 (다른 채널 방송에 게스트로 나온 건)
     guest_counts = {}

@@ -72,6 +72,8 @@ from collections import Counter, OrderedDict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from collector_guard import load_items, save_guarded
+
 KST = timezone(timedelta(hours=9))
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data'
@@ -1447,13 +1449,17 @@ def main():
 
     # ── 4-5) 등록 채널 파일 쓰기 (guests 만 더한 항목) ─────────────────
     for host in reg_touched:
-        save_json(DATA / 'channels' / (host + '.json'), host_docs[host], compact=True)
-        print(f"  · {host} 달력에 게스트 출연 {len(reg_touched[host])}건 연결")
+        if save_guarded(DATA / 'channels' / (host + '.json'), host_docs[host], channel_id=host,
+                        write=lambda p, o: save_json(p, o, compact=True)):
+            print(f"  · {host} 달력에 게스트 출연 {len(reg_touched[host])}건 연결")
 
     # ── 5) collab.json 쓰기 (기존 항목 보존, 새 항목만 더함) ──────────
     items = existing_items + added
     items = sort_items(items)
-    save_json(collab_path, {'id': OFFICIAL_CATEGORY, 'items': items}, compact=True)
+    if not save_guarded(collab_path, {'id': OFFICIAL_CATEGORY, 'items': items},
+                        channel_id=OFFICIAL_CATEGORY, write=lambda p, o: save_json(p, o, compact=True)):
+        # 가드가 막았으면 디스크에 있는 기존 내용을 기준으로 인덱스를 다시 만든다
+        items = load_items(collab_path) or []
 
     # ── 5-1) 유닛 달력 쓰기 (공식 채널의 유닛 특방·데뷔·티저 영상) ──────
     for cid, its in unit_added.items():
@@ -1462,8 +1468,10 @@ def main():
         new = [it for it in its if it['id'] not in have]
         if not new:
             continue
-        save_json(DATA / 'channels' / (cid + '.json'),
-                  {'id': cid, 'items': sort_items(cur + new)}, compact=True)
+        if not save_guarded(DATA / 'channels' / (cid + '.json'),
+                            {'id': cid, 'items': sort_items(cur + new)}, channel_id=cid,
+                            write=lambda p, o: save_json(p, o, compact=True)):
+            continue
         print(f"  · 유닛 달력 {cid} 에 {len(new)}건 추가")
 
     # ── 6) guests 인덱스 · manifest 재계산 ─────────────────────────────

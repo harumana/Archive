@@ -8,6 +8,7 @@ import { PLACEHOLDER } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { TODAY, chipDate, esc, fmtDur } from '../core/utils/format.js';
+import { safeImgUrl } from '../core/utils/url.js';
 import { chipName, switchChannel } from './channels.js';
 import { isMemoMode } from './scrap.js';
 import { closeSheet } from './sheet.js';
@@ -123,7 +124,7 @@ export function openAddForm(defaultDate, editItem, opts){
         const hintEl = $('fImgHint');
         if (listEl) {
           listEl.innerHTML = imgs.map((src, i) =>
-            `<div class="img-thumb"><img src="${esc(src)}" alt=""${isTweetImg(src) ? ' referrerpolicy="no-referrer"' : ''}>` +
+            `<div class="img-thumb"><img src="${esc(safeImgUrl(src))}" alt=""${isTweetImg(src) ? ' referrerpolicy="no-referrer"' : ''}>` +
             `<button type="button" class="img-del" data-del="${i}" aria-label="사진 빼기">✕</button></div>`
           ).join('');
           listEl.querySelectorAll('[data-del]').forEach(b => {
@@ -331,18 +332,18 @@ export function openAddForm(defaultDate, editItem, opts){
         : '자동으로 채웠어요. 고치고 싶으면 그냥 고치면 돼요.';
       el.innerHTML =
         `<div class="twp-head">` +
-          (t.avatar ? `<img class="twp-av" src="${esc(t.avatar)}" alt="" referrerpolicy="no-referrer">` : '') +
+          (t.avatar ? `<img class="twp-av" src="${esc(safeImgUrl(t.avatar))}" alt="" referrerpolicy="no-referrer">` : '') +
           `<b>${esc(t.author || '')}</b><span class="twp-hd">@${esc(t.handle || '')}</span>` +
           `<span class="twp-d">${esc((t.date || '').replace(/-/g, '.'))}</span>` +
         `</div>` +
         (t.photos && t.photos.length
           ? `<div class="twp-imgs">` + t.photos.slice(0, 4).map((u, i) =>
-              `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-full="${esc((t.photoFull || [])[i] || u)}">`).join('') + `</div>`
+              `<img src="${esc(safeImgUrl(u))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-full="${esc(safeImgUrl((t.photoFull || [])[i] || u))}">`).join('') + `</div>`
           : '') +
         (t.quote ? `<div class="twp-quote">↪ <b>@${esc(t.quote.handle || '')}</b> ${esc(tweetFirstLine(t.quote.text, 90))}</div>` : '') +
         `<div class="twp-msg${twState === 'fail' ? ' err' : ''}">${esc(msg)}</div>`;
       el.querySelectorAll('img[data-full]').forEach(im => {
-        im.onclick = () => window.open(im.dataset.full, '_blank', 'noopener');
+        im.onclick = () => { const u = safeImgUrl(im.dataset.full); if (u) window.open(u, '_blank', 'noopener'); };
       });
     }
 
@@ -444,7 +445,7 @@ export function openVideoAddForm(opts){
       if (st.duration) bits.push(fmtDur(st.duration) || st.duration);
       if (st.short) bits.push('쇼츠');
       el.hidden = false;
-      el.innerHTML = `<img src="${esc(thumb)}" alt="" loading="lazy" data-fallback="${PLACEHOLDER}">` +
+      el.innerHTML = `<img src="${esc(safeImgUrl(thumb))}" alt="" loading="lazy" data-fallback="${PLACEHOLDER}">` +
         `<div class="cv-prev-t"><b>${esc(title || '제목 없음')}</b>` +
         (bits.length ? `<small>${esc(bits.join(' · '))}</small>` : '') +
         (st.state === 'loading' ? `<small class="cv-wait">불러오는 중…</small>` : '') +

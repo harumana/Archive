@@ -8,6 +8,7 @@ import { builtinEnabled, enableBuiltin } from '../core/presets.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { TODAY, esc, fmtUpdated } from '../core/utils/format.js';
+import { safeUrl } from '../core/utils/url.js';
 import { renderChips, setSec, shareUrl } from './channels.js';
 import { copyText } from './share.js';
 import { closeSheet } from './sheet.js';
@@ -57,7 +58,7 @@ function settingsSectionsHtml(prevOpen){
     const appUrl = appPageUrl();
     const linkBody =
       `<p class="set-desc">지금 보고 있는 이 화면 그대로를 사파리 같은 외부 브라우저에서 열거나, 주소를 복사해 둘 수 있어요. 프리셋(<b>?preset=</b>)도 같이 넘어가요.</p>` +
-      `<a class="btn-primary" id="appOpen" href="${esc(appUrl)}" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none">외부 링크로 열기</a>` +
+      `<a class="btn-primary" id="appOpen" href="${esc(safeUrl(appUrl))}" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none">외부 링크로 열기</a>` +
       `<div class="share-row" style="margin-top:6px"><input id="appUrl" readonly value="${esc(appUrl)}"><button type="button" id="appCopy">앱 링크 복사</button></div>`;
 
     const backupBody =

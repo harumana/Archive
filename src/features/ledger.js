@@ -8,6 +8,7 @@ import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { normHex, paletteColor } from '../core/utils/color.js';
 import { TODAY, esc } from '../core/utils/format.js';
+import { safeImgUrl } from '../core/utils/url.js';
 import { sheetHeadHtml } from './channels.js';
 import { openLedgerSheet, openShipSheet } from './ledger-entry.js';
 import { closeSheet, openLgYmPicker } from './sheet.js';
@@ -641,7 +642,7 @@ function lgRowHtml(r, total, otherTotal){
     const otherCur = lgOtherCur();
     const approx = total > 0 ? otherTotal * (Math.max(0, r.value) / total) : 0;
     const av = `<i style="background:${esc(info.color)}">${esc((info.name || '?').slice(0, 1))}</i>` +
-      (info.avatar ? `<img src="${esc(info.avatar)}" alt="" referrerpolicy="no-referrer" onerror="if(!this.dataset.r){this.dataset.r=1;setTimeout(()=>{this.src=this.src},600)}else{this.style.display='none'}">` : '');
+      (info.avatar ? `<img src="${esc(safeImgUrl(info.avatar))}" alt="" referrerpolicy="no-referrer" data-imgerr="retry">` : '');
 
     let detail = '';
     if (open) {

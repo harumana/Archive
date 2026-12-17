@@ -8,6 +8,7 @@ import { BM_SVG, EXT_SVG, PLACEHOLDER, STAR_SVG, YT_SVG } from '../core/icons.js
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { esc, fmtClock, fmtDur, fmtTime, isYtUrl, parseSegTime, parseTsSeconds, playableVideoId, ytUrlOf } from '../core/utils/format.js';
+import { safeImgUrl, safeUrl } from '../core/utils/url.js';
 import { getFiltered } from './filters.js';
 import { openAddForm, openVideoAddForm } from './forms.js';
 import { renderList } from './list.js';
@@ -31,7 +32,7 @@ export function heroImgHtml(it){
     const imgFit = it.isCustom ? 'object-fit:contain;background:#0e1014' : '';
     const twFull = (it.tweet && it.tweet.photoFull) || [];
     const src = thumbSrc(it);
-    return `<img src="${esc(src)}" data-fallback="${PLACEHOLDER}" alt="" style="${imgFit}"${isTweetImg(src) ? ' referrerpolicy="no-referrer" data-full="' + esc(twFull[0] || src) + '"' : ''}>`;
+    return `<img src="${esc(safeImgUrl(src))}" data-fallback="${PLACEHOLDER}" alt="" style="${imgFit}"${isTweetImg(src) ? ' referrerpolicy="no-referrer" data-full="' + esc(twFull[0] || src) + '"' : ''}>`;
   }
 
 function heroPlayNative(vid, it){
@@ -182,7 +183,7 @@ export function openDetail(it){
       const allShots = memoShotsOf(it);
       const shots = allShots.slice(1);
       if (shots.length) h += `<div class="img-gallery">` + shots.map((src, i) =>
-        `<img src="${esc(src)}" alt=""${isTweetImg(src) ? ' referrerpolicy="no-referrer" data-full="' + esc(twFull[i + 1] || src) + '"' : ''}>`).join('') + `</div>`;
+        `<img src="${esc(safeImgUrl(src))}" alt=""${isTweetImg(src) ? ' referrerpolicy="no-referrer" data-full="' + esc(safeImgUrl(twFull[i + 1] || src)) + '"' : ''}>`).join('') + `</div>`;
     }
     if (it.tweet && it.tweet.quote) {
       h += `<div class="dt-quote">↪ <b>@${esc(it.tweet.quote.handle || '')}</b> ${esc(tweetFirstLine(it.tweet.quote.text, 120))}</div>`;
@@ -211,11 +212,11 @@ export function openDetail(it){
     S.detailYtBase = ''; S.detailYtId = '';
     if (!it.isCustom && ytUrl && isYtUrl(ytUrl)) {
       S.detailYtBase = ytUrl; S.detailYtId = playId;
-      bottomParts += `<a class="btn-watch state link-orig" id="linkYtBtn" href="${esc(ytLinkHref(ytUrl, playId))}" target="_blank" rel="noopener" aria-label="유튜브에서 열기" title="유튜브에서 열기">${YT_SVG}</a>`;
+      bottomParts += `<a class="btn-watch state link-orig" id="linkYtBtn" href="${esc(safeUrl(ytLinkHref(ytUrl, playId)))}" target="_blank" rel="noopener" aria-label="유튜브에서 열기" title="유튜브에서 열기">${YT_SVG}</a>`;
     }
 
     if (it.isCustom && ytUrl) {
-      bottomParts += `<a class="btn-watch state link-orig" id="linkOrigBtn" href="${esc(ytUrl)}" target="_blank" rel="noopener" title="원문 열기">${EXT_SVG}<span>원문</span></a>`;
+      bottomParts += `<a class="btn-watch state link-orig" id="linkOrigBtn" href="${esc(safeUrl(ytUrl))}" target="_blank" rel="noopener" title="원문 열기">${EXT_SVG}<span>원문</span></a>`;
     }
     if (!isMemo) {
       bottomParts += `<button type="button" class="btn-watch state bm${todo ? ' todo-on' : ''}" id="todoBtn" title="보관함 담기 · 볼 예정" aria-label="보관함 담기" aria-pressed="${todo ? 'true' : 'false'}">${BM_SVG}</button>`;
@@ -238,7 +239,7 @@ export function openDetail(it){
       const sec = parseTsSeconds(tok);
       if (sec == null || !ytUrl || it.isCustom) return `<span class="ts-chip">${esc(tok)}</span>`;
       const sep = ytUrl.includes('?') ? '&' : '?';
-      return `<a class="ts-chip" href="${esc(ytUrl + sep + 't=' + sec)}" target="_blank" rel="noopener"><span>▶</span>${esc(tok)}</a>`;
+      return `<a class="ts-chip" href="${esc(safeUrl(ytUrl + sep + 't=' + sec))}" target="_blank" rel="noopener"><span>▶</span>${esc(tok)}</a>`;
     }).join('');
 
     const hasNote = !!(memo || tsVal);
@@ -274,7 +275,7 @@ export function openDetail(it){
     sheetBack.classList.add('open');
     sheetBody.querySelectorAll('img[data-full]').forEach(im => {
       im.style.cursor = 'zoom-in';
-      im.onclick = ev => { ev.stopPropagation(); window.open(im.dataset.full, '_blank', 'noopener'); };
+      im.onclick = ev => { ev.stopPropagation(); const u = safeImgUrl(im.dataset.full); if (u) window.open(u, '_blank', 'noopener'); };
     });
 
     $('closeSheet').onclick = closeSheet;
@@ -296,7 +297,7 @@ export function openDetail(it){
       try { sec = segNowTime(); } catch (e) { sec = 0; }
       if (!sec || sec < 0) sec = Math.max(0, Math.floor((segState.items[segState.idx] || {}).start || 0));
       const sep = base.includes('?') ? '&' : '?';
-      ytOpenBtn.href = base + sep + 't=' + Math.floor(sec) + 's';
+      ytOpenBtn.href = safeUrl(base + sep + 't=' + Math.floor(sec) + 's') || '#';
       try { if (segState.player && segState.player.pauseVideo) segState.player.pauseVideo(); } catch (e) {}
     });
 

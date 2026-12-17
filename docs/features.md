@@ -266,3 +266,9 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **중복 제거**: `customImg` 와 `imgs[0]` 에 같은 사진을 두 번 담지 않습니다. 카드 썸네일은 `imgs?.[0] || customImg` 순서로 읽고, `customImg` 는 사진이 없을 때의 대표 아바타(X 프로필)만 담습니다.
 - **드라이브 백업·JSON 내보내기**는 `backupValueOf` 가 저장소 사진을 다시 합쳐 `imgs` 로 싣습니다(`customImg`·`imgRef` 는 빼서 파일 크기를 절반 가까이 줄임). 내려받을 때(`mergeRemote`·`복원하기`)는 사진을 저장소로 옮기고 글자만 남기므로, 백업이 수 MB 여도 `QuotaExceededError` 가 나지 않습니다. 사진이 사라진 기기에서 빈 사본을 올려 드라이브 사진을 지우지 않도록, `imgRef` 는 있는데 사진이 없는 키는 백업에서 뺍니다.
 - 사용자가 고르는 사진은 Canvas 로 **긴 변 900px · JPEG q0.78** 로 줄입니다(`compressImageFile`, EXIF 회전은 `createImageBitmap imageOrientation:'from-image'`).
+
+## 수집 안전장치 · 보안 (v2.2.34)
+
+- **수집기 가드** — `data/channels/*.json` 을 덮어쓰기 전에 `scripts/collector_guard.py` 가 ① 항목마다 `id`·`title`·`date` 가 있는지, ② 기존 5건 이상이던 파일이 0건이나 50% 넘게 줄지 않았는지 봅니다. 걸리면 그 파일은 그대로 두고 실행 기록에 경고만 남기며, 다른 채널은 정상 갱신됩니다. 전량 재생성은 `build_data.py --force`.
+- **CSP** — `index.html` 에 `Content-Security-Policy` 메타를 넣어 스크립트·접속·프레임 대상을 제한했습니다. 인라인 이벤트 핸들러 대신 `data-imgerr`(깨진 이미지 숨김·재시도)를 쓰고, 새 외부 API 는 `connect-src` 에 호스트를 더해야 합니다.
+- **주소 검사** — `href`·`src`·`window.open` 으로 나가는 주소는 `src/core/utils/url.js` 의 `safeUrl()`·`safeImgUrl()` 을 거쳐 `http:`·`https:`·`/`·`./`·`#` 만 통과합니다.
