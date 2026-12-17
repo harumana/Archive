@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-17T18:01:19+09:00",
- "generated": "2026-12-17T18:01:19+09:00",
- "total": 22025,
+ "updated": "2026-12-17T18:31:07+09:00",
+ "generated": "2026-12-17T18:31:07+09:00",
+ "total": 22028,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -65,7 +65,7 @@
   },
   "skm": {
    "name": "3SKM",
-   "count": 493
+   "count": 494
   },
   "splare": {
    "name": "스프레아",
@@ -97,7 +97,7 @@
   },
   "kuzuha": {
    "name": "쿠즈하",
-   "count": 944
+   "count": 945
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
@@ -117,7 +117,7 @@
   },
   "saikiittetsu": {
    "name": "사이키 잇테츠",
-   "count": 30
+   "count": 31
   },
   "akagiwen": {
    "name": "아카기 웬",
