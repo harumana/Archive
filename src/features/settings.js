@@ -23,6 +23,12 @@ import { SUM_PREFIX, loadSummaries, normSummaryRec } from '../services/summaries
 import { loadTags, normTagList, saveTagMap, userTagCount } from '../services/tags.js';
 import { requestRefresh, requestRender, requestTab } from '../core/bus.js';
 
+/** 지금 보고 있는 화면의 주소 — 프리셋(?preset=) 같은 쿼리는 그대로 두고 해시만 뺀다 */
+function appPageUrl(){
+    const u = new URL(location.href);
+    return u.origin + u.pathname + u.search;
+  }
+
 function settingsSectionsHtml(prevOpen){
     const p = prevOpen || {};
     const keys = [];
@@ -48,6 +54,12 @@ function settingsSectionsHtml(prevOpen){
         : `<button type="button" class="btn-primary" id="driveOn" style="display:block;width:100%;text-align:center">구글 계정으로 연결</button>`) +
       `<div class="cc-msg" id="driveMsg">${esc(syncState.err || syncState.note || '')}</div>`;
 
+    const appUrl = appPageUrl();
+    const linkBody =
+      `<p class="set-desc">지금 보고 있는 이 화면 그대로를 사파리 같은 외부 브라우저에서 열거나, 주소를 복사해 둘 수 있어요. 프리셋(<b>?preset=</b>)도 같이 넘어가요.</p>` +
+      `<a class="btn-primary" id="appOpen" href="${esc(appUrl)}" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none">외부 링크로 열기</a>` +
+      `<div class="share-row" style="margin-top:6px"><input id="appUrl" readonly value="${esc(appUrl)}"><button type="button" id="appCopy">앱 링크 복사</button></div>`;
+
     const backupBody =
       `<p class="set-desc">지금 내 최애 조합으로 열리는 링크예요.</p>` +
       `<div class="share-row"><input id="shareUrl" readonly value="${esc(shareUrl())}"><button type="button" id="shareCopy">링크 복사</button></div>` +
@@ -71,7 +83,8 @@ function settingsSectionsHtml(prevOpen){
       `</div>` +
       `<button type="button" class="btn-sec" id="dataRefresh" style="width:100%;margin-top:10px">지금 새로고침 <small style="font-weight:600;color:var(--ink3)">· 내 라이버 최근 방송까지</small></button>`;
 
-    return setSec('drive', '구글 드라이브 동기화', driveConnected() ? '연결됨' : '기기 바뀜 대비', driveBody, !!p.drive) +
+    return setSec('link', '외부 링크', '사파리로 열기 · 주소 복사', linkBody, !!p.link) +
+      setSec('drive', '구글 드라이브 동기화', driveConnected() ? '연결됨' : '기기 바뀜 대비', driveBody, !!p.drive) +
       setSec('backup', '공유 · 백업', '', backupBody, !!p.backup) +
       setSec('preset', '기본 채널', builtinEnabled() ? '켜짐' : '숨김', presetBody, !!p.preset) +
       setSec('data', '데이터', '', dataBody, !!p.data);
@@ -156,6 +169,13 @@ function bindSettingsPage(){
       toast('드라이브 연결을 끊었어요');
       setTimeout(() => location.reload(), 300);
     };
+
+    if ($('appCopy')) $('appCopy').onclick = async () => {
+      const ok = await copyText(appPageUrl());
+      toast(ok ? '앱 링크를 복사했어요!' : '복사에 실패했어요. 주소를 길게 눌러 복사해 주세요.');
+    };
+    const appUrlInput = $('appUrl');
+    if (appUrlInput) appUrlInput.onclick = () => appUrlInput.select();
 
     if ($('shareCopy')) $('shareCopy').onclick = async () => {
       const ok = await copyText(shareUrl());
