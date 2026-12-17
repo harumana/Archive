@@ -201,10 +201,18 @@ function mergeRemote(remote){
         if (!robj || !robj.id) return;
         const hadPhotos = !!(photoMap.get(robj.id) && photoMap.get(robj.id).imgs.length);
         absorbCustomPhotos(robj);
-        if (localStorage.getItem(k) === null) {
+        const rawLocal = localStorage.getItem(k);
+        if (rawLocal === null) {
           try { localStorage.setItem(k, JSON.stringify(stripCustomForLocal(robj))); changed = true; } catch (e) {}
-        } else if (!hadPhotos && photoMap.has(robj.id)) {
-          if (refreshCustomKey(k)) changed = true;
+        } else {
+          let lobj = null; try { lobj = JSON.parse(rawLocal); } catch (e) { lobj = null; }
+          const fixXKind = !!(lobj && lobj.kind === 'x' && robj.kind === 'memo');
+          const newer = !!(robj.updatedAt && (!lobj || !lobj.updatedAt || robj.updatedAt > lobj.updatedAt));
+          if (fixXKind || newer) {
+            try { localStorage.setItem(k, JSON.stringify(stripCustomForLocal(robj))); changed = true; } catch (e) {}
+          } else if (!hadPhotos && photoMap.has(robj.id)) {
+            if (refreshCustomKey(k)) changed = true;
+          }
         }
         return;
       }
