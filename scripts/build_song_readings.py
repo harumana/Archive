@@ -4,7 +4,8 @@
 `data/setlists.json` 의 모든 고유 곡명·원곡 아티스트명(한자·가나 포함)에 대해
   - 한국어 한자음 (한자 → 한국 한자음, 예: 平行線 → 평행선)
   - 일본어 독음 (히라가나 + 장음 축약형, 예: へいこうせん → 헤이코우센 / 헤이코센)
-  - 한국에서 널리 쓰는 한국어 제목 (scripts/song-reading-overrides.json)
+  - 한국에서 널리 쓰는 한국어 제목 (data/setlist-ko-titles-full.json, 나루 릴레이 3,633곡)
+  - 수동 보정 (scripts/song-reading-overrides.json)
 을 담은 경량 맵을 만든다. 앱(src/services/search.js)은 이 파일을 Setlist 진입 시
 지연 로드해 곡 카드의 검색 hay 에 읽기를 덧붙인다 — 그래서 한자 곡명이
 `평행선`·`헤이코센`·`헤이코우센` 어느 쪽으로도 걸린다.
@@ -33,12 +34,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SETLISTS = os.path.join(ROOT, 'data', 'setlists.json')
 OVERRIDES = os.path.join(HERE, 'song-reading-overrides.json')
-NARU_KO = os.path.join(HERE, 'setlist-ko-naru.json')
+NARU_KO = os.path.join(ROOT, 'data', 'setlist-ko-titles-full.json')
+NARU_KO_LEGACY = os.path.join(HERE, 'setlist-ko-naru.json')
 OUT = os.path.join(ROOT, 'data', 'setlist-search-index.json')
 
-# 나루(릴레이)가 보내온 한국어 의역 제목 561건 — 원제 뒤에 구분자가 붙은 표기
+# 나루(릴레이)가 보내온 한국어 의역 제목 — 원제 뒤에 구분자가 붙은 표기
 # (예: `夢灯籠 / Dream Lantern`)까지 같은 곡으로 본다.
 SEP_CHARS = set('/　(/（[［「『,、:：-―〜~')
+# 세트리스트의 트랙 번호 접두(`85. カタオモイ`, `M1. 晩餐歌`, `10.Hello,Worker`)를 떼고 맞춘다.
+TRACK_NO_RE = re.compile(r'^\s*(?:[Mm＃#]?\d+)\s*[.)．、:：]\s*')
 
 KANJI_RE = re.compile(r'[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0002ffff]')
 KANA_RE = re.compile(r'[\u3040-\u30ff\u31f0-\u31ff]')
@@ -103,35 +107,61 @@ def load_override():
     return {'songs': d.get('songs') or {}, 'artists': d.get('artists') or {}}
 
 
-def load_naru_ko():
-    """나루 릴레이 한국어 제목 목록 → {정규화 원제: {'ja': 원문, 'ko': [한국어 제목, 별칭…]}}."""
-    try:
-        with open(NARU_KO, encoding='utf-8') as f:
-            rows = json.load(f)
-    except FileNotFoundError:
-        return {}
-    out = {}
+def load_naru_entries():
+    """나루 릴레이 한국어 제목 목록 → [{'ja': 원문, 'ko': [한국어 제목, 별칭…]}].
+
+    `data/setlist-ko-titles-full.json`({"songs": [{ja, ko, aliases…}]})을 먼저 읽고,
+    없으면 예전 `scripts/setlist-ko-naru.json`(배열)으로 떨어진다.
+    """
+    for path in (NARU_KO, NARU_KO_LEGACY):
+        try:
+            with open(path, encoding='utf-8') as f:
+                raw = json.load(f)
+        except FileNotFoundError:
+            continue
+        rows = raw.get('songs') if isinstance(raw, dict) else raw
+        if isinstance(rows, list):
+            return naru_rows_to_entries(rows)
+    return []
+
+
+def naru_rows_to_entries(rows):
+    out = []
     for r in rows if isinstance(rows, list) else []:
         if not isinstance(r, dict):
             continue
         ja = str(r.get('ja') or '').strip()
         if not ja:
             continue
-        slot = out.setdefault(squeeze(ja.replace('\u3000', '/')), {'ja': ja, 'ko': []})
+        ko = []
         for k in [r.get('ko')] + list(r.get('aliases') or []):
             k = squeeze(k)
-            if k and k not in slot['ko']:
+            if k and k not in ko:
+                ko.append(k)
+        out.append({'ja': ja, 'key': squeeze(unicodedata.normalize('NFKC', ja.replace('\u3000', '/'))), 'ko': ko})
+    return out
+
+
+def naru_map_of(entries):
+    """정규화 원제 → 첫 항목. 같은 원문이 여러 번 나오면 하나로 묶는다(문자만 다른 표기는 따로 남긴다)."""
+    out = {}
+    for e in entries:
+        slot = out.setdefault(e['key'], {'ja': e['ja'], 'ko': []})
+        for k in e['ko']:
+            if k not in slot['ko']:
                 slot['ko'].append(k)
     return out
 
 
-def naru_ko_by_text(texts, naru):
-    """원제와 구분자만 다른 세트리스트 표기까지 같은 한국어 제목을 붙인다."""
+def naru_ko_by_text(texts, entries):
+    """원제와 트랙 번호·구분자만 다른 세트리스트 표기까지 같은 한국어 제목을 붙인다."""
+    naru = naru_map_of(entries)
     out = {}
     for nj, slot in naru.items():
         for t in texts:
-            nt = squeeze(str(t).replace('\u3000', '/'))
-            if nt == nj or (nt.startswith(nj) and len(nt) > len(nj) and nt[len(nj)] in SEP_CHARS):
+            nt = squeeze(unicodedata.normalize('NFKC', str(t).replace('\u3000', '/')))
+            bare = TRACK_NO_RE.sub('', nt)
+            if nt == nj or bare == nj or (nt.startswith(nj) and len(nt) > len(nj) and nt[len(nj)] in SEP_CHARS):
                 arr = out.setdefault(t, [])
                 for k in slot['ko']:
                     if k not in arr:
@@ -226,8 +256,8 @@ def build():
                 kana_out.append(k)
         return [text, ' '.join(ko), ' '.join(kana_out)]
 
-    naru = load_naru_ko()
-    naru_map = naru_ko_by_text(titles | artists, naru)
+    entries = load_naru_entries()
+    naru_map = naru_ko_by_text(titles | artists, entries)
 
     rows = []
     for text in sorted(titles):
@@ -239,11 +269,13 @@ def build():
         rows.append(('artist', row_for(text, ov['artists'].get(text), naru_map.get(text))))
         seen_text.add(text)
     # 나루 목록에만 있는 원제 — 아직 세트리스트에 없어도 나중에 그 곡이 들어오면 바로 걸리게.
-    for nj in sorted(naru):
-        ja = naru[nj]['ja']
+    # (문자만 다른 같은 곡 표기도 각각 행을 남긴다 — 카드 제목이 그 표기일 수 있다.)
+    for e in entries:
+        ja = e['ja']
         if ja in seen_text:
             continue
-        rows.append(('naru', row_for(ja, ov['songs'].get(ja), naru[nj]['ko'])))
+        rows.append(('naru', row_for(ja, ov['songs'].get(ja), e['ko'])))
+        seen_text.add(ja)
 
     # 한자·가나가 없는 항목(예: Lemon)은 수동 보정이 있을 때만 남긴다.
     # 가나뿐인 제목은 원문에 이미 가나가 있어 앱이 그대로 한글로 옮겨 검색하므로,

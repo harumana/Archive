@@ -132,18 +132,22 @@ const setMisses = kanjiTitles.filter(t => {
 ok(setMisses.length === 0, '한자 곡명 전곡 곡명 집합으로 검색', setMisses.slice(0, 8).join(' / '));
 
 /* ── 나루 한국어 제목 목록이 전부 인덱스에 들어갔는지 ── */
-const NARU = JSON.parse(fs.readFileSync(new URL('../scripts/setlist-ko-naru.json', import.meta.url), 'utf8'));
+const NARU_ALL = JSON.parse(fs.readFileSync(new URL('../data/setlist-ko-titles-full.json', import.meta.url), 'utf8'));
+const NARU = Array.isArray(NARU_ALL.songs) ? NARU_ALL.songs : [];
 const naruMiss = [];
 NARU.forEach(e => {
   const ja = String((e && e.ja) || '').trim();
-  const ko = String((e && e.ko) || '').trim();
-  if (!ja || !ko) return;
+  const kos = [String((e && e.ko) || '').trim(), ...((e && e.aliases) || []).map(k => String(k || '').trim())].filter(Boolean);
+  if (!ja || !kos.length) return;
   const row = rowOf.get(ja);
   if (!row) { naruMiss.push(ja + ' (행 없음)'); return; }
-  if (String(row[1] || '').toLowerCase().replace(/\s+/g, '').indexOf(ko.toLowerCase().replace(/\s+/g, '')) < 0) naruMiss.push(`${ko} ⊄ ${ja}`);
+  const flat = String(row[1] || '').toLowerCase().replace(/\s+/g, '');
+  for (const ko of kos) {
+    if (flat.indexOf(ko.toLowerCase().replace(/\s+/g, '')) < 0) naruMiss.push(`${ko} ⊄ ${ja}`);
+  }
 });
-ok(naruMiss.length === 0, '나루 한국어 제목 561건 병합', naruMiss.slice(0, 6).join(' / '));
-ok(NARU.length >= 570, '나루 목록 크기', String(NARU.length));
+ok(naruMiss.length === 0, '나루 한국어 제목 전곡 병합', naruMiss.slice(0, 6).join(' / '));
+ok(NARU.length >= 3600, '나루 목록 크기', String(NARU.length));
 
 /* 읽기 없는 곡(가나·영문만)도 원문으로는 그대로 걸린다 */
 ok(hit('残酷な天使のテーゼ', '残酷な天使のテーゼ', ''), '가나 혼합 원문 검색');
