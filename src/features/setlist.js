@@ -14,7 +14,7 @@ import { isShortOrClip } from '../services/channel-model.js';
 import { isPersonal } from '../services/custom-videos.js';
 import { findItemById } from '../services/library.js';
 import { LIVER_DICT } from '../services/liver-dict.js';
-import { hitSearch, searchTermsCached } from '../services/search.js';
+import { hitSearch, searchTermsCached, songTitlesMatching } from '../services/search.js';
 import { SEG_PREFIX, mechaMembers, segRecOf, setlistsOf } from '../services/setlists.js';
 import { itemTitle } from '../services/summaries.js';
 import { normName } from '../services/x-post.js';
@@ -121,7 +121,7 @@ export function renderSetlistBrowse(){
     box.innerHTML =
         `<div class="slg-tools" id="slgTools"${showSlSearch ? '' : ' hidden'}>` +
           `<div class="slg-search"><span class="slg-search-ic" aria-hidden="true">${SEARCH_SVG}</span>` +
-          `<input type="text" id="slgQ" placeholder="곡 · 원곡 · 라이버 검색" autocomplete="off" enterkeyhint="search" value="${esc(S.slq || '')}">` +
+          `<input type="text" id="slgQ" placeholder="곡 · 원곡 · 라이버 (한글 독음 OK)" autocomplete="off" enterkeyhint="search" value="${esc(S.slq || '')}">` +
           `</div>` +
         `</div>` +
       `<div class="slg-count-row">${qChip}<span class="slg-count" id="slgCount"></span>${sortHtml}</div>` +
@@ -251,13 +251,19 @@ function renderSlgList(){
       const memArr = p.members || [];
       const memText = memArr.map(slgLiverSearchText).join(' ');
       const hay = [p.title, p.orig, memText, p.bt, p.singers].join(' ');
+      // 곡명·원곡 한자는 한글 읽기·독음으로도 걸린다(짧은 hay 로 따로 비교).
+      const needReadings = /[가-힣]/.test(q) || /[\u3040-\u30ff]/.test(q);
       return qParts.every(pt => {
         if (pt === '솔로' || pt === '1인') return memArr.length === 1;
         if (pt === '듀엣' || pt === '2인') return memArr.length === 2;
         if (pt === '3인') return memArr.length === 3;
         if (pt === '4인') return memArr.length === 4;
         if (pt === '단체') return memArr.length >= 4;
-        return hitSearch(hay, searchTermsCached(pt));
+        if (hitSearch(hay, searchTermsCached(pt))) return true;
+        if (!needReadings) return false;
+        // 한자 곡명은 한글 읽기·독음으로도 — 곡별 짧은 hay 대신 검색어에 걸린 곡명 집합으로 본다.
+        const songHits = songTitlesMatching(pt);
+        return songHits.has(p.title) || songHits.has(p.orig);
       });
     };
     const perfs = qParts.length ? basePerfs.filter(perfMatchesQ) : basePerfs;

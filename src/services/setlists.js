@@ -9,6 +9,7 @@ import { chObj } from './channel-model.js';
 import { customChannels } from './channels.js';
 import { scheduleSync } from './drive.js';
 import { requestRender } from '../core/bus.js';
+import { ensureSongSearchIndex, songTitlesMatching } from './search.js';
 
 export const SEG_PREFIX = 'seg_';
 
@@ -73,6 +74,7 @@ export function scheduleSubsSync(){
   }
 
 export function ensureSetlists(){
+    loadSongReadings();
     if (S.setlistMap) return Promise.resolve(S.setlistMap);
     if (S.setlistPromise) return S.setlistPromise;
     S.setlistPromise = Promise.all([
@@ -94,10 +96,34 @@ export function ensureSetlists(){
 
 export function setlistsOf(vid){ return (S.setlistMap && vid && S.setlistMap[vid]) || []; }
 
+/* Setlist 화면에 들어올 때 곡 읽기 인덱스를 한 번만 지연 로드한다.
+ * 도착하면 검색어가 이미 입력돼 있어도 다시 그려서 한자 곡명이 바로 걸리게 한다. */
+let songReadingsAsked = false;
+
+function loadSongReadings(){
+    if (songReadingsAsked) return;
+    songReadingsAsked = true;
+    ensureSongSearchIndex().then(m => { if (m) requestRender(); }).catch(() => {});
+  }
+
 export function setlistHay(id){
     const arr = setlistsOf(id);
     if (!arr.length) return '';
     return arr.map(s => (s.title || '') + ' ' + (s.orig || '')).join(' ');
+  }
+
+/** 이 방송 세트리스트의 곡명·원곡명이 검색어에 걸리는지 — 한자 곡명은 한글 읽기로도 비교한다.
+ *  곡 카드 본문 hay 에 읽기를 붙이면 hay 가 길어져 검색이 느려져, 읽기 비교는 짧은 문자열로 따로 한다. */
+export function setlistSongMatch(id, terms){
+    if (!terms || !terms.length) return true;
+    // 읽기 비교는 한글·가나 검색어에만 필요하다(한자·영문 검색어는 제목 그대로 걸린다).
+    const q0 = String(terms[0] || '');
+    if (!/[가-힣]/.test(q0) && !/[\u3040-\u30ff]/.test(q0)) return false;
+    const arr = setlistsOf(id);
+    if (!arr.length) return false;
+    const songHits = songTitlesMatching(q0);
+    if (!songHits.size) return false;
+    return arr.some(s => songHits.has(String((s && s.title) || '').trim()) || songHits.has(String((s && s.orig) || '').trim()));
   }
 
 let segCounts = null;

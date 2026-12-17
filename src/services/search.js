@@ -1,6 +1,6 @@
 /** services/search */
 
-import { hangulLooseCached, kanaToHangul, kanaToHangulAlt, kanaToHangulCoda } from '../core/utils/text.js';
+import { KANA_RE, hangulLooseCached, kanaToHangul, kanaToHangulAlt, kanaToHangulCoda } from '../core/utils/text.js';
 import { LIVER_DICT } from './liver-dict.js';
 
 const SEARCH_SYN_GROUPS = [
@@ -26,6 +26,93 @@ let SEARCH_SYN_NORM = SEARCH_SYN_GROUPS.map(g => g.map(squeezeQ));
 let SEARCH_SYN_EXTRA_NORM = SEARCH_SYN_EXTRA.map(([k, v]) => [k.map(squeezeQ), v.map(squeezeQ)]);
 
 let searchTermsCache = { q: null, terms: [] };
+
+/* ── 곡 읽기 인덱스 ────────────────────────────────────────────
+ * data/setlist-search-index.json 은 setlists.json 의 고유 곡명·원곡명마다
+ * 한국어 한자음과 일본어 독음(가나 + 장음 축약형)을 담는다. 검색어에 읽기가 걸리는
+ * 곡명을 songTitlesMatching 으로 한 번에 뽑아 쓰므로, 한자 곡명 平行線 이
+ * 평행선·헤이코센·헤이코우센·へいこうせん 어느 쪽으로도 걸린다.
+ * Setlist 화면에 들어갈 때 한 번만 지연 로드한다. */
+let SONG_READINGS = null;
+let SONG_HAY = new Map();
+let songReadingsPromise = null;
+
+/** Replace the song-reading map from already-parsed index JSON (also the test hook). */
+export function applySongSearchIndex(d){
+    const rows = (d && Array.isArray(d.rows)) ? d.rows : [];
+    const m = new Map();
+    rows.forEach(r => {
+      if (!Array.isArray(r)) return;
+      const text = String(r[0] || '').trim();
+      if (!text) return;
+      const parts = [];
+      const ko = String(r[1] || '').trim();
+      const kana = String(r[2] || '').trim();
+      if (ko) parts.push(ko);
+      if (kana) {
+        // 가나는 원문 그대로 넣지 않는다 — hitSearch 가 매번 hay 전체를 가나→한글로
+        // 옮기는 비용이 커서(곡 8천여 개), 한글 옮김만 미리 넣는다. 가나 검색어는
+        // searchTermsOf 에서 한글로 바꿔 쓴다.
+        parts.push(kanaToHangul(kana), kanaToHangulAlt(kana));
+      }
+      m.set(text, parts.filter(Boolean).join(' '));
+    });
+    SONG_READINGS = m;
+    SONG_HAY = new Map();
+    searchTermsCache = { q: null, terms: [] };
+  }
+
+/** Load the song-reading index once (idempotent, safe to call from boot). */
+export function ensureSongSearchIndex(){
+    if (songReadingsPromise) return songReadingsPromise;
+    songReadingsPromise = fetch('data/setlist-search-index.json', {cache: 'no-store'})
+      .then(res => res.ok ? res.json() : null)
+      .then(d => { if (d) applySongSearchIndex(d); return SONG_READINGS; })
+      .catch(() => null);
+    return songReadingsPromise;
+  }
+
+export function songIndexLoaded(){ return !!SONG_READINGS; }
+
+/** Reading hay for one song title / artist name (empty string when unknown).
+ *  카드 본문 hay 에는 붙이지 않고, 짧은 이 문자열로 따로 비교한다(검색 속도).
+ *  가나가 섞인 제목은 원문 대신 한글 옮김을 넣어 hitSearch 의 가나 변환을 건너뛴다. */
+export function songReadingHay(text){
+    if (!SONG_READINGS) return '';
+    const t = String(text || '').trim();
+    if (!t) return '';
+    const cached = SONG_HAY.get(t);
+    if (cached != null) return cached;
+    let v = SONG_READINGS.get(t) || '';
+    if (KANA_RE.test(t)) {
+      // 가나가 섞인 제목은 원문 대신 한글 옮김만 — hitSearch 의 hay 가나 변환을 건너뛴다.
+      v = [kanaToHangul(t), kanaToHangulAlt(t), v].filter(Boolean).join(' ');
+    } else {
+      v = t + (v ? ' ' + v : '');
+    }
+    // 한자음 토큰(예: 残酷な天使 → 잔혹な천사)에 남은 가나도 여기서 한글로 옮긴다.
+    if (KANA_RE.test(v)) v = kanaToHangul(v) + ' ' + kanaToHangulAlt(v);
+    SONG_HAY.set(t, v);
+    return v;
+  }
+
+let SONG_HIT_CACHE = { q: null, set: null };
+const EMPTY_SET = new Set();
+
+/** 검색어에 읽기가 걸리는 곡명·원곡명 집합 — 카드마다 hay 를 만드는 대신 한 번만 훑는다. */
+export function songTitlesMatching(q){
+    const raw = squeezeQ(q);
+    if (!raw || !SONG_READINGS) return EMPTY_SET;
+    if (SONG_HIT_CACHE.q === raw) return SONG_HIT_CACHE.set;
+    // 가나로 친 검색어는 한글 독음으로 바꿔 비교한다(읽기 hay 는 한글로만 들어 있다).
+    const needle = /[\u3040-\u30ff]/.test(raw) ? squeezeQ(kanaToHangul(raw)) : raw;
+    const set = new Set();
+    SONG_READINGS.forEach((_, text) => {
+      if (songReadingHay(text).indexOf(needle) >= 0) set.add(text);
+    });
+    SONG_HIT_CACHE = { q: raw, set };
+    return set;
+  }
 
 /** Drop the memoised search expansion (the liver dictionary changes its inputs). */
 export function resetSearchTermsCache() {
@@ -57,6 +144,14 @@ function searchTermsOf(q){
       if (!hitGroup(k)) return;
       v.forEach(t => { if (t && out.indexOf(t) < 0) out.push(t); });
     });
+
+    // 가나로 친 검색어는 한글 독음으로도 찾는다(곡 읽기 인덱스가 한글로 들어 있어서).
+    if (/[\u3040-\u30ff]/.test(nq)) {
+      [kanaToHangul(nq), kanaToHangulAlt(nq)].forEach(t => {
+        const sq = squeezeQ(t);
+        if (sq && sq !== nq && out.indexOf(sq) < 0) out.push(sq);
+      });
+    }
 
     if (LIVER_DICT.loaded && nq.length >= 2) {
       LIVER_DICT.livers.forEach(lv => {

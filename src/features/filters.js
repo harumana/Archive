@@ -9,7 +9,7 @@ import { guestDisplayName, isShortOrClip, isUpcoming, matchItem } from '../servi
 import { allItems, extractHashtags, getMemo, isStar, isTodo, isWatched } from '../services/library.js';
 import { LIVER_DICT } from '../services/liver-dict.js';
 import { hitSearch, searchTermsCached } from '../services/search.js';
-import { setlistHay } from '../services/setlists.js';
+import { setlistHay, setlistSongMatch } from '../services/setlists.js';
 import { itemTitle, summaryText } from '../services/summaries.js';
 import { getTags, tagKeysOf } from '../services/tags.js';
 
@@ -50,7 +50,9 @@ export function passCommonFilter(it, q){
           }).join(' ')
         : '';
       const hay = [it.title, it.koTitle, itemTitle(it), it.summary, summaryText(it), getMemo(it.id), getTags(it).join(' '), (it.bullets || []).join(' '), setlistHay(it.id), ownHay, gHay].join(' ');
-      if (!hitSearch(hay, searchTermsCached(q))) return false;
+      const terms = searchTermsCached(q);
+      // 세트리스트 곡은 한자 곡명을 한글 읽기로도 찾는다(별도 짧은 hay 로 비교 — 긴 hay 를 늘리지 않으려고).
+      if (!hitSearch(hay, terms) && !setlistSongMatch(it.id, terms)) return false;
     }
     return true;
   }

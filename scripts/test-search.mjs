@@ -1,0 +1,157 @@
+/**
+ * 곡 검색 읽기 테스트 — 한자 곡명이 한국어 한자음·일본어 독음으로도 걸리는지.
+ *
+ * Run: npm test  (node scripts/test-search.mjs)
+ *
+ * data/setlist-search-index.json 은 data/setlists.json 의 모든 고유 곡명·원곡명
+ * (한자·가나)에 한국어 한자음과 일본어 독음을 붙인 인덱스다. 세트리스트 카드의
+ * 검색 hay 에 이 읽기를 덧붙이므로, 平行線 은 `평행선`·`헤이코센`·`헤이코우센`·
+ * `へいこうせん` 어느 쪽으로 쳐도 걸려야 한다.
+ */
+import fs from 'node:fs';
+
+/* ── 브라우저 없이 services/search.js 를 불러오기 위한 최소 스텁 ── */
+const stubEl = () => ({
+  id: '', value: '', textContent: '', innerHTML: '', style: {}, dataset: {},
+  classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+  setAttribute() {}, getAttribute() { return null; }, appendChild() {},
+  addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; },
+  remove() {}, focus() {}, click() {}
+});
+globalThis.document = {
+  getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
+  addEventListener() {}, createElement: () => stubEl(),
+  body: stubEl(), documentElement: stubEl(), head: stubEl()
+};
+globalThis.window = globalThis;
+globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {}, key() { return null; }, length: 0 };
+globalThis.fetch = () => Promise.resolve({ ok: false, json: () => Promise.resolve(null) });
+
+const { applySongSearchIndex, hitSearch, searchTermsCached, songReadingHay, songIndexLoaded, songTitlesMatching } =
+  await import('../src/services/search.js');
+
+const INDEX = JSON.parse(fs.readFileSync(new URL('../data/setlist-search-index.json', import.meta.url), 'utf8'));
+const SETLISTS = JSON.parse(fs.readFileSync(new URL('../data/setlists.json', import.meta.url), 'utf8'));
+
+let pass = 0;
+const fail = [];
+function ok(cond, name, extra) {
+  if (cond) pass++;
+  else fail.push(name + (extra ? ' — ' + extra : ''));
+}
+
+/* ── 인덱스 로드 ─────────────────────────────── */
+applySongSearchIndex(INDEX);
+ok(songIndexLoaded(), '인덱스 로드');
+ok(INDEX.rows.length > 4000, '인덱스 항목 수', String(INDEX.rows.length));
+
+/* 카드 검색 hay 와 같은 모양 — 제목·원곡 + 읽기 */
+const hay = (title, orig) => [title, orig || '', songReadingHay(title), songReadingHay(orig)].join(' ');
+const hit = (q, title, orig) => hitSearch(hay(title, orig), searchTermsCached(q));
+
+/* ── 핵심 케이스 ─────────────────────────────── */
+const CASES = [
+  ['평행선', '平行線'], ['헤이코센', '平行線'], ['헤이코우센', '平行線'], ['へいこうせん', '平行線'],
+  ['평행', '平行線'], ['平行線', '平行線'],
+  ['수평선', '水平線'], ['잔혹한 천사의 테제', '残酷な天使のテーゼ'], ['잔코쿠나텐시노테제', '残酷な天使のテーゼ'],
+  ['밤에 달리다', '夜に駆ける'], ['요루니카케루', '夜に駆ける'],
+  ['괴수의 하나우타', '怪獣の花唄'], ['만찬가', '晩餐歌'], ['군청', '群青'], ['봄을 알리다', '春を告げる'],
+  ['카나데', '奏'], ['카에데', '楓'], ['백일', '白日'], ['감전', '感電'], ['꽃에 망령', '花に亡霊'],
+  ['파랑과 여름', '青と夏'], ['점묘의 노래', '点描の唄'], ['쏘아올린 불꽃', '打上花火'], ['홍련화', '紅蓮華'],
+  ['구렌게', '紅蓮華'], ['불꽃', '炎'], ['회회기담', '廻廻奇譚'], ['신시대', '新時代'], ['오도리코', '踊り子'],
+  ['사랑을 전하고 싶다든가', '愛を伝えたいだとか'], ['마법의 융단', '魔法の絨毯'], ['벚꽃', '桜'], ['눈의 꽃', '雪の華'],
+  ['천본앵', '千本桜'], ['메리골드', 'マリーゴールド'], ['레몬', 'Lemon'], ['아이돌', 'アイドル'],
+  /* 나루(릴레이) 한국어 의역 제목 — work/naru-setlist-ko.json 병합분 */
+  ['밤을 달리다', '夜に駆ける'], ['괴물', '怪物'], ['축복', '祝福'], ['용자', '勇者'],
+  ['벚꽃비', '桜ノ雨 / Sakura no Ame'], ['꿈등롱', '夢灯籠 / Dream Lantern']
+];
+CASES.forEach(([q, title]) => ok(hit(q, title, ''), `${q} → ${title}`));
+
+/* 세트리스트 카드가 실제로 쓰는 경로 — 검색어에 걸린 곡명 집합 */
+ok(songTitlesMatching('평행선').has('平行線'), '곡명 집합: 평행선');
+ok(songTitlesMatching('헤이코센').has('平行線'), '곡명 집합: 헤이코센');
+ok(songTitlesMatching('헤이코우센').has('平行線'), '곡명 집합: 헤이코우센');
+ok(songTitlesMatching('へいこうせん').has('平行線'), '곡명 집합: 가나 검색어');
+ok(songTitlesMatching('잔혹한 천사의 테제').has('残酷な天使のテーゼ'), '곡명 집합: 한국어 의역');
+ok(songTitlesMatching('요네즈 켄시').has('米津玄師'), '아티스트 집합: 요네즈 켄시');
+ok(!songTitlesMatching('평행선').has('水平線'), '곡명 집합: 오탐 없음');
+
+/* 원곡 아티스트명 */
+ok(hit('요네즈 켄시', '', '米津玄師'), '요네즈 켄시 → 米津玄師');
+ok(hit('요네즈켄시', '', '米津玄師'), '요네즈켄시 → 米津玄師');
+ok(hit('よねづけんし', '', '米津玄師'), 'よねづけんし → 米津玄師');
+ok(hit('みずきなな', '', '水樹奈々'), 'みずきなな → 水樹奈々');
+
+/* 한자 그대로·가나 그대로도 계속 걸린다 */
+ok(hit('残酷', '残酷な天使のテーゼ', ''), '한자 부분 검색 유지');
+ok(hit('ざんこく', '残酷な天使のテーゼ', ''), '가나 검색 유지');
+ok(hit('pure heart', '1/3の純情な感情 / 1/3 Pure Heart Emotion', ''), '로마자 검색 유지');
+
+/* 걸리면 안 되는 것 */
+ok(!hit('평행선', '夜に駆ける', ''), '다른 곡은 안 걸림');
+ok(!hit('요네즈 켄시', '夜に駆ける', ''), '다른 아티스트는 안 걸림');
+ok(!hit('헤이코센', '水平線', ''), '비슷한 독음 오탐 없음');
+
+/* ── 전수 검사: setlists.json 의 모든 한자 곡명·아티스트 ───── */
+const KANJI = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+const titles = new Set();
+const artists = new Set();
+Object.values(SETLISTS.videos || {}).forEach(list => (list || []).forEach(s => {
+  const t = String((s && s.title) || '').trim();
+  const o = String((s && s.orig) || '').trim();
+  if (t) titles.add(t);
+  if (o) artists.add(o);
+}));
+const kanjiTitles = [...titles].filter(t => KANJI.test(t));
+const kanjiArtists = [...artists].filter(a => KANJI.test(a));
+const noKo = kanjiTitles.filter(t => !songReadingHay(t));
+const noReadingForOrig = kanjiArtists.filter(a => !songReadingHay(a));
+ok(noKo.length === 0, '한자 곡명 전곡 읽기 인덱스', noKo.slice(0, 5).join(', '));
+ok(noReadingForOrig.length === 0, '한자 아티스트 전체 읽기 인덱스', noReadingForOrig.slice(0, 5).join(', '));
+
+/* 인덱스만으로 실제 검색이 되는지 — 한자 곡명마다 한국어 읽기 토큰으로 자기 자신이 걸려야 한다 */
+const rowOf = new Map(INDEX.rows.map(r => [r[0], r]));
+const misses = [];
+for (const t of kanjiTitles) {
+  const row = rowOf.get(t);
+  if (!row) { misses.push(t + ' (행 없음)'); continue; }
+  const koTokens = String(row[1] || '').split(/\s+/).filter(Boolean);
+  if (!koTokens.length) { misses.push(t + ' (한국어 읽기 없음)'); continue; }
+  const first = koTokens[0];
+  if (!hit(first, t, '')) misses.push(`${first} → ${t}`);
+}
+ok(misses.length === 0, '한자 곡명 전곡 한국어 읽기로 검색', misses.slice(0, 8).join(' / '));
+
+/* 같은 검사를 카드가 쓰는 곡명 집합 경로로도 */
+const setMisses = kanjiTitles.filter(t => {
+  const row = rowOf.get(t);
+  const token = String((row && row[1]) || '').split(/\s+/).filter(Boolean)[0];
+  return !token || !songTitlesMatching(token).has(t);
+});
+ok(setMisses.length === 0, '한자 곡명 전곡 곡명 집합으로 검색', setMisses.slice(0, 8).join(' / '));
+
+/* ── 나루 한국어 제목 목록이 전부 인덱스에 들어갔는지 ── */
+const NARU = JSON.parse(fs.readFileSync(new URL('../scripts/setlist-ko-naru.json', import.meta.url), 'utf8'));
+const naruMiss = [];
+NARU.forEach(e => {
+  const ja = String((e && e.ja) || '').trim();
+  const ko = String((e && e.ko) || '').trim();
+  if (!ja || !ko) return;
+  const row = rowOf.get(ja);
+  if (!row) { naruMiss.push(ja + ' (행 없음)'); return; }
+  if (String(row[1] || '').toLowerCase().replace(/\s+/g, '').indexOf(ko.toLowerCase().replace(/\s+/g, '')) < 0) naruMiss.push(`${ko} ⊄ ${ja}`);
+});
+ok(naruMiss.length === 0, '나루 한국어 제목 561건 병합', naruMiss.slice(0, 6).join(' / '));
+ok(NARU.length >= 570, '나루 목록 크기', String(NARU.length));
+
+/* 읽기 없는 곡(가나·영문만)도 원문으로는 그대로 걸린다 */
+ok(hit('残酷な天使のテーゼ', '残酷な天使のテーゼ', ''), '가나 혼합 원문 검색');
+
+/* ── 결과 ─────────────────────────────── */
+if (fail.length) {
+  console.error('FAILED');
+  fail.forEach(f => console.error('  ' + f));
+  process.exit(1);
+}
+console.log(`search readings ok — ${pass} checks, 한자 곡명 ${kanjiTitles.length} · 아티스트 ${kanjiArtists.length}`);
