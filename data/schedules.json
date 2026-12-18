@@ -57,5 +57,190 @@
       "24時間"
     ],
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261218_apex_mana",
+    "ch": "mana",
+    "targets": [
+      "mana"
+    ],
+    "date": "2026-12-18",
+    "time": "미정",
+    "title": "히바치 마나 APEX 스크림 (참가 예정)",
+    "summary": "12/15 잡담 방송에서 12/18(금) APEX 스크림에 참가할 수 있을 것 같다고 예고했어요. 시작 시간은 아직 미정이라 정해지면 시각을 고칠게요.",
+    "url": "https://www.youtube.com/watch?v=4vkKz0uL2b0",
+    "matchKeywords": [
+      "APEX",
+      "스크림"
+    ],
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true,
+    "noTimeMatch": true
+  },
+  {
+    "id": "sched_20261219_peace1_mana",
+    "ch": "mana",
+    "targets": [
+      "mana"
+    ],
+    "date": "2026-12-19",
+    "time": "16:30",
+    "title": "히바치 마나 · 외부 APEX 대회 【Peace제 DAY1】",
+    "summary": "박스 밖(외부) APEX 대회 Peace제 DAY1 — 히바치 마나는 하세신 팀, 코야나기는 아세트산카논 팀으로 출전해요. 원문: 箱外APEX大会【Peace祭DAY1】 緋八:ハセシンチーム 小柳:酢酸かのんチーム",
+    "url": "https://x.com/unlimit_unl/status/2132068357105205528",
+    "matchKeywords": [
+      "Peace",
+      "APEX"
+    ],
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true,
+    "noTimeMatch": true
+  },
+  {
+    "id": "sched_20261220_peace2_mana",
+    "ch": "mana",
+    "targets": [
+      "mana"
+    ],
+    "date": "2026-12-20",
+    "time": "14:30",
+    "title": "히바치 마나 · 외부 APEX 대회 【Peace제 DAY2】",
+    "summary": "박스 밖(외부) APEX 대회 Peace제 DAY2 — 히바치 마나는 하세신 팀, 코야나기는 아세트산카논 팀으로 출전해요. 원문: 箱外APEX大会【Peace祭DAY2】 緋八:ハセシンチーム 小柳:酢酸かのんチーム",
+    "url": "https://x.com/unlimit_unl/status/2132068357105205528",
+    "matchKeywords": [
+      "Peace",
+      "APEX"
+    ],
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true,
+    "noTimeMatch": true
+  },
+  {
+    "id": "sched_20261220_asakatsu_taiga",
+    "ch": "taiga",
+    "targets": [
+      "taiga"
+    ],
+    "date": "2026-12-20",
+    "time": "07:10",
+    "title": "카미나가 타이가 아사카츠 (예정 · 6시/7시10분 미정)",
+    "summary": "12/18 아사카츠 #48에서 12/20(일) 아침에 아사카츠를 하고 싶다고 했어요. 12/6 일요일 번외편까지 했으니 일요일까지 하면 올해 모든 요일에 아침방송을 한 셈이라 완주하고 싶다고. 시간은 6시·7시·7시10분 사이에서 고민 중이고, 다음 주부터 7:10을 유지할지도 함께 생각 중이래요.",
+    "matchKeywords": [
+      "朝活",
+      "アサカツ",
+      "あさかつ",
+      "아사카츠"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261222_asakatsu_taiga",
+    "ch": "taiga",
+    "targets": [
+      "taiga"
+    ],
+    "date": "2026-12-22",
+    "time": "07:10",
+    "title": "카미나가 타이가 아사카츠 (예고)",
+    "summary": "12/18 아사카츠 #48에서 12/22(화)~12/25(금) 아침 아사카츠를 연속으로 한다고 예고했어요. 12/19(토)은 방송할 수 있었으면 하는 정도로 미정, 12/21(월)은 아침이 너무 빨라 아사카츠가 어려울 수도 있다고 했어요.",
+    "matchKeywords": [
+      "朝活",
+      "アサカツ",
+      "あさかつ",
+      "아사카츠"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261223_asakatsu_taiga",
+    "ch": "taiga",
+    "targets": [
+      "taiga"
+    ],
+    "date": "2026-12-23",
+    "time": "07:10",
+    "title": "카미나가 타이가 아사카츠 (예고)",
+    "summary": "12/18 아사카츠 #48에서 12/22(화)~12/25(금) 연속 아침방송 중 사흘째예요. 다음 주부터는 팬이 그려 준 크리스마스 팬아트·썸네일을 방송에 쓸 예정이고, AI로 만든 그림은 쓰지 않겠다고 부탁했어요.",
+    "matchKeywords": [
+      "朝活",
+      "アサカツ",
+      "あさかつ",
+      "아사카츠"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261224_asakatsu_taiga",
+    "ch": "taiga",
+    "targets": [
+      "taiga"
+    ],
+    "date": "2026-12-24",
+    "time": "07:10",
+    "title": "카미나가 타이가 아사카츠 (예고)",
+    "summary": "12/18 아사카츠 #48에서 12/22(화)~12/25(금) 연속 아침방송 중 나흘째예요. 편지만 잔뜩 읽는 아침방송도 다음 주에 한 번 만들겠다고 했어요.",
+    "matchKeywords": [
+      "朝活",
+      "アサカツ",
+      "あさかつ",
+      "아사카츠"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261225_asakatsu_taiga",
+    "ch": "taiga",
+    "targets": [
+      "taiga"
+    ],
+    "date": "2026-12-25",
+    "time": "07:10",
+    "title": "카미나가 타이가 크리스마스 아사카츠 (예고)",
+    "summary": "12/25(금·크리스마스)도 아침방송 하러 간다고 했어요. 당일엔 치킨·닭고기가 슈퍼에서 품절되고 예약도 어려우니 미리 알려 준다며 메뉴를 스포했어요 — 치킨은 소금·후추 간으로 소스 없이 껍질 바삭·속 촉촉하게 굽고 닭뼈 육수까지 내고, 로스트비프는 따로 제대로, 샐러드는 이틀 정도 유지, 케이크는 비밀. 사진은 안 올릴 예정이래요.",
+    "matchKeywords": [
+      "朝活",
+      "アサカツ",
+      "あさかつ",
+      "아사카츠"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261230_karaoke_mana",
+    "ch": "mana",
+    "targets": [
+      "mana"
+    ],
+    "date": "2026-12-30",
+    "time": "밤",
+    "title": "히바치 마나 노래방 [호바세]",
+    "summary": "시간 미정(노래방 시트 표기 夜). 원문: 歌枠[呼ばせ]. 시트 비고에 히바치 1·3월 歌枠 확정, 2월은 자리 대기로 적혀 있어요.",
+    "matchKeywords": [
+      "歌枠",
+      "호바세",
+      "呼ばせ"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]

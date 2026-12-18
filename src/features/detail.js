@@ -194,7 +194,7 @@ export function openDetail(it){
 
     const playId = playableVideoId(it);
     let topParts = '';
-    if (it.isCustom) {
+    if (it.isCustom && !it.isSchedule) {
       topParts += `<button type="button" class="btn-watch" id="editCustomBtn">수정</button>`;
       topParts += `<button type="button" class="btn-danger" id="delCustomBtn">삭제</button>`;
     } else if (it.manual) {
@@ -474,7 +474,7 @@ export function openDetail(it){
       if (e.key === 'Enter') { e.preventDefault(); savePersonalNote(true); }
     }));
 
-    if (it.isCustom) {
+    if (it.isCustom && !it.isSchedule) {
       $('editCustomBtn').onclick = () => openAddForm(it.date, it);
       const delBtn = $('delCustomBtn');
       let delConfirm = false;

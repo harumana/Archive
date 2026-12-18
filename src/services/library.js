@@ -52,7 +52,8 @@ function scheduleMatchedByReal(sc, realList){
     if (!sc) return false;
     if (sc.videoId && realList.some(v => v && v.id === sc.videoId)) return true;
     const scChs = new Set([sc.ch].concat(Array.isArray(sc.targets) ? sc.targets : []).filter(Boolean));
-    const scMin = hhmmToMin(sc.time);
+    // 외부 대회·스크림처럼 방송이 아닌 예고는 같은 날 다른 방송으로 지우지 않고, 제목 키워드가 맞을 때만 지운다.
+    const scMin = sc.noTimeMatch ? null : hhmmToMin(sc.time);
     const kws = Array.isArray(sc.matchKeywords) ? sc.matchKeywords.map(k => String(k).toLowerCase()) : [];
     return realList.some(v => {
       if (!v || v.isCustom || v.isSchedule) return false;
