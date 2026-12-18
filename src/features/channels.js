@@ -63,7 +63,90 @@ export function renderChips(){
     });
     const moreBtn = $('chMoreBtn');
     if (moreBtn) moreBtn.addEventListener('click', openChannelPicker);
+    renderRail();
   }
+
+/* ---- 방송 탭 전용 초슬림 아바타 레일 (2안 · 46px, 이름 생략) ---- */
+let railLiveIds = new Set();
+
+function railAvatarHtml(c){
+    const fb = `<i class="av-fb">${esc(avatarText(c))}</i>`;
+    if (c && c.avatar) return `<span class="rail-av has-img">${fb}<img src="${esc(safeImgUrl(c.avatar))}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`;
+    return `<span class="rail-av">${fb}</span>`;
+  }
+
+function applyRailLive(){
+    const rail = $('chRail');
+    if (!rail) return;
+    rail.querySelectorAll('.rail-item[data-ch]').forEach(btn => {
+      const id = btn.dataset.ch;
+      if (!id || id === 'all') return;
+      const want = railLiveIds.has(id);
+      const dot = btn.querySelector('.rail-live');
+      if (want && !dot) {
+        const i = document.createElement('i');
+        i.className = 'rail-live';
+        i.setAttribute('aria-hidden', 'true');
+        btn.appendChild(i);
+      } else if (!want && dot) dot.remove();
+      const nm = btn.dataset.nm || '';
+      const label = want && nm ? `${nm} · 라이브 중` : (nm || '채널');
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+    });
+  }
+
+function syncRailMetrics(){
+    const tb = $('tabbar');
+    if (!tb) return;
+    const h = Math.round(tb.getBoundingClientRect().height);
+    if (h > 0) document.documentElement.style.setProperty('--tabbar-h', h + 'px');
+  }
+
+export function renderRail(){
+    const rail = $('chRail');
+    if (!rail) return;
+    const hasCh = !!(S.channels && S.channels.length);
+    const show = S.tab === 'cal' && hasCh;
+    rail.hidden = !show;
+    document.body.classList.toggle('rail-on', show);
+    if (!show) return;
+
+    const favs = S.fav.map(id => S.chMap[id]).filter(Boolean);
+    const list = favs.slice();
+    if (S.curCh !== 'all' && S.chMap[S.curCh] && !list.some(c => c.id === S.curCh)) list.push(S.chMap[S.curCh]);
+    const allOn = S.curCh === 'all';
+    let h = `<div class="rail-scroll">` +
+      `<button type="button" class="rail-item rail-all${allOn ? ' on' : ''}" data-ch="all" data-nm="전체" aria-label="전체 채널" title="전체" aria-pressed="${allOn}">` +
+        `<span class="rail-av rail-av-all" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.1" y="3.1" width="7.4" height="7.4" rx="2.3"/><rect x="13.5" y="3.1" width="7.4" height="7.4" rx="2.3"/><rect x="3.1" y="13.5" width="7.4" height="7.4" rx="2.3"/><rect x="13.5" y="13.5" width="7.4" height="7.4" rx="2.3"/></svg></span>` +
+      `</button>`;
+    list.forEach(c => {
+      const on = S.curCh === c.id;
+      const nm = shortName(c) || tabName(c) || '';
+      h += `<button type="button" class="rail-item${on ? ' on' : ''}${isSubChannel(c) ? ' sub' : ''}" data-ch="${esc(c.id)}" data-nm="${esc(nm)}" style="--c:${esc(c.color || '#64C8F0')}" aria-label="${esc(nm)}" title="${esc(nm)}" aria-pressed="${on}">` +
+        railAvatarHtml(c) +
+      `</button>`;
+    });
+    h += `</div>` +
+      `<button type="button" class="rail-edit" id="railEditBtn" aria-label="채널 편집" title="채널 편집">` +
+        `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.2 19.8l1.1-4 10.9-10.9a2 2 0 0 1 2.83 0l.07.07a2 2 0 0 1 0 2.83L8.2 18.7l-4 1.1z"/><path d="M14.8 6.3l2.9 2.9"/></svg>` +
+      `</button>`;
+    rail.innerHTML = h;
+    rail.querySelectorAll('.rail-item[data-ch]').forEach(btn => {
+      btn.addEventListener('click', () => switchChannel(btn.dataset.ch));
+    });
+    const ed = $('railEditBtn');
+    if (ed) ed.addEventListener('click', openChannelPicker);
+    applyRailLive();
+    syncRailMetrics();
+  }
+
+/* live.js 가 생방 목록을 갱신할 때 고른 채널 id 를 알려 준다 (import 사이클 없이 DOM 이벤트로). */
+document.addEventListener('archive:live', e => {
+    const ids = e && e.detail;
+    railLiveIds = new Set(Array.isArray(ids) ? ids : []);
+    if (S.tab === 'cal') applyRailLive();
+  });
 
 export function bindChipReorder(){
     if (!chipsEl) return;

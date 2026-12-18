@@ -87,15 +87,18 @@ export function renderAll(){
       chN.textContent = (S.curCh === 'all' || !c) ? '' : (isSubChannel(c) ? unitLabel(c) : shortName(c));
     }
 
+    const tab = S.tab, zoom = S.zoom;
+    const isPage = (tab === 'inbox' || tab === 'settings' || tab === 'ledger');
+    const hasCh = !!S.channels.length;
+    // 방송 탭은 헤더 칩 줄 대신 왼쪽 세로 레일을 쓴다. 나머지 탭은 기존 칩 줄 그대로.
+    const chipsWrap = $('chipsWrap');
+    if (chipsWrap) chipsWrap.hidden = isPage || (tab === 'cal' && hasCh);
+
     renderChips();
     syncHeaderVar();
     renderAnni();
     renderLiveStrip();
 
-    const tab = S.tab, zoom = S.zoom;
-    const isPage = (tab === 'inbox' || tab === 'settings' || tab === 'ledger');
-    const chipsWrap = $('chipsWrap');
-    if (chipsWrap) chipsWrap.hidden = isPage;
     const brandSub = $('brandSub');
     if (brandSub) {
       if (tab === 'inbox') brandSub.textContent = '보관함';
@@ -106,7 +109,6 @@ export function renderAll(){
         brandSub.textContent = (S.curCh === 'all' || !c) ? '전체' : (isSubChannel(c) ? unitLabel(c) : shortName(c));
       }
     }
-    const hasCh = !!S.channels.length;
 
     syncPageFab(tab, hasCh);
     syncMonthToday(tab);

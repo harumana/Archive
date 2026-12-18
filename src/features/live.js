@@ -102,6 +102,18 @@ function liveMineIds(d, map){
     return ids;
   }
 
+/* 방송 탭 레일의 라이브 빨간 점 — 지금 생방 중인 내 채널 id 들을 DOM 이벤트로 알려 준다.
+   상시(Station·24h) 스트림은 점을 계속 켜 두지 않는다. */
+function publishRailLive(d, map, ids){
+    const out = [];
+    (d.live || []).forEach(x => {
+      if (!x || !ids.has(x.id) || isAlwaysOnLive(x)) return;
+      const c = liveMineCh(x, map);
+      if (c && c.id && out.indexOf(c.id) < 0) out.push(c.id);
+    });
+    try { document.dispatchEvent(new CustomEvent('archive:live', {detail: out})); } catch (e) {}
+  }
+
 /* Livers hidden from `All Streams`, kept in `bg_blocked_livers` so the Drive
    backup carries the list. Read from storage at use time: a Drive restore can
    write the key after the store was initialised. A stream that belongs to my
@@ -233,6 +245,7 @@ export function renderLiveStrip(){
 
     const map = liveMyMap();
     const ids = liveMineIds(d, map);
+    publishRailLive(d, map, ids);
     const mineLiveAll = sortMineLive(d.live.filter(x => ids.has(x.id)), map);
     const mineLive = mineLiveAll.filter(x => !isAlwaysOnLive(x));
     const mineStations = mineLiveAll.filter(x => isAlwaysOnLive(x));
