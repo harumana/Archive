@@ -17,8 +17,10 @@
 
 .ch-rail{
   position:fixed; left:max(0px, calc(50% - 540px)); top:0; bottom:var(--tabbar-h, 52px);
-  width:52px; z-index:36; display:flex; flex-direction:column;
-  background:var(--rail-bg); border-right:1px solid var(--rail-border);
+  width:52px; z-index:36; display:flex; flex-direction:column; align-items:center;
+  background:var(--rail-bg);
+  /* border 대신 inset 선을 써서 버튼·아바타가 52px 안에서 정확히 정중앙에 오게 한다 */
+  box-shadow:inset -1px 0 0 var(--rail-border);
   padding-top:calc(env(safe-area-inset-top, 0px) + 12px);
   -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
   -webkit-tap-highlight-color:transparent;
@@ -45,9 +47,9 @@
   background:color-mix(in srgb,var(--c) 15%,transparent);
   box-shadow:inset 0 0 0 1.2px color-mix(in srgb,var(--c) 38%,transparent);
 }
-/* 왼쪽 액센트 바 — 레일 왼쪽 가장자리에 붙는 짧은 세로 막대 */
+/* 오른쪽 액센트 바 — 레일의 오른쪽 경계(right: 0)에 붙는 짧은 세로 막대. 아이템(39px)의 오른쪽 끝에서 6.5px 더 가면 레일 52px 경계와 맞는다 */
 .rail-item.on::before{
-  content:""; position:absolute; left:-2.7px; top:50%; transform:translateY(-50%);
+  content:""; position:absolute; left:auto; right:-6.5px; top:50%; transform:translateY(-50%);
   width:2.5px; height:22px; border-radius:2px; background:var(--c);
 }
 
