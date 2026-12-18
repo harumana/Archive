@@ -14,7 +14,7 @@ import { openAddForm } from './forms.js';
 import { gotoTodayInCalendar } from './layout.js';
 import { dayHasMemo, isMemoMode, layoutScrapMasonry, memoEntriesViewed } from './scrap.js';
 import { chLabel, coverOf, isChannelOn, tabName, watchUnitIds } from '../services/channel-model.js';
-import { allItems, findItemById, getMemo, isStar, isWatched, memoShotsOf, thumbSrc, toggleWatched } from '../services/library.js';
+import { allItems, findItemById, getMemo, hasRealThumb, isSchedFallbackThumb, isStar, isWatched, memoShotsOf, schedColorOf, thumbSrc, toggleWatched } from '../services/library.js';
 import { itemTitle, summaryText } from '../services/summaries.js';
 import { requestRender, requestZoom } from '../core/bus.js';
 
@@ -119,7 +119,8 @@ function renderDayLives(sourceItems, forceDate){
       const tStr = fmtTime(it.time);
       html += `<div class="dl-card" data-id="${esc(it.id)}">`;
       html += `<div class="dl-thumb"><img src="${esc(safeImgUrl(thumbSrc(it)))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
-      if (tStr) html += `<span class="dl-tm">${esc(tStr)}</span>`;
+      // 예고 카드에는 시각이 카드 안에 찍혀 있어 어두운 시각 딱지를 겹쳐 두지 않는다.
+      if (tStr && !isSchedFallbackThumb(it)) html += `<span class="dl-tm">${esc(tStr)}</span>`;
       html += `<button type="button" class="dl-chk${w ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="체크">✓</button>`;
       html += `</div>`;
       if (S.curCh === 'all' || watchUnitIds(S.curCh).length) html += `<div class="dl-name">${esc(chLabel(it))}</div>`;
@@ -167,8 +168,8 @@ export function renderCalendar(items){
       if (ds === TODAY) cls.push('today');
       if (list.length) cls.push('has');
 
-      // 직접 추가한 일정 중 실제 이미지가 없는 건 썸네일 대신 제목을 보여 준다.
-      const visualList = list.filter(x => !x.isCustom || memoShotsOf(x).length || x.customImg);
+      // 직접 추가한 일정 중 실제 이미지가 없는 건 썸네일 대신 예고 카드로 보여 준다.
+      const visualList = list.filter(hasRealThumb);
       const cover = coverOf(visualList);
 
       const isScrapCal = isMemoMode();
@@ -187,12 +188,30 @@ export function renderCalendar(items){
       const hasStar = list.some(x => isStar(x.id));
       const hasMemo = dayHasMemo(list);
 
-      html += `<div class="${cls.join(' ')}" data-day="${ds}">`;
+      // 사진이 하나도 없는 예고·일정뿐인 날 — 흰 다이어리 카드 + 라이버 컬러 바 (2안).
+      const schedMode = !isScrapCal && !coverSrc && !dayPhotos.length && list.length > 0;
+      if (schedMode) cls.push('sched');
+      const schedTop = schedMode
+        ? list.slice().sort((a, b) => String(a.time || '99:99').localeCompare(String(b.time || '99:99')))[0]
+        : null;
+      const schedCol = schedTop ? (schedColorOf(schedTop) || '#9aa3b2') : '';
+      const schedLbl = schedTop && schedTop.date && schedTop.date < TODAY
+        ? (KIND_LABEL[schedTop.kind] || '일정')
+        : '예정';
+
+      html += `<div class="${cls.join(' ')}"${schedMode ? ` style="--sched-col:${schedCol}"` : ''} data-day="${ds}">`;
       html += `<div class="day-num"><span class="d">${d}</span>`;
-      if (list.length > 1) html += `<span class="cnt-badge">${list.length}</span>`;
+      if (schedMode) html += `<span class="sched-tag">${esc(list.length > 1 ? String(list.length) : schedLbl)}</span>`;
+      else if (list.length > 1) html += `<span class="cnt-badge">${list.length}</span>`;
       else if (dayAnni) html += `<span style="font-size:10px">${dayAnni.icon}</span>`;
       html += `</div>`;
-      if (isScrapCal && list.length && !dayPhotos.length) {
+      if (schedMode) {
+        const rawT = String(schedTop.time || '').trim();
+        const tTxt = /^\d{1,2}:\d{2}$/.test(rawT) ? rawT : '미정';
+        const sTitle = String(itemTitle(schedTop) || '').trim();
+        html += `<div class="sched-body"><span class="sched-time">${esc(tTxt)}</span>` +
+          (sTitle ? `<span class="day-title">${esc(sTitle)}</span>` : '') + `</div>`;
+      } else if (isScrapCal && list.length && !dayPhotos.length) {
 
         html += `<div class="day-nophoto" aria-hidden="true">♥</div>`;
       } else if (coverSrc || dayPhotos.length) {

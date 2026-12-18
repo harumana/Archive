@@ -3,7 +3,8 @@
  * Pure functions with no dependency on application state.
  */
 
-import { KIND_COLOR, KIND_LABEL } from '../constants.js';
+import { KIND_LABEL } from '../constants.js';
+import { normHex, quoteEdgeColors } from './color.js';
 
 export const pad2 = n => String(n).padStart(2, '0');
 
@@ -61,14 +62,32 @@ function xmlEsc(s){
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-export function customFallbackThumb(it){
-    const lbl = KIND_LABEL[it.kind] || '일정';
-    const col = KIND_COLOR[it.kind] || '#64C8F0';
-    const raw = String((it && (it.title || it.koTitle)) || '').trim();
-    const cut = raw.length > 15 ? raw.slice(0, 14) + '…' : raw;
-    const main = xmlEsc(cut || lbl);
-    const mainSize = main.length > 11 ? 19 : 24;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><rect width="320" height="180" fill="#181c24"/><rect x="0" y="0" width="320" height="6" fill="${col}"/><text x="160" y="94" text-anchor="middle" fill="${col}" font-size="${mainSize}" font-weight="800" font-family="sans-serif">${main}</text><text x="160" y="124" text-anchor="middle" fill="#8b93a3" font-size="14" font-weight="600" font-family="sans-serif">${xmlEsc(lbl)}</text></svg>`;
+/**
+ * Placeholder card for an entry with no picture (a schedule the collector found,
+ * or a schedule the user typed in): a white diary card with the liver's own
+ * colour down the left edge, a small label, and the time.
+ * `color` is the liver colour; `dark` picks the night palette.
+ */
+export function customFallbackThumb(it, color, dark){
+    const o = it || {};
+    const raw = String(o.time || '').trim();
+    const when = /^\d{1,2}:\d{2}$/.test(raw) ? fmtTime(raw) : '시간 미정';
+    const lbl = (o.date && o.date < TODAY) ? (KIND_LABEL[o.kind] || '일정') : '예정';
+    const col = normHex(color) || '#9aa3b2';
+    const edges = quoteEdgeColors(col) || {light: col, dark: col};
+    const tint = dark ? edges.dark : edges.light;
+    const bg = dark ? '#14171d' : '#ffffff';
+    const line = dark ? '#252b35' : '#e5e7eb';
+    const whenSize = when.length > 7 ? 34 : 40;
+    const face = "-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',Helvetica,Arial,sans-serif";
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">` +
+      `<rect width="320" height="180" fill="${bg}"/>` +
+      `<rect x="0" y="0" width="9" height="180" fill="${col}"/>` +
+      `<rect x="26" y="24" width="58" height="30" rx="15" fill="${col}" fill-opacity="${dark ? '.22' : '.15'}"/>` +
+      `<text x="55" y="44" text-anchor="middle" fill="${tint}" font-size="16" font-weight="800" font-family="${face}">${xmlEsc(lbl)}</text>` +
+      `<text x="26" y="132" fill="${tint}" font-size="${whenSize}" font-weight="800" font-family="${face}">${xmlEsc(when)}</text>` +
+      `<rect x="1.5" y="1.5" width="317" height="177" fill="none" stroke="${line}" stroke-width="1.5"/>` +
+      `</svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 

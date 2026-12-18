@@ -4,10 +4,38 @@
  */
 
 import { S } from '../core/store.js';
+import { normHex } from '../core/utils/color.js';
 import { customFallbackThumb } from '../core/utils/format.js';
 import { customVideoById, liveCustomVideos, manualAugmentItem, manualItem } from './custom-videos.js';
 import { scheduleSync } from './drive.js';
 import { photoMap } from './photos.js';
+
+const DARK_MQ = typeof window !== 'undefined' && window.matchMedia
+  ? window.matchMedia('(prefers-color-scheme: dark)')
+  : null;
+
+function prefersDark(){ return !!(DARK_MQ && DARK_MQ.matches); }
+
+/** 예고·직접 넣은 일정 카드의 왼쪽 세로 바 색 — 그 채널(라이버)의 공식 컬러. */
+export function schedColorOf(it){
+    const ch = it && it.ch ? S.chMap[it.ch] : null;
+    return normHex(ch && ch.color) || '';
+  }
+
+/** 사진이 없어 흰 카드로 대신 그리는 항목인가 (예고 · 사진 없는 일정). */
+export function isSchedFallbackThumb(it){
+    if (!it) return false;
+    if (it.isCustom) return !memoShotsOf(it).length && !it.customImg;
+    if (it.isSchedule) return !it.thumb;
+    return false;
+  }
+
+/** 그날을 대표할 실제 사진이 있는가 — 없으면 달력은 예고 카드로 그린다. */
+export function hasRealThumb(it){
+    if (!it) return false;
+    if (it.isCustom || it.isSchedule) return !isSchedFallbackThumb(it);
+    return true;
+  }
 
 export function thumbSrc(it){
 
@@ -16,7 +44,7 @@ export function thumbSrc(it){
       if (shots.length) return shots[0];
     }
     if (it && it.customImg) return it.customImg;
-    if (it && it.isCustom) return customFallbackThumb(it);
+    if (it && (it.isCustom || it.isSchedule)) return customFallbackThumb(it, schedColorOf(it), prefersDark());
     if (it && it.manual && it.manualThumb) return it.manualThumb;
     if (it && it.thumb) return it.thumb;
     return `https://i.ytimg.com/vi/${encodeURIComponent(it.id)}/mqdefault.jpg`;
