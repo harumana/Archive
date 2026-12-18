@@ -87,7 +87,7 @@
     "date": "2026-12-19",
     "time": "16:30",
     "title": "Peace제 DAY1 (외부 APEX)",
-    "summary": "박스 밖(외부) APEX 대회 Peace제 DAY1 — 히바치 마나는 하세신 팀, 코야나기는 아세트산카논 팀으로 출전해요. 원문: 箱外APEX大会【Peace祭DAY1】 緋八:ハセシンチーム 小柳:酢酸かのんチーム",
+    "summary": "박스 밖(외부) APEX 대회 Peace제 DAY1 — 행사 공지는 16:30 시작이고, 히바치 마나는 하세신 팀으로 블록2(20:00 시작)에 나가요. 12/18 직전 연습 방송에서 본인은 19:30쯤부터 업하러 방송을 켠다고 했어요. 코야나기는 아세트산카논 팀. 원문: 箱外APEX大会【Peace祭DAY1】 緋八:ハセシンチーム 小柳:酢酸かのんチーム",
     "url": "https://x.com/unlimit_unl/status/2132068357105205528",
     "matchKeywords": [
       "Peace",
@@ -239,6 +239,28 @@
       "呼ばせ"
     ],
     "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261227_0700_mana_asakatsu",
+    "ch": "mana",
+    "targets": [
+      "mana"
+    ],
+    "date": "2026-12-27",
+    "time": "07:00",
+    "title": "아침방송(잡담)",
+    "summary": "12/27 새벽 2:30~4:30 리토와 '베샤리' 24시간 라디오 릴레이가 끝난 뒤, 평소처럼 아침 7시에 아침방송을 켠다고 12/18 APEX 연습 방송에서 예고했어요. 허리 통증 시절 있었던 '안 좋은 일의 연쇄' 이야기를 그때 하겠다고 아껴 뒀고, 1시간 정도로 짧게 할 수도 있다고 했어요.",
+    "matchKeywords": [
+      "朝活",
+      "アサカツ",
+      "あさかつ",
+      "아사카츠",
+      "雑談"
+    ],
+    "url": "https://www.youtube.com/watch?v=IZicbqra1Sc",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
