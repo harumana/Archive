@@ -292,7 +292,7 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **오늘 칸** — 좁은 칸에서 `예정` 알약 자리를 비켜 주려고 숫자 딱지 대신 숫자만 컬러로 칠합니다(오늘 테두리는 그대로).
 - **목록·일간·상세 썸네일** — `customFallbackThumb()` 이 시커먼 판 대신 같은 결의 SVG 카드(흰 바탕 · 라이버 컬러 바 · `예정` 알약 · `AM 7:10`/`시간 미정`)를 그립니다. 색은 `S.chMap[ch].color` 라 타이가 탭은 금색, 마나 탭은 민트로 자동으로 따라갑니다. 글자색은 `quoteEdgeColors()` 로 밝기를 맞춰 흰 바탕에서도 읽히게 했습니다.
 - **바뀌지 않는 것** — 사진이 있는 예고·일정, 스크랩 탭의 ♥ 카드, 실제 방송 썸네일은 그대로입니다. 일간 카드에서는 시각이 카드 안에 이미 찍혀 있어 어두운 시각 딱지를 겹치지 않습니다.
-- **사진 있는 일정 카드 (v2.2.45)** — `thumbSrc()` 가 `customFallbackThumb` 보다 `manualThumb`·`thumb` 를 먼저 확인하도록 순서를 고쳐, `isSchedule` 일정에 실제 사진(`data/assets/radio-24h-2026.jpg` 등)이 있으면 회색 예고 카드 대신 그 사진이 달력·일간·목록·상세에 그대로 뜹니다. 사진이 없는 일정만 흰 다이어리 카드로 남습니다(`isSchedFallbackThumb`/`hasRealThumb` 도 같은 기준).
+- **사진 있는 일정 카드 (v2.2.45)** — `thumbSrc()` 가 `customFallbackThumb` 보다 `manualThumb`·`thumb` 를 먼저 확인하도록 순서를 고쳐, `isSchedule` 일정에 실제 사진(`./data/assets/radio-24h-2026.jpg` 등)이 있으면 회색 예고 카드 대신 그 사진이 달력·일간·목록·상세에 그대로 뜹니다. 사진이 없는 일정만 흰 다이어리 카드로 남습니다(`isSchedFallbackThumb`/`hasRealThumb` 도 같은 기준).
 
 ## 초슬림 아바타 레일 (v2.2.41~44)
 

@@ -9,7 +9,7 @@
     "time": "01:30",
     "title": "24시간 라디오 릴레이 【H&K 미드나이트 레디오】",
     "summary": "01:30~02:30 카나토 × 와타라이 히바리",
-    "thumb": "data/assets/radio-24h-2026.jpg",
+    "thumb": "./data/assets/radio-24h-2026.jpg",
     "matchKeywords": [
       "라디오",
       "ラジオ",
@@ -28,7 +28,7 @@
     "time": "02:30",
     "title": "24시간 라디오 릴레이 【리토와 마나는 떠들고 싶어!】",
     "summary": "02:30~04:30 마나 × 우사미 리토",
-    "thumb": "data/assets/radio-24h-2026.jpg",
+    "thumb": "./data/assets/radio-24h-2026.jpg",
     "matchKeywords": [
       "라디오",
       "ラジオ",
@@ -49,7 +49,7 @@
     "time": "04:30",
     "title": "24시간 라디오 릴레이 【3C 라디오】",
     "summary": "04:30~06:00 하나카고 츠바사 × 시노미야 유노",
-    "thumb": "data/assets/radio-24h-2026.jpg",
+    "thumb": "./data/assets/radio-24h-2026.jpg",
     "matchKeywords": [
       "라디오",
       "ラジオ",
