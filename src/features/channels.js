@@ -73,6 +73,21 @@ export function isRailTab(tab){
 }
 
 let railLiveIds = new Set();
+const RAIL_COLLAPSED_KEY = 'bg_rail_collapsed';
+
+function railIsCollapsed(){
+    try { return localStorage.getItem(RAIL_COLLAPSED_KEY) === '1'; } catch (e) { return false; }
+  }
+
+function railMiniAvHtml(){
+    const c = (S.curCh !== 'all' && S.chMap[S.curCh]) ? S.chMap[S.curCh] : null;
+    if (!c) {
+      return `<span class="brand-rail-av all" id="railMiniAv" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.1" y="3.1" width="7.4" height="7.4" rx="2.3"/><rect x="13.5" y="3.1" width="7.4" height="7.4" rx="2.3"/><rect x="3.1" y="13.5" width="7.4" height="7.4" rx="2.3"/><rect x="13.5" y="13.5" width="7.4" height="7.4" rx="2.3"/></svg></span>`;
+    }
+    const fb = `<i class="av-fb">${esc(avatarText(c))}</i>`;
+    const img = c.avatar ? `<img src="${esc(safeImgUrl(c.avatar))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
+    return `<span class="brand-rail-av${c.avatar ? ' has-img' : ''}" id="railMiniAv" style="--c:${esc(c.color || '#64C8F0')}" aria-hidden="true">${fb}${img}</span>`;
+  }
 
 function railAvatarHtml(c){
     const fb = `<i class="av-fb">${esc(avatarText(c))}</i>`;
@@ -112,16 +127,34 @@ export function renderRail(){
     const rail = $('chRail');
     if (!rail) return;
     const hasCh = !!(S.channels && S.channels.length);
-    const show = isRailTab(S.tab) && hasCh;
+    const railTab = isRailTab(S.tab) && hasCh;
+    const collapsed = railTab && railIsCollapsed();
+    const show = railTab && !collapsed;
     rail.hidden = !show;
     document.body.classList.toggle('rail-on', show);
+    document.body.classList.toggle('rail-collapsed', collapsed);
+    const openBtn = $('railOpenBtn');
+    if (openBtn) {
+      openBtn.hidden = !collapsed;
+      if (collapsed) {
+        const cur = $('railMiniAv');
+        if (cur) cur.outerHTML = railMiniAvHtml();
+        const c = (S.curCh !== 'all' && S.chMap[S.curCh]) ? S.chMap[S.curCh] : null;
+        const nm = c ? (shortName(c) || tabName(c) || '') : '전체';
+        openBtn.title = `채널 레일 펼치기 · ${nm}`;
+        openBtn.setAttribute('aria-label', `채널 레일 펼치기 (현재 ${nm})`);
+      }
+    }
     if (!show) return;
 
     const favs = S.fav.map(id => S.chMap[id]).filter(Boolean);
     const list = favs.slice();
     if (S.curCh !== 'all' && S.chMap[S.curCh] && !list.some(c => c.id === S.curCh)) list.push(S.chMap[S.curCh]);
     const allOn = S.curCh === 'all';
-    let h = `<div class="rail-scroll">` +
+    let h = `<button type="button" class="rail-collapse" id="railCollapseBtn" aria-label="채널 레일 접기" title="채널 레일 접기">` +
+        `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 6l-6 6 6 6"/></svg>` +
+      `</button>` +
+      `<div class="rail-scroll">` +
       `<button type="button" class="rail-item rail-all${allOn ? ' on' : ''}" data-ch="all" data-nm="전체" aria-label="전체 채널" title="전체" aria-pressed="${allOn}">` +
         `<span class="rail-av rail-av-all" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.1" y="3.1" width="7.4" height="7.4" rx="2.3"/><rect x="13.5" y="3.1" width="7.4" height="7.4" rx="2.3"/><rect x="3.1" y="13.5" width="7.4" height="7.4" rx="2.3"/><rect x="13.5" y="13.5" width="7.4" height="7.4" rx="2.3"/></svg></span>` +
       `</button>`;
@@ -151,6 +184,14 @@ document.addEventListener('archive:live', e => {
     const ids = e && e.detail;
     railLiveIds = new Set(Array.isArray(ids) ? ids : []);
     if (isRailTab(S.tab)) applyRailLive();
+  });
+
+/* 레일 접기/펼치기 — 상태는 localStorage 에 저장(기본 펼침). 방송·리스트·스크랩 탭 모두 공통. */
+document.addEventListener('click', e => {
+    const t = e.target && e.target.closest ? e.target.closest('#railCollapseBtn, #railOpenBtn') : null;
+    if (!t) return;
+    try { localStorage.setItem(RAIL_COLLAPSED_KEY, t.id === 'railCollapseBtn' ? '1' : '0'); } catch (err) {}
+    requestRender();
   });
 
 export function bindChipReorder(){
