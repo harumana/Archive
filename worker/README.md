@@ -4,7 +4,7 @@
 
 - 주소: https://archive-yt-proxy.hrmnt8687.workers.dev
 - 사용법: `/?q=@handle` · `/?channelId=UC...` · `/?url=https://www.youtube.com/@handle` (+ `&days=3650`, `&maxPages=18`, `&pageToken=...`, `/?health=1`)
-- 생방: `/holodex/live?org=Nijisanji&hours=24&limit=50`
+- 생방: `/holodex/live?org=Nijisanji&hours=24&limit=50` — Holodex를 4.5초까지만 기다리고, 타임아웃·오류·빈 응답이면 **니지산지 공식 스케줄(`https://www.nijisanji.jp/streams`)로 자동 폴백**합니다. 응답의 `source`(`holodex`|`nijisanji`), 헤더 `X-Archive-Live-Source`로 어느 쪽인지 알 수 있고, 홀덱스 실패 뒤 5분 동안은 기다리지 않고 바로 폴백합니다. 공식 스케줄의 `__NEXT_DATA__` → `props.pageProps.streams`에서 YouTube 방송만 골라 같은 스키마(`id`, `title`, `chId`, `chName`, `views: 0`, `start`, `actual: ""`, `status`, `type: "stream"`, `branch`, `photo`, `org: "Nijisanji"`, `source: "nijisanji"`)로 돌려줍니다. 공식 스케줄에는 YouTube 채널 ID가 없어 `worker.js`의 `NIJI_CHANNELS`(니지산지 채널 ULID → [YouTube 채널 ID, 지부]) 표로 잇습니다 — 새 라이버가 나오면 이 표에 한 줄 추가(모르는 채널은 `chId: ""`로 나가고 앱의 제목 매칭이 받아 줌).
 - X(트위터) 한 건: `/x/tweet?url=https://x.com/{user}/status/{id}` 또는 `/x/tweet?id={id}` — `api.fxtwitter.com` 을 서버에서 대신 호출해 `{ok, id, url, author, handle, avatar, date(KST), text, photos[], photoFull[], videoThumb, quote}` 로 정리합니다(키 불필요, 10분 캐시). 앱의 `새 스크랩`·`링크 저장`에 X 링크를 붙이면 본문·사진·날짜가 자동으로 채워집니다. — Holodex API(`X-APIKEY`)를 서버에서 대신 호출해 **지금 생방**과 **24시간 안에 시작하는 예정**만 돌려줍니다(90초 캐시). 키는 시크릿 `HOLODEX_API_KEY`.
 - 응답: 채널 정보 + 영상(`id`, `title`, `date`·`time`(KST), `startTime`, `duration`, `live` …) + `quotaUsed` + `nextPageToken`
 - **전체 기간 기본(`days=3650`)**: 한 번 호출에 18페이지(900개)까지 주고 `nextPageToken`으로 이어받습니다. 앱이 자동으로 끝까지 이어 붙입니다.
@@ -16,11 +16,11 @@
 
 1. `worker/worker.js` 내용을 수정
 2. 대시보드 → Workers & Pages → `archive-yt-proxy` → **Edit code** 에 붙여넣고 Deploy
-   또는 API:
+   또는 API (계정 `687b08b87a49d69e5e52db9cb85a3cd2`, 토큰은 금고 `CLOUDFLARE_DEPLOY_TOKEN` — `keep_bindings`로 기존 시크릿 `HOLODEX_API_KEY`·`YT_API_KEY`를 유지):
    ```bash
-   curl -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workers/scripts/archive-yt-proxy" \
-     -H "Authorization: Bearer $CF_API_TOKEN" \
-     -F 'metadata={"main_module":"worker.js","compatibility_date":"2026-12-01"};type=application/json' \
+   curl -X PUT "https://api.cloudflare.com/client/v4/accounts/687b08b87a49d69e5e52db9cb85a3cd2/workers/scripts/archive-yt-proxy" \
+     -H "Authorization: Bearer $CLOUDFLARE_DEPLOY_TOKEN" \
+     -F 'metadata={"main_module":"worker.js","compatibility_date":"2026-12-01","keep_bindings":["secret_text"]};type=application/json' \
      -F 'worker.js=@worker/worker.js;filename=worker.js;type=application/javascript+module'
    ```
 3. API 키는 코드에 넣지 말고 시크릿으로: Workers → Settings → Variables and Secrets → `YT_API_KEY` · `HOLODEX_API_KEY` (Secret)
