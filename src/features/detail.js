@@ -411,16 +411,17 @@ export function openDetail(it){
     const sumClearBtn = $('sumClear');
     if (sumClearBtn) {
       let once = false;
+      const hasOrigSum = !it.isSchedule && !it.isCustom && !!it.summary;
       sumClearBtn.onclick = () => {
         if (!once) {
           once = true;
-          sumClearBtn.textContent = it.summary ? '정말 되돌릴까요?' : '정말 지울까요?';
+          sumClearBtn.textContent = hasOrigSum ? '정말 되돌릴까요?' : '정말 지울까요?';
           return;
         }
         clearSummary(it.id);
         openDetail(it);
         requestRender();
-        toast(it.summary ? '원래 요약으로 되돌렸어요' : '요약을 지웠어요');
+        toast(hasOrigSum ? '원래 요약으로 되돌렸어요' : '요약을 지웠어요');
       };
     }
 

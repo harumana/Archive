@@ -69,7 +69,8 @@ export function summaryText(it){
     if (!it) return '';
     const rec = sumMap[it.id];
     if (rec && rec.text) return rec.text;
-    return it.summary || '';
+    // 일정(예고·직접 추가)의 it.summary 는 일정 메모라서 방송 요약으로 쓰지 않는다.
+    return (it.isSchedule || it.isCustom) ? '' : (it.summary || '');
   }
 
 export function itemTitle(it){

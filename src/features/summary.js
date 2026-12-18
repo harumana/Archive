@@ -66,6 +66,7 @@ export function summarySectionHtml(it){
     }
     const rec = summaryRec(it.id);
     const sum = summaryText(it);
+    const hasOrigSum = !it.isSchedule && !it.isCustom && !!it.summary;
     const rich = !rec && it.status === 'done';
 
     let h = `<div class="note-box sum-box" id="sumBox">` +
@@ -83,11 +84,11 @@ export function summarySectionHtml(it){
 
     h += `<div class="note-box sum-box sum-edit" id="sumEditBox" style="display:none">` +
       `<h4>요약 붙여넣기 · 직접 입력</h4>` +
-      `<textarea id="sumInput" class="f-in sm sum-input" rows="4" placeholder="피클이나 다른 AI에게 받은 요약을 그대로 붙여넣어 주세요">${esc(rec ? rec.text : (it.summary || ''))}</textarea>` +
+      `<textarea id="sumInput" class="f-in sm sum-input" rows="4" placeholder="피클이나 다른 AI에게 받은 요약을 그대로 붙여넣어 주세요">${esc(rec ? rec.text : (hasOrigSum ? it.summary : ''))}</textarea>` +
       `<div class="note-edit-actions">` +
       `<button type="button" class="btn-mini primary" id="sumSave">저장</button>` +
       `<button type="button" class="btn-mini" id="sumCancel">취소</button>` +
-      (rec ? `<button type="button" class="btn-mini" id="sumClear">${it.summary ? '원래 요약으로' : '지우기'}</button>` : '') +
+      (rec ? `<button type="button" class="btn-mini" id="sumClear">${hasOrigSum ? '원래 요약으로' : '지우기'}</button>` : '') +
       `</div>` +
       `<p class="sum-hint">저장하면 내 드라이브 archive-backup.json 의 summaries 에도 함께 담겨요.</p>` +
       `</div>`;
