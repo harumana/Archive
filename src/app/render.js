@@ -7,7 +7,7 @@ import { $, calColEl, grassBox, inboxPageEl, ledgerPageEl, seriesBox, settingsPa
 import { S } from '../core/store.js';
 import { fmtUpdated } from '../core/utils/format.js';
 import { renderAnni, renderCalendar, renderGrass } from '../features/calendar.js';
-import { renderChips } from '../features/channels.js';
+import { isRailTab, renderChips } from '../features/channels.js';
 import { getFiltered } from '../features/filters.js';
 import { renderInbox } from '../features/inbox.js';
 import { renderActiveFilters, renderEmptyHome, syncHeaderVar, syncMonthToday, syncPageFab } from '../features/layout.js';
@@ -90,9 +90,9 @@ export function renderAll(){
     const tab = S.tab, zoom = S.zoom;
     const isPage = (tab === 'inbox' || tab === 'settings' || tab === 'ledger');
     const hasCh = !!S.channels.length;
-    // 방송 탭은 헤더 칩 줄 대신 왼쪽 세로 레일을 쓴다. 나머지 탭은 기존 칩 줄 그대로.
+    // 방송·리스트·스크랩 탭은 헤더 칩 줄 대신 왼쪽 세로 레일을 쓴다. 나머지 탭은 기존 칩 줄 그대로.
     const chipsWrap = $('chipsWrap');
-    if (chipsWrap) chipsWrap.hidden = isPage || (tab === 'cal' && hasCh);
+    if (chipsWrap) chipsWrap.hidden = isPage || (isRailTab(tab) && hasCh);
 
     renderChips();
     syncHeaderVar();

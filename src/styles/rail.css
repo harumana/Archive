@@ -1,7 +1,7 @@
 /**
- * Broadcast-tab channel rail (option 2 · 46px ultra-slim avatar rail).
- * Only shown when `body.rail-on` is set (방송 탭 · 채널 있음). Other tabs keep
- * the existing header chip bar and layout untouched.
+ * Channel rail (option 2 · 52px ultra-slim avatar rail).
+ * Shown when `body.rail-on` is set (방송·리스트·스크랩 탭 · 채널 있음). 보관함·가계부
+ * keep the layout untouched and never get the rail.
  */
 
 :root{
@@ -17,7 +17,7 @@
 
 .ch-rail{
   position:fixed; left:max(0px, calc(50% - 540px)); top:0; bottom:var(--tabbar-h, 52px);
-  width:46px; z-index:36; display:flex; flex-direction:column;
+  width:52px; z-index:36; display:flex; flex-direction:column;
   background:var(--rail-bg); border-right:1px solid var(--rail-border);
   padding-top:calc(env(safe-area-inset-top, 0px) + 12px);
   -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
@@ -88,7 +88,7 @@
 
 /* 맨 아래 편집 버튼 (작은 단색 선 아이콘) */
 .rail-edit{
-  flex:none; width:46px; height:44px; display:grid; place-items:center;
+  flex:none; width:52px; height:44px; display:grid; place-items:center;
   color:var(--ink3); background:transparent;
   -webkit-tap-highlight-color:transparent;
 }
@@ -99,20 +99,20 @@
 .rail-edit:active{opacity:.6; transform:scale(.94)}
 
 /* 레일이 켜진 동안 헤더·본문을 오른쪽으로 밀어 겹치지 않게 */
-body.rail-on header.top{padding-left:calc(46px + 14px)}
-body.rail-on main.wrap{padding-left:calc(46px + 12px); padding-right:12px}
+body.rail-on header.top{padding-left:calc(52px + 14px)}
+body.rail-on main.wrap{padding-left:calc(52px + 12px); padding-right:12px}
 @media (min-width:860px){
-  body.rail-on main.wrap{padding-left:calc(46px + 24px); padding-right:24px}
+  body.rail-on main.wrap{padding-left:calc(52px + 24px); padding-right:24px}
 }
 /* 넓은 화면에서는 레일이 가운데 정렬된 앱 컬럼 왼쪽 끝에 붙으므로 헤더도 그만큼 민다 */
 @media (min-width:1120px){
   body.rail-on header.top{
-    padding-left:calc(50% - 540px + 46px + 14px);
+    padding-left:calc(50% - 540px + 52px + 14px);
     padding-right:calc(50% - 540px + 16px);
   }
 }
 
-/* 좁은 화면(390px)에서 46px 레일을 빼고도 달력 칸이 찌그러지지 않게 */
+/* 좁은 화면(390px)에서 52px 레일을 빼고도 달력 칸이 찌그러지지 않게 */
 @media (max-width:600px){
   body.rail-on .day-cell{padding:3px; border-radius:7px}
   body.rail-on .day-cell.sched{
@@ -127,4 +127,10 @@ body.rail-on main.wrap{padding-left:calc(46px + 12px); padding-right:12px}
   body.rail-on .sched-time{font-size:9px}
   body.rail-on .day-cell.sched .day-title{font-size:8.5px; line-height:1.2}
   body.rail-on .anni-strip{font-size:11px; padding:6px 8px; gap:6px}
+}
+
+/* 아주 좁은 화면(≤350px)에서는 달력 칸이 더 좁아져 「예정」 알약이 칸 밖으로 튀지 않게 */
+@media (max-width:350px){
+  body.rail-on .day-cell.sched{padding:3px 1px 3px 4px}
+  body.rail-on .sched-tag{font-size:6px; padding:1px 1.5px; letter-spacing:-.04em}
 }

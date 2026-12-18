@@ -236,7 +236,7 @@ export function renderLiveStrip(){
       const sig0 = LIVE.err ? 'fail' : 'loading';
       if (el.dataset.sig === sig0 && el.childElementCount) return;
       el.dataset.sig = sig0;
-      el.innerHTML = `<span class="ls-lead"><i class="ls-dot"></i>생방</span>` +
+      el.innerHTML = `<span class="ls-lead"><i class="ls-dot"></i>LIVE</span>` +
         `<button type="button" class="ls-pill ls-all" id="liveAllBtn">${LIVE.err ? '다시 시도' : '불러오는 중…'} ›</button>`;
       const b = $('liveAllBtn');
       if (b) b.onclick = () => (LIVE.err ? loadLive(true) : openLiveSheet());
@@ -251,7 +251,7 @@ export function renderLiveStrip(){
     const mineStations = mineLiveAll.filter(x => isAlwaysOnLive(x));
     const mineUp = sortMineUp(d.upcoming.filter(x => ids.has(x.id)), map);
     const lead = mineLive.length
-      ? `<span class="ls-lead"><i class="ls-dot"></i>생방</span>`
+      ? `<span class="ls-lead"><i class="ls-dot"></i>LIVE</span>`
       : (mineUp.length
         ? `<span class="ls-lead"><i class="ls-dot up"></i>예정</span>`
         : `<button type="button" class="ls-lead" id="liveLeadBtn"><i class="ls-dot"></i>전체</button>`);
