@@ -4,7 +4,8 @@
 - data/channels.json 의 모든 채널 ytChannelId 를 읽는다 (채널을 추가하면 자동 포함).
   · 니지산지 공식 채널(UCX7YkU9nEeaoZbkVLVajcMg)은 '최애 키워드'에 걸린 영상만 data/channels/collab.json 에 넣는다.
 - 날짜는 KST(+09:00) 기준. RSS의 published 시각은 편성 시각과 어긋나는 경우가 많아(방송 종료 후 공개 등)
-  time 은 비워 두고 pub 에 원본 시각을 남긴다. duration 도 RSS에 없어 비워 둔다.
+  time 은 비워 두고 pub 에 원본 시각을 남긴다. duration 은 RSS 에 없어 watch 페이지의
+  lengthSeconds 로 채우고, 비어 있으면 /shorts/{id}(200 이면 쇼츠)로 판별해 채운다.
 - 새 영상이 있으면 data/manifest.json 의 updated 를 갱신하고, 게스트 인덱스(data/guests/*.json)와
   채널별 건수도 다시 계산한다.
 
@@ -30,6 +31,8 @@ DATA = ROOT / 'data'
 
 RSS_URL = 'https://www.youtube.com/feeds/videos.xml?channel_id={}'
 PLAYLIST_RSS_URL = 'https://www.youtube.com/feeds/videos.xml?playlist_id={}'
+SHORTS_URL = 'https://www.youtube.com/shorts/{}'
+LENGTH_RE = re.compile(r'"lengthSeconds"\s*:\s*"?(\d+)"?')
 OFFICIAL_CHANNEL = 'UCX7YkU9nEeaoZbkVLVajcMg'
 OFFICIAL_CATEGORY = 'collab'
 
@@ -173,26 +176,78 @@ def iso_time(dt):
     return dt.strftime('%H:%M')
 
 
-def fetch_scheduled_kst(vid):
-    """유튜브 watch 페이지에서 예정 방송의 최신 시작 시각(KST)을 조회한다."""
+def fmt_duration(sec):
+    """초 → 대시보드 데이터와 같은 표기 (m:ss / h:mm:ss)."""
     try:
-        req = urllib.request.Request(
-            f'https://www.youtube.com/watch?v={vid}',
-            headers={'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'ja,en;q=0.9'},
-        )
-        with urllib.request.urlopen(req, timeout=8) as r:
-            html = r.read().decode('utf-8', 'replace')
-        m = re.search(r'"scheduledStartTime"\s*:\s*"(\d+)"', html)
-        if m:
-            dt = datetime.fromtimestamp(int(m.group(1)), tz=timezone.utc).astimezone(KST)
-            return dt.strftime('%Y-%m-%d'), dt.strftime('%H:%M')
-        m2 = re.search(r'"startDate"\s*:\s*"([^"]+)"', html)
+        sec = int(sec)
+    except (TypeError, ValueError):
+        return ''
+    if sec <= 0:
+        return ''
+    h, rem = divmod(sec, 3600)
+    m, s = divmod(rem, 60)
+    if h:
+        return f'{h}:{m:02d}:{s:02d}'
+    return f'{m}:{s:02d}'
+
+
+def _fetch_page(url, timeout=8):
+    req = urllib.request.Request(
+        url,
+        headers={'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'ja,en;q=0.9'},
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.geturl(), r.read().decode('utf-8', 'replace')
+
+
+def parse_watch_meta(html):
+    """watch 페이지 HTML 에서 예정 시작 시각(KST)과 영상 길이를 읽는다."""
+    nd = nt = dur = ''
+    m = re.search(r'"scheduledStartTime"\s*:\s*"(\d+)"', html or '')
+    if m:
+        dt = datetime.fromtimestamp(int(m.group(1)), tz=timezone.utc).astimezone(KST)
+        nd, nt = dt.strftime('%Y-%m-%d'), dt.strftime('%H:%M')
+    else:
+        m2 = re.search(r'"startDate"\s*:\s*"([^"]+)"', html or '')
         if m2:
-            dt = datetime.fromisoformat(m2.group(1).replace('Z', '+00:00')).astimezone(KST)
-            return dt.strftime('%Y-%m-%d'), dt.strftime('%H:%M')
+            try:
+                dt = datetime.fromisoformat(m2.group(1).replace('Z', '+00:00')).astimezone(KST)
+                nd, nt = dt.strftime('%Y-%m-%d'), dt.strftime('%H:%M')
+            except ValueError:
+                pass
+    m3 = LENGTH_RE.search(html or '')
+    if m3 and int(m3.group(1)) > 0:
+        dur = fmt_duration(int(m3.group(1)))
+    return nd, nt, dur
+
+
+def fetch_shorts_duration(vid, timeout=8):
+    """`/shorts/{vid}` 가 200 으로 남아 있으면 쇼츠다 — 그 페이지의 lengthSeconds 를 읽고,
+    길이를 못 읽으면 0:59(앱의 쇼츠 기준 65초 이하)로 채운다. 일반 영상은 watch 로 303 이라 빈 값."""
+    try:
+        url, html = _fetch_page(SHORTS_URL.format(vid), timeout=timeout)
+    except Exception:
+        return ''
+    if '/shorts/' not in url:
+        return ''
+    m = LENGTH_RE.search(html or '')
+    if m and int(m.group(1)) > 0:
+        return fmt_duration(int(m.group(1)))
+    return '0:59'
+
+
+def fetch_watch_meta(vid):
+    """watch 페이지에서 예정 방송의 최신 시작 시각(KST)과 영상 길이를 조회한다.
+    길이가 비어 있으면 /shorts/{vid} 로 쇼츠인지 확인해 duration 을 채운다."""
+    nd = nt = dur = ''
+    try:
+        _, html = _fetch_page(f'https://www.youtube.com/watch?v={vid}')
+        nd, nt, dur = parse_watch_meta(html)
     except Exception:
         pass
-    return None, None
+    if not dur:
+        dur = fetch_shorts_duration(vid)
+    return (nd or None), (nt or None), dur
 
 
 def sort_items(items):
@@ -294,11 +349,14 @@ def main():
                     if ent['title'] and old.get('title') != ent['title']:
                         old['title'] = ent['title']
                         changed = True
-                    nd, nt = fetch_scheduled_kst(ent['id'])
+                    nd, nt, dur = fetch_watch_meta(ent['id'])
                     if nd and (old.get('date') != nd or (nt and old.get('time') != nt)):
                         old['date'] = nd
                         if nt:
                             old['time'] = nt
+                        changed = True
+                    if dur and not old.get('duration'):
+                        old['duration'] = dur
                         changed = True
                     if changed:
                         updated_existing.append(old)
@@ -309,7 +367,7 @@ def main():
                     continue
             else:
                 guests = []
-            nd, nt = fetch_scheduled_kst(ent['id'])
+            nd, nt, dur = fetch_watch_meta(ent['id'])
             item = {
                 'id': ent['id'],
                 'ch': cid,
@@ -317,7 +375,7 @@ def main():
                 'time': nt or '',
                 'pub': ent['dt'].isoformat(),
                 'title': ent['title'],
-                'duration': '',
+                'duration': dur,
                 'status': 'raw',
                 'src': 'rss',
             }
