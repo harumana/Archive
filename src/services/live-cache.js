@@ -39,6 +39,8 @@ function toLiveItems(c, videos){
     })).filter(it => it.id && it.date);
   }
 
+/* 생방·최근 캐시는 얇은 항목(게스트·요약 없음)이다. 이미 있는 항목은 손대지 않는다 —
+   여기서 덮으면 채널·게스트 문서가 채운 게스트·요약이 날아간다. */
 export function registerLiveItems(items){
     let added = 0;
     (items || []).forEach(it => {

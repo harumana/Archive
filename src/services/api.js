@@ -14,13 +14,32 @@ export async function fetchJSON(url){
     return res.json();
   }
 
+/* 한 영상은 여러 문서에 나뉘어 들어온다 — 커스텀 채널 캐시(customCache, 게스트 없음),
+   게스트 인덱스(data/guests/*.json, 게스트 있음), 채널 JSON. 어느 쪽이 먼저 닿든 잃는
+   정보가 없도록 나중 문서의 새 값은 받되 빈칸은 메우고 목록은 합집합으로 남긴다. */
+function mergeItem(prev, it){
+    const next = Object.assign({}, prev);
+    Object.keys(it).forEach(k => {
+      const v = it[k];
+      if (v === undefined || v === null || v === '') return;
+      if (Array.isArray(v)) {
+        const cur = Array.isArray(next[k]) ? next[k] : [];
+        next[k] = cur.concat(v.filter(x => cur.indexOf(x) < 0));
+        return;
+      }
+      /* 커스텀 채널 캐시가 붙인 소속은 그 채널 것이 유지된다 — 게스트 인덱스의
+         원 채널명(tsubasa 등)이 덮으면 커스텀 채널 화면에서 사라진다. */
+      if (k === 'ch' && next.isCustomCh) return;
+      next[k] = v;
+    });
+    return next;
+  }
+
 export function registerItems(items){
     (items || []).forEach(it => {
       if (!it || !it.id) return;
       const prev = S.items.get(it.id);
-      if (!prev) { S.items.set(it.id, it); return; }
-
-      if (!prev.summary && it.summary) S.items.set(it.id, it);
+      S.items.set(it.id, prev ? mergeItem(prev, it) : it);
     });
   }
 
