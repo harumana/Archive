@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-18T16:31:49+09:00",
- "generated": "2026-12-18T16:31:49+09:00",
- "total": 22046,
+ "updated": "2026-12-18T18:49:23+09:00",
+ "generated": "2026-12-18T18:49:23+09:00",
+ "total": 22055,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -21,7 +21,7 @@
   },
   "kanae": {
    "name": "카나에",
-   "count": 5251
+   "count": 5253
   },
   "kanato": {
    "name": "후우라 카나토",
@@ -41,7 +41,7 @@
   },
   "chronoir": {
    "name": "ChroNoiR",
-   "count": 1245
+   "count": 1246
   },
   "rofmao": {
    "name": "로후마오",
@@ -65,11 +65,11 @@
   },
   "skm": {
    "name": "3SKM",
-   "count": 494
+   "count": 495
   },
   "splare": {
    "name": "스프레아",
-   "count": 336
+   "count": 337
   },
   "seitokai": {
    "name": "칠차원 학생회",
@@ -81,11 +81,11 @@
   },
   "isumi": {
    "name": "시로세 이스미",
-   "count": 365
+   "count": 366
   },
   "ryuichiro": {
    "name": "야마다 류이치로",
-   "count": 172
+   "count": 173
   },
   "reo": {
    "name": "스메라기 레오",
@@ -97,7 +97,7 @@
   },
   "kuzuha": {
    "name": "쿠즈하",
-   "count": 948
+   "count": 950
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
