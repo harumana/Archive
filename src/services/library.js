@@ -25,7 +25,7 @@ export function schedColorOf(it){
 /** 사진이 없어 흰 카드로 대신 그리는 항목인가 (예고 · 사진 없는 일정). */
 export function isSchedFallbackThumb(it){
     if (!it) return false;
-    if (it.isCustom) return !memoShotsOf(it).length && !it.customImg;
+    if (it.isCustom) return !memoShotsOf(it).length && !it.customImg && !it.thumb;
     if (it.isSchedule) return !it.thumb;
     return false;
   }
@@ -44,9 +44,9 @@ export function thumbSrc(it){
       if (shots.length) return shots[0];
     }
     if (it && it.customImg) return it.customImg;
-    if (it && (it.isCustom || it.isSchedule)) return customFallbackThumb(it, schedColorOf(it), prefersDark());
     if (it && it.manual && it.manualThumb) return it.manualThumb;
     if (it && it.thumb) return it.thumb;
+    if (it && (it.isCustom || it.isSchedule)) return customFallbackThumb(it, schedColorOf(it), prefersDark());
     return `https://i.ytimg.com/vi/${encodeURIComponent(it.id)}/mqdefault.jpg`;
   }
 
