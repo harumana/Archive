@@ -119,6 +119,28 @@
     "noTimeMatch": true
   },
   {
+    "id": "sched_20261219_asakatsu_taiga",
+    "ch": "taiga",
+    "targets": [
+      "taiga"
+    ],
+    "date": "2026-12-19",
+    "time": "미정",
+    "title": "카미나가 타이가 아사카츠 / 방송 (예정 · 시간 미정)",
+    "summary": "12/18 아사카츠 #48에서 12/19(토)도 방송할 수 있었으면 좋겠다고 언급했어요. 12/6 일요일 번외편까지 해 두어서 토요일까지 하면 올해 모든 요일에 아침방송을 한 셈이라고. 구체적인 시각과 내용은 아직 미정이에요.",
+    "matchKeywords": [
+      "朝活",
+      "アサカツ",
+      "あさかつ",
+      "아사카츠"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true,
+    "noTimeMatch": true
+  },
+  {
     "id": "sched_20261220_asakatsu_taiga",
     "ch": "taiga",
     "targets": [
