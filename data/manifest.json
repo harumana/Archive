@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-18T18:49:23+09:00",
- "generated": "2026-12-18T18:49:23+09:00",
- "total": 22055,
+ "updated": "2026-12-18T20:01:27+09:00",
+ "generated": "2026-12-18T20:01:27+09:00",
+ "total": 22061,
  "channels": {
   "mana": {
    "name": "히바치 마나",
-   "count": 1168
+   "count": 1169
   },
   "haru": {
    "name": "카이다 하루",
@@ -93,7 +93,7 @@
   },
   "yuno": {
    "name": "시노미야 유노",
-   "count": 348
+   "count": 349
   },
   "kuzuha": {
    "name": "쿠즈하",
@@ -101,11 +101,11 @@
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
-   "count": 37
+   "count": 38
   },
   "nagisatrout": {
    "name": "渚トラウト / Nagisa Trout【にじさんじ】",
-   "count": 32
+   "count": 33
   },
   "skiphix": {
    "name": "스키픽스",
@@ -117,11 +117,11 @@
   },
   "saikiittetsu": {
    "name": "사이키 잇테츠",
-   "count": 31
+   "count": 32
   },
   "akagiwen": {
    "name": "아카기 웬",
-   "count": 31
+   "count": 32
   }
  },
  "guests": {
