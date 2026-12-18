@@ -264,5 +264,26 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261224_letter_radio_facs",
+    "ch": "facs",
+    "targets": [
+      "facs"
+    ],
+    "date": "2026-12-24",
+    "time": "미정",
+    "title": "편지 라디오 (크리스마스 추억)",
+    "summary": "12/18 뤼에르와 로뷔스트가 둘 다 12/24(목) 편지 라디오를 예고했어요. 편지 주제는 「크리스마스 추억」이고 두 사람이 같은 구글 폼을 함께 안내해서 같이 진행할 가능성이 커 보여요(추정). 12/24 시각은 아직 공지에 없고, 하루 앞인 12/19 편지 라디오는 20:00로 변경됐어요.",
+    "matchKeywords": [
+      "お便りラジオ",
+      "편지 라디오",
+      "ラジオ"
+    ],
+    "url": "https://x.com/Lueur_Facteur/status/2133809456148574696",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true,
+    "noTimeMatch": true
   }
 ]
