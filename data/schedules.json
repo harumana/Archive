@@ -272,9 +272,9 @@
       "facs"
     ],
     "date": "2026-12-24",
-    "time": "미정",
+    "time": "19:00",
     "title": "편지 라디오 (크리스마스 추억)",
-    "summary": "12/18 뤼에르와 로뷔스트가 둘 다 12/24(목) 편지 라디오를 예고했어요. 편지 주제는 「크리스마스 추억」이고 두 사람이 같은 구글 폼을 함께 안내해서 같이 진행할 가능성이 커 보여요(추정). 12/24 시각은 아직 공지에 없고, 하루 앞인 12/19 편지 라디오는 20:00로 변경됐어요.",
+    "summary": "12/18 뤼에르와 로뷔스트가 둘 다 12/24(목) 편지 라디오를 예고했어요. 편지 주제는 「크리스마스 추억」이고 두 사람이 같은 구글 폼을 함께 안내해서 같이 진행할 가능성이 커 보여요(추정). 12/19 두 사람이 함께 올린 주간 캘린더(12/20~26)에 12/24 19:00~ 「お便りラジオ クリスマスの思い出」로 표기돼 있어 시간을 19:00로 채웠어요(하루 앞인 12/19 편지 라디오는 20:00로 변경됐어요).",
     "matchKeywords": [
       "お便りラジオ",
       "편지 라디오",
@@ -283,8 +283,7 @@
     "url": "https://x.com/Lueur_Facteur/status/2133809456148574696",
     "kind": "etc",
     "isCustom": true,
-    "isSchedule": true,
-    "noTimeMatch": true
+    "isSchedule": true
   },
   {
     "id": "sched_20261224_unknown_reo_stream",
@@ -304,6 +303,106 @@
       "クリスマス"
     ],
     "url": "https://www.youtube.com/watch?v=iqh0_9-mOdc",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261220_1900_facs_zelda",
+    "ch": "facs",
+    "targets": [
+      "facs"
+    ],
+    "date": "2026-12-20",
+    "time": "19:00",
+    "title": "젤다의 전설 시간의 오카리나",
+    "summary": "12/19 뤼에르·로뷔스트가 함께 올린 주간 캘린더(12/20~26) 기준 — 12/20(일) 19:00~ 「젤다의 전설 시간의 오카리나」.",
+    "matchKeywords": [
+      "ゼルダ",
+      "젤다",
+      "時のオカリナ",
+      "オカリナ"
+    ],
+    "url": "https://x.com/Lueur_Facteur/status/2134234186827636827",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261221_1900_facs_chigau_fuyu",
+    "ch": "facs",
+    "targets": [
+      "facs"
+    ],
+    "date": "2026-12-21",
+    "time": "19:00",
+    "title": "違う冬のぼくら (2인 퍼즐 어드벤처)",
+    "summary": "12/19 뤼에르·로뷔스트가 함께 올린 주간 캘린더(12/20~26) 기준 — 12/21(월) 19:00~ 「違う冬のぼくら」.",
+    "matchKeywords": [
+      "違う冬のぼくら",
+      "ちがうふゆのぼくら"
+    ],
+    "url": "https://x.com/Lueur_Facteur/status/2134234186827636827",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261222_0700_facs_asakatsu",
+    "ch": "facs",
+    "targets": [
+      "facs"
+    ],
+    "date": "2026-12-22",
+    "time": "07:00",
+    "title": "아침방송 (朝活)",
+    "summary": "12/19 뤼에르·로뷔스트가 함께 올린 주간 캘린더(12/20~26) 기준 — 12/22(화) 07:00~ 「朝活」.",
+    "matchKeywords": [
+      "朝活",
+      "あさかつ",
+      "アサカツ",
+      "아침방송"
+    ],
+    "url": "https://x.com/Lueur_Facteur/status/2134234186827636827",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261223_1900_facs_zettai_junshu",
+    "ch": "facs",
+    "targets": [
+      "facs"
+    ],
+    "date": "2026-12-23",
+    "time": "19:00",
+    "title": "絶対遵守 (탈출 데스게임)",
+    "summary": "12/19 뤼에르·로뷔스트가 함께 올린 주간 캘린더(12/20~26) 기준 — 12/23(수) 19:00~ 「絶対遵守」.",
+    "matchKeywords": [
+      "絶対遵守",
+      "절대준수"
+    ],
+    "url": "https://x.com/Lueur_Facteur/status/2134234186827636827",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261225_1900_facs_xmas",
+    "ch": "facs",
+    "targets": [
+      "facs"
+    ],
+    "date": "2026-12-25",
+    "time": "19:00",
+    "title": "크리스마스 파티 & 크리스마스 노래방 (멘한정)",
+    "summary": "12/19 뤼에르·로뷔스트가 함께 올린 주간 캘린더(12/20~26) 기준 — 12/25(금) 19:00~ 「クリスマスパーティー & クリスマス歌枠(メン限)」.",
+    "matchKeywords": [
+      "クリスマス",
+      "歌枠",
+      "크리스마스"
+    ],
+    "url": "https://x.com/Lueur_Facteur/status/2134234186827636827",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
