@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-19T20:01:43+09:00",
- "generated": "2026-12-19T20:01:43+09:00",
- "total": 22105,
+ "updated": "2026-12-19T20:32:10+09:00",
+ "generated": "2026-12-19T20:32:10+09:00",
+ "total": 22109,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -9,7 +9,7 @@
   },
   "haru": {
    "name": "카이다 하루",
-   "count": 2528
+   "count": 2530
   },
   "taiga": {
    "name": "카미나가 타이가",
@@ -109,11 +109,11 @@
   },
   "skiphix": {
    "name": "스키픽스",
-   "count": 15
+   "count": 16
   },
   "usamirito": {
    "name": "우사미 리토",
-   "count": 30
+   "count": 31
   },
   "saikiittetsu": {
    "name": "사이키 잇테츠",
