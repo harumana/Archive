@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-19T12:01:39+09:00",
- "generated": "2026-12-19T12:01:39+09:00",
- "total": 22087,
+ "updated": "2026-12-19T12:31:01+09:00",
+ "generated": "2026-12-19T12:31:01+09:00",
+ "total": 22089,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -41,7 +41,7 @@
   },
   "chronoir": {
    "name": "ChroNoiR",
-   "count": 1246
+   "count": 1247
   },
   "rofmao": {
    "name": "로후마오",
@@ -73,7 +73,7 @@
   },
   "seitokai": {
    "name": "칠차원 학생회",
-   "count": 433
+   "count": 434
   },
   "collab": {
    "name": "공식·타 채널 콜라보",
