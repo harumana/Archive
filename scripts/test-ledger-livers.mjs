@@ -46,8 +46,8 @@ globalThis.fetch = async url => {
 const { LIVER_DICT, loadLiverDict, dictUnitFor } = await import('../src/services/liver-dict.js');
 const { S } = await import('../src/core/store.js');
 const { SHORT_NAMES, JJOO_CHANNEL_IDS, OGU_CHANNEL_IDS } = await import('../src/core/constants.js');
-const { lgFullName, lgLiverInfo, lgKeyForDictLiver, lgUnitMemberKeys } = await import('../src/features/ledger.js');
-const { lvCandidates, unitPickLivers } = await import('../src/features/ledger-entry.js');
+const { lgFullName, lgLiverInfo, lgKeyForDictLiver } = await import('../src/features/ledger.js');
+const { lvCandidates, unitPickState } = await import('../src/features/ledger-entry.js');
 const { LC } = await import('../src/core/ledger-core.js');
 const { ledgerKeyForDictLiver, ledgerUnitName, liverOwnChannelOf, liversWithYt, isLedgerUnitChannel } =
   await import('../src/services/ledger-livers.js');
@@ -137,6 +137,16 @@ usePreset('jjoo');
   eq(rows[0].name, '로뷔스트 팍퇴르', '검색 로뷔: 이름이 로뷔스트 팍퇴르');
   ok(!rows.some(r => r.key === 'facs'), '검색 로뷔: facs(뤼에르) 섞이지 않음');
 
+  /* 줄임·오타 별칭: 뤼르 / 로뷰 / 로뷰스트 / 로뷔 */
+  eq(lvCandidates('뤼르').map(r => r.key), [KEYS.lueur], "검색 뤼르: 뤼에르 팍퇴르 한 건");
+  eq(lvCandidates('뤼르')[0].name, '뤼에르 팍퇴르', "검색 뤼르: 이름은 뤼에르 팍퇴르");
+  eq(lvCandidates('뤼르 팍퇴르').map(r => r.key), [KEYS.lueur], '검색 뤼르 팍퇴르: 뤼에르 한 건');
+  eq(lvCandidates('로뷰').map(r => r.key), [KEYS.robuste], '검색 로뷰: 로뷔스트 팍퇴르 한 건');
+  eq(lvCandidates('로뷰')[0].name, '로뷔스트 팍퇴르', '검색 로뷰: 이름은 로뷔스트 팍퇴르');
+  eq(lvCandidates('로뷰스트').map(r => r.key), [KEYS.robuste], '검색 로뷰스트: 로뷔스트 한 건');
+  eq(lvCandidates('로뷰스트 팍퇴르').map(r => r.key), [KEYS.robuste], '검색 로뷰스트 팍퇴르: 로뷔스트 한 건');
+  eq(lvCandidates('로뷔').map(r => r.key), [KEYS.robuste], '검색 로뷔: 로뷔스트 한 건 (기존)');
+
   rows = lvCandidates('뤼에르');
   eq(rows.map(r => r.key), [KEYS.lueur], '검색 뤼에르: 뤼에르 한 건');
   eq(rows[0].name, '뤼에르 팍퇴르', '검색 뤼에르: 이름');
@@ -217,29 +227,39 @@ usePreset('jjoo');
     '검색 크로노와: ChroNoiR 1건 + 멤버 2명');
   eq(rows.find(r => r.key === 'commonunit:chronoir').name, 'ChroNoiR', '검색 크로노와: 유닛 항목 이름');
 
-  /* 유닛 선택 = 미분류 대신 현역 멤버들로 바로 1/N */
-  eq(lgUnitMemberKeys('FAC2RS').sort(), [KEYS.lueur, KEYS.robuste].sort(), '유닛 선택: FAC2RS → 뤼에르·로뷔스트 두 멤버 키');
-  eq(lgUnitMemberKeys('VOLTACTION').sort(), ['kanato', 'seraph', 'off:四季凪アキラ', 'off:渡会雲雀'].sort(),
-    '유닛 선택: VOLTACTION → 멤버 4명 키');
-  eq(lgUnitMemberKeys('ROF-MAO').sort(), ['haru', 'off:加賀美ハヤト', 'off:不破湊'].sort(),
-    '유닛 선택: ROF-MAO → 현역 멤버 3명 키');
-  eq(lgUnitMemberKeys('3SKM').sort(), ['off:北見遊征', 'off:魁星', 'off:榊ネス'].sort(),
-    '유닛 선택: 3SKM → 멤버 3명 키');
-  eq(lgUnitMemberKeys('ChroNoiR').sort(), ['kanae', 'off:葛葉'].sort(), '유닛 선택: ChroNoiR → 멤버 2명 키');
-  eq(lgUnitMemberKeys('없는유닛'), [], '유닛 선택: 모르는 유닛은 빈 목록');
+  /* 유닛 항목을 고르면 멤버로 쪼개지 않고 미분류(unassignedCommon)로 저장된다 */
   {
-    const facKeys = lgUnitMemberKeys('FAC2RS');
-    eq(unitPickLivers([], facKeys), facKeys, '유닛 선택: 빈 칩에 멤버 전원이 바로 들어감');
-    eq(unitPickLivers(facKeys, facKeys), [], '유닛 선택: 전원 선택된 유닛을 다시 누르면 해제');
-    eq(unitPickLivers(['mana'], facKeys), facKeys, '유닛 선택: 다른 라이버가 있던 칩은 유닛 멤버로 바뀜');
-    const picked = unitPickLivers([], facKeys);
-    const e = LC.normEntry({id: 'u1', date: '2026-12-19', title: '팍퇴르즈 굿즈', amount: 2000, cur: 'KRW', livers: picked});
-    ok(!e.unassignedCommon, '유닛 선택: 미분류(unassignedCommon)로 가지 않음');
-    eq(e.livers.slice().sort(), facKeys.slice().sort(), '유닛 선택: 저장 livers 는 멤버 개인 키들');
+    const uRow = lvCandidates('팍퇴르').find(r => r.key === 'commonunit:fac2rs');
+    ok(!!uRow && uRow.commonUnit === 'FAC2RS', '유닛 선택: 후보의 commonUnit 이 FAC2RS');
+    ok(!String(uRow.name).includes('공통 굿즈'), '유닛 선택: 후보 이름에는 공통 굿즈 없이 유닛 이름만');
+    const st = unitPickState(uRow.commonUnit);
+    eq(st, {unassignedCommon: true, commonUnit: 'FAC2RS', livers: [], splits: null},
+      '유닛 선택: unassignedCommon=true · commonUnit=FAC2RS · livers 비움(미분류)');
+    const e = LC.normEntry(Object.assign({id: 'u1', date: '2026-12-19', title: '팍퇴르즈 굿즈', amount: 2000, cur: 'KRW'}, st));
+    ok(e.unassignedCommon === true, '유닛 선택: 저장 기록에 unassignedCommon 보존');
+    eq(e.commonUnit, 'FAC2RS', '유닛 선택: 저장 기록 commonUnit=FAC2RS');
+    eq(e.livers, [], '유닛 선택: 저장 기록 livers 비어 있음 (아직 멤버에 안 나눔)');
+    ok(!e.splits, '유닛 선택: 저장 기록 splits 없음');
     const grouped = LC.groupByLiver([e], x => x.amount, 'expense', {});
-    eq(grouped.map(r => r.key).sort(), facKeys.slice().sort(), '유닛 선택: 라이버별 차트에 멤버별로 잡힘');
-    ok(grouped.every(r => r.value === 1000), '유닛 선택: 멤버별 1/N (2000 → 1000씩)');
-    ok(grouped.every(r => r.key !== '__common'), '유닛 선택: 미분류 줄 없음');
+    eq(grouped.map(r => r.key), ['__common'], '유닛 선택: 라이버별 차트에 미분류(__common) 한 줄로 잡힘');
+    eq(grouped[0].value, 2000, '유닛 선택: 미분류 금액은 전액');
+    eq(lgLiverInfo(grouped[0].key).name, '유닛 공통 (미분류)', '유닛 선택: 차트 미분류 줄 이름은 유닛 공통 (미분류)');
+    ok(!grouped.some(r => r.key === KEYS.lueur || r.key === KEYS.robuste), '유닛 선택: 아직 멤버별로 나뉘지 않음');
+
+    /* 차트 분류하기 → 멤버에게 나누면(1/N) 멤버별 행으로 바뀐다 */
+    const keys = [KEYS.lueur, KEYS.robuste];
+    const total = Math.abs(Number(e.amount) || 0);
+    const splits = LC.fitSplits({[KEYS.lueur]: total / 2, [KEYS.robuste]: total / 2}, keys, total);
+    const done = LC.normEntry(Object.assign({}, e, {
+      unassignedCommon: false, livers: keys, splits,
+      commonUnit: e.commonUnit || 'FAC2RS', updatedAt: new Date().toISOString()
+    }));
+    ok(!done.unassignedCommon, '분류하기: 적용하면 unassignedCommon 해제');
+    eq(done.livers.slice().sort(), keys.slice().sort(), '분류하기: 적용하면 livers 에 멤버 키');
+    const g2 = LC.groupByLiver([done], x => x.amount, 'expense', {});
+    eq(g2.map(r => r.key).sort(), keys.slice().sort(), '분류하기: 차트에 멤버별 두 줄로 잡힘');
+    ok(g2.every(r => r.value === 1000), '분류하기: 멤버별 1/N (2000 → 1000씩)');
+    ok(!g2.some(r => r.key === '__common'), '분류하기: 미분류 줄 없음');
   }
 
   /* 저장된 commonUnit='FAC2RS' 가 유닛으로 다시 풀림 */
@@ -269,6 +289,8 @@ usePreset('ogu');
   eq(rows.map(r => r.key).sort(), ['commonunit:fac2rs', KEYS.lueur, KEYS.robuste].sort(),
     'ogu 검색 팍퇴르: 유닛 1건 + 두 멤버 (중복 없음)');
   eq(rows.find(r => r.key === 'commonunit:fac2rs').name, 'FAC2RS', 'ogu 검색 팍퇴르: FAC2RS');
+  eq(lvCandidates('뤼르').map(r => r.key), [KEYS.lueur], 'ogu 검색 뤼르: 뤼에르');
+  eq(lvCandidates('로뷰').map(r => r.key), [KEYS.robuste], 'ogu 검색 로뷰: 로뷔스트');
   ok(!rows.some(r => r.key === 'facs'), 'ogu 검색 팍퇴르: facs 중복 없음');
   rows = lvCandidates('');
   const facRows = rows.filter(r => r.key === 'facs' || r.name.includes('FAC2RS'));

@@ -11,7 +11,7 @@ import { normHex, paletteColor } from '../core/utils/color.js';
 import { TODAY, esc } from '../core/utils/format.js';
 import { safeImgUrl } from '../core/utils/url.js';
 import { sheetHeadHtml } from './channels.js';
-import { lgCats, lgCur, lgFetchRate, lgFullName, lgKeyForDictLiver, lgLiverInfo, lgPlaces, lgRateFor, lgUnitMemberKeys, lgUsdRateFor, removeLedgerEntry } from './ledger.js';
+import { lgCats, lgCur, lgFetchRate, lgFullName, lgKeyForDictLiver, lgLiverInfo, lgPlaces, lgRateFor, lgUsdRateFor, removeLedgerEntry } from './ledger.js';
 import { closeSheet } from './sheet.js';
 import { isSubChannel, shortName, tabName } from '../services/channel-model.js';
 import { liverOwnChannelOf, dictUnitForChannel } from '../services/ledger-livers.js';
@@ -115,14 +115,11 @@ export function lvCandidates(q){
   return out.slice(0, 40);
 }
 
-/* 유닛을 고르면 그 유닛 멤버 키들을 칩에 바로 채운다 (1/N). 이미 그 유닛
-   멤버 전원이 들어가 있으면 다시 눌러 해제한다. */
-export function unitPickLivers(current, unitKeys){
-  const cur = Array.isArray(current) ? current : [];
-  const uk = Array.isArray(unitKeys) ? unitKeys.filter(Boolean) : [];
-  if (!uk.length) return cur.slice();
-  const allOn = cur.length === uk.length && uk.every(k => cur.includes(k));
-  return allOn ? cur.filter(k => !uk.includes(k)) : uk.slice();
+/* 유닛 항목(commonunit:*)을 고르면 멤버로 쪼개지 않고 '미분류' 상태로 둔다.
+   차트/달력의 '유닛 공통 분류하기'에서 나중에 멤버에게 나눈다. */
+export function unitPickState(commonUnit){
+  const label = String(commonUnit || '').trim();
+  return {unassignedCommon: true, commonUnit: label, livers: [], splits: null};
 }
 
 export function openLedgerSheet(entry, presetDate){
@@ -489,12 +486,9 @@ export function openLedgerSheet(entry, presetDate){
       const list = lvCandidates(q);
       const rows = list.length
         ? list.map(c => {
-            const uk = c.commonUnit ? lgUnitMemberKeys(c.commonUnit) : [];
             const on = d.unassignedCommon
               ? (!!c.commonUnit && d.commonUnit === c.commonUnit)
-              : (uk.length
-                  ? (d.livers.length === uk.length && uk.every(k => d.livers.includes(k)))
-                  : d.livers.includes(c.key));
+              : d.livers.includes(c.key);
             return `<button type="button" class="lg-lv${on ? ' on' : ''}${c.commonUnit ? ' lg-lv-common' : ''}" data-lv="${esc(c.key)}"${c.commonUnit ? ` data-cu="${esc(c.commonUnit)}"` : ''}>
               <span class="lg-lv-av"><i style="background:${esc(c.color)}"></i>${c.avatar ? `<img src="${esc(safeImgUrl(c.avatar))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-imgerr="hide">` : ''}</span>
               <span class="lg-lv-nm">${esc(c.name)}${c.ja || c.sub ? `<small>${esc([c.ja, c.sub].filter(Boolean).join(' · '))}</small>` : ''}</span>
@@ -540,25 +534,9 @@ export function openLedgerSheet(entry, presetDate){
       const k = c.key;
 
       if (k.indexOf('commonunit:') === 0) {
-        /* 유닛을 고르면 미분류로 두지 않고 현역 멤버 전원을 칩으로 바로 쪼개
-           넣는다 (1/N). 금액 비율은 시트 아래 '직접 입력'으로 고칠 수 있다. */
-        const unitKeys = lgUnitMemberKeys(c.commonUnit || '');
-        if (unitKeys.length) {
-          d.unassignedCommon = false;
-          d.commonUnit = '';
-          d.livers = unitPickLivers(d.livers, unitKeys);
-          d.splits = null;
-          splitMode = 'even';
-          searchIn.value = '';
-          listBox.hidden = true;
-          renderLvSel(); renderLvList();
-          return;
-        }
-        /* 사전에 현역 멤버가 없으면 예전 미분류 방식으로 */
-        d.unassignedCommon = true;
-        d.commonUnit = c.commonUnit || '';
-        d.livers = [];
-        d.splits = null;
+        /* 유닛 항목은 미분류(unassignedCommon)로 저장하고, 차트/달력의
+           '유닛 공통 분류하기'에서 나중에 멤버에게 나눈다. */
+        Object.assign(d, unitPickState(c.commonUnit || ''));
         searchIn.value = '';
         listBox.hidden = true;
         renderLvSel(); renderLvList();

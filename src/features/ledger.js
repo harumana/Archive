@@ -205,26 +205,6 @@ function lgCommonMembers(entry){
     return (u.members || []).filter(k => !skip.includes(k)).map(k => LIVER_DICT.liverByKey.get(k)).filter(l => l && !isRetiredLiver(l));
   }
 
-/* 유닛을 고르면 1/N 로 바로 나눠 넣을 멤버들의 가계부 키 — 유닛의 현역 멤버
-   (졸업·제외 멤버 빼고)를 각자 개인 키(채널 id 또는 off:<ja>)로 돌려준다. */
-export function lgUnitMemberKeys(unit){
-    const raw = String(unit || '').trim();
-    if (!raw || !LIVER_DICT.loaded) return [];
-    const u = (raw && raw.members) ? raw : (dictUnitFor(raw) || (LIVER_DICT.unitByKey && LIVER_DICT.unitByKey.get(raw)) || null);
-    if (!u) return [];
-    const skip = LG_COMMON_SKIP[u.key] || [];
-    const seen = new Set();
-    const out = [];
-    (u.members || []).filter(k => !skip.includes(k))
-      .map(k => LIVER_DICT.liverByKey.get(k))
-      .filter(l => l && !isRetiredLiver(l))
-      .forEach(l => {
-        const key = lgKeyForDictLiver(l);
-        if (key && !seen.has(key)) { seen.add(key); out.push(key); }
-      });
-    return out;
-  }
-
 function lgCommonGuessUnit(keys){
     const ls = (keys || []).map(k => dictLiverFor(k)).filter(Boolean);
     if (!ls.length || ls.length !== keys.length) return '';
@@ -259,9 +239,6 @@ function lgCommonDraftFor(e){
 
 function lgCommonBarHtml(){
     const todo = lgCommonUnassigned();
-    /* 새 기록은 유닛을 고르면 바로 멤버 1/N 로 들어간다. 이 바는 예전에
-       미분류(unassignedCommon)로 저장해 둔 기록이 있을 때만 보인다. */
-    if (!todo.length) return '';
     const done = lgCommonClassified();
     const hot = todo.length > 0;
     const sub = hot
