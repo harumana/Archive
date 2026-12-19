@@ -99,6 +99,29 @@
     "noTimeMatch": true
   },
   {
+    "id": "sched_20261220_0700_mana_asakatsu",
+    "ch": "mana",
+    "targets": [
+      "mana"
+    ],
+    "date": "2026-12-20",
+    "time": "07:00",
+    "title": "아침방송(잡담)",
+    "summary": "12/19 Peace제 DAY1 APEX 대회 방송 마무리에서 12/20(일) 아침 7시부터 평소처럼 아침 잡담 방송을 켠다고 예고했어요. 사정이 있어 최대 2시간까지 할 수 있다고 했어요. 이어서 14시 30분 연습·15시부터 DAY2 경기 예정이에요.",
+    "matchKeywords": [
+      "朝活",
+      "アサカツ",
+      "あさかつ",
+      "아사카츠",
+      "雑談",
+      "朝の"
+    ],
+    "url": "https://www.youtube.com/watch?v=XgMvdhpLzgs",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
     "id": "sched_20261220_peace2_mana",
     "ch": "mana",
     "targets": [
