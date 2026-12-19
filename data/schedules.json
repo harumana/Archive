@@ -285,5 +285,27 @@
     "isCustom": true,
     "isSchedule": true,
     "noTimeMatch": true
+  },
+  {
+    "id": "sched_20261224_unknown_reo_stream",
+    "ch": "reo",
+    "targets": [
+      "reo"
+    ],
+    "date": "2026-12-24",
+    "time": "미정",
+    "title": "크리스마스 이브 통상 방송 예정",
+    "summary": "12/19 동물의 숲 방송에서 12월 24일(크리스마스 이브)은 통상 방송을 하겠다고 했어요. 25일 크리스마스는 휴방 예정(통상 방송 여부는 아직 미정)이라고 전했어요.",
+    "matchKeywords": [
+      "あつまれどうぶつの森",
+      "どうぶつの森",
+      "동물의 숲",
+      "雑談",
+      "クリスマス"
+    ],
+    "url": "https://www.youtube.com/watch?v=iqh0_9-mOdc",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
