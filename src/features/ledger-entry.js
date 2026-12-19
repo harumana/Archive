@@ -14,7 +14,7 @@ import { sheetHeadHtml } from './channels.js';
 import { lgCats, lgCur, lgFetchRate, lgFullName, lgKeyForDictLiver, lgLiverInfo, lgPlaces, lgRateFor, lgUsdRateFor, removeLedgerEntry } from './ledger.js';
 import { closeSheet } from './sheet.js';
 import { isSubChannel, shortName, tabName } from '../services/channel-model.js';
-import { liverOwnChannelOf } from '../services/ledger-livers.js';
+import { liverOwnChannelOf, dictUnitForChannel } from '../services/ledger-livers.js';
 import { saveLedger, saveLedgerMeta, saveLedgerView } from '../services/ledger-store.js';
 import { officialAvatarOf } from '../services/liver-colors.js';
 import { LIVER_DICT, dictLabel, dictSearch, isRetiredLiver } from '../services/liver-dict.js';
@@ -40,17 +40,22 @@ export function lvCandidates(q){
     blurb: '내 채널', sub: sub || '', alias: tabName(c) + ' ' + shortName(c), matched: !!matched
   });
 
+  /* A dictionary unit's one row in the liver search: 'FAC2RS 공통 굿즈'.
+     The unit channel and the common-goods row are the same single item. */
+  const addUnit = u => {
+    if (!u) return;
+    const key = 'commonunit:' + u.key;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const label = dictLabel(u, true);
+    out.push({key, name: `${label} 공통 굿즈`, ja: '', color: normHex(u.color) || paletteColor(key),
+      avatar: u.avatar || '', blurb: '나중에 분류', sub: '유닛 공통', matched: true, commonUnit: label});
+  };
+
   const unitOf = l => (l && l.units && l.units.length ? LIVER_DICT.unitByKey.get(l.units[0]) : null);
   if (nq) {
 
-    dictSearch(q, 'unit').slice(0, 2).forEach(u => {
-      const key = 'commonunit:' + u.key;
-      if (seen.has(key)) return;
-      seen.add(key);
-      out.push({key, name: `${dictLabel(u, true)} 공통 굿즈`, ja: '', color: normHex(u.color) || paletteColor(key),
-        avatar: u.avatar || '', blurb: '나중에 분류', sub: '유닛 공통', matched: true, commonUnit: dictLabel(u, true)});
-    });
-
+    dictSearch(q, 'unit').slice(0, 2).forEach(addUnit);
     dictSearch(q, 'unit').slice(0, 2).forEach(u => {
       const sub = dictLabel(u, true);
       (u.members || []).forEach(k => {
@@ -85,8 +90,21 @@ export function lvCandidates(q){
       });
     });
   }
+  /* 내 채널 — 사전 유닛과 이어지는 유닛 채널(facs 등)은 위의 '공통 굿즈' 항목
+     하나로 합치고 따로 내지 않는다. 검색어가 없을 때도 유닛 항목은 한 번만. */
   S.channels.forEach(c => {
     if (!c || c.id === 'collab' || isSubChannel(c)) return;
+    const u = dictUnitForChannel(c, LIVER_DICT);
+    if (u) {
+      if (seen.has('commonunit:' + u.key)) return;
+      if (nq) {
+        const text = [lgFullName(c), c.name, c.ja, c.alias, c.id, SHORT_NAMES[c.id], tabName(c), shortName(c)]
+          .filter(Boolean).map(normName).join(' ');
+        if (!text.includes(nq)) return;
+      }
+      addUnit(u);
+      return;
+    }
     addChannel(c, '');
   });
   Object.keys(S.ledgerMeta.livers || {}).forEach(k => {
@@ -461,7 +479,9 @@ export function openLedgerSheet(entry, presetDate){
       const list = lvCandidates(q);
       const rows = list.length
         ? list.map(c => {
-            const on = d.livers.includes(c.key);
+            const on = d.unassignedCommon
+              ? (!!c.commonUnit && d.commonUnit === c.commonUnit)
+              : d.livers.includes(c.key);
             return `<button type="button" class="lg-lv${on ? ' on' : ''}${c.commonUnit ? ' lg-lv-common' : ''}" data-lv="${esc(c.key)}"${c.commonUnit ? ` data-cu="${esc(c.commonUnit)}"` : ''}>
               <span class="lg-lv-av"><i style="background:${esc(c.color)}"></i>${c.avatar ? `<img src="${esc(safeImgUrl(c.avatar))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-imgerr="hide">` : ''}</span>
               <span class="lg-lv-nm">${esc(c.name)}${c.ja || c.sub ? `<small>${esc([c.ja, c.sub].filter(Boolean).join(' · '))}</small>` : ''}</span>
@@ -502,14 +522,13 @@ export function openLedgerSheet(entry, presetDate){
       d.livers = d.livers.filter(k => k !== b.dataset.lvOff);
       renderLvSel(); renderLvList();
     };
-    listBox.onclick = e => {
-      const b = e.target.closest('[data-lv]');
-      if (!b) return;
-      const k = b.dataset.lv;
+    function pickLiver(c){
+      if (!c) return;
+      const k = c.key;
 
       if (k.indexOf('commonunit:') === 0) {
         d.unassignedCommon = true;
-        d.commonUnit = b.dataset.cu || '';
+        d.commonUnit = c.commonUnit || '';
         d.livers = [];
         d.splits = null;
         searchIn.value = '';
@@ -524,14 +543,18 @@ export function openLedgerSheet(entry, presetDate){
 
       if (adding) { searchIn.value = ''; listBox.hidden = true; }
       renderLvList();
+    }
+    listBox.onclick = e => {
+      const b = e.target.closest('[data-lv]');
+      if (!b) return;
+      pickLiver({key: b.dataset.lv, commonUnit: b.dataset.cu || ''});
     };
     searchIn.addEventListener('focus', () => { listBox.hidden = false; });
     searchIn.addEventListener('input', () => { listBox.hidden = false; renderLvList(); });
     searchIn.addEventListener('keydown', e => {
       if (e.key !== 'Enter') return;
       e.preventDefault();
-      const first = lvCandidates(searchIn.value)[0];
-      if (first) { d.livers = d.livers.includes(first.key) ? d.livers : d.livers.concat(first.key); searchIn.value = ''; renderLvSel(); renderLvList(); }
+      pickLiver(lvCandidates(searchIn.value)[0]);
     });
 
     const splitSeg = $('lgSplitMode');

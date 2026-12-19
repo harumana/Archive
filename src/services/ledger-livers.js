@@ -15,7 +15,7 @@
 
 import { S } from '../core/store.js';
 import { isSubChannel } from './channel-model.js';
-import { LIVER_DICT } from './liver-dict.js';
+import { LIVER_DICT, dictLabel } from './liver-dict.js';
 import { normName } from './x-post.js';
 
 export function channelYtId(c){
@@ -56,13 +56,14 @@ export function isLedgerUnitChannel(c, dict = LIVER_DICT){
     return liversWithYt(channelYtId(c), dict).length > 1;
   }
 
-/* The unit name the ledger shows for a unit channel (Korean first, like the
-   liver names). Empty for a channel that is no unit — the caller falls back to
-   the channel's own name. */
+/* The unit name the ledger shows for a unit channel — the same English unit
+   name the unit's common-goods row uses (`dictLabel(u, true)`: FAC2RS,
+   VOLTACTION, ROF-MAO …). Empty for a channel that is no unit — the caller
+   falls back to the channel's own name. */
 export function ledgerUnitName(c, dict = LIVER_DICT){
     const u = dictUnitForChannel(c, dict);
     if (!u) return '';
-    return u.ko || u.en || u.ja || u.key || '';
+    return dictLabel(u, true) || '';
   }
 
 /* The liver's own channel among my channels, or null. A unit channel, or a

@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-10",
- "note": "니지산지 JP/EN/ID/KR/IN 라이버 269명 + 공식 유닛 25개의 한글 통용 표기·공식 컬러·유튜브 채널 프사 사전. livers.color는 archive-web/app.js OFFICIAL_COLORS(공식 이미지 컬러 표) 값, units.color는 아카이브 앱 channels.json에 이미 쓰이는 유닛 대표색(공식 공표 색이 아님). avatar는 실제 유튜브 채널 페이지에서 확인한 yt3 프사(s176)이며, 유닛 전용 채널이 없는 유닛은 빈 문자열. | 졸업·계약해지·활동종료·탈퇴 라이버 67명은 graduated:true(및 grad 날짜)로 표시 — 니지산지 공식 TALENTS 페이지(2026-12-10 확인, JP 174·EN 28)에 없는 사람만 넣었고, 검색·추가 후보에서만 빼고 이미 저장된 기록 표시는 그대로 둔다. 현역 판정 근거: 공식 https://www.nijisanji.jp/talents (JP/EN 탭) + ja.wikipedia にじさんじ(2026-12-03) 과거 소속 표 + wikiwiki.jp/nijisanji NIJISANJI KR 元メンバー. 유즈키 로아·안쥬 카트리나·스즈하라 루루·켄모치 토우야는 공식 명단에 있어 현역으로 둠.",
+ "updated": "2026-12-19",
+ "note": "니지산지 JP/EN/ID/KR/IN 라이버 269명 + 공식 유닛 25개의 한글 통용 표기·공식 컬러·유튜브 채널 프사 사전. livers.color는 archive-web/app.js OFFICIAL_COLORS(공식 이미지 컬러 표) 값, units.color는 아카이브 앱 channels.json에 이미 쓰이는 유닛 대표색(공식 공표 색이 아님). avatar는 실제 유튜브 채널 페이지에서 확인한 yt3 프사(s176)이며, 유닛 전용 채널이 없는 유닛은 빈 문자열. | 졸업·계약해지·활동종료·탈퇴 라이버 67명은 graduated:true(및 grad 날짜)로 표시 — 니지산지 공식 TALENTS 페이지(2026-12-10 확인, JP 174·EN 28)에 없는 사람만 넣었고, 검색·추가 후보에서만 빼고 이미 저장된 기록 표시는 그대로 둔다. 현역 판정 근거: 공식 https://www.nijisanji.jp/talents (JP/EN 탭) + ja.wikipedia にじさんじ(2026-12-03) 과거 소속 표 + wikiwiki.jp/nijisanji NIJISANJI KR 元メンバー. 유즈키 로아·안쥬 카트리나·스즈하라 루루·켄모치 토우야는 공식 명단에 있어 현역으로 둠. | FAC2RS 뤼에르·로봇스트는 유튜브 채널을 공유해 yt 프사가 같으므로 두 사람의 avatar만 nijisanji.jp 공식 프로필 이미지(liver-face)로 따로 넣었다. 색은 공식 라이버 페이지 배경색 기준(뤼에르 #FFBDC2 · 로봇스트 #AED8F9).",
  "count": {
   "livers": 269,
   "units": 25,
@@ -2354,7 +2354,7 @@
    ],
    "color": "#FFBDC2",
    "yt": "UCOlST3jJKEG3RIf_MYha58Q",
-   "avatar": "https://yt3.googleusercontent.com/n1RijxpOxZx0hYtOvXhp4WDi-aFIvic-PEqA1VL8FqezM1Y_1J5O_RHKQZaogAD2G42LeZbbwnc=s176-c-k-c0x00ffffff-no-rj",
+   "avatar": "https://images.microcms-assets.io/assets/5694fd90407444338a64d654e407cc0e/f2b5ca31d5c04550bc75d3f3cb49c979/liver-face_Lueur_Facteur.png?w=176&h=176&fit=fill",
    "group": "FAC2RS",
    "units": [
     "fac2rs"
@@ -2519,7 +2519,7 @@
    ],
    "color": "#AED8F9",
    "yt": "UCOlST3jJKEG3RIf_MYha58Q",
-   "avatar": "https://yt3.googleusercontent.com/n1RijxpOxZx0hYtOvXhp4WDi-aFIvic-PEqA1VL8FqezM1Y_1J5O_RHKQZaogAD2G42LeZbbwnc=s176-c-k-c0x00ffffff-no-rj",
+   "avatar": "https://images.microcms-assets.io/assets/5694fd90407444338a64d654e407cc0e/bc9db43ac88843dd9d91d1fe987bae91/liver-face_Robuste_Facteur.png?w=176&h=176&fit=fill",
    "group": "FAC2RS",
    "units": [
     "fac2rs"
@@ -6052,6 +6052,7 @@
   "colors": "archive-web/app.js OFFICIAL_COLORS (269항목)",
   "channel_id_avatar": "Holodex API v2 /channels?org=Nijisanji (채널 ID·프사) + youtube.com/channel/{id} og:image 최신 프사 대조",
   "ko_names": "나무위키 틀:니지산지·틀:니지산지 EN·유닛 문서(2026-12 기준) + 연주 님 아카이브 channels.json 표기",
-  "units": "니지산지 공식 유닛 채널 및 공식 발표(七次元生徒会!/FAC2RS/MECHATU-A 등)"
+  "units": "니지산지 공식 유닛 채널 및 공식 발표(七次元生徒会!/FAC2RS/MECHATU-A 등)",
+  "liver_face_avatar": "nijisanji.jp 공식 라이버 페이지(https://www.nijisanji.jp/talents/l/lueur-facteur · https://www.nijisanji.jp/talents/l/robuste-facteur) 프로필 이미지(liver-face, 176px) — FAC2RS 형제는 유튜브 채널(@FAC2RS)을 공유해 유튜브 프사가 같으므로 두 사람 개인 프사로 사용"
  }
 }

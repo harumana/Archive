@@ -48,7 +48,7 @@ src/                              웹앱 소스 (ES 모듈)
 index.html                        앱 껍데기 (빌드가 dist/ 로 복사)
 scripts/build.mjs                 esbuild 빌드 → dist/ (minified app.js·style.css + sw·data·icons)
 scripts/test-ledger.mjs           가계부 계산 코어 단위 테스트 (npm test)
-scripts/test-ledger-livers.mjs    가계부 라이버 검색·유닛 채널(팍퇴르즈) 분리 테스트 (npm test)
+scripts/test-ledger-livers.mjs    가계부 라이버 검색·유닛 채널(FAC2RS) 분리·유닛 공통 항목 통합 테스트 (npm test)
 manifest.webmanifest, icons/      홈 화면 추가 · 앱 아이콘
 data/
   channels.json                   채널 메타(id, name, ja, emoji, color, unit, ytChannelId, core)
@@ -320,3 +320,12 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **원인** — 사전(`data/nijisanji-livers.json`)의 `lueur_facteur`·`robuste_facteur` 두 사람 모두 `yt` 로 FAC2RS 유닛 채널(`UCOlST3jJKEG3RIf_MYha58Q`, 채널 `facs`)을 갖고 있어, 라이버→채널 매칭(`myChannelOf`·`lgKeyForDictLiver`)과 `liverByYt` 가 둘 다 `facs` 한 곳으로 모였습니다.
 - **고침** — `src/services/ledger-livers.js` 에 라이버↔채널 매칭을 모으고, 유닛 채널(하위 채널·사설 유닛 id/유튜브 일치·여러 라이버가 나눠 쓰는 유튜브 아이디)은 어느 개인 라이버의 채널로도 매칭하지 않습니다. 두 사람은 각자 `off:リュール・ファクトゥール`·`off:ロビュスト・ファクトゥール` 키로 검색되고, 유닛 채널 `facs` 는 사전의 유닛 이름 **`팍퇴르즈`** 로 표시됩니다(기존 `facs` 키 기록과 그대로 호환). `liverByYt` 에서도 공유·유닛 아이디는 빼서 방송 제목 매칭이 첫 멤버 이름으로 넘어가지 않게 했습니다. 유닛별 차트에서는 두 멤버와 `facs` 가 모두 `FAC2RS` 한 묶음으로 집계됩니다. 주문내역 복붙도 같은 매칭을 씁니다.
 - **다른 유닛 점검** — `voltaction`·`chronoir`·`rofmao`·`skm`·`oriens`·`rhyzygy`·`vdlz`·`speciale`·`splare`·`seitokai` 는 멤버와 유튜브 아이디를 공유하지 않아 그대로였고, 두 사람 이상이 한 유튜브 아이디를 쓰는 경우는 팍퇴르즈가 유일했습니다. 앞으로 생기더라도 같은 규칙으로 분리됩니다.
+
+## 가계부 유닛 공통 항목 통합 · 팍퇴르즈 개인 프사·색 (v2.2.48)
+
+- **중복 통합** — `'팍퇴르'` 검색에서 `FAC2RS 공통 굿즈`(`commonunit:fac2rs`)와 내 유닛 채널 `팍퇴르즈`(`facs`)가 2건으로 따로 뜨던 것을 하나로 합쳤습니다. 이제 `'팍퇴르'` 를 치면 **`FAC2RS 공통 굿즈` 1건 + `뤼에르 팍퇴르` + `로뷔스트 팍퇴르`** 총 3건만 뜹니다. 유닛 이름은 `dictLabel(u, true)` 의 영문 표기(`FAC2RS`·`VOLTACTION`·`ROF-MAO`·`ChroNoiR`·`3SKM` …) 그대로입니다.
+- **일반화** — `src/features/ledger-entry.js` 의 `lvCandidates` 가 사전 유닛과 이어지는 내 채널(`dictUnitForChannel`)은 채널 행 따로 대신 `commonunit:<key>` 항목 하나로만 냅니다. 검색어가 비어 있을 때(기본 채널 목록)도 유닛 항목은 한 번만 나옵니다. `'볼텍'` → `VOLTACTION 공통 굿즈` + 멤버 4명, `'로프'` → `ROF-MAO 공통 굿즈` + 멤버 3명, `'3skm'` → `3SKM 공통 굿즈` + 멤버 3명, `'크로노와'` → `ChroNoiR 공통 굿즈` + 멤버 2명.
+- **선택 동작** — 합쳐진 유닛 항목을 누르면(또는 검색창에서 Enter) 예전처럼 `unassignedCommon` + `commonUnit`(`FAC2RS` 등)으로 들어가 차트의 **공통 굿즈 분류하기**에서 멤버에게 나눌 수 있습니다. 검색 목록에서 이미 고른 유닛 항목은 ✓ 로 표시됩니다.
+- **기존 기록 호환** — 예전 `facs`·`voltaction`·`rofmao`·`chronoir`·`skm` 키로 저장된 기록은 그대로 표시·조회·편집되고, 유닛 이름은 영문(`FAC2RS` …)으로 보입니다. 유닛별 차트(`unit:fac2rs` 등)도 그대로 한 묶음입니다.
+- **팍퇴르즈 개인 프사·색** — `data/nijisanji-livers.json` 의 `lueur_facteur`·`robuste_facteur` 가 유튜브 채널(@FAC2RS)을 공유해 같은 프사를 쓰던 것을 니지산지 공식 라이버 페이지 프로필 이미지(`nijisanji.jp/talents/l/lueur-facteur` · `robuste-facteur`)로 각각 바꿨습니다. 검색 후보·칩·차트에서 두 사람의 프사가 다르게 보입니다. 색은 공식 페이지 배경색 기준 `#FFBDC2`(뤼에르) · `#AED8F9`(로봔스트) 그대로입니다. 사전 전수 점검에서 라이버 프사를 같이 쓰는 다른 사람은 없었습니다.
+- **테스트** — `scripts/test-ledger-livers.mjs` 에 유닛 항목 1건 통합(팍퇴르·볼텍·로프·3SKM·크로노와·FAC2RS·facs·빈 검색어), 기존 유닛 채널 키 표시, 두 사람 프사·색 구분, 사전 전수 프사 중복 0 회귀 테스트를 추가했습니다.

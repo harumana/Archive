@@ -1,13 +1,13 @@
 /**
- * 가계부 라이버 검색 · 유닛 채널(FAC2RS) 분리 테스트.
+ * 가계부 라이버 검색 · 유닛 채널(FAC2RS) 분리 · 유닛 공통 항목 통합 테스트.
  *
  * Run: npm test  (node scripts/test-ledger-livers.mjs)
  *
- * `data/nijisanji-livers.json` 의 루뷔스트·뤼에르는 둘 다 FAC2RS 유닛 채널의
- * 유튜브 아이디(`UCOlST3jJKEG3RIf_MYha58Q`)를 `yt` 로 갖는다. 예전에는 두 사람이
- * 모두 내 채널 `facs` 한 곳으로 매칭돼 `'로뷔'` 을 쳐도 `'뤼에르 팍퇴르'` 한 건만
- * 떴다. 이제는 두 사람이 각자 `off:<ja>` 키로 남고, `facs` 채널은 `팍퇴르즈` 로
- * 보여야 한다.
+ * `data/nijisanji-livers.json` 의 로뷔스트·뤼에르는 둘 다 FAC2RS 유닛 채널의
+ * 유튜브 아이디(`UCOlST3jJKEG3RIf_MYha58Q`)를 `yt` 로 갖는다. 두 사람은 각자
+ * `off:<ja>` 키로 남고, 유닛 채널(`facs`)과 `commonunit:fac2rs` 는 검색에서
+ * 하나의 항목(`FAC2RS 공통 굿즈`, 영문 유닛 이름)으로 합쳐져 중복되지 않는다.
+ * 두 사람의 프로필 사진과 색은 서로 달라야 한다.
  */
 import fs from 'node:fs';
 
@@ -43,7 +43,7 @@ globalThis.fetch = async url => {
   catch (e) { return { ok: false, status: 404, json: async () => null }; }
 };
 
-const { LIVER_DICT, loadLiverDict } = await import('../src/services/liver-dict.js');
+const { LIVER_DICT, loadLiverDict, dictUnitFor } = await import('../src/services/liver-dict.js');
 const { S } = await import('../src/core/store.js');
 const { SHORT_NAMES, JJOO_CHANNEL_IDS, OGU_CHANNEL_IDS } = await import('../src/core/constants.js');
 const { lgFullName, lgLiverInfo, lgKeyForDictLiver } = await import('../src/features/ledger.js');
@@ -108,10 +108,16 @@ usePreset('jjoo');
   const facs = S.chMap.facs;
   ok(!!facs, 'jjoo: facs 채널 있음');
   ok(isLedgerUnitChannel(facs), 'jjoo: facs 는 유닛 채널로 판별');
-  eq(ledgerUnitName(facs), '팍퇴르즈', 'jjoo: facs 유닛 이름은 팍퇴르즈');
-  eq(lgFullName(facs), '팍퇴르즈', 'jjoo: lgFullName(facs) = 팍퇴르즈 (뤼에르 아님)');
-  eq(lgLiverInfo('facs').name, '팍퇴르즈', 'jjoo: 기존 facs 키 기록도 팍퇴르즈로 표시');
+  eq(ledgerUnitName(facs), 'FAC2RS', 'jjoo: facs 유닛 이름은 영문 FAC2RS');
+  eq(lgFullName(facs), 'FAC2RS', 'jjoo: lgFullName(facs) = FAC2RS (뤼에르 아님)');
+  eq(lgLiverInfo('facs').name, 'FAC2RS', 'jjoo: 기존 facs 키 기록도 FAC2RS 로 표시');
   eq(lgLiverInfo('facs').color, '#FFBDC2', 'jjoo: facs 색 그대로');
+  /* 다른 유닛 채널 키 기록도 영문 유닛 이름으로 표시 */
+  eq(lgLiverInfo('voltaction').name, 'VOLTACTION', 'jjoo: 기존 voltaction 키는 VOLTACTION');
+  eq(lgLiverInfo('chronoir').name, 'ChroNoiR', 'jjoo: 기존 chronoir 키는 ChroNoiR');
+  eq(lgLiverInfo('rofmao').name, 'ROF-MAO', 'jjoo: 기존 rofmao 키는 ROF-MAO');
+  eq(lgLiverInfo('skm').name, '3SKM', 'jjoo: 기존 skm 키는 3SKM');
+  eq(lgLiverInfo('unit:fac2rs').name, 'FAC2RS', 'jjoo: 유닛별 차트 unit:fac2rs 키는 FAC2RS');
 
   eq(lgKeyForDictLiver(lueur), KEYS.lueur, 'jjoo: 뤼에르 키 = off:リュール・ファクトゥール');
   eq(lgKeyForDictLiver(robuste), KEYS.robuste, 'jjoo: 로뷔스트 키 = off:ロビュスト・ファクトゥール');
@@ -137,16 +143,77 @@ usePreset('jjoo');
   const named = rows.map(r => r.name);
   ok(named.includes('뤼에르 팍퇴르'), '검색 팍퇴르: 뤼에르 팍퇴르 포함');
   ok(named.includes('로뷔스트 팍퇴르'), '검색 팍퇴르: 로뷔스트 팍퇴르 포함');
-  ok(named.includes('팍퇴르즈'), '검색 팍퇴르: 팍퇴르즈 포함');
-  const three = rows.filter(r => [KEYS.lueur, KEYS.robuste, 'facs'].includes(r.key));
-  eq(three.map(r => r.key).sort(), [KEYS.lueur, KEYS.robuste, 'facs'].sort(), '검색 팍퇴르: 세 키가 서로 다름');
-  eq(three.find(r => r.key === 'facs').name, '팍퇴르즈', '검색 팍퇴르: facs 행 이름은 팍퇴르즈');
-  ok(!rows.some(r => r.key === 'facs' && r.name !== '팍퇴르즈'), '검색 팍퇴르: facs 가 뤼에르 이름으로 뜨지 않음');
+  ok(named.includes('FAC2RS 공통 굿즈'), '검색 팍퇴르: FAC2RS 공통 굿즈 포함 (영문 유닛 이름)');
+  eq(rows.map(r => r.key).sort(), ['commonunit:fac2rs', KEYS.lueur, KEYS.robuste].sort(),
+    '검색 팍퇴르: 유닛 항목 1건 + 두 멤버 = 3건만 (중복 없음)');
+  eq(rows.find(r => r.key === 'commonunit:fac2rs').name, 'FAC2RS 공통 굿즈', '검색 팍퇴르: 합쳐진 유닛 항목 이름');
+  eq(rows.find(r => r.key === 'commonunit:fac2rs').commonUnit, 'FAC2RS', '검색 팍퇴르: 합쳐진 유닛 항목 commonUnit=FAC2RS');
+  ok(!rows.some(r => r.key === 'facs'), '검색 팍퇴르: facs 채널이 따로 중복 노출되지 않음');
+  ok(!rows.some(r => r.name === '팍퇴르즈' || r.name === 'FAC2RS'), '검색 팍퇴르: 유닛 채널 행이 따로 뜨지 않음');
 
-  /* 검색어 없이 열었을 때도 채널 이름이 팍퇴르즈 */
+  /* 영문 유닛 이름·채널 id 로도 같은 한 건 */
+  eq(lvCandidates('FAC2RS').map(r => r.key).sort(), ['commonunit:fac2rs', KEYS.lueur, KEYS.robuste].sort(),
+    '검색 FAC2RS: 유닛 1건 + 두 멤버');
+  eq(lvCandidates('facs').map(r => r.key), ['commonunit:fac2rs'], '검색 facs: 합쳐진 유닛 항목 1건');
+  eq(lvCandidates('facs')[0].name, 'FAC2RS 공통 굿즈', '검색 facs: 이름은 FAC2RS 공통 굿즈');
+
+  /* 두 사람의 프사·색이 서로 달라야 한다 */
+  ok(lueur.avatar && robuste.avatar, '사전: 뤼에르·로뷔스트 둘 다 프사 있음');
+  ok(lueur.avatar !== robuste.avatar, '사전: 뤼에르·로뷔스트 프사가 서로 다름');
+  ok(!lueur.avatar.includes('yt3.googleusercontent.com/n1RijxpOxZx0hYtOvXhp4WDi'), '사전: 뤼에르가 FAC2RS 유닛 프사를 쓰지 않음');
+  ok(!robuste.avatar.includes('yt3.googleusercontent.com/n1RijxpOxZx0hYtOvXhp4WDi'), '사전: 로뷔스트가 FAC2RS 유닛 프사를 쓰지 않음');
+  eq([lueur.color, robuste.color], ['#FFBDC2', '#AED8F9'], '사전: 뤼에르 #FFBDC2 · 로뷔스트 #AED8F9');
+  const luRow = rows.find(r => r.key === KEYS.lueur), roRow = rows.find(r => r.key === KEYS.robuste);
+  ok(luRow.avatar !== roRow.avatar, '검색 팍퇴르: 두 멤버 행 프사가 다름');
+  ok(luRow.color !== roRow.color, '검색 팍퇴르: 두 멤버 행 색이 다름');
+  ok(lgLiverInfo(KEYS.lueur).avatar !== lgLiverInfo(KEYS.robuste).avatar, 'lgLiverInfo: 두 멤버 프사가 다름');
+  ok(lgLiverInfo(KEYS.lueur).color !== lgLiverInfo(KEYS.robuste).color, 'lgLiverInfo: 두 멤버 색이 다름');
+  {
+    const byAv = new Map();
+    let dup = 0;
+    LIVER_DICT.livers.forEach(l => {
+      if (!l.avatar) return;
+      if (byAv.has(l.avatar)) dup++;
+      byAv.set(l.avatar, l.key);
+    });
+    eq(dup, 0, '사전 전수: 라이버 프사 URL 을 두 사람이 같이 쓰지 않음');
+  }
+
+  /* 검색어 없이 열었을 때도 유닛 항목은 한 번만 */
   rows = lvCandidates('');
-  const facsRow = rows.find(r => r.key === 'facs');
-  ok(!!facsRow && facsRow.name === '팍퇴르즈', '목록: facs 채널 이름 팍퇴르즈');
+  const facRows = rows.filter(r => r.key === 'facs' || r.key === 'commonunit:fac2rs' || r.name.includes('FAC2RS'));
+  eq(facRows.map(r => r.key), ['commonunit:fac2rs'], '목록: 유닛 항목은 한 번만');
+  eq(facRows[0].name, 'FAC2RS 공통 굿즈', '목록: 유닛 항목 이름 FAC2RS 공통 굿즈');
+  ok(!rows.some(r => r.key === 'facs'), '목록: facs 채널 행 없음');
+
+  /* 다른 유닛: '볼텍' → 유닛 항목 1건 + 멤버들만 */
+  rows = lvCandidates('볼텍');
+  eq(rows.map(r => r.key).sort(), ['commonunit:voltaction', 'kanato', 'off:四季凪アキラ', 'off:渡会雲雀', 'seraph'].sort(),
+    '검색 볼텍: VOLTACTION 1건 + 멤버 4명');
+  eq(rows.find(r => r.key === 'commonunit:voltaction').name, 'VOLTACTION 공통 굿즈', '검색 볼텍: 유닛 항목 이름');
+  ok(!rows.some(r => r.key === 'voltaction'), '검색 볼텍: voltaction 채널이 따로 뜨지 않음');
+
+  /* '로프' → ROF-MAO 1건 + 현역 멤버 3명 (졸업 켄모치 제외) */
+  rows = lvCandidates('로프');
+  eq(rows.map(r => r.key).sort(), ['commonunit:rof_mao', 'haru', 'off:加賀美ハヤト', 'off:不破湊'].sort(),
+    '검색 로프: ROF-MAO 1건 + 멤버 3명');
+  eq(rows.find(r => r.key === 'commonunit:rof_mao').name, 'ROF-MAO 공통 굿즈', '검색 로프: 유닛 항목 이름');
+  ok(!rows.some(r => r.key === 'rofmao'), '검색 로프: rofmao 채널이 따로 뜨지 않음');
+
+  /* '3skm' → 3SKM 1건 + 멤버 3명 */
+  rows = lvCandidates('3skm');
+  eq(rows.map(r => r.key).sort(), ['commonunit:3skm', 'off:北見遊征', 'off:魁星', 'off:榊ネス'].sort(),
+    '검색 3skm: 3SKM 1건 + 멤버 3명');
+  eq(rows.find(r => r.key === 'commonunit:3skm').name, '3SKM 공통 굿즈', '검색 3skm: 유닛 항목 이름');
+
+  /* '크로노와' → ChroNoiR 1건 + 멤버 2명 */
+  rows = lvCandidates('크로노와');
+  eq(rows.map(r => r.key).sort(), ['commonunit:chronoir', 'kanae', 'off:葛葉'].sort(),
+    '검색 크로노와: ChroNoiR 1건 + 멤버 2명');
+  eq(rows.find(r => r.key === 'commonunit:chronoir').name, 'ChroNoiR 공통 굿즈', '검색 크로노와: 유닛 항목 이름');
+
+  /* 저장된 commonUnit='FAC2RS' 가 유닛으로 다시 풀림 */
+  eq(dictUnitFor('FAC2RS') && dictUnitFor('FAC2RS').key, 'fac2rs', 'commonUnit FAC2RS → 사전 유닛 fac2rs');
 
   /* 전수: 어떤 라이버도 유닛 채널로 매칭되지 않음 */
   let leaked = 0;
@@ -162,15 +229,20 @@ usePreset('jjoo');
 /* ── ogu 프리셋 ──────────────────────────────────────── */
 usePreset('ogu');
 (function () {
-  eq(lgFullName(S.chMap.facs), '팍퇴르즈', 'ogu: lgFullName(facs) = 팍퇴르즈');
+  eq(lgFullName(S.chMap.facs), 'FAC2RS', 'ogu: lgFullName(facs) = FAC2RS');
   eq(lgKeyForDictLiver(lueur), KEYS.lueur, 'ogu: 뤼에르 키 off');
   eq(lgKeyForDictLiver(robuste), KEYS.robuste, 'ogu: 로뷔스트 키 off');
   eq(lgKeyForDictLiver(isumi), 'isumi', 'ogu: 이스미는 채널 키 isumi');
   ok(lgKeyForDictLiver(kuzuha) === 'kuzuha', 'ogu: 쿠즈하는 채널 키 kuzuha');
   eq(lvCandidates('로뷔').map(r => r.key), [KEYS.robuste], 'ogu 검색 로뷔: 로뷔스트');
-  const rows = lvCandidates('팍퇴르');
-  ok(rows.some(r => r.key === 'facs' && r.name === '팍퇴르즈'), 'ogu 검색 팍퇴르: 팍퇴르즈');
-  ok(rows.some(r => r.key === KEYS.lueur) && rows.some(r => r.key === KEYS.robuste), 'ogu 검색 팍퇴르: 두 멤버 분리');
+  let rows = lvCandidates('팍퇴르');
+  eq(rows.map(r => r.key).sort(), ['commonunit:fac2rs', KEYS.lueur, KEYS.robuste].sort(),
+    'ogu 검색 팍퇴르: 유닛 1건 + 두 멤버 (중복 없음)');
+  eq(rows.find(r => r.key === 'commonunit:fac2rs').name, 'FAC2RS 공통 굿즈', 'ogu 검색 팍퇴르: FAC2RS 공통 굿즈');
+  ok(!rows.some(r => r.key === 'facs'), 'ogu 검색 팍퇴르: facs 중복 없음');
+  rows = lvCandidates('');
+  const facRows = rows.filter(r => r.key === 'facs' || r.name.includes('FAC2RS'));
+  eq(facRows.map(r => r.key), ['commonunit:fac2rs'], 'ogu 목록: 유닛 항목 한 번만');
 })();
 
 /* ── 합성: 유닛 사전 항목 없는 공유 아이디·유닛 아이디·평범한 개인 채널 ── */
@@ -188,7 +260,7 @@ usePreset('jjoo');
     units: [{ key: 'uni', ko: '유닛', en: 'UNIT', yt: 'UCunit' }] };
   const chUnit = [{ id: 'mana', name: '마나', ja: 'マナ', ytChannelId: 'UCunit' }];
   ok(liverOwnChannelOf(unitOnly.livers[0], chUnit, unitOnly) === null, '합성: 유닛 아이디 채널은 개인 채널 아님');
-  eq(ledgerUnitName(chUnit[0], unitOnly), '유닛', '합성: 유닛 아이디 채널 이름은 유닛 이름');
+  eq(ledgerUnitName(chUnit[0], unitOnly), 'UNIT', '합성: 유닛 아이디 채널 이름은 영문 유닛 이름');
 
   const own = { livers: [{ key: 'o1', ja: 'D丁', ko: '디', yt: 'UCown' }], units: [] };
   const chOwn = [{ id: 'mana', name: '마나', ja: 'マナ', ytChannelId: 'UCown' }];
