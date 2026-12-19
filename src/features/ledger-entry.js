@@ -11,7 +11,7 @@ import { normHex, paletteColor } from '../core/utils/color.js';
 import { TODAY, esc } from '../core/utils/format.js';
 import { safeImgUrl } from '../core/utils/url.js';
 import { sheetHeadHtml } from './channels.js';
-import { lgCats, lgCur, lgFetchRate, lgFullName, lgKeyForDictLiver, lgLiverInfo, lgPlaces, lgRateFor, lgUsdRateFor, removeLedgerEntry } from './ledger.js';
+import { lgCats, lgCur, lgFetchRate, lgFullName, lgKeyForDictLiver, lgLiverInfo, lgPlaces, lgRateFor, lgUnitMemberKeys, lgUsdRateFor, removeLedgerEntry } from './ledger.js';
 import { closeSheet } from './sheet.js';
 import { isSubChannel, shortName, tabName } from '../services/channel-model.js';
 import { liverOwnChannelOf, dictUnitForChannel } from '../services/ledger-livers.js';
@@ -40,15 +40,15 @@ export function lvCandidates(q){
     blurb: '내 채널', sub: sub || '', alias: tabName(c) + ' ' + shortName(c), matched: !!matched
   });
 
-  /* A dictionary unit's one row in the liver search: 'FAC2RS 공통 굿즈'.
-     The unit channel and the common-goods row are the same single item. */
+  /* A dictionary unit's one row in the liver search: 'FAC2RS' (unit name only).
+     The unit channel and the unit-common row are the same single item. */
   const addUnit = u => {
     if (!u) return;
     const key = 'commonunit:' + u.key;
     if (seen.has(key)) return;
     seen.add(key);
     const label = dictLabel(u, true);
-    out.push({key, name: `${label} 공통 굿즈`, ja: '', color: normHex(u.color) || paletteColor(key),
+    out.push({key, name: label, ja: '', color: normHex(u.color) || paletteColor(key),
       avatar: u.avatar || '', blurb: '나중에 분류', sub: '유닛 공통', matched: true, commonUnit: label});
   };
 
@@ -90,7 +90,7 @@ export function lvCandidates(q){
       });
     });
   }
-  /* 내 채널 — 사전 유닛과 이어지는 유닛 채널(facs 등)은 위의 '공통 굿즈' 항목
+  /* 내 채널 — 사전 유닛과 이어지는 유닛 채널(facs 등)은 위의 유닛 항목
      하나로 합치고 따로 내지 않는다. 검색어가 없을 때도 유닛 항목은 한 번만. */
   S.channels.forEach(c => {
     if (!c || c.id === 'collab' || isSubChannel(c)) return;
@@ -113,6 +113,16 @@ export function lvCandidates(q){
   });
 
   return out.slice(0, 40);
+}
+
+/* 유닛을 고르면 그 유닛 멤버 키들을 칩에 바로 채운다 (1/N). 이미 그 유닛
+   멤버 전원이 들어가 있으면 다시 눌러 해제한다. */
+export function unitPickLivers(current, unitKeys){
+  const cur = Array.isArray(current) ? current : [];
+  const uk = Array.isArray(unitKeys) ? unitKeys.filter(Boolean) : [];
+  if (!uk.length) return cur.slice();
+  const allOn = cur.length === uk.length && uk.every(k => cur.includes(k));
+  return allOn ? cur.filter(k => !uk.includes(k)) : uk.slice();
 }
 
 export function openLedgerSheet(entry, presetDate){
@@ -462,7 +472,7 @@ export function openLedgerSheet(entry, presetDate){
     function renderLvSel(){
       if (d.unassignedCommon) {
 
-        selBox.innerHTML = `<button type="button" class="cf-chip on" data-lv-common-off="1" style="--ch-c:var(--ink3)"><i class="dot" style="background:var(--ink3)"></i>${esc((d.commonUnit || '유닛') + ' 공통 굿즈')}<span class="x">✕</span></button><span class="cf-hint">차트의 공통 굿즈 분류하기에서 나중에 나눠요</span>`;
+        selBox.innerHTML = `<button type="button" class="cf-chip on" data-lv-common-off="1" style="--ch-c:var(--ink3)"><i class="dot" style="background:var(--ink3)"></i>${esc(d.commonUnit || '유닛')}<span class="x">✕</span></button><span class="cf-hint">차트의 유닛 공통 분류하기에서 나중에 나눠요</span>`;
         renderSplitUI();
         return;
       }
@@ -479,9 +489,12 @@ export function openLedgerSheet(entry, presetDate){
       const list = lvCandidates(q);
       const rows = list.length
         ? list.map(c => {
+            const uk = c.commonUnit ? lgUnitMemberKeys(c.commonUnit) : [];
             const on = d.unassignedCommon
               ? (!!c.commonUnit && d.commonUnit === c.commonUnit)
-              : d.livers.includes(c.key);
+              : (uk.length
+                  ? (d.livers.length === uk.length && uk.every(k => d.livers.includes(k)))
+                  : d.livers.includes(c.key));
             return `<button type="button" class="lg-lv${on ? ' on' : ''}${c.commonUnit ? ' lg-lv-common' : ''}" data-lv="${esc(c.key)}"${c.commonUnit ? ` data-cu="${esc(c.commonUnit)}"` : ''}>
               <span class="lg-lv-av"><i style="background:${esc(c.color)}"></i>${c.avatar ? `<img src="${esc(safeImgUrl(c.avatar))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-imgerr="hide">` : ''}</span>
               <span class="lg-lv-nm">${esc(c.name)}${c.ja || c.sub ? `<small>${esc([c.ja, c.sub].filter(Boolean).join(' · '))}</small>` : ''}</span>
@@ -527,6 +540,21 @@ export function openLedgerSheet(entry, presetDate){
       const k = c.key;
 
       if (k.indexOf('commonunit:') === 0) {
+        /* 유닛을 고르면 미분류로 두지 않고 현역 멤버 전원을 칩으로 바로 쪼개
+           넣는다 (1/N). 금액 비율은 시트 아래 '직접 입력'으로 고칠 수 있다. */
+        const unitKeys = lgUnitMemberKeys(c.commonUnit || '');
+        if (unitKeys.length) {
+          d.unassignedCommon = false;
+          d.commonUnit = '';
+          d.livers = unitPickLivers(d.livers, unitKeys);
+          d.splits = null;
+          splitMode = 'even';
+          searchIn.value = '';
+          listBox.hidden = true;
+          renderLvSel(); renderLvList();
+          return;
+        }
+        /* 사전에 현역 멤버가 없으면 예전 미분류 방식으로 */
         d.unassignedCommon = true;
         d.commonUnit = c.commonUnit || '';
         d.livers = [];

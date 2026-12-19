@@ -401,7 +401,7 @@ function valueOfKRW(e) { return L.krwOf(e); }
 })();
 
 
-/* ── v114: 공통 굿즈 분류(unassignedCommon · commonUnit) ── */
+/* ── v114: 유닛 공통 분류(unassignedCommon · commonUnit) ── */
 (function () {
   /* 저장·복원에서 필드가 살아남는다 */
   var e = E({unassignedCommon: true, commonUnit: 'ROF-MAO', livers: []});
@@ -438,14 +438,14 @@ function valueOfKRW(e) { return L.krwOf(e); }
   eq(rows2.map(function (r) { return r.key; }), ['__common'], '공통: 부대비용도 COMMON_KEY 로');
   near(rows2[0].value, (10000 + 500 + 300) * 9, '공통: 부대비용 포함 금액');
 
-  /* 정렬: 보통 라이버 → 공통 굿즈 → 기타 */
+  /* 정렬: 보통 라이버 → 유닛 공통 → 기타 */
   var mixed = [
     E({id: 'a1', livers: ['mana'], amount: 1000}),
     E({id: 'a2', livers: [], amount: 5000}),
     E({id: 'a3', livers: [], amount: 100, unassignedCommon: true, commonUnit: 'ROF-MAO'})
   ];
   eq(L.groupByLiver(mixed, valueOfKRW, 'expense', {}).map(function (r) { return r.key; }),
-    ['mana', '__common', ''], '공통: 공통 굿즈는 기타 바로 위');
+    ['mana', '__common', ''], '공통: 유닛 공통은 기타 바로 위');
 
   /* 분류를 마치면(unassignedCommon 없이 livers) 라이버 행으로 간다 */
   var done = E({id: 'd1', amount: 12300, livers: ['a', 'b'], splits: {a: 4100, b: 8200}, commonUnit: 'ROF-MAO'});

@@ -67,7 +67,7 @@ export function lgFullName(c){
   }
 
 export function lgLiverInfo(key){
-    if (LC && key === LC.COMMON_KEY) return {key: LC.COMMON_KEY, name: '공통 굿즈 (미분류)', ja: '', color: 'var(--ink3)', avatar: '', unit: ''};
+    if (LC && key === LC.COMMON_KEY) return {key: LC.COMMON_KEY, name: '유닛 공통 (미분류)', ja: '', color: 'var(--ink3)', avatar: '', unit: ''};
     if (!key) return {key: '', name: '기타', ja: '', color: 'var(--ink3)', avatar: '', unit: ''};
     const c = S.chMap[key];
     if (c) {
@@ -205,6 +205,26 @@ function lgCommonMembers(entry){
     return (u.members || []).filter(k => !skip.includes(k)).map(k => LIVER_DICT.liverByKey.get(k)).filter(l => l && !isRetiredLiver(l));
   }
 
+/* 유닛을 고르면 1/N 로 바로 나눠 넣을 멤버들의 가계부 키 — 유닛의 현역 멤버
+   (졸업·제외 멤버 빼고)를 각자 개인 키(채널 id 또는 off:<ja>)로 돌려준다. */
+export function lgUnitMemberKeys(unit){
+    const raw = String(unit || '').trim();
+    if (!raw || !LIVER_DICT.loaded) return [];
+    const u = (raw && raw.members) ? raw : (dictUnitFor(raw) || (LIVER_DICT.unitByKey && LIVER_DICT.unitByKey.get(raw)) || null);
+    if (!u) return [];
+    const skip = LG_COMMON_SKIP[u.key] || [];
+    const seen = new Set();
+    const out = [];
+    (u.members || []).filter(k => !skip.includes(k))
+      .map(k => LIVER_DICT.liverByKey.get(k))
+      .filter(l => l && !isRetiredLiver(l))
+      .forEach(l => {
+        const key = lgKeyForDictLiver(l);
+        if (key && !seen.has(key)) { seen.add(key); out.push(key); }
+      });
+    return out;
+  }
+
 function lgCommonGuessUnit(keys){
     const ls = (keys || []).map(k => dictLiverFor(k)).filter(Boolean);
     if (!ls.length || ls.length !== keys.length) return '';
@@ -239,14 +259,17 @@ function lgCommonDraftFor(e){
 
 function lgCommonBarHtml(){
     const todo = lgCommonUnassigned();
+    /* 새 기록은 유닛을 고르면 바로 멤버 1/N 로 들어간다. 이 바는 예전에
+       미분류(unassignedCommon)로 저장해 둔 기록이 있을 때만 보인다. */
+    if (!todo.length) return '';
     const done = lgCommonClassified();
     const hot = todo.length > 0;
     const sub = hot
       ? `미분류 ${todo.length}건 · ${todo.slice(0, 2).map(e => e.title || '이름 없는 기록').join(' · ')}`
       : (done.length ? `분류 완료 ${done.length}건` : '미분류 없음');
-    return `<button type="button" class="lg-commonbar${hot ? ' hot' : ''}" id="lgCommonBtn" aria-label="공통 굿즈 분류하기">` +
+    return `<button type="button" class="lg-commonbar${hot ? ' hot' : ''}" id="lgCommonBtn" aria-label="유닛 공통 분류하기">` +
       `<span class="lg-cb-box" aria-hidden="true">${LG_ICON_BOX}</span>` +
-      `<span class="lg-cb-t"><b>공통 굿즈 분류하기</b>${hot ? `<i class="lg-cb-n">${todo.length}</i>` : ''}<small>${esc(sub)}</small></span>` +
+      `<span class="lg-cb-t"><b>유닛 공통 분류하기</b>${hot ? `<i class="lg-cb-n">${todo.length}</i>` : ''}<small>${esc(sub)}</small></span>` +
       `<span class="lg-cb-go">${hot ? '열기' : '보기'} ›</span></button>`;
   }
 
@@ -305,13 +328,13 @@ function openCommonClassSheet(focusId){
     const paint = () => {
       const todo = lgCommonUnassigned();
       const done = lgCommonClassified();
-      sheetBody.innerHTML = sheetHeadHtml('공통 굿즈 분류하기', todo.length ? `${todo.length}건 미분류` : '모두 분류했어요') +
+      sheetBody.innerHTML = sheetHeadHtml('유닛 공통 분류하기', todo.length ? `${todo.length}건 미분류` : '모두 분류했어요') +
         `<div class="lg-cc-wrap">` +
         (todo.length
           ? todo.map(e => lgCommonCardHtml(e, false)).join('')
-          : `<div class="lg-cc-empty">미분류 유닛 굿즈가 없어요.<br>유닛 굿즈를 <b>공통 굿즈 (나중에 분류)</b>로 넣어 두면 여기서 한 번에 나눌 수 있어요.</div>`) +
+          : `<div class="lg-cc-empty">미분류 유닛 항목이 없어요.<br>입력할 때 유닛 이름을 골라 두면 여기서 한 번에 나눌 수 있어요.</div>`) +
         `</div>` +
-        (done.length ? `<details class="lg-cc-donebox"><summary>분류 완료된 공통 굿즈 ${done.length}건 보기</summary><div class="lg-cc-wrap">${done.map(e => lgCommonCardHtml(e, true)).join('')}</div></details>` : '');
+        (done.length ? `<details class="lg-cc-donebox"><summary>분류 완료된 유닛 공통 ${done.length}건 보기</summary><div class="lg-cc-wrap">${done.map(e => lgCommonCardHtml(e, true)).join('')}</div></details>` : '');
       bind();
     };
     const entryOf = id => S.ledgerEntries.find(x => x.id === id);
@@ -719,7 +742,7 @@ function lgCalShellHtml(){
         </div>
         <div class="lg-cal-sub">
           <span class="lg-cal-total" id="lgCalTotal"></span>
-          <button type="button" class="lg-cpill" id="lgCommonPill" aria-label="미분류 공통 굿즈" hidden></button>
+          <button type="button" class="lg-cpill" id="lgCommonPill" aria-label="미분류 유닛 공통" hidden></button>
           <button type="button" class="lg-ship" id="lgShipBtn" aria-label="배송 대기" hidden></button>
         </div>
       </div>
@@ -775,8 +798,8 @@ export function renderLedgerCal(){
       const todo = lgCommonUnassigned();
       cPill.hidden = !todo.length;
       cPill.innerHTML = todo.length ? `미분류 <b>${todo.length}</b>` : '';
-      cPill.setAttribute('aria-label', `미분류 공통 굿즈 ${todo.length}건 — 분류하기`);
-      cPill.title = '공통 굿즈 분류하기';
+      cPill.setAttribute('aria-label', `미분류 유닛 공통 ${todo.length}건 — 분류하기`);
+      cPill.title = '유닛 공통 분류하기';
     }
 
     const shipBtn = $('lgShipBtn');
