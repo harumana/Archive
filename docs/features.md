@@ -48,6 +48,7 @@ src/                              웹앱 소스 (ES 모듈)
 index.html                        앱 껍데기 (빌드가 dist/ 로 복사)
 scripts/build.mjs                 esbuild 빌드 → dist/ (minified app.js·style.css + sw·data·icons)
 scripts/test-ledger.mjs           가계부 계산 코어 단위 테스트 (npm test)
+scripts/test-ledger-livers.mjs    가계부 라이버 검색·유닛 채널(팍퇴르즈) 분리 테스트 (npm test)
 manifest.webmanifest, icons/      홈 화면 추가 · 앱 아이콘
 data/
   channels.json                   채널 메타(id, name, ja, emoji, color, unit, ytChannelId, core)
@@ -312,3 +313,10 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 
 - **라디오 → 잡담 태그** — `data/tag-rules.json` `catKw.talk` 에 `라디오`·`레디오`·`レディオ` 를 더하고 `catRe.talk` 에 `\bradio\b` 를 넣어, `24시간 라디오 릴레이 【…】` 같은 예고가 기본값 `게임`으로 떨어지지 않고 `잡담`으로 분류됩니다(`ラジオ`·`radio` 는 이미 있었지만 한국어 표기·가타카나 레디오가 빠져 있었습니다).
 - **일정 메모를 요약으로 세지 않음** — `summaryText(it)` 가 `it.isSchedule || it.isCustom` 이면 `it.summary`(일정 메모)를 돌려주지 않습니다. 그래서 예고·직접 추가 일정에는 달력 초록 점(`● 요약`), 리스트 `요약` 배지, `요약만` 필터가 붙지 않습니다(사용자가 그 일정에 직접 방송 요약을 저장한 경우는 그대로 표시). 상세 편집창 초기값과 `원래 요약으로` 되돌리기도 같은 기준(`hasOrigSum`)을 씁니다.
+
+## 가계부 라이버 검색 — 유닛 채널과 개인 라이버 분리 (v2.2.47)
+
+- **증상** — 가계부 기록 편집의 라이버 검색에 `로뷔` 를 쳐도 `로뷔스트 팍퇴르` 대신 `뤼에르 팍퇴르` 한 건만 떴고, `팍퇴르` 를 쳐도 두 사람이 한 건으로 합쳐졌습니다. 기존 `facs` 키 기록도 `팍퇴르즈` 가 아닌 `뤼에르 팍퇴르` 로 보였습니다.
+- **원인** — 사전(`data/nijisanji-livers.json`)의 `lueur_facteur`·`robuste_facteur` 두 사람 모두 `yt` 로 FAC2RS 유닛 채널(`UCOlST3jJKEG3RIf_MYha58Q`, 채널 `facs`)을 갖고 있어, 라이버→채널 매칭(`myChannelOf`·`lgKeyForDictLiver`)과 `liverByYt` 가 둘 다 `facs` 한 곳으로 모였습니다.
+- **고침** — `src/services/ledger-livers.js` 에 라이버↔채널 매칭을 모으고, 유닛 채널(하위 채널·사설 유닛 id/유튜브 일치·여러 라이버가 나눠 쓰는 유튜브 아이디)은 어느 개인 라이버의 채널로도 매칭하지 않습니다. 두 사람은 각자 `off:リュール・ファクトゥール`·`off:ロビュスト・ファクトゥール` 키로 검색되고, 유닛 채널 `facs` 는 사전의 유닛 이름 **`팍퇴르즈`** 로 표시됩니다(기존 `facs` 키 기록과 그대로 호환). `liverByYt` 에서도 공유·유닛 아이디는 빼서 방송 제목 매칭이 첫 멤버 이름으로 넘어가지 않게 했습니다. 유닛별 차트에서는 두 멤버와 `facs` 가 모두 `FAC2RS` 한 묶음으로 집계됩니다. 주문내역 복붙도 같은 매칭을 씁니다.
+- **다른 유닛 점검** — `voltaction`·`chronoir`·`rofmao`·`skm`·`oriens`·`rhyzygy`·`vdlz`·`speciale`·`splare`·`seitokai` 는 멤버와 유튜브 아이디를 공유하지 않아 그대로였고, 두 사람 이상이 한 유튜브 아이디를 쓰는 경우는 팍퇴르즈가 유일했습니다. 앞으로 생기더라도 같은 규칙으로 분리됩니다.

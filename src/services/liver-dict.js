@@ -34,6 +34,15 @@ function setLiverDict(doc){
     LIVER_DICT.unitByName = new Map();
     LIVER_DICT.keyToCh = new Map();
     LIVER_DICT.chToKey = new Map();
+    /* liverByYt names the liver a youtube channel belongs to. A youtube id
+       several livers share, or one that is a unit's channel, names no single
+       liver — lueur_facteur·robuste_facteur both carry the FAC2RS unit
+       channel — so those ids stay out of the map instead of resolving to the
+       first member. */
+    const ytCount = new Map();
+    livers.forEach(it => { if (it.yt) ytCount.set(it.yt, (ytCount.get(it.yt) || 0) + 1); });
+    const unitYts = new Set(units.map(u => u && u.yt).filter(Boolean));
+    const ownLiverYt = it => !!it.yt && ytCount.get(it.yt) === 1 && !unitYts.has(it.yt);
     livers.forEach(it => {
       it._names = dictRowNames(it);
       const jaBase = String(it.ja || '').replace(/[（(][^）)]*[）)]\s*$/, '').trim();
@@ -45,7 +54,7 @@ function setLiverDict(doc){
         it._jaRe = null;
       }
       LIVER_DICT.liverByKey.set(it.key, it);
-      if (it.yt && !LIVER_DICT.liverByYt.has(it.yt)) LIVER_DICT.liverByYt.set(it.yt, it);
+      if (ownLiverYt(it) && !LIVER_DICT.liverByYt.has(it.yt)) LIVER_DICT.liverByYt.set(it.yt, it);
       it._names.forEach(n => { if (!LIVER_DICT.liverByName.has(n)) LIVER_DICT.liverByName.set(n, it); });
       if (!it.units) it.units = [];
     });

@@ -11,14 +11,91 @@ import { normHex, paletteColor } from '../core/utils/color.js';
 import { TODAY, esc } from '../core/utils/format.js';
 import { safeImgUrl } from '../core/utils/url.js';
 import { sheetHeadHtml } from './channels.js';
-import { lgCats, lgCur, lgFetchRate, lgFullName, lgLiverInfo, lgPlaces, lgRateFor, lgUsdRateFor, removeLedgerEntry } from './ledger.js';
+import { lgCats, lgCur, lgFetchRate, lgFullName, lgKeyForDictLiver, lgLiverInfo, lgPlaces, lgRateFor, lgUsdRateFor, removeLedgerEntry } from './ledger.js';
 import { closeSheet } from './sheet.js';
-import { isSubChannel, shortName, tabName, unitOf } from '../services/channel-model.js';
+import { isSubChannel, shortName, tabName } from '../services/channel-model.js';
+import { liverOwnChannelOf } from '../services/ledger-livers.js';
 import { saveLedger, saveLedgerMeta, saveLedgerView } from '../services/ledger-store.js';
 import { officialAvatarOf } from '../services/liver-colors.js';
 import { LIVER_DICT, dictLabel, dictSearch, isRetiredLiver } from '../services/liver-dict.js';
 import { normName } from '../services/x-post.js';
 import { requestLedgerRender } from '../core/bus.js';
+
+export function lvCandidates(q){
+  const nq = normName(q || '');
+  const out = [];
+  const seen = new Set();
+
+  const push = c => {
+    if (!c || seen.has(c.key)) return;
+    const matched = !!c.matched;
+    if (!matched && nq && !normName(c.name + ' ' + (c.ja || '') + ' ' + c.key + ' ' + (c.alias || '')).includes(nq)) return;
+    seen.add(c.key);
+    out.push({key: c.key, name: c.name, ja: c.ja || '', color: c.color, avatar: c.avatar || '',
+      blurb: c.blurb || '', sub: c.sub || ''});
+  };
+  const addChannel = (c, sub, matched) => push({
+    key: c.id, name: lgFullName(c), ja: c.ja || '',
+    color: normHex(c.color) || paletteColor(c.id), avatar: c.avatar || '',
+    blurb: '내 채널', sub: sub || '', alias: tabName(c) + ' ' + shortName(c), matched: !!matched
+  });
+
+  const unitOf = l => (l && l.units && l.units.length ? LIVER_DICT.unitByKey.get(l.units[0]) : null);
+  if (nq) {
+
+    dictSearch(q, 'unit').slice(0, 2).forEach(u => {
+      const key = 'commonunit:' + u.key;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({key, name: `${dictLabel(u, true)} 공통 굿즈`, ja: '', color: normHex(u.color) || paletteColor(key),
+        avatar: u.avatar || '', blurb: '나중에 분류', sub: '유닛 공통', matched: true, commonUnit: dictLabel(u, true)});
+    });
+
+    dictSearch(q, 'unit').slice(0, 2).forEach(u => {
+      const sub = dictLabel(u, true);
+      (u.members || []).forEach(k => {
+        const l = LIVER_DICT.liverByKey.get(k);
+        if (!l || isRetiredLiver(l)) return;
+        const mine = liverOwnChannelOf(l);
+        if (mine) addChannel(mine, sub, true);
+        else push({
+          key: 'off:' + l.ja, name: l.ko || l.ja, ja: l.ja,
+          color: normHex(l.color) || paletteColor(l.key), avatar: l.avatar || '',
+          blurb: '니지산지', sub, matched: true
+        });
+      });
+    });
+    const chNames = new Set();
+    S.channels.forEach(c => {
+      if (!c) return;
+      [c.name, c.ja, SHORT_NAMES[c.id], c.alias].filter(Boolean).forEach(n => chNames.add(normName(n)));
+    });
+
+    dictSearch(q, 'liver').forEach(l => {
+      if (isRetiredLiver(l)) return;
+      const mine = liverOwnChannelOf(l);
+      if (mine) { addChannel(mine, unitOf(l) ? dictLabel(unitOf(l), true) : '', true); return; }
+      /* 라이버의 유튜브 아이디가 유닛 채널의 것이거나 여러 라이버가 나눠 쓰면(팍퇴르즈) 개인 키로 남긴다. */
+      if (chNames.has(normName(l.ja)) || chNames.has(normName(l.ko))) return;
+      const unit = unitOf(l);
+      push({
+        key: 'off:' + l.ja, name: l.ko || l.ja, ja: l.ja,
+        color: normHex(l.color) || paletteColor(l.key), avatar: l.avatar || '',
+        blurb: '니지산지', sub: unit ? dictLabel(unit, true) : '', matched: true
+      });
+    });
+  }
+  S.channels.forEach(c => {
+    if (!c || c.id === 'collab' || isSubChannel(c)) return;
+    addChannel(c, '');
+  });
+  Object.keys(S.ledgerMeta.livers || {}).forEach(k => {
+    const m = S.ledgerMeta.livers[k];
+    push({key: k, name: m.name || k, ja: m.ja || '', color: normHex(m.color) || paletteColor(k), avatar: m.avatar || '', blurb: '내가 추가'});
+  });
+
+  return out.slice(0, 40);
+}
 
 export function openLedgerSheet(entry, presetDate){
     if (!sheetBody) return;
@@ -243,13 +320,8 @@ export function openLedgerSheet(entry, presetDate){
       if (parsed.livers && parsed.livers.length) {
         const keys = [];
         parsed.livers.forEach(l => {
-          const ch = (S.channels || []).find(c => c && (
-            (l.yt && (c.ytChannelId === l.yt || c.channelId === l.yt))
-            || normName(c.ja || '') === normName(l.ja || '')
-            || normName(c.name || '') === normName(l.ko || '')
-          ));
-          const key = ch ? ch.id : 'off:' + l.ja;
-          if (!keys.includes(key)) keys.push(key);
+          const key = lgKeyForDictLiver(l);
+          if (key && !keys.includes(key)) keys.push(key);
         });
         d.livers = keys;
         d.splits = null; splitMode = 'even';
@@ -383,92 +455,6 @@ export function openLedgerSheet(entry, presetDate){
           }).join('')
         : '<span class="cf-hint">아직 고르지 않았어요 (기타로 들어갑니다)</span>';
       renderSplitUI();
-    }
-    function lvCandidates(q){
-      const nq = normName(q || '');
-      const out = [];
-      const seen = new Set();
-
-      const push = c => {
-        if (!c || seen.has(c.key)) return;
-        const matched = !!c.matched;
-        if (!matched && nq && !normName(c.name + ' ' + (c.ja || '') + ' ' + c.key + ' ' + (c.alias || '')).includes(nq)) return;
-        seen.add(c.key);
-        out.push({key: c.key, name: c.name, ja: c.ja || '', color: c.color, avatar: c.avatar || '',
-          blurb: c.blurb || '', sub: c.sub || ''});
-      };
-      const addChannel = (c, sub, matched) => push({
-        key: c.id, name: lgFullName(c), ja: c.ja || '',
-        color: normHex(c.color) || paletteColor(c.id), avatar: c.avatar || '',
-        blurb: '내 채널', sub: sub || '', alias: tabName(c) + ' ' + shortName(c), matched: !!matched
-      });
-
-      const myChannelOf = l => {
-        if (!l) return null;
-        const names = [l.ja, l.ko, l.en].filter(Boolean).map(normName);
-        return S.channels.find(c => {
-          if (!c || c.id === 'collab' || isSubChannel(c)) return false;
-          if (l.yt && (c.ytChannelId === l.yt || c.channelId === l.yt)) return true;
-          return [c.name, c.ja, c.alias].filter(Boolean).map(normName).some(n => names.includes(n));
-        }) || null;
-      };
-      const unitOf = l => (l && l.units && l.units.length ? LIVER_DICT.unitByKey.get(l.units[0]) : null);
-      if (nq) {
-
-        dictSearch(q, 'unit').slice(0, 2).forEach(u => {
-          const key = 'commonunit:' + u.key;
-          if (seen.has(key)) return;
-          seen.add(key);
-          out.push({key, name: `${dictLabel(u, true)} 공통 굿즈`, ja: '', color: normHex(u.color) || paletteColor(key),
-            avatar: u.avatar || '', blurb: '나중에 분류', sub: '유닛 공통', matched: true, commonUnit: dictLabel(u, true)});
-        });
-
-        dictSearch(q, 'unit').slice(0, 2).forEach(u => {
-          const sub = dictLabel(u, true);
-          (u.members || []).forEach(k => {
-            const l = LIVER_DICT.liverByKey.get(k);
-            if (!l || isRetiredLiver(l)) return;
-            const mine = myChannelOf(l);
-            if (mine) addChannel(mine, sub, true);
-            else push({
-              key: 'off:' + l.ja, name: l.ko || l.ja, ja: l.ja,
-              color: normHex(l.color) || paletteColor(l.key), avatar: l.avatar || '',
-              blurb: '니지산지', sub, matched: true
-            });
-          });
-        });
-        const chNames = new Set();
-        const chYt = new Set();
-        S.channels.forEach(c => {
-          if (!c) return;
-          [c.name, c.ja, SHORT_NAMES[c.id], c.alias].filter(Boolean).forEach(n => chNames.add(normName(n)));
-          if (c.ytChannelId) chYt.add(c.ytChannelId);
-          if (c.channelId) chYt.add(c.channelId);
-        });
-
-        dictSearch(q, 'liver').forEach(l => {
-          if (isRetiredLiver(l)) return;
-          const mine = myChannelOf(l);
-          if (mine) { addChannel(mine, unitOf(l) ? dictLabel(unitOf(l), true) : '', true); return; }
-          if (chYt.has(l.yt) || chNames.has(normName(l.ja)) || chNames.has(normName(l.ko))) return;
-          const unit = unitOf(l);
-          push({
-            key: 'off:' + l.ja, name: l.ko || l.ja, ja: l.ja,
-            color: normHex(l.color) || paletteColor(l.key), avatar: l.avatar || '',
-            blurb: '니지산지', sub: unit ? dictLabel(unit, true) : '', matched: true
-          });
-        });
-      }
-      S.channels.forEach(c => {
-        if (!c || c.id === 'collab' || isSubChannel(c)) return;
-        addChannel(c, '');
-      });
-      Object.keys(S.ledgerMeta.livers || {}).forEach(k => {
-        const m = S.ledgerMeta.livers[k];
-        push({key: k, name: m.name || k, ja: m.ja || '', color: normHex(m.color) || paletteColor(k), avatar: m.avatar || '', blurb: '내가 추가'});
-      });
-
-      return out.slice(0, 40);
     }
     function renderLvList(){
       const q = searchIn.value;

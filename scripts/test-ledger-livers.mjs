@@ -1,0 +1,201 @@
+/**
+ * 가계부 라이버 검색 · 유닛 채널(FAC2RS) 분리 테스트.
+ *
+ * Run: npm test  (node scripts/test-ledger-livers.mjs)
+ *
+ * `data/nijisanji-livers.json` 의 루뷔스트·뤼에르는 둘 다 FAC2RS 유닛 채널의
+ * 유튜브 아이디(`UCOlST3jJKEG3RIf_MYha58Q`)를 `yt` 로 갖는다. 예전에는 두 사람이
+ * 모두 내 채널 `facs` 한 곳으로 매칭돼 `'로뷔'` 을 쳐도 `'뤼에르 팍퇴르'` 한 건만
+ * 떴다. 이제는 두 사람이 각자 `off:<ja>` 키로 남고, `facs` 채널은 `팍퇴르즈` 로
+ * 보여야 한다.
+ */
+import fs from 'node:fs';
+
+const stubEl = () => ({
+  id: '', value: '', textContent: '', innerHTML: '', style: {}, dataset: {},
+  classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+  setAttribute() {}, getAttribute() { return null; }, appendChild() {},
+  addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; },
+  remove() {}, focus() {}, click() {}, closest() { return null; }
+});
+globalThis.document = {
+  getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
+  addEventListener() {}, createElement: () => stubEl(),
+  body: stubEl(), documentElement: stubEl(), head: stubEl(), hidden: false
+};
+globalThis.window = globalThis;
+globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+const LS = new Map();
+globalThis.localStorage = {
+  getItem: k => (LS.has(k) ? LS.get(k) : null),
+  setItem: (k, v) => { LS.set(k, String(v)); },
+  removeItem: k => { LS.delete(k); },
+  key: i => Array.from(LS.keys())[i] ?? null,
+  get length() { return LS.size; }
+};
+
+function readData(url) {
+  const rel = String(url).split('?')[0];
+  return JSON.parse(fs.readFileSync(new URL('../' + rel, import.meta.url), 'utf8'));
+}
+globalThis.fetch = async url => {
+  try { const data = readData(url); return { ok: true, status: 200, json: async () => data }; }
+  catch (e) { return { ok: false, status: 404, json: async () => null }; }
+};
+
+const { LIVER_DICT, loadLiverDict } = await import('../src/services/liver-dict.js');
+const { S } = await import('../src/core/store.js');
+const { SHORT_NAMES, JJOO_CHANNEL_IDS, OGU_CHANNEL_IDS } = await import('../src/core/constants.js');
+const { lgFullName, lgLiverInfo, lgKeyForDictLiver } = await import('../src/features/ledger.js');
+const { lvCandidates } = await import('../src/features/ledger-entry.js');
+const { ledgerKeyForDictLiver, ledgerUnitName, liverOwnChannelOf, liversWithYt, isLedgerUnitChannel } =
+  await import('../src/services/ledger-livers.js');
+
+await loadLiverDict();
+
+let pass = 0;
+const fail = [];
+function ok(cond, name, extra) {
+  if (cond) pass++;
+  else fail.push(name + (extra ? ' — ' + extra : ''));
+}
+function eq(a, b, name) { ok(JSON.stringify(a) === JSON.stringify(b), name, 'got ' + JSON.stringify(a) + ' want ' + JSON.stringify(b)); }
+
+const SHARED_YT = 'UCOlST3jJKEG3RIf_MYha58Q';
+const CH_DOC = readData('data/channels.json');
+
+function usePreset(name) {
+  LS.set('bg_preset', name);
+  const allow = new Set(name === 'ogu' ? OGU_CHANNEL_IDS : JJOO_CHANNEL_IDS);
+  /* boot.js 와 같은 모양: 채널 목록 → SHORT_NAMES 덮어쓰기 → chMap */
+  S.channels = CH_DOC.channels.filter(c => allow.has(c.id)).map(c => Object.assign({}, c));
+  S.chMap = {};
+  S.channels.forEach(c => { if (SHORT_NAMES[c.id]) c.name = SHORT_NAMES[c.id]; S.chMap[c.id] = c; });
+  S.ledgerMeta = { version: 1, categories: [], places: [], livers: {}, gone: {}, rates: {} };
+}
+
+const lueur = LIVER_DICT.liverByKey.get('lueur_facteur');
+const robuste = LIVER_DICT.liverByKey.get('robuste_facteur');
+const mana = LIVER_DICT.liverByKey.get('hibachi_mana');
+const kuzuha = LIVER_DICT.liverByKey.get('kuzuha');
+const isumi = LIVER_DICT.liverByKey.get('shirose_isumi');
+
+const KEYS = {
+  lueur: 'off:' + lueur.ja,
+  robuste: 'off:' + robuste.ja
+};
+
+/* ── 사전: 공유·유닛 유튜브 아이디 ────────────────────── */
+(function () {
+  eq(liversWithYt(SHARED_YT).map(l => l.key).sort(), ['lueur_facteur', 'robuste_facteur'], '사전: FAC2RS 채널을 두 라이버가 공유');
+  ok(!LIVER_DICT.liverByYt.has(SHARED_YT), 'liverByYt: 공유 아이디는 어느 한 사람에게도 붙지 않음');
+  ok(LIVER_DICT.liverByYt.get(mana.yt) === mana, 'liverByYt: 개인 채널 아이디는 그대로 매칭');
+  let bad = 0;
+  const unitYts = new Set(LIVER_DICT.units.map(u => u.yt).filter(Boolean));
+  const counts = new Map();
+  LIVER_DICT.livers.forEach(l => { if (l.yt) counts.set(l.yt, (counts.get(l.yt) || 0) + 1); });
+  LIVER_DICT.livers.forEach(l => {
+    const own = !!l.yt && counts.get(l.yt) === 1 && !unitYts.has(l.yt);
+    if (own && LIVER_DICT.liverByYt.get(l.yt) !== l) bad++;
+    if (!own && LIVER_DICT.liverByYt.has(l.yt)) bad++;
+  });
+  eq(bad, 0, 'liverByYt: 한 사람만 쓰는 아이디만 매칭 (유닛·공유 아이디 제외)');
+})();
+
+/* ── jjoo 프리셋 ─────────────────────────────────────── */
+usePreset('jjoo');
+(function () {
+  const facs = S.chMap.facs;
+  ok(!!facs, 'jjoo: facs 채널 있음');
+  ok(isLedgerUnitChannel(facs), 'jjoo: facs 는 유닛 채널로 판별');
+  eq(ledgerUnitName(facs), '팍퇴르즈', 'jjoo: facs 유닛 이름은 팍퇴르즈');
+  eq(lgFullName(facs), '팍퇴르즈', 'jjoo: lgFullName(facs) = 팍퇴르즈 (뤼에르 아님)');
+  eq(lgLiverInfo('facs').name, '팍퇴르즈', 'jjoo: 기존 facs 키 기록도 팍퇴르즈로 표시');
+  eq(lgLiverInfo('facs').color, '#FFBDC2', 'jjoo: facs 색 그대로');
+
+  eq(lgKeyForDictLiver(lueur), KEYS.lueur, 'jjoo: 뤼에르 키 = off:リュール・ファクトゥール');
+  eq(lgKeyForDictLiver(robuste), KEYS.robuste, 'jjoo: 로뷔스트 키 = off:ロビュスト・ファクトゥール');
+  eq(lgLiverInfo(KEYS.lueur).name, '뤼에르 팍퇴르', 'jjoo: 뤼에르 개인 키 이름');
+  eq(lgLiverInfo(KEYS.robuste).name, '로뷔스트 팍퇴르', 'jjoo: 로뷔스트 개인 키 이름');
+  eq(lgLiverInfo(KEYS.robuste).color, '#AED8F9', 'jjoo: 로뷔스트 개인 색');
+  ok(lgLiverInfo(KEYS.lueur).color === '#FFBDC2' && KEYS.lueur !== KEYS.robuste, 'jjoo: 뤼에르·로뷔스트 다른 키·다른 색');
+
+  eq(lgKeyForDictLiver(mana), 'mana', 'jjoo: 마나는 개인 채널 키 mana');
+  ok(lgKeyForDictLiver(kuzuha) === 'off:' + kuzuha.ja, 'jjoo: 채널 없는 쿠즈하는 off 키');
+
+  /* 검색 */
+  let rows = lvCandidates('로뷔');
+  eq(rows.map(r => r.key), [KEYS.robuste], '검색 로뷔: 로뷔스트 한 건');
+  eq(rows[0].name, '로뷔스트 팍퇴르', '검색 로뷔: 이름이 로뷔스트 팍퇴르');
+  ok(!rows.some(r => r.key === 'facs'), '검색 로뷔: facs(뤼에르) 섞이지 않음');
+
+  rows = lvCandidates('뤼에르');
+  eq(rows.map(r => r.key), [KEYS.lueur], '검색 뤼에르: 뤼에르 한 건');
+  eq(rows[0].name, '뤼에르 팍퇴르', '검색 뤼에르: 이름');
+
+  rows = lvCandidates('팍퇴르');
+  const named = rows.map(r => r.name);
+  ok(named.includes('뤼에르 팍퇴르'), '검색 팍퇴르: 뤼에르 팍퇴르 포함');
+  ok(named.includes('로뷔스트 팍퇴르'), '검색 팍퇴르: 로뷔스트 팍퇴르 포함');
+  ok(named.includes('팍퇴르즈'), '검색 팍퇴르: 팍퇴르즈 포함');
+  const three = rows.filter(r => [KEYS.lueur, KEYS.robuste, 'facs'].includes(r.key));
+  eq(three.map(r => r.key).sort(), [KEYS.lueur, KEYS.robuste, 'facs'].sort(), '검색 팍퇴르: 세 키가 서로 다름');
+  eq(three.find(r => r.key === 'facs').name, '팍퇴르즈', '검색 팍퇴르: facs 행 이름은 팍퇴르즈');
+  ok(!rows.some(r => r.key === 'facs' && r.name !== '팍퇴르즈'), '검색 팍퇴르: facs 가 뤼에르 이름으로 뜨지 않음');
+
+  /* 검색어 없이 열었을 때도 채널 이름이 팍퇴르즈 */
+  rows = lvCandidates('');
+  const facsRow = rows.find(r => r.key === 'facs');
+  ok(!!facsRow && facsRow.name === '팍퇴르즈', '목록: facs 채널 이름 팍퇴르즈');
+
+  /* 전수: 어떤 라이버도 유닛 채널로 매칭되지 않음 */
+  let leaked = 0;
+  LIVER_DICT.livers.forEach(l => {
+    const ch = liverOwnChannelOf(l);
+    if (ch && isLedgerUnitChannel(ch)) leaked++;
+  });
+  eq(leaked, 0, '전수: 어느 라이버도 유닛 채널을 제 개인 채널로 갖지 않음');
+  ok(!LIVER_DICT.livers.some(l => liverOwnChannelOf(l) && liverOwnChannelOf(l).id === 'facs'),
+    '전수: facs 를 제 개인 채널로 매칭하는 라이버 없음 (두 멤버 포함)');
+})();
+
+/* ── ogu 프리셋 ──────────────────────────────────────── */
+usePreset('ogu');
+(function () {
+  eq(lgFullName(S.chMap.facs), '팍퇴르즈', 'ogu: lgFullName(facs) = 팍퇴르즈');
+  eq(lgKeyForDictLiver(lueur), KEYS.lueur, 'ogu: 뤼에르 키 off');
+  eq(lgKeyForDictLiver(robuste), KEYS.robuste, 'ogu: 로뷔스트 키 off');
+  eq(lgKeyForDictLiver(isumi), 'isumi', 'ogu: 이스미는 채널 키 isumi');
+  ok(lgKeyForDictLiver(kuzuha) === 'kuzuha', 'ogu: 쿠즈하는 채널 키 kuzuha');
+  eq(lvCandidates('로뷔').map(r => r.key), [KEYS.robuste], 'ogu 검색 로뷔: 로뷔스트');
+  const rows = lvCandidates('팍퇴르');
+  ok(rows.some(r => r.key === 'facs' && r.name === '팍퇴르즈'), 'ogu 검색 팍퇴르: 팍퇴르즈');
+  ok(rows.some(r => r.key === KEYS.lueur) && rows.some(r => r.key === KEYS.robuste), 'ogu 검색 팍퇴르: 두 멤버 분리');
+})();
+
+/* ── 합성: 유닛 사전 항목 없는 공유 아이디·유닛 아이디·평범한 개인 채널 ── */
+usePreset('jjoo');
+(function () {
+  const shared = { livers: [
+    { key: 'a1', ja: 'A甲', ko: '에이', yt: 'UCshared' },
+    { key: 'a2', ja: 'B乙', ko: '비', yt: 'UCshared' }
+  ], units: [] };
+  const chShared = [{ id: 'mana', name: '마나', ja: 'マナ', ytChannelId: 'UCshared' }];
+  ok(liverOwnChannelOf(shared.livers[0], chShared, shared) === null, '합성: 공유 아이디 채널은 개인 채널 아님(사전 유닛 없이)');
+  eq(ledgerKeyForDictLiver(shared.livers[1], chShared, shared), 'off:B乙', '합성: 공유 아이디 멤버는 off 키');
+
+  const unitOnly = { livers: [{ key: 'u1', ja: 'C丙', ko: '씨', yt: 'UCunit' }],
+    units: [{ key: 'uni', ko: '유닛', en: 'UNIT', yt: 'UCunit' }] };
+  const chUnit = [{ id: 'mana', name: '마나', ja: 'マナ', ytChannelId: 'UCunit' }];
+  ok(liverOwnChannelOf(unitOnly.livers[0], chUnit, unitOnly) === null, '합성: 유닛 아이디 채널은 개인 채널 아님');
+  eq(ledgerUnitName(chUnit[0], unitOnly), '유닛', '합성: 유닛 아이디 채널 이름은 유닛 이름');
+
+  const own = { livers: [{ key: 'o1', ja: 'D丁', ko: '디', yt: 'UCown' }], units: [] };
+  const chOwn = [{ id: 'mana', name: '마나', ja: 'マナ', ytChannelId: 'UCown' }];
+  eq(liverOwnChannelOf(own.livers[0], chOwn, own) && liverOwnChannelOf(own.livers[0], chOwn, own).id, 'mana', '합성: 한 사람만 쓰는 아이디는 개인 채널');
+  eq(ledgerKeyForDictLiver(own.livers[0], chOwn, own), 'mana', '합성: 평범한 라이버 키는 채널 id');
+})();
+
+for (const f of fail) console.log('FAIL ' + f);
+console.log(`\n${fail.length ? '✗' : '✓'} ${pass} passed, ${fail.length} failed`);
+if (fail.length) process.exit(1);

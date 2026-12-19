@@ -426,7 +426,9 @@ function renderLiveBlockPanel(){
     if (!sheetBody) return;
     const blocked = liveBlockedList();
     const rows = blocked.map(id => {
-      const lv = LIVER_DICT.liverByYt && LIVER_DICT.liverByYt.get(id);
+      /* 유닛 채널의 유튜브 아이디(팍퇴르즈)는 liverByYt 에 없으니 유닛 사전에서 찾습니다. */
+      const lv = (LIVER_DICT.liverByYt && LIVER_DICT.liverByYt.get(id))
+        || (LIVER_DICT.units || []).find(u => u && u.yt === id);
       return liveBlockRow(lv ? Object.assign({yt: id}, lv) : {yt: id, ko: id}, true);
     }).join('');
     sheetBody.innerHTML = `<div id="liveSheetRoot">` +

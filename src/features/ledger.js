@@ -13,10 +13,10 @@ import { sheetHeadHtml } from './channels.js';
 import { openLedgerSheet, openShipSheet } from './ledger-entry.js';
 import { closeSheet, openLgYmPicker } from './sheet.js';
 import { isSubChannel, shortName, subChannelOf, tabName, unitLabel, unitTokensOf } from '../services/channel-model.js';
+import { dictUnitForChannel, ledgerKeyForDictLiver, ledgerUnitName } from '../services/ledger-livers.js';
 import { rerenderLedger, saveLedger, saveLedgerMeta, saveLedgerView } from '../services/ledger-store.js';
 import { getLiverAvatar, getLiverColor, getLiverLabel, officialAvatarOf } from '../services/liver-colors.js';
 import { LIVER_DICT, dictLabel, dictLiverFor, dictSearch, dictUnitChannelId, dictUnitFor, dictUnitOfLiver, isRetiredLiver } from '../services/liver-dict.js';
-import { normName } from '../services/x-post.js';
 
 export function lgCur(){ return LC.CUR.includes(S.ledger.cur) ? S.ledger.cur : 'JPY'; }
 
@@ -57,6 +57,9 @@ function lgPeriodLabel(){
 export function lgFullName(c){
     if (!c) return '';
     if (isSubChannel(c)) return unitLabel(c);
+    /* A unit's own channel (FAC2RS) reads as the unit, not as its first member. */
+    const unitName = ledgerUnitName(c);
+    if (unitName) return unitName;
     const byYt = (LIVER_DICT.loaded && LIVER_DICT.liverByYt)
       ? (LIVER_DICT.liverByYt.get(c.ytChannelId) || LIVER_DICT.liverByYt.get(c.channelId)) : null;
     const d = byYt || dictLiverFor(c.ja, c.name, tabName(c), c.alias, shortName(c));
@@ -83,8 +86,8 @@ export function lgLiverInfo(key){
     if (key.indexOf('unit:') === 0) {
 
       const cid = key.slice(5);
-      const u = dictUnitFor(cid, (S.chMap[cid] && unitLabel(S.chMap[cid])) || '');
       const ch = S.chMap[cid];
+      const u = dictUnitFor(cid, (ch && unitLabel(ch)) || '') || dictUnitForChannel(ch, LIVER_DICT);
       if (u) return {
         key, name: dictLabel(u, true), ja: u.ja || '',
         color: normHex((ch && ch.color) || u.color) || paletteColor(key),
@@ -125,6 +128,8 @@ function lgUnitKey(liverKey){
     const c = S.chMap[liverKey];
     if (c) {
       if (isSubChannel(c)) return 'unit:' + c.id;
+      const ownUnit = dictUnitForChannel(c, LIVER_DICT);
+      if (ownUnit) return 'unit:' + ownUnit.key;
       const toks = unitTokensOf(c);
       if (toks && toks.length) {
         const sub = subChannelOf(toks[0]);
@@ -189,15 +194,8 @@ function lgCommonUnitInfo(entry){
     return {label: raw || (u ? dictLabel(u, true) : ''), unit: u};
   }
 
-function lgKeyForDictLiver(liver){
-    if (!liver) return '';
-    const names = [liver.ja, liver.ko, liver.en].filter(Boolean).map(normName);
-    const ch = (S.channels || []).find(c => {
-      if (!c || c.id === 'collab' || isSubChannel(c)) return false;
-      if (liver.yt && (c.ytChannelId === liver.yt || c.channelId === liver.yt)) return true;
-      return [c.name, c.ja, c.alias].filter(Boolean).map(normName).some(n => names.includes(n));
-    });
-    return ch ? ch.id : 'off:' + liver.ja;
+export function lgKeyForDictLiver(liver){
+    return ledgerKeyForDictLiver(liver);
   }
 
 function lgCommonMembers(entry){
