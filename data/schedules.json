@@ -453,5 +453,25 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261220_kanae_stream",
+    "ch": "kanae",
+    "targets": [
+      "kanae"
+    ],
+    "date": "2026-12-20",
+    "time": "미정",
+    "title": "VCRSTORY 접속 (오늘 늦게, 10시 무렵 예고)",
+    "summary": "12/19 #7 利益確定 방송 마무리에서 “내일도 접속이 늦을 것 같다, 10시쯤일지도(ワンチャン)”라고 예고했어요. 오전 10시인지 오후 10시인지는 말하지 않았어요.",
+    "matchKeywords": [
+      "VCR",
+      "VCRSTORY",
+      "雑談"
+    ],
+    "url": "https://www.youtube.com/watch?v=lAwzNYq4T9w",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
