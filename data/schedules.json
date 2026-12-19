@@ -429,5 +429,28 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261220_1100_sunny_musicquiz",
+    "ch": "sunny",
+    "targets": [
+      "sunny"
+    ],
+    "date": "2026-12-20",
+    "time": "11:00",
+    "title": "닌텐도 게임 음악 퀴즈 쇼 (호스트)",
+    "summary": "12/19 YAPYAP 콜라보 클로징에서 써니 브리스코가 12/20(일) 오전 11시 JST(한국 시간 11시) 자기 채널에서 '닌텐도 뮤직' 게임 음악 맞히기 쇼를 연다고 예고했어요. 써니가 호스트를 맡고 자막 표기로 Kaix·Ren·Vox 3인이 출연해, 곡이 나오는 게임 제목과 장면을 맞히는 형식이에요.",
+    "matchKeywords": [
+      "ニンテンドーミュージック",
+      "닌텐도 뮤직",
+      "音楽クイズ",
+      "게임 음악",
+      "Nintendo Music",
+      "quiz show"
+    ],
+    "url": "https://www.youtube.com/watch?v=RW6SDvmT8X4",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
