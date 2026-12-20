@@ -57,11 +57,15 @@ data/
   setlists.json                   자동 Setlist — 영상ID별 곡 구간(title, orig, start, end, singers)
   manifest.json                   마지막 갱신 시각 + 채널별 건수
 scripts/fetch_rss.py              유튜브 RSS로 새 영상 추가 (Actions에서 실행)
+scripts/validate_summary_pr.py    방송 요약 PR 검수 — data/summaries/{영상ID}.json 규격 확인 (Actions·로컬)
+scripts/rebuild_summaries_index.py  data/summaries/*.json → index.json 재생성 (Actions·로컬)
 worker/                           Cloudflare Worker 프록시 (나만의 채널용, worker/README.md)
 
 (자동 갱신 워크플로는 `.github/workflows/sync-archive.yml` — 외부 타이머(cron-job.org)가 30분마다
 깨워 data/ 만 커밋·푸시하면 Cloudflare Pages 가 dist/ 로 다시 빌드해 최신 데이터를 서빙합니다.
-`update-rss.yml` 은 RSS·Holodex 만 손으로 돌릴 때 쓰는 수동 실행 전용입니다.)
+`update-rss.yml` 은 RSS·Holodex 만 손으로 돌릴 때 쓰는 수동 실행 전용입니다.
+방송 요약 PR 은 `auto-merge-summaries.yml` 이 검수·Squash Merge 하고, `rebuild-summaries-index.yml` 이
+`data/summaries/index.json` 을 다시 만듭니다. 아래 '방송 요약 PR 자동 검수·머지' 참고.)
 ```
 
 ## 데이터 갱신
@@ -379,3 +383,10 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **가벼운 인덱스 + 지연 로딩** — 부팅 때는 `index.json` 만 읽어 달력 초록 점(`● 요약`)·리스트 `요약` 딱지·`요약만` 필터를 바로 판정합니다. 요약 본문(`text`·`bullets`·`quotes`·`koTitle`)은 상세 시트를 열 때 `data/summaries/{id}.json` 을 `fetch` 해 메모리 캐시에 담고 요약칸만 갈아 끼웁니다(재생 중인 플레이어는 건드리지 않음). 목록 카드도 화면에 뜬 30건까지 4개씩 순서대로 받아 제목·한 줄 미리보기를 채웁니다.
 - **로컬 우선** — 내 기기의 `summary_{id}`(직접 입력·드라이브 동기화분)가 있으면 그것을 먼저 보여 줍니다. 내가 고친 요약을 지우면 공용 요약으로 돌아가고(`공용 요약으로`), 로컬 기록이 없는 공용 요약에는 `지우기` 버튼이 없습니다.
 - **데이터 병합** — 드라이브 백업 2,634건과 레포 2,466건을 비교해 새로 226건 추가, 12/20 새벽 상세 재요약 46건 갱신, 날짜 7건·제목 1건은 채널 데이터 기준으로 교정했습니다(레포에만 있던 PR #10~12분 58건 유지). 공백만 다른 125건은 레포 문구를 그대로 두었습니다.
+
+## 방송 요약 PR 자동 검수·머지 (워크플로)
+
+- **`auto-merge-summaries.yml`** — 나루(`kidhbc`)·지은 님 쪽(`easyau87`)·누나(`harumana`)가 올리는 요약 PR 을 피클(마루)이 깨어나지 않고 검수·Squash Merge 합니다. `pull_request_target` 이지만 PR 쪽 코드는 절대 체크아웃·실행하지 않고, 기준 브랜치(`main`)의 `scripts/validate_summary_pr.py` 만 돌려 PR 이 바꾼 JSON 을 데이터로 읽습니다.
+- **머지 조건** — ① 작성자가 허용 목록(`harumana`·`kidhbc`·`easyau87`) ② 변경 파일이 `data/summaries/{영상ID}.json` 추가·수정뿐(`index.json`·앱 코드·스크립트·워크플로가 한 줄이라도 섞이면 코멘트만 남기고 머지하지 않음) ③ 검수 통과. 통과하면 `gh pr merge --squash --match-head-commit` 으로 즉시 머지하고, 곧바로 `index.json` 도 갱신해 푸시합니다(`GITHUB_TOKEN` 머지 push 는 다른 워크플로를 깨우지 않으므로). 실패하면 PR 에 한 개의 봇 코멘트(`<!-- archive-summary-bot -->`)로 걸린 항목을 알려 주고, 고쳐 다시 올리면 그 코멘트를 갱신합니다.
+- **검수 규칙 (`scripts/validate_summary_pr.py`)** — 파일명 유튜브 ID 11자(`[A-Za-z0-9_-]`) · UTF-8 JSON 객체 · 필수 필드 `ch`·`date`·`title`·`koTitle`·`text`·`updatedAt` 비어 있지 않음 · `koTitle`·`text`·`bullets`·`quotes` 에 가나·한자(CJK)·꺾쇠괄호(`<` `>`) 0건(`title` 은 원제목이라 예외) · `text` 50자 이상(공백 제외).
+- **`rebuild-summaries-index.yml`** — `main` 에 `data/summaries/*.json` 이 푸시되면 `scripts/rebuild_summaries_index.py` 로 정렬된 `data/summaries/index.json` 을 다시 만들어 변경분만 `[skip ci]` 커밋·푸시합니다(직접 머지·직접 푸시 경로). `index.json`(ID 배열, 압축 JSON 한 줄)과 내용이 같으면 커밋하지 않습니다.
