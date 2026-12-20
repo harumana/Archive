@@ -31,7 +31,9 @@ export function epCardHtml(it, opt){
     const priv = isPrivateItem(it);
     const tStr = fmtTime(it.time);
     const dStr = fmtDur(it.duration);
-    const tagHtml = it.isCustom
+    const tagHtml = it.isLive
+      ? `<span class="tag up">LIVE</span>`
+      : it.isCustom
       ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`
       : (hasSum ? `<span class="tag done">요약</span>` : (upcoming ? `<span class="tag up">예정</span>` : ''));
 
