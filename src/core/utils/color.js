@@ -109,13 +109,13 @@ function hexOfRgb(rgb){
 function fitEdgeLightness(rgb, target, dir){
     const hsl = rgbToHsl(rgb);
     let out = rgb;
-    for (let i = 1; i <= 60; i++) {
-      const l = Math.max(0.05, Math.min(0.95, hsl[2] + dir * i * 0.01));
+    for (let i = 1; i <= 100; i++) {
+      const l = Math.max(0, Math.min(1, hsl[2] + dir * i * 0.01));
       const c = hslToRgb(hsl[0], hsl[1], l);
       out = c;
       const lum = relLum(c);
       if (dir < 0 ? lum <= target : lum >= target) break;
-      if (l <= 0.05 || l >= 0.95) break;
+      if (l <= 0 || l >= 1) break;
     }
     return out;
   }
@@ -125,8 +125,11 @@ export function quoteEdgeColors(color){
     if (!rgb) return null;
     const hex = hexOfRgb(rgb);
     const L = relLum(rgb);
-    const light = L > 0.36 ? hexOfRgb(fitEdgeLightness(rgb, 0.29, -1)) : hex;
-    const dark = L < 0.06 ? hexOfRgb(fitEdgeLightness(rgb, 0.13, 1)) : hex;
+    /* Aim for ~3:1 against the sheet background (#f6f7f9 light, #161920 dark):
+       darken colours that are too pale for white, lift ones too dim for the
+       night sheet — keeping hue and saturation from the channel colour. */
+    const light = L > 0.28 ? hexOfRgb(fitEdgeLightness(rgb, 0.27, -1)) : hex;
+    const dark = L < 0.14 ? hexOfRgb(fitEdgeLightness(rgb, 0.15, 1)) : hex;
     return { light, dark };
   }
 

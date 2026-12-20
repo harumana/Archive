@@ -30,6 +30,13 @@ globalThis.fetch = () => Promise.resolve({ ok: false, status: 404, json: () => P
 
 const { loadSummaries, summaryText, hasSummary, hasPublicSummary, loadPublicSummaryIndex, ensurePublicSummary, publicSummaryRec, itemTitle } = await import('../src/services/summaries.js');
 const { summarySectionHtml } = await import('../src/features/summary.js');
+const { S } = await import('../src/core/store.js');
+const { quoteEdgeColors } = await import('../src/core/utils/color.js');
+
+/* 테스트 채널 — 유닛(리지지)·기본(팍툴즈)·사용자 지정 색 커스텀 채널 */
+S.chMap.rhyzygy = { id: 'rhyzygy', name: '리지지', color: '#E4D571' };
+S.chMap.facs = { id: 'facs', name: '팍툴즈', color: '#FFBDC2' };
+S.chMap.cc_quote = { id: 'cc_quote', name: '커스텀', color: '#FFFFFF', custom: true };
 
 let pass = 0;
 const fail = [];
@@ -84,7 +91,8 @@ globalThis.fetch = (url) => {
   if (String(url) === 'data/summaries/ytPubl1cAAA.json') {
     return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({
       ch: 'mana', date: '2026-12-19', title: '원문 제목', koTitle: '한글 공용 제목',
-      text: '[한줄 요약]\n공용 요약 본문이다.', updatedAt: '2026-12-20T00:00:00+09:00', source: 'pickle'
+      text: '[한줄 요약]\n공용 요약 본문이다.', quotes: ['「テスト」 — 테스트'],
+      updatedAt: '2026-12-20T00:00:00+09:00', source: 'pickle'
     }) });
   }
   return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve(null) });
@@ -115,6 +123,42 @@ loadSummaries();
 ok(summaryText(pubLocal) === '내가 고친 요약', '로컬 요약 우선');
 ok(itemTitle(pubLocal) === '내 제목', '로컬 koTitle 우선');
 ok(hasSummary(pubLocal) === true, '로컬 요약 있음');
+
+/* 공용 요약의 quotes 배열(본문 밖 어록) — 채널 색 어록 박스로 표시 */
+ok((pubAfter.match(/class="q-item"/g) || []).length === 1, '공용 요약 quotes 배열도 어록 박스로 표시');
+ok(pubAfter.includes('<div class="q-ja">「テスト」</div>') && pubAfter.includes('<div class="q-ko">테스트</div>'), '문자열 quotes 는 원문·번역 쌍으로 나뉨');
+
+/* [어록·하이라이트] 불릿 — 어록 섹션 안의 줄만 .q-item, 일반 불릿·뒤 텍스트는 그대로 */
+const quoteSum = '[한줄 요약]\n줄 요약.\n\n[상세 내용]\n• 일반 요약 불릿은 어록이 아니다.\n\n[어록·하이라이트]\n• "첫 번째 어록"\n• "두 번째 어록"\n\n방송일: 2026-12-20 (KST)';
+LS.set('summary_ytQuoteSec1', JSON.stringify({ text: quoteSum, updatedAt: '2026-12-20T00:00:00+09:00', source: 'paste' }));
+loadSummaries();
+const qh = summarySectionHtml({ id: 'ytQuoteSec1', ch: 'rhyzygy', date: '2026-12-20', title: '어록' });
+const rhyEdge = quoteEdgeColors('#E4D571');
+ok((qh.match(/class="q-item"/g) || []).length === 2, '[어록·하이라이트] 불릿 두 줄이 어록 박스', String((qh.match(/class="q-item"/g) || []).length));
+ok(qh.includes(`--q-edge:${rhyEdge.light};--q-edge-dark:${rhyEdge.dark}`), '유닛 채널 색이 어록 박스 --q-edge/--q-edge-dark 로 전달');
+ok(qh.includes('<div class="q-line">&quot;첫 번째 어록&quot;</div>'), '불릿 기호만 떼고 인용문은 남음');
+ok(!/q-(?:line|ko)">[^<]*일반 요약 불릿/.test(qh), '일반 요약 불릿은 어록 박스로 안 감');
+ok(qh.includes('<p class="sum-text">방송일: 2026-12-20 (KST)</p>'), '어록 블록 뒤 빈 줄 다음 줄은 일반 텍스트');
+
+/* │ 줄 · - 대시 불릿 · 따옴표로 시작하는 일반 인용문 줄 · [명언] 헤더 · 커스텀 채널 색 */
+const quoteSum2 = '[어록]\n│ 「바 줄 어록」\n\n[명언]\n- "대시 어록"\n"따옴표 어록"\n';
+LS.set('summary_ytQuoteSec2', JSON.stringify({ text: quoteSum2, updatedAt: '2026-12-20T00:00:00+09:00', source: 'paste' }));
+loadSummaries();
+const qh2 = summarySectionHtml({ id: 'ytQuoteSec2', ch: 'cc_quote', date: '2026-12-20', title: '어록2' });
+const ccEdge = quoteEdgeColors('#FFFFFF');
+ok((qh2.match(/class="q-item"/g) || []).length === 3, '│ 줄·대시 불릿·일반 인용문 줄 모두 어록 박스', String((qh2.match(/class="q-item"/g) || []).length));
+ok(qh2.includes(`--q-edge:${ccEdge.light}`), '커스텀 채널 사용자 색 전달');
+ok(ccEdge.light !== '#ffffff' && ccEdge.light !== '#f2f2f2', '하얀 사용자 색은 라이트 테마에서 보이게 보정', ccEdge.light);
+ok(quoteEdgeColors('#000000').dark !== '#0d0d0d', '검은 사용자 색은 다크 테마에서 보이게 보정', quoteEdgeColors('#000000').dark);
+
+/* 이전 형식 it.quotes — 문자열도 빈 박스로 두지 않고 원문·번역 쌍으로 */
+const lq = summarySectionHtml({ id: 'ytLegacyQ1', ch: 'facs', status: 'done', date: '2026-12-19', title: '이전 어록',
+  quotes: ['「사우나 갔더니 개운해」', '「テスト」 — 테스트', { ja: 'おはよう', ko: '좋은 아침' }] });
+const facEdge = quoteEdgeColors('#FFBDC2');
+ok((lq.match(/class="q-item"/g) || []).length === 3, 'it.quotes 문자열·객체 모두 어록 박스 3개');
+ok(!/<div class="q-item"[^>]*><\/div>/.test(lq), 'it.quotes 문자열이 빈 박스로 남지 않음');
+ok(lq.includes(`--q-edge:${facEdge.light};--q-edge-dark:${facEdge.dark}`), 'it.quotes 에도 채널 색 전달');
+ok(lq.includes('<div class="q-ja">「テスト」</div><div class="q-ko">테스트</div>'), '문자열 어록이 원문·번역으로 나뉨');
 
 if (fail.length) {
   console.error(`요약 테스트 실패 ${fail.length}건`);
