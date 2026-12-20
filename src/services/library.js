@@ -19,7 +19,11 @@ function prefersDark(){ return !!(DARK_MQ && DARK_MQ.matches); }
 
 /** 예고·직접 넣은 일정 카드의 왼쪽 세로 바 색 — 그 채널(라이버)의 공식 컬러. */
 export function schedColorOf(it){
-    const ch = it && it.ch ? S.chMap[it.ch] : null;
+    let ch = it && it.ch ? S.chMap[it.ch] : null;
+    if (!ch && it && Array.isArray(it.targets)) {
+      const tid = it.targets.find(id => S.chMap[id]);
+      if (tid) ch = S.chMap[tid];
+    }
     return normHex(ch && ch.color) || '';
   }
 

@@ -390,3 +390,9 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **머지 조건** — ① 작성자가 허용 목록(`harumana`·`kidhbc`·`easyau87`) ② 변경 파일이 `data/summaries/{영상ID}.json` **신규 추가(`added`)뿐**이고 현재 `main` 에 없는 파일(이미 있는 파일은 `modified` 이거나 `main` 에 존재하면 실패 — 공용 요약 덮어쓰기 차단) ③ `index.json`·앱 코드·스크립트·워크플로가 한 줄이라도 섞이면 코멘트만 남기고 머지하지 않음 ④ 검수 통과. 통과하면 `gh pr merge --squash --match-head-commit` 으로 즉시 머지하고, 곧바로 `index.json` 도 갱신해 푸시합니다(`GITHUB_TOKEN` 머지 push 는 다른 워크플로를 깨우지 않으므로). 실패하면 PR 에 한 개의 봇 코멘트(`<!-- archive-summary-bot -->`)로 걸린 항목을 알려 주고, 고쳐 다시 올리면 그 코멘트를 갱신합니다.
 - **검수 규칙 (`scripts/validate_summary_pr.py`)** — 신규 추가(`added`)만 · 파일명 유튜브 ID 11자(`[A-Za-z0-9_-]`) · UTF-8 JSON 객체 · 필수 필드 `ch`·`date`·`title`·`koTitle`·`text`·`updatedAt` 비어 있지 않음 · `koTitle`·`text`·`bullets`·`quotes` 에 가나·한자(CJK)·꺾쇠괄호(`<` `>`) 0건(`title` 은 원제목이라 예외) · `text` 50자 이상(공백 제외).
 - **`rebuild-summaries-index.yml`** — `main` 에 `data/summaries/*.json` 이 푸시되면 `scripts/rebuild_summaries_index.py` 로 정렬된 `data/summaries/index.json` 을 다시 만들어 변경분만 `[skip ci]` 커밋·푸시합니다(직접 머지·직접 푸시 경로). `index.json`(ID 배열, 압축 JSON 한 줄)과 내용이 같으면 커밋하지 않습니다.
+
+## 새로고침 시 예정 일정 재조회 · 레오 일정 양쪽 채널 표기 (v2.2.56)
+
+- **예정 일정 재조회** — 상단 새로고침·당겨서 새로고침·설정 `지금 새로고침`이 거치는 `softRefresh()`(`src/app/events.js` `runRefresh`)가 이제 탭과 상관없이 `data/schedules.json?v=APP_VERSION` 도 다시 불러와 `S.schedules` 에 바로 반영합니다. 앱을 완전히 다시 열지 않아도 새로 추가된 방송 예정(예: 12/20 22:30 ミューコミVR 게스트)이 달력·하루 목록·채널 목록에 즉시 뜹니다. 요청이 실패하면 기존 `S.schedules` 를 그대로 둡니다(빈 목록으로 덮지 않음).
+- **레오 일정 `targets` 양쪽 채널** — `data/schedules.json` 의 `sched_20261220_2230_reo_mc1242`·`sched_20261224_unknown_reo_stream` 두 일정의 `targets` 에 기본 `reo`(지은 님 쪽 프리셋)와 커스텀 레오 채널 `yt_UCcYrL_GQe8X8K2ARhw_Syww`(연주 님 프리셋)를 모두 넣어, 어느 채널을 고르거나 `모두` 로 봐도 같은 일정이 빠지지 않고 표시됩니다.
+- **채널 이름·색은 targets 로 대체** — 이 기기 프리셋에 `ch` 가 없으면 `targets` 중 아는 채널의 이름·색을 씁니다(`chObj`·`schedColorOf`). 그래서 기본 `reo` 프리셋에서도 12/20 일정이 `yt_UCcYrL_…` 대신 `皇れお` 로, 커스텀 레오 채널에서는 12/24 일정이 `스메라기 레오` 색으로 보입니다.

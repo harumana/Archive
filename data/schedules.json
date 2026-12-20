@@ -208,7 +208,8 @@
     "id": "sched_20261224_unknown_reo_stream",
     "ch": "reo",
     "targets": [
-      "reo"
+      "reo",
+      "yt_UCcYrL_GQe8X8K2ARhw_Syww"
     ],
     "date": "2026-12-24",
     "time": "미정",
@@ -463,6 +464,7 @@
     "id": "sched_20261220_2230_reo_mc1242",
     "ch": "yt_UCcYrL_GQe8X8K2ARhw_Syww",
     "targets": [
+      "reo",
       "yt_UCcYrL_GQe8X8K2ARhw_Syww"
     ],
     "date": "2026-12-20",

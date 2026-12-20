@@ -158,7 +158,14 @@ export function matchItem(it){
   }
 
 export function chObj(it){
-    return S.chMap[it.ch] || {id: it.ch, name: it.ch, color: '#64C8F0', emoji: ''};
+    let meta = it ? S.chMap[it.ch] : null;
+    /* 공용 일정은 targets 에 여러 채널을 담을 수 있다 — 이 기기의 프리셋에 ch 가 없으면
+       targets 중 아는 채널의 이름·색을 빌려 온다(레오 일정을 기본 reo·커스텀 채널 양쪽에). */
+    if (!meta && it && Array.isArray(it.targets)) {
+      const tid = it.targets.find(id => S.chMap[id]);
+      if (tid) meta = S.chMap[tid];
+    }
+    return meta || {id: it.ch, name: it.ch, color: '#64C8F0', emoji: ''};
   }
 
 function chRank(id){

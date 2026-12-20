@@ -187,7 +187,13 @@ async function runRefresh(){
   }
   const syncErr = driveConnected() ? (syncState.err || '') : '';
 
-  /* 2) Data reload for the tab that is open */
+  /* 2) Data reload for the tab that is open — schedules are shared by every tab
+     (calendar entries and day lists), so reload them on every refresh: a new
+     upcoming event in data/schedules.json must appear without a full restart. */
+  try {
+    const scheds = await fetchJSON('data/schedules.json?v=' + APP_VERSION).catch(() => null);
+    if (Array.isArray(scheds)) S.schedules = scheds;
+  } catch (e) { console.warn('schedules refresh fail', e); }
   let label = '';
   let added = 0;
   const pageLabels = {
