@@ -414,5 +414,49 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261224_ryuichiro_stream",
+    "ch": "yt_UCzHiiP2r1zyTr8A1-6HtQtw",
+    "targets": [
+      "yt_UCzHiiP2r1zyTr8A1-6HtQtw"
+    ],
+    "date": "2026-12-24",
+    "time": "미정",
+    "title": "방송 예고 (24일 2시 언급)",
+    "summary": "12/20 피아노 귀카피 방송 말미에 “24일은 특히 2시 방송이 있으니 기대해 달라”고 예고했어요. 오전 2시인지 오후 2시인지 불명확해 시간은 미정으로 둡니다.",
+    "matchKeywords": [
+      "ピアノ",
+      "耳コピ",
+      "雑談",
+      "配信",
+      "방송"
+    ],
+    "url": "https://www.youtube.com/watch?v=yg5zuLMDBUI",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261222_ryuichiro_maybe",
+    "ch": "yt_UCzHiiP2r1zyTr8A1-6HtQtw",
+    "targets": [
+      "yt_UCzHiiP2r1zyTr8A1-6HtQtw"
+    ],
+    "date": "2026-12-22",
+    "time": "미정",
+    "title": "방송 가능성 (22일쯤)",
+    "summary": "12/20 방송에서 12/21은 방송이 없을 것 같고 12/22쯤 방송할지도 모른다고 언급했어요(확정 아님).",
+    "matchKeywords": [
+      "ピアノ",
+      "耳コピ",
+      "雑談",
+      "配信",
+      "방송"
+    ],
+    "url": "https://www.youtube.com/watch?v=yg5zuLMDBUI",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
