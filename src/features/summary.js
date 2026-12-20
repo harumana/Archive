@@ -7,7 +7,7 @@ import { quoteEdgeColors, splitQuotePair } from '../core/utils/color.js';
 import { esc } from '../core/utils/format.js';
 import { KANA_RE } from '../core/utils/text.js';
 import { chObj } from '../services/channel-model.js';
-import { summaryRec, summaryText } from '../services/summaries.js';
+import { hasPublicSummary, publicSummaryRec, summaryRec, summaryText } from '../services/summaries.js';
 
 function quoteItemHtml(q, edge){
     const orig = q.ja || q.en || '';
@@ -65,9 +65,12 @@ export function summarySectionHtml(it){
       return it.summary ? `<div class="note-box"><h4>메모</h4><p style="white-space:pre-wrap">${esc(it.summary)}</p></div>` : '';
     }
     const rec = summaryRec(it.id);
+    const pub = !rec ? publicSummaryRec(it.id) : null;
     const sum = summaryText(it);
     const hasOrigSum = !it.isSchedule && !it.isCustom && !!it.summary;
-    const rich = !rec && it.status === 'done';
+    const rich = !rec && !pub && it.status === 'done';
+    const pending = !sum && !rec && !pub && !it.isSchedule && hasPublicSummary(it.id);
+    const shownRec = rec || pub;
 
     let h = `<div class="note-box sum-box" id="sumBox">` +
       `<div class="sum-head"><span class="sum-label">방송 요약</span><span class="sum-tools">` +
@@ -75,6 +78,7 @@ export function summarySectionHtml(it){
       `<button type="button" class="sum-tool primary" id="sumEditBtn">${sum ? '요약 편집' : '＋ 요약 입력'}</button>` +
       `</span></div>`;
     if (sum) h += summaryBodyHtml(sum, chObj(it).color);
+    else if (pending) h += `<p class="sum-empty">공용 요약을 불러오는 중…</p>`;
     if (rich && it.bullets && it.bullets.length) h += `<ul class="note-list">` + it.bullets.map(b => `<li>${esc(b)}</li>`).join('') + `</ul>`;
     if (rich && it.quotes && it.quotes.length) {
       const edge = quoteEdgeColors(chObj(it).color);
@@ -84,11 +88,11 @@ export function summarySectionHtml(it){
 
     h += `<div class="note-box sum-box sum-edit" id="sumEditBox" style="display:none">` +
       `<h4>요약 붙여넣기 · 직접 입력</h4>` +
-      `<textarea id="sumInput" class="f-in sm sum-input" rows="4" placeholder="피클이나 다른 AI에게 받은 요약을 그대로 붙여넣어 주세요">${esc(rec ? rec.text : (hasOrigSum ? it.summary : ''))}</textarea>` +
+      `<textarea id="sumInput" class="f-in sm sum-input" rows="4" placeholder="피클이나 다른 AI에게 받은 요약을 그대로 붙여넣어 주세요">${esc(shownRec ? shownRec.text : (hasOrigSum ? it.summary : ''))}</textarea>` +
       `<div class="note-edit-actions">` +
       `<button type="button" class="btn-mini primary" id="sumSave">저장</button>` +
       `<button type="button" class="btn-mini" id="sumCancel">취소</button>` +
-      (rec ? `<button type="button" class="btn-mini" id="sumClear">${hasOrigSum ? '원래 요약으로' : '지우기'}</button>` : '') +
+      (rec ? `<button type="button" class="btn-mini" id="sumClear">${hasOrigSum ? '원래 요약으로' : (pub ? '공용 요약으로' : '지우기')}</button>` : '') +
       `</div>` +
       `<p class="sum-hint">저장하면 내 드라이브 archive-backup.json 의 summaries 에도 함께 담겨요.</p>` +
       `</div>`;

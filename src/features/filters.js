@@ -10,7 +10,7 @@ import { allItems, extractHashtags, getMemo, isStar, isTodo, isWatched } from '.
 import { LIVER_DICT } from '../services/liver-dict.js';
 import { hitSearch, searchTermsCached } from '../services/search.js';
 import { setlistHay, setlistSongMatch } from '../services/setlists.js';
-import { itemTitle, summaryText } from '../services/summaries.js';
+import { hasSummary, itemTitle, summaryText } from '../services/summaries.js';
 import { getTags, tagKeysOf } from '../services/tags.js';
 
 export function getFiltered(prefix){
@@ -31,7 +31,7 @@ export function passCommonFilter(it, q){
     if (qVid) return it.id === qVid;
     if (!matchItem(it)) return false;
     if (!S.showShorts && isShortOrClip(it)) return false;
-    if (S.doneOnly && !summaryText(it)) return false;
+    if (S.doneOnly && !hasSummary(it)) return false;
     if (S.curFilter === 'watched' && !isWatched(it.id)) return false;
     if (S.curFilter === 'unwatched' && (isWatched(it.id) || isUpcoming(it))) return false;
     if (S.fTodo && !isTodo(it.id)) return false;

@@ -23,7 +23,7 @@ import { scheduleSync } from '../services/drive.js';
 import { getMemo, getTs, isPrivateItem, isStar, isTodo, isWatched, memoShotsOf, privateBadgeHtml, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
 import { forgetPhotos } from '../services/photos.js';
 import { saveUserSeg } from '../services/setlists.js';
-import { clearSummary, itemTitle, setSummary, summaryText } from '../services/summaries.js';
+import { clearSummary, ensurePublicSummary, hasPublicSummary, hasSummary, itemTitle, publicSummaryRec, setSummary, summaryRec } from '../services/summaries.js';
 import { clearUserTags, getTags, getUserTags, setUserTags, tagBadgesHtml, tagEditBoxHtml } from '../services/tags.js';
 import { isTweetImg, tweetFirstLine } from '../services/x-post.js';
 import { requestRender } from '../core/bus.js';
@@ -144,6 +144,82 @@ function setupSetlist(it){
     on('slSaveSeg', () => saveSegFromForm(it));
   }
 
+function bindSummaryActions(it){
+    const pickleBtn = $('pickleBtn');
+    if (pickleBtn) {
+      pickleBtn.onclick = async () => {
+        const ok = await copyText(pickleRequest(it));
+        toast(ok ? '복사했어요 · 피클 채팅에 붙여넣어 주세요' : '복사에 실패했어요. 길게 눌러 복사해 주세요.');
+      };
+    }
+
+    const sumEditBtn = $('sumEditBtn');
+    if (sumEditBtn) {
+      sumEditBtn.onclick = () => {
+        const box = $('sumEditBox');
+        if (!box) return;
+        const view = $('sumBox');
+        if (view) view.style.display = 'none';
+        box.style.display = '';
+        box.classList.add('sum-edit-open');
+        const inp = $('sumInput');
+        if (inp) {
+          inp.focus();
+          try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {}
+          setTimeout(() => { try { inp.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (e) {} }, 60);
+        }
+      };
+    }
+    const sumSaveBtn = $('sumSave');
+    if (sumSaveBtn) {
+      sumSaveBtn.onclick = () => {
+        const inp = $('sumInput');
+        const v = ((inp && inp.value) || '').trim();
+        if (!v) { toast('요약을 먼저 붙여넣어 주세요'); if (inp) inp.focus(); return; }
+        if (!setSummary(it.id, v, 'paste')) { toast('저장하지 못했어요. 공간을 확인해 주세요.'); return; }
+        openDetail(it);
+        requestRender();
+        toast('요약을 저장했어요');
+      };
+    }
+    const sumCancelBtn = $('sumCancel');
+    if (sumCancelBtn) sumCancelBtn.onclick = () => openDetail(it);
+    const sumClearBtn = $('sumClear');
+    if (sumClearBtn) {
+      let once = false;
+      const hasOrigSum = !it.isSchedule && !it.isCustom && !!it.summary;
+      const hasPub = !!publicSummaryRec(it.id);
+      sumClearBtn.onclick = () => {
+        if (!once) {
+          once = true;
+          sumClearBtn.textContent = hasOrigSum ? '정말 되돌릴까요?' : (hasPub ? '정말 공용 요약으로?' : '정말 지울까요?');
+          return;
+        }
+        clearSummary(it.id);
+        openDetail(it);
+        requestRender();
+        toast(hasOrigSum ? '원래 요약으로 되돌렸어요' : (hasPub ? '공용 요약으로 되돌렸어요' : '요약을 지웠어요'));
+      };
+    }
+  }
+
+/* No local record yet: fetch the shared summary for this id and swap only the summary
+   section in place, so an already-playing hero/segment player is left alone. */
+function hydrateSummary(it){
+    if (!it || it.isCustom) return;
+    if (summaryRec(it.id) || publicSummaryRec(it.id)) return;
+    if (!hasPublicSummary(it.id)) return;
+    ensurePublicSummary(it.id).then(rec => {
+      if (!rec || S.detailOpenId !== it.id) return;
+      const host = $('sumSection');
+      if (!host) return;
+      host.innerHTML = summarySectionHtml(it);
+      bindSummaryActions(it);
+      const titleEl = document.querySelector('.sheet-title');
+      if (titleEl) titleEl.textContent = itemTitle(it);
+    });
+  }
+
 export function openDetail(it){
     if (S.tagEditOpenId && S.tagEditOpenId !== it.id) S.tagEditOpenId = '';
     S.detailOpenId = it.id;
@@ -170,7 +246,7 @@ export function openDetail(it){
       `<span class="tag" style="background:${esc(ch.color)};color:#0b1116;padding:2px 7px;border-radius:6px">${esc(chLabel(it))}</span>` +
       (it.isCustom ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>` : '') +
       (isXPost ? `<span class="tag" style="background:var(--bg3);color:var(--ink2);padding:2px 7px;border-radius:6px">X</span>` : '') +
-      ((!summaryText(it) && isUpcoming(it)) ? `<span class="tag up">예정</span>` : '') +
+      ((!hasSummary(it) && isUpcoming(it)) ? `<span class="tag up">예정</span>` : '') +
       catBadges +
       (isMemo ? '' : `<button type="button" class="tag-edit-btn${tagOpen ? ' on' : ''}" id="tagEditBtn" aria-expanded="${tagOpen ? 'true' : 'false'}" aria-label="태그 수정">✎ 태그</button>`) +
       `<span style="font-size:12px;color:var(--ink3)">${esc(it.date)}${tStr ? ' · ' + esc(tStr) : ''}${dStr ? ' · ' + esc(dStr) : ''}</span>` +
@@ -235,7 +311,7 @@ export function openDetail(it){
       `</div>`;
 
     if (playId) h += segPanelHtml();
-    if (!it.isCustom) h += summarySectionHtml(it);
+    if (!it.isCustom) h += `<div id="sumSection">${summarySectionHtml(it)}</div>`;
 
     const tsChips = tsVal.split(/[,\n]+/).map(x => x.trim()).filter(Boolean).map(tok => {
       const sec = parseTsSeconds(tok);
@@ -279,6 +355,8 @@ export function openDetail(it){
       im.style.cursor = 'zoom-in';
       im.onclick = ev => { ev.stopPropagation(); const u = safeImgUrl(im.dataset.full); if (u) window.open(u, '_blank', 'noopener'); };
     });
+    bindSummaryActions(it);
+    hydrateSummary(it);
 
     $('closeSheet').onclick = closeSheet;
     const watchBtnEl = $('watchBtn');
@@ -368,62 +446,6 @@ export function openDetail(it){
       copyBtn.onclick = async () => {
         const ok = await copyText(copyPayload(it));
         toast(ok ? '복사됨!' : '복사에 실패했어요. 길게 눌러 복사해 주세요.');
-      };
-    }
-
-    const pickleBtn = $('pickleBtn');
-    if (pickleBtn) {
-      pickleBtn.onclick = async () => {
-        const ok = await copyText(pickleRequest(it));
-        toast(ok ? '복사했어요 · 피클 채팅에 붙여넣어 주세요' : '복사에 실패했어요. 길게 눌러 복사해 주세요.');
-      };
-    }
-
-    const sumEditBtn = $('sumEditBtn');
-    if (sumEditBtn) {
-      sumEditBtn.onclick = () => {
-        const box = $('sumEditBox');
-        if (!box) return;
-        const view = $('sumBox');
-        if (view) view.style.display = 'none';
-        box.style.display = '';
-        box.classList.add('sum-edit-open');
-        const inp = $('sumInput');
-        if (inp) {
-          inp.focus();
-          try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {}
-          setTimeout(() => { try { inp.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch (e) {} }, 60);
-        }
-      };
-    }
-    const sumSaveBtn = $('sumSave');
-    if (sumSaveBtn) {
-      sumSaveBtn.onclick = () => {
-        const inp = $('sumInput');
-        const v = ((inp && inp.value) || '').trim();
-        if (!v) { toast('요약을 먼저 붙여넣어 주세요'); if (inp) inp.focus(); return; }
-        if (!setSummary(it.id, v, 'paste')) { toast('저장하지 못했어요. 공간을 확인해 주세요.'); return; }
-        openDetail(it);
-        requestRender();
-        toast('요약을 저장했어요');
-      };
-    }
-    const sumCancelBtn = $('sumCancel');
-    if (sumCancelBtn) sumCancelBtn.onclick = () => openDetail(it);
-    const sumClearBtn = $('sumClear');
-    if (sumClearBtn) {
-      let once = false;
-      const hasOrigSum = !it.isSchedule && !it.isCustom && !!it.summary;
-      sumClearBtn.onclick = () => {
-        if (!once) {
-          once = true;
-          sumClearBtn.textContent = hasOrigSum ? '정말 되돌릴까요?' : '정말 지울까요?';
-          return;
-        }
-        clearSummary(it.id);
-        openDetail(it);
-        requestRender();
-        toast(hasOrigSum ? '원래 요약으로 되돌렸어요' : '요약을 지웠어요');
       };
     }
 

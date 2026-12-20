@@ -24,7 +24,7 @@ import { loadLiverDict } from '../services/liver-dict.js';
 import { loadPhotoIndex, migratePhotosToIdb } from '../services/photos.js';
 import { loadSearchSynonyms } from '../services/search.js';
 import { ensureSetlists, scheduleSubsSync } from '../services/setlists.js';
-import { loadSummaries } from '../services/summaries.js';
+import { loadPublicSummaryIndex, loadSummaries } from '../services/summaries.js';
 import { loadTagRules } from '../services/tags.js';
 import { initStorage, store } from '../core/storage.js';
 
@@ -105,7 +105,7 @@ export async function boot(){
     loadLedger();
     loadLedgerMeta();
     loadLedgerView();
-    await Promise.all([loadLiverDict(), loadSearchSynonyms(), loadTagRules()]);
+    await Promise.all([loadLiverDict(), loadSearchSynonyms(), loadTagRules(), loadPublicSummaryIndex()]);
 
     await loadPhotoIndex();
     try { await migratePhotosToIdb(); } catch (e) { try { console.warn('[archive] 사진 이동 실패', e); } catch (_) {} }

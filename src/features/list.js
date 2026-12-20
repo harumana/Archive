@@ -12,7 +12,7 @@ import { safeImgUrl } from '../core/utils/url.js';
 import { openDetail } from './detail.js';
 import { chLabel, isUpcoming } from '../services/channel-model.js';
 import { extractHashtags, findItemById, getMemo, isPrivateItem, isStar, isTodo, isWatched, privateBadgeHtml, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
-import { itemTitle, summaryText } from '../services/summaries.js';
+import { ensurePublicSummary, hasPublicSummary, hasSummary, itemTitle, summaryText } from '../services/summaries.js';
 import { getTags, tagBadgesHtml } from '../services/tags.js';
 import { isTweetImg, tweetFirstLine } from '../services/x-post.js';
 import { requestRender } from '../core/bus.js';
@@ -24,6 +24,7 @@ export function epCardHtml(it, opt){
     const todo = isTodo(it.id);
     const star = isStar(it.id);
     const memo = getMemo(it.id);
+    const hasSum = hasSummary(it);
     const sum = summaryText(it);
     const upcoming = isUpcoming(it);
     const tags = getTags(it);
@@ -32,7 +33,7 @@ export function epCardHtml(it, opt){
     const dStr = fmtDur(it.duration);
     const tagHtml = it.isCustom
       ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`
-      : (sum ? `<span class="tag done">요약</span>` : (upcoming ? `<span class="tag up">예정</span>` : ''));
+      : (hasSum ? `<span class="tag done">요약</span>` : (upcoming ? `<span class="tag up">예정</span>` : ''));
 
     const catHtml = tagBadgesHtml(tags.slice(0, 3));
     const dateTxt = o.shortDate ? (it.date || '').slice(2).replace(/-/g, '') : (o.fullDate ? (it.date || '') : (it.date || '').slice(5).replace('-', '/'));
@@ -82,6 +83,39 @@ export function bindEpCards(root){
     });
   }
 
+let pubCardHydrateSeq = 0;
+
+/* Shared summaries are indexed by id only at boot. For the cards on screen, pull their
+   bodies a few at a time and fill in the title/snippet in place (memory-cached). */
+function hydratePublicCards(items){
+    const seq = ++pubCardHydrateSeq;
+    const queue = items
+      .filter(it => it && !it.isCustom && /^[A-Za-z0-9_-]+$/.test(it.id) && !summaryText(it) && hasPublicSummary(it.id))
+      .slice(0, 30);
+    if (!queue.length) return;
+    let idx = 0;
+    const next = () => {
+      if (seq !== pubCardHydrateSeq || idx >= queue.length) return Promise.resolve();
+      const it = queue[idx++];
+      return ensurePublicSummary(it.id).then(rec => {
+        if (seq !== pubCardHydrateSeq || !rec) return null;
+        const card = epListEl.querySelector(`.ep-card[data-vid="${it.id}"]`);
+        const meta = card && card.querySelector('.ep-meta');
+        if (!meta) return null;
+        const tEl = card.querySelector('.ep-title');
+        if (tEl && rec.koTitle && tEl.textContent !== rec.koTitle) tEl.textContent = rec.koTitle;
+        if (rec.text && !meta.querySelector('.ep-memo') && !meta.querySelector('.ep-sum')) {
+          const sumEl = document.createElement('div');
+          sumEl.className = 'ep-sum';
+          sumEl.textContent = rec.text;
+          meta.appendChild(sumEl);
+        }
+        return null;
+      }).then(next);
+    };
+    for (let i = 0; i < 4 && i < queue.length; i++) next();
+  }
+
 export function renderList(items){
     const sorted = items.slice().sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
     listCountEl.textContent = `${sorted.length}건`;
@@ -93,6 +127,7 @@ export function renderList(items){
     }
     epListEl.innerHTML = sorted.map(it => epCardHtml(it)).join('');
     bindEpCards(epListEl);
+    hydratePublicCards(sorted);
   }
 
 export function renderMemoList(entries, opt){

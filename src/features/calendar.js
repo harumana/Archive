@@ -15,7 +15,7 @@ import { gotoTodayInCalendar } from './layout.js';
 import { dayHasMemo, isMemoMode, layoutScrapMasonry, memoEntriesViewed } from './scrap.js';
 import { chLabel, coverOf, isChannelOn, tabName, watchUnitIds } from '../services/channel-model.js';
 import { allItems, findItemById, getMemo, hasRealThumb, isPrivateItem, isSchedFallbackThumb, isStar, isWatched, memoShotsOf, privateBadgeHtml, schedColorOf, thumbSrc, toggleWatched } from '../services/library.js';
-import { itemTitle, summaryText } from '../services/summaries.js';
+import { hasSummary, itemTitle } from '../services/summaries.js';
 import { requestRender, requestZoom } from '../core/bus.js';
 import { store } from '../core/storage.js';
 
@@ -187,7 +187,7 @@ export function renderCalendar(items){
       }
       const coverSrc = dayPhotos[0] || (!isScrapCal && cover ? thumbSrc(cover) : '');
 
-      const hasDone = list.some(x => !!summaryText(x));
+      const hasDone = list.some(x => hasSummary(x));
       const hasStar = list.some(x => isStar(x.id));
       const hasMemo = dayHasMemo(list);
 

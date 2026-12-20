@@ -6,7 +6,7 @@ import { S } from '../core/store.js';
 import { isUpcoming, matchItem } from '../services/channel-model.js';
 import { allItems, extractHashtags, getMemo, isStar, isTodo, isWatched } from '../services/library.js';
 import { hitSearch, searchTermsCached } from '../services/search.js';
-import { summaryText } from '../services/summaries.js';
+import { hasSummary } from '../services/summaries.js';
 import { tagKeysOf } from '../services/tags.js';
 
 export function isMemoMode(){ return S.tab === 'scrap'; }
@@ -87,7 +87,7 @@ export function memoEntriesViewed(opt){
     if (S.curFilter === 'unwatched') list = list.filter(e => !isWatched(e.id) && !isUpcoming(e.item || {}));
     if (S.fTodo) list = list.filter(e => isTodo(e.id));
     if (S.fStar) list = list.filter(e => isStar(e.id));
-    if (S.doneOnly) list = list.filter(e => !e.item || e.item.isCustom || summaryText(e.item));
+    if (S.doneOnly) list = list.filter(e => !e.item || e.item.isCustom || hasSummary(e.item));
     if (S.curCat !== 'all') list = list.filter(e => !e.item || e.item.isCustom || tagKeysOf(e.item).has(S.curCat));
     return list;
   }

@@ -9,7 +9,59 @@ import { store } from '../core/storage.js';
 
 export const SUM_PREFIX = 'summary_';
 
+export const PUB_INDEX_URL = 'data/summaries/index.json';
+export const PUB_ITEM_BASE = 'data/summaries/';
+
 export let sumMap = {};
+
+/* Shared summaries live in the repo as `data/summaries/{videoId}.json`.
+   The lightweight id index (`data/summaries/index.json`) is loaded once at boot
+   for green dots and the `요약만` filter; bodies are fetched lazily on demand and
+   cached in memory for the session. A local record always wins over the shared one. */
+let pubIds = new Set();
+const pubRecs = Object.create(null);
+const pubInflight = Object.create(null);
+let pubIndexPromise = null;
+
+function normalizePubIndex(doc){
+    const out = new Set();
+    if (Array.isArray(doc)) {
+      doc.forEach(id => { if (typeof id === 'string' && id) out.add(id); });
+    } else if (doc && typeof doc === 'object') {
+      Object.keys(doc).forEach(id => { if (doc[id]) out.add(id); });
+    }
+    return out;
+  }
+
+export function loadPublicSummaryIndex(){
+    if (pubIndexPromise) return pubIndexPromise;
+    pubIndexPromise = fetch(PUB_INDEX_URL, {cache: 'no-cache'})
+      .then(res => (res && res.ok ? res.json() : null))
+      .then(doc => { if (doc) pubIds = normalizePubIndex(doc); return pubIds; })
+      .catch(() => pubIds);
+    return pubIndexPromise;
+  }
+
+export function hasPublicSummary(id){ return !!id && pubIds.has(id); }
+
+export function publicSummaryRec(id){ return (id && pubRecs[id]) || null; }
+
+export function ensurePublicSummary(id){
+    if (!id || !pubIds.has(id)) return Promise.resolve(null);
+    if (pubRecs[id]) return Promise.resolve(pubRecs[id]);
+    if (pubInflight[id]) return pubInflight[id];
+    const url = PUB_ITEM_BASE + encodeURIComponent(id) + '.json';
+    pubInflight[id] = fetch(url, {cache: 'no-cache'})
+      .then(res => (res && res.ok ? res.json() : null))
+      .then(raw => {
+        const rec = normSummaryRec(raw);
+        if (rec) pubRecs[id] = rec;
+        return rec;
+      })
+      .catch(() => null)
+      .finally(() => { delete pubInflight[id]; });
+    return pubInflight[id];
+  }
 
 const SUM_KNOWN_KEYS = {text: 1, summary: 1, body: 1, updatedAt: 1, updated_at: 1, savedAt: 1, source: 1, title: 1, koTitle: 1};
 
@@ -69,14 +121,32 @@ export function summaryText(it){
     if (!it) return '';
     const rec = sumMap[it.id];
     if (rec && rec.text) return rec.text;
+    if (!it.isSchedule && !it.isCustom) {
+      const pub = pubRecs[it.id];
+      if (pub && pub.text) return pub.text;
+    }
     // 일정(예고·직접 추가)의 it.summary 는 일정 메모라서 방송 요약으로 쓰지 않는다.
     return (it.isSchedule || it.isCustom) ? '' : (it.summary || '');
+  }
+
+/* 요약이 있는지 — 초록 점·`요약` 배지·`요약만` 필터는 본문을 받기 전에도
+   공용 인덱스의 id 로 알 수 있어야 한다. */
+export function hasSummary(it){
+    if (!it) return false;
+    if (summaryText(it)) return true;
+    if (it.isSchedule || it.isCustom) return false;
+    return pubIds.has(it.id);
   }
 
 export function itemTitle(it){
     if (!it) return '';
     const rec = sumMap[it.id];
-    return (rec && rec.koTitle) || it.koTitle || it.title || '';
+    if (rec && rec.koTitle) return rec.koTitle;
+    if (!it.isSchedule && !it.isCustom) {
+      const pub = pubRecs[it.id];
+      if (pub && pub.koTitle) return pub.koTitle;
+    }
+    return it.koTitle || it.title || '';
   }
 
 export function setSummary(id, text, source){
