@@ -458,5 +458,26 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261220_2230_reo_mc1242",
+    "ch": "yt_UCcYrL_GQe8X8K2ARhw_Syww",
+    "targets": [
+      "yt_UCcYrL_GQe8X8K2ARhw_Syww"
+    ],
+    "date": "2026-12-20",
+    "time": "22:30",
+    "title": "ミューコミVR 게스트 출연 (스메라기 레오 · 시로세 이스미)",
+    "summary": "12/20(일) 22:30~ YouTube 사전 배포(youtube.com/live/VMwvWlmcRKY), 23:30~ 지상파 방송(radiko). ミューコミVR(@mc1242) 공식 12/17 공지와 레오 12/20 19:01 트윗 기준 — 니지산지 「すぷれあ」의 皇れお·城瀬いすみ가 게스트 출연해요.",
+    "matchKeywords": [
+      "ミューコミVR",
+      "ミューコミ",
+      "ラジオ",
+      "라디오"
+    ],
+    "url": "https://x.com/sumeragi_0o/status/2134589970002457005",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
