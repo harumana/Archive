@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-20T22:01:50+09:00",
+ "updated": "2026-12-20T22:50:52+09:00",
  "channels": [
   {
    "id": "mana",
@@ -331,6 +331,18 @@
    "color": "#FF8C9B",
    "unit": "",
    "ytChannelId": "UC1vawzfbCnRpHT9SJ5pHlHw",
+   "core": false,
+   "avatar": "",
+   "from": "subs:jjoo"
+  },
+  {
+   "id": "cc_test",
+   "name": "커스텀 채널",
+   "ja": "커스텀 채널",
+   "emoji": "📺",
+   "color": "#00C853",
+   "unit": "",
+   "ytChannelId": "UCtest",
    "core": false,
    "avatar": "",
    "from": "subs:jjoo"

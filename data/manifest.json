@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-20T22:32:06+09:00",
- "generated": "2026-12-20T22:32:06+09:00",
+ "updated": "2026-12-20T22:51:39+09:00",
+ "generated": "2026-12-20T22:51:39+09:00",
  "total": 22141,
  "channels": {
   "mana": {
@@ -122,6 +122,10 @@
   "akagiwen": {
    "name": "아카기 웬",
    "count": 33
+  },
+  "cc_test": {
+   "name": "커스텀 채널",
+   "count": 0
   }
  },
  "guests": {
@@ -143,6 +147,7 @@
   "skiphix": 0,
   "usamirito": 20,
   "saikiittetsu": 12,
-  "akagiwen": 6
+  "akagiwen": 6,
+  "cc_test": 0
  }
 }
