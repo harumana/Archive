@@ -6,7 +6,7 @@
 import { CATALOG_LIVER_IDS, SHORT_NAMES, TAB_NAMES, UNIT_MEMBERS } from '../core/constants.js';
 import { S } from '../core/store.js';
 import { TODAY } from '../core/utils/format.js';
-import { chOvr } from './channels.js';
+import { catalogIdForYt, chOvr } from './channels.js';
 import { isPersonal } from './custom-videos.js';
 import { LIVER_DICT } from './liver-dict.js';
 
@@ -19,6 +19,29 @@ export function shortName(c){
 export function tabName(c){ return (c && (c.alias || TAB_NAMES[c.id] || c.name)) || ''; }
 
 export function isChannelOn(id){ return (S.fav || []).includes(id); }
+
+/* A custom channel added for a catalog liver (the custom 레오 channel
+   `yt_UCcYrL_…` ↔ the built-in `reo`) answers to both ids: the guest index
+   (`data/guests/*.json`) and collab entries name the catalog id, while this
+   device may only hold the custom channel. */
+export function catalogAliasesOf(id){
+    if (!id) return [];
+    const c = S.chMap[id];
+    const cat = c && catalogIdForYt(c.channelId || c.ytChannelId || '');
+    return (cat && cat !== id) ? [id, cat] : [id];
+  }
+
+/* Is this id one of my switched-on channels? A favourite custom channel also
+   stands in for the catalog liver it mirrors (`reo`, `isumi`, …). */
+export function isMyChannelOn(id){
+    if (!id) return false;
+    const fav = S.fav || [];
+    if (fav.includes(id)) return true;
+    for (let i = 0; i < fav.length; i++) {
+      if (fav[i] !== id && catalogAliasesOf(fav[i]).includes(id)) return true;
+    }
+    return false;
+  }
 
 export function unitOf(ch){
     const c = S.chMap[ch];
@@ -135,25 +158,26 @@ export function matchItem(it){
     const targets = Array.isArray(it.targets) ? it.targets : null;
     if (S.curCh === 'all') {
 
-      if (isChannelOn(it.ch)) return true;
-      if (targets && targets.some(isChannelOn)) return true;
+      if (isMyChannelOn(it.ch)) return true;
+      if (targets && targets.some(isMyChannelOn)) return true;
       const meta = S.chMap[it.ch];
-      if (meta && meta.isUnit && Array.isArray(meta.members) && meta.members.some(isChannelOn)) return true;
+      if (meta && meta.isUnit && Array.isArray(meta.members) && meta.members.some(isMyChannelOn)) return true;
       if (meta && meta.group) {
         const sub = channelByToken(meta.group);
-        if (sub && isChannelOn(sub.id)) return true;
+        if (sub && isMyChannelOn(sub.id)) return true;
       }
       const related = Array.from(CATALOG_LIVER_IDS).filter(pid => unitOf(pid).includes(it.ch));
-      if (related.some(isChannelOn)) return true;
-      if (Array.isArray(it.guests) && it.guests.some(isChannelOn)) return true;
+      if (related.some(isMyChannelOn)) return true;
+      if (Array.isArray(it.guests) && it.guests.some(isMyChannelOn)) return true;
       return false;
     }
-    if (targets && targets.includes(S.curCh)) return true;
+    const mine = catalogAliasesOf(S.curCh);
+    if (targets && targets.some(t => mine.includes(t))) return true;
     const list = [S.curCh].concat(watchUnitIds(S.curCh));
     if (list.includes(it.ch)) return true;
     if (it.ch === S.curCh) return true;
     if (watchUnitIds(S.curCh).includes(it.ch)) return true;
-    if (Array.isArray(it.guests) && it.guests.includes(S.curCh)) return true;
+    if (Array.isArray(it.guests) && it.guests.some(g => mine.includes(g))) return true;
     return false;
   }
 
@@ -238,7 +262,7 @@ export function chLabel(it){
       if (cols.length) return '콜라보 · ' + cols.slice(0, searching ? 3 : 2).join(', ') + (searching && cols.length > 3 ? ` 외 ${cols.length - 3}` : '');
     }
     const base = it.chName || shortName(chObj(it)) || TAB_NAMES[it.ch] || SHORT_NAMES[it.ch] || it.ch;
-    if (S.curCh && S.curCh !== 'all' && it.ch !== S.curCh && Array.isArray(it.guests) && it.guests.includes(S.curCh)) {
+    if (S.curCh && S.curCh !== 'all' && it.ch !== S.curCh && Array.isArray(it.guests) && it.guests.some(g => catalogAliasesOf(S.curCh).includes(g))) {
       const gn = TAB_NAMES[S.curCh] || SHORT_NAMES[S.curCh] || S.curCh;
       return `${base} · ${gn} 출연`;
     }

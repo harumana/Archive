@@ -7,6 +7,7 @@ import { S } from '../core/store.js';
 import { normHex } from '../core/utils/color.js';
 import { customFallbackThumb } from '../core/utils/format.js';
 import { customVideoById, liveCustomVideos, manualAugmentItem, manualItem } from './custom-videos.js';
+import { matchItem } from './channel-model.js';
 import { scheduleSync } from './drive.js';
 import { photoMap } from './photos.js';
 import { store } from '../core/storage.js';
@@ -95,7 +96,11 @@ function hhmmToMin(t){
 
 function scheduleMatchedByReal(sc, realList){
     if (!sc) return false;
-    if (sc.videoId && realList.some(v => v && v.id === sc.videoId)) return true;
+    /* 지금 화면에 보이는 실제 방송만 일정 카드를 대신한다. 다른 채널에만 걸리는 실제 항목으로
+       일정을 지우면 이 화면에서는 둘 다 사라진다 — 예: 2026-12-20 미유코미VR은 게스트
+       색인이 `reo`·`isumi`(기본 채널 id)로 적혀, 커스텀 레오 채널만 켜 둔 프리셋에서 그대로
+       빠졌다. */
+    if (sc.videoId && realList.some(v => v && v.id === sc.videoId && !v.isCustom && !v.isSchedule && matchItem(v))) return true;
     const scChs = new Set([sc.ch].concat(Array.isArray(sc.targets) ? sc.targets : []).filter(Boolean));
     // 외부 대회·스크림처럼 방송이 아닌 예고는 같은 날 다른 방송으로 지우지 않고, 제목 키워드가 맞을 때만 지운다.
     const scMin = sc.noTimeMatch ? null : hhmmToMin(sc.time);
@@ -103,6 +108,7 @@ function scheduleMatchedByReal(sc, realList){
     return realList.some(v => {
       if (!v || v.isCustom || v.isSchedule) return false;
       if (v.date !== sc.date) return false;
+      if (!matchItem(v)) return false;
       const vChHit = scChs.has(v.ch) || (Array.isArray(v.guests) && v.guests.some(g => scChs.has(g)));
       if (!vChHit) return false;
       const vMin = hhmmToMin(v.time);

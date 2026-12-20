@@ -1,0 +1,145 @@
+/**
+ * 커스텀 채널 ↔ 카탈로그 라이버 게스트 색인 테스트.
+ *
+ * 재현: 2026-12-20 22:30 ミューコミVR(VMwvWlmcRKY)는 게스트 색인에
+ * guests:['isumi','reo'] 로 적히는데, ?preset=jjoo 처럼 카탈로그 라이버를
+ * 커스텀 채널(yt_UCcYrL_… 레오)로 다시 추가해 둔 기기에서는 그 id 가 내
+ * 채널로 잡히지 않아 00:31 자동 수집 뒤 달력·목록에서 사라졌다.
+ *
+ * Run: npm test  (node scripts/test-guest-alias.mjs)
+ */
+const stubEl = () => ({
+  id: '', value: '', textContent: '', innerHTML: '', style: {}, dataset: {},
+  classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+  setAttribute() {}, getAttribute() { return null; }, appendChild() {},
+  addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; },
+  remove() {}, focus() {}, click() {}
+});
+globalThis.document = {
+  getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
+  addEventListener() {}, createElement: () => stubEl(),
+  body: stubEl(), documentElement: stubEl(), head: stubEl()
+};
+globalThis.window = globalThis;
+globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+const LS = new Map();
+globalThis.localStorage = {
+  getItem: k => (LS.has(k) ? LS.get(k) : null),
+  setItem: (k, v) => { LS.set(k, String(v)); },
+  removeItem: k => { LS.delete(k); },
+  key: i => Array.from(LS.keys())[i] ?? null,
+  get length() { return LS.size; }
+};
+globalThis.fetch = () => Promise.resolve({ ok: false, json: () => Promise.resolve(null), status: 404 });
+
+const { S } = await import('../src/core/store.js');
+const { setCatalogLivers } = await import('../src/services/channels.js');
+const { catalogAliasesOf, isMyChannelOn, matchItem } = await import('../src/services/channel-model.js');
+const { allItems } = await import('../src/services/library.js');
+
+let pass = 0;
+const fail = [];
+function ok(cond, name, extra) {
+  if (cond) pass++;
+  else fail.push(name + (extra ? ' — ' + extra : ''));
+}
+
+const REO_YT = 'UCcYrL_GQe8X8K2ARhw_Syww';
+const CUSTOM_REO = 'yt_' + REO_YT;                 // 연주 님 커스텀 레오 채널
+const ISUMI_YT = 'UCHVSA2OScyef9W7OwPGgJ9w';
+const CUSTOM_ISUMI = 'yt_' + ISUMI_YT;
+
+setCatalogLivers([
+  { id: 'reo', ytChannelId: REO_YT },
+  { id: 'isumi', ytChannelId: ISUMI_YT },
+  { id: 'taiga', ytChannelId: 'UCxTIuegV_aaaaaaaaaaa' }
+]);
+
+function reset(scope) {
+  S.items.clear();
+  S.schedules = [];
+  S.curCh = scope;
+  S.fav = ['mana', 'haru', CUSTOM_REO];
+  S.chMap = {
+    mana: { id: 'mana', name: '마나' },
+    haru: { id: 'haru', name: '하루' },
+    [CUSTOM_REO]: { id: CUSTOM_REO, channelId: REO_YT, custom: true, isUnit: false, name: '스메라기 레오' },
+    [CUSTOM_ISUMI]: { id: CUSTOM_ISUMI, channelId: ISUMI_YT, custom: true, isUnit: false, name: '시로세 이스미' }
+  };
+  S.channels = Object.values(S.chMap);
+}
+
+const collabItem = () => ({
+  id: 'VMwvWlmcRKY', ch: 'collab', chName: 'ミューコミVR', guests: ['isumi', 'reo'],
+  date: '2026-12-20', time: '22:31', title: 'にじさんじ 所属「#すぷれあ」から皇れおさん 城瀬いすみさん 登場!【#ミューコミVR】',
+  duration: '', status: 'raw', src: 'holodex', pub: '2026-12-14T01:36:35+09:00'
+});
+
+/* ── 1. 카탈로그 별칭 ─────────────────────────────────────────── */
+reset(CUSTOM_REO);
+ok(JSON.stringify(catalogAliasesOf(CUSTOM_REO)) === JSON.stringify([CUSTOM_REO, 'reo']),
+  '1-1 커스텀 레오 → [yt_…, reo]', JSON.stringify(catalogAliasesOf(CUSTOM_REO)));
+ok(JSON.stringify(catalogAliasesOf('reo')) === JSON.stringify(['reo']), '1-2 기본 reo 는 그대로');
+ok(isMyChannelOn('reo') === true, '1-3 즐겨찾기 커스텀 레오가 기본 reo 를 대신함');
+ok(isMyChannelOn('isumi') === false, '1-4 안 켠 커스텀 이스미는 꺼짐');
+ok(isMyChannelOn(CUSTOM_REO) === true, '1-5 커스텀 레오 자체도 켜짐');
+
+/* ── 2. 커스텀 레오 채널 화면에서 게스트 색인 항목이 보임 ─────── */
+reset(CUSTOM_REO);
+const it2 = collabItem();
+ok(matchItem(it2) === true, '2-1 커스텀 레오 화면: guests [isumi, reo] 표시');
+
+reset('all');
+ok(matchItem(collabItem()) === true, '2-2 전체 화면: 커스텀 레오 즐겨찾기로 표시');
+
+reset('isumi');
+S.curCh = CUSTOM_ISUMI;
+S.fav = ['mana', 'haru', CUSTOM_ISUMI];
+ok(matchItem(collabItem()) === true, '2-3 커스텀 이스미 화면: guests [isumi, reo] 표시');
+
+reset('taiga');
+ok(matchItem(collabItem()) === false, '2-4 관계없는 채널(타이가) 화면: 안 보임');
+
+/* ── 3. 일정 카드는 화면에 보이는 실제 항목으로만 대체된다 ────── */
+const sched = () => ({
+  id: 'sched_20261220_2230_reo_mc1242', ch: REO_YT, targets: ['reo', CUSTOM_REO, 'isumi'],
+  date: '2026-12-20', time: '22:30', title: 'ミューコミVR 게스트 출연 (스메라기 레오 · 시로세 이스미)',
+  videoId: 'VMwvWlmcRKY', isLive: false, durationSec: 7590, kind: 'etc', isCustom: true, isSchedule: true
+});
+
+/* 3-1 실제 항목이 게스트 색인에 있고 커스텀 레오 화면에 걸리면 → 일정 대신 실제 항목 하나 */
+reset(CUSTOM_REO);
+S.items.set('VMwvWlmcRKY', collabItem());
+S.schedules = [sched()];
+const ids31 = allItems().map(x => x.id);
+ok(ids31.includes('VMwvWlmcRKY'), '3-1 실제 항목 표시', JSON.stringify(ids31));
+ok(!ids31.includes('sched_20261220_2230_reo_mc1242'), '3-2 중복 일정 카드는 숨김', JSON.stringify(ids31));
+
+/* 3-2 실제 항목이 이 화면에 안 걸리면(예: guests 가 다른 채널) → 종료된 일정 카드가 남는다 */
+reset('taiga');
+S.fav = ['taiga'];
+S.items.set('VMwvWlmcRKY', collabItem());
+S.schedules = [sched()];
+const ids32 = allItems().map(x => x.id);
+ok(matchItem(S.items.get('VMwvWlmcRKY')) === false, '3-3 안 보이는 실제 항목은 이 화면에서 빠짐');
+ok(ids32.includes('sched_20261220_2230_reo_mc1242'), '3-4 종료된 일정 카드로 남음', JSON.stringify(ids32));
+
+/* ── 4. 실제 데이터 모양 (data/guests/reo.json) ───────────────── */
+try {
+  const fs = await import('node:fs');
+  const doc = JSON.parse(fs.readFileSync(new URL('../data/guests/reo.json', import.meta.url), 'utf8'));
+  const real = (doc.items || []).find(it => it.id === 'VMwvWlmcRKY');
+  ok(!!real && Array.isArray(real.guests) && real.guests.includes('reo'), '4-1 data/guests/reo.json 에 레오 게스트로 등록됨');
+  reset(CUSTOM_REO);
+  S.items.set(real.id, real);
+  ok(matchItem(S.items.get(real.id)) === true, '4-2 실제 데이터: 커스텀 레오 화면에 표시');
+} catch (e) {
+  fail.push('4-x 실제 데이터 검증 — ' + e.message);
+}
+
+if (fail.length) {
+  console.error(`\n게스트 별칭 테스트 실패 ${fail.length}건 / 통과 ${pass}건`);
+  fail.forEach(f => console.error('  ✗ ' + f));
+  process.exit(1);
+}
+console.log(`게스트 별칭 테스트 통과 ${pass}건`);

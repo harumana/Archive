@@ -293,6 +293,26 @@ def update_schedules(schedules, statuses, now_ms=None, verbose=False):
     return changed
 
 
+def fetchable_video_ids(schedules, now_ms=None):
+    """상태를 조회할 영상 id — 날짜가 오늘·어제(자정 넘김 포함) 이상인 일정.
+
+    어제 날짜는 생방이 자정을 넘겨 끝났을 때 isLive 를 내리는 데 쓴다.
+    """
+    now_ms = int(now_ms if now_ms is not None else datetime.now(timezone.utc).timestamp() * 1000)
+    yesterday = kst_date_of(now_ms - 24 * 3600 * 1000)
+    ids = []
+    for sc in schedules or []:
+        if not isinstance(sc, dict):
+            continue
+        date = str(sc.get('date') or '')
+        if not DATE_RE.match(date) or date < yesterday:
+            continue
+        vid = schedule_video_id(sc)
+        if vid:
+            ids.append(vid)
+    return list(dict.fromkeys(ids))
+
+
 def update_file(dry_run=False, verbose=False):
     """data/schedules.json 의 오늘·미래 일정 영상을 갱신한다. fetch_rss.py 에서도 부른다."""
     if not SCHEDULES.exists():
@@ -305,17 +325,7 @@ def update_file(dry_run=False, verbose=False):
         return 1
 
     now_ms = int(now_kst().timestamp() * 1000)
-    today = kst_date_of(now_ms)
-    ids = []
-    for sc in schedules:
-        if not isinstance(sc, dict):
-            continue
-        if str(sc.get('date') or '') < today:
-            continue  # 오늘·미래 일정만 조회 (과거 isLive 정리는 아래 update 에서)
-        vid = schedule_video_id(sc)
-        if vid:
-            ids.append(vid)
-    ids = list(dict.fromkeys(ids))
+    ids = fetchable_video_ids(schedules, now_ms)
     if not ids:
         print('일정에 걸린 유튜브 영상이 없습니다.')
         return 0

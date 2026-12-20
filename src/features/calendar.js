@@ -122,6 +122,7 @@ function renderDayLives(sourceItems, forceDate){
       html += `<div class="dl-card" data-id="${esc(it.id)}">`;
       html += `<div class="dl-thumb${priv ? ' is-private' : ''}"><img src="${esc(safeImgUrl(thumbSrc(it)))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
       if (priv) html += privateBadgeHtml();
+      if (it.isLive) html += `<span class="dl-live">LIVE</span>`;
       // 예고 카드에는 시각이 카드 안에 찍혀 있어 어두운 시각 딱지를 겹쳐 두지 않는다.
       if (tStr && !isSchedFallbackThumb(it)) html += `<span class="dl-tm">${esc(tStr)}</span>`;
       html += `<button type="button" class="dl-chk${w ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="체크">✓</button>`;
@@ -203,10 +204,13 @@ export function renderCalendar(items){
         : (schedTop && schedTop.date && schedTop.date < TODAY
           ? (KIND_LABEL[schedTop.kind] || '일정')
           : '예정');
+      /* 실제 썸네일이 있는 칸에서도 방송 중인 일정을 LIVE 로 표시한다. */
+      const hasLiveSched = !isScrapCal && list.some(x => x && x.isLive === true);
 
       html += `<div class="${cls.join(' ')}"${schedMode ? ` style="--sched-col:${schedCol}"` : ''} data-day="${ds}">`;
       html += `<div class="day-num"><span class="d">${d}</span>`;
-      if (schedMode) html += `<span class="sched-tag">${esc(list.length > 1 ? String(list.length) : schedLbl)}</span>`;
+      if (schedMode) html += `<span class="sched-tag${schedLbl === 'LIVE' ? ' live' : ''}">${esc(list.length > 1 ? String(list.length) : schedLbl)}</span>`;
+      else if (hasLiveSched) html += `<span class="cnt-badge live">LIVE</span>`;
       else if (list.length > 1) html += `<span class="cnt-badge">${list.length}</span>`;
       else if (dayAnni) html += `<span style="font-size:10px">${dayAnni.icon}</span>`;
       html += `</div>`;

@@ -222,6 +222,7 @@ main.wrap > section{min-width:0;max-width:100%}
   font-size:9px;font-weight:800;background:rgba(0,0,0,.55);color:#fff;
   border-radius:999px;padding:1px 4px;backdrop-filter:blur(4px);
 }
+.cnt-badge.live{background:var(--sun);padding:1px 4.5px;letter-spacing:.02em}
 .day-title{
   margin-top:auto;font-size:9.5px;line-height:1.25;font-weight:600;
   color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;
@@ -248,6 +249,7 @@ main.wrap > section{min-width:0;max-width:100%}
 }
 /* 좁은 칸에서는 오늘 날짜 딱지 대신 숫자 색으로만 오늘을 표시해 '예정' 태그 자리를 비켜 준다. */
 .day-cell.sched.today .day-num .d{background:transparent;color:var(--accent);padding:0;text-shadow:none}
+.sched-tag.live{color:var(--sun);background:color-mix(in srgb,var(--sun) 16%,transparent)}
 .sched-body{margin-top:auto;display:flex;flex-direction:column;gap:1.5px;min-width:0}
 .sched-time{
   font-size:9.5px;font-weight:800;line-height:1.1;letter-spacing:-.01em;
@@ -321,6 +323,10 @@ main.wrap > section{min-width:0;max-width:100%}
 .dl-tm{
   position:absolute;left:4px;bottom:4px;font-size:9px;font-weight:700;
   background:rgba(0,0,0,.74);color:#fff;padding:1px 5px;border-radius:4px;
+}
+.dl-live{
+  position:absolute;left:4px;top:4px;z-index:3;font-size:8.5px;font-weight:800;line-height:1.2;
+  letter-spacing:.02em;background:var(--sun);color:#fff;padding:1.5px 4.5px;border-radius:4px;
 }
 .dl-chk{
   position:absolute;right:4px;bottom:4px;width:22px;height:22px;border-radius:50%;
@@ -444,6 +450,7 @@ main.wrap > section{min-width:0;max-width:100%}
 .tag.custom{background:color-mix(in srgb,#f59e0b 18%,transparent);color:#d97706}
 .tag.todo{background:color-mix(in srgb,var(--todo) 16%,transparent);color:var(--todo)}
 .tag.up{background:color-mix(in srgb,var(--up) 18%,transparent);color:var(--up)}
+.tag.live{background:color-mix(in srgb,var(--sun) 16%,transparent);color:var(--sun)}
 .tag.cat{background:var(--bg2);color:var(--ink2)}
 @media (prefers-color-scheme: dark){.tag.custom{color:#fbbf24}}
 .ep-title{

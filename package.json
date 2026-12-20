@@ -1,6 +1,6 @@
 {
   "name": "niji-archive",
-  "version": "2.2.59",
+  "version": "2.2.60",
   "private": true,
   "type": "module",
   "description": "NIJI ARCHIVE — VTuber broadcast guide, watch log, and setlist PWA",
@@ -13,7 +13,7 @@
     "build": "node scripts/build.mjs",
     "preview": "node scripts/dev.mjs --built",
     "lint": "eslint src && node scripts/check-layers.mjs",
-    "test": "node scripts/test-ledger.mjs && node scripts/test-ledger-livers.mjs && node scripts/test-item-merge.mjs && node scripts/test-live-title.mjs && node scripts/test-live-block.mjs && node scripts/test-live-station.mjs && node scripts/test-schedule-live.mjs && node scripts/test-schedule-thumb.mjs && node scripts/test-search.mjs && node scripts/test-tags.mjs && node scripts/test-summary.mjs && node scripts/test-storage.mjs && python3 scripts/test_collector_guard.py && python3 scripts/test_fetch_rss.py && python3 scripts/test_fetch_schedule_videos.py && python3 scripts/test_validate_summary_pr.py && python3 scripts/test_rebuild_summaries_index.py",
+    "test": "node scripts/test-ledger.mjs && node scripts/test-ledger-livers.mjs && node scripts/test-item-merge.mjs && node scripts/test-live-title.mjs && node scripts/test-live-block.mjs && node scripts/test-live-station.mjs && node scripts/test-schedule-live.mjs && node scripts/test-schedule-thumb.mjs && node scripts/test-guest-alias.mjs && node scripts/test-search.mjs && node scripts/test-tags.mjs && node scripts/test-summary.mjs && node scripts/test-storage.mjs && python3 scripts/test_collector_guard.py && python3 scripts/test_fetch_rss.py && python3 scripts/test_fetch_schedule_videos.py && python3 scripts/test_validate_summary_pr.py && python3 scripts/test_rebuild_summaries_index.py",
     "check:layers": "node scripts/check-layers.mjs"
   },
   "dependencies": {

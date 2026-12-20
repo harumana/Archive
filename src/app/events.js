@@ -25,7 +25,7 @@ import { renderSetlistBrowse } from '../features/setlist.js';
 import { renderSettingsPage } from '../features/settings.js';
 import { closeSheet, closeYearMonthPicker, openYearMonthPicker, ymBack, ymSheetEl } from '../features/sheet.js';
 import { fetchJSON, registerItems } from '../services/api.js';
-import { isChannelOn, isUpcoming } from '../services/channel-model.js';
+import { isChannelOn, isMyChannelOn, isUpcoming } from '../services/channel-model.js';
 import { allChannelIds, ensureAll, ensureScope, mergeCustomChannels } from '../services/channels.js';
 import { loadClips } from '../services/clips.js';
 import { driveConnected, drivePullThenPush, syncState } from '../services/drive.js';
@@ -217,7 +217,7 @@ async function runRefresh(){
         await Promise.all(ids.map(id => fetchJSON(`data/channels/${encodeURIComponent(id)}.json`)
           .then(doc => registerItems(doc.items))
           .catch(() => {})));
-        const gids = Array.from(S.loadedGuest).filter(id => CATALOG_LIVER_IDS.has(id) && isChannelOn(id));
+        const gids = Array.from(S.loadedGuest).filter(id => CATALOG_LIVER_IDS.has(id) && isMyChannelOn(id));
         await Promise.all(gids.map(id => fetchJSON(`data/guests/${encodeURIComponent(id)}.json`)
           .then(doc => registerItems(doc.items))
           .catch(() => {})));
@@ -237,7 +237,7 @@ async function runRefresh(){
           .then(doc => registerItems(doc.items))
           .catch(() => {})));
 
-        const gids = Array.from(CATALOG_LIVER_IDS).filter(id => S.loadedGuest.has(id) && isChannelOn(id));
+        const gids = Array.from(CATALOG_LIVER_IDS).filter(id => S.loadedGuest.has(id) && isMyChannelOn(id));
         await Promise.all(gids.map(id => fetchJSON(`data/guests/${encodeURIComponent(id)}.json`)
           .then(doc => registerItems(doc.items))
           .catch(() => {})));

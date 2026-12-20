@@ -71,6 +71,19 @@ class SlotTest(unittest.TestCase):
         self.assertTrue(fsv.matches_slot(undated, kst_ms(2026, 12, 21, 0, 5)))
 
 
+class FetchableIdsTest(unittest.TestCase):
+    def test_yesterday_is_fetched_to_clear_live(self):
+        now = kst_ms(2026, 12, 21, 4, 0)
+        yesterday = dict(REO)
+        today = {'id': 't', 'date': '2026-12-21', 'time': '19:00',
+                 'url': 'https://www.youtube.com/watch?v=lAwzNYq4T9w'}
+        older = {'id': 'o', 'date': '2026-12-19', 'time': '19:00',
+                 'url': 'https://www.youtube.com/watch?v=ZZZZZZZZZZZ'}
+        undated = {'id': 'u', 'time': '19:00', 'url': 'https://www.youtube.com/watch?v=YYYYYYYYYYY'}
+        ids = fsv.fetchable_video_ids([yesterday, today, older, undated], now)
+        self.assertEqual(ids, ['VMwvWlmcRKY', 'lAwzNYq4T9w'])
+
+
 class UpdateSchedulesTest(unittest.TestCase):
     def test_live_keeps_duration(self):
         sc = [dict(REO)]

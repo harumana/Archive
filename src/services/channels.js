@@ -221,9 +221,24 @@ function scopeChannels(ch){
     return allChannelIds().filter(id => ids.has(id));
   }
 
+/* 게스트 색인(data/guests/<id>.json)은 카탈로그 라이버 id 로 적혀 있다 —
+   커스텀 채널이 카탈로그 라이버를 다시 추가한 채널(커스텀 레오 yt_UCcYrL_… ↔ `reo`)이면
+   그 기본 id 의 색인도 함께 읽는다. */
+function guestCatalogIdsFor(cid){
+    if (!cid) return [];
+    const out = [];
+    if (CATALOG_LIVER_IDS.has(cid)) out.push(cid);
+    const c = S.chMap[cid];
+    const cat = c && catalogIdForYt(c.channelId || c.ytChannelId || '');
+    if (cat && cat !== cid && CATALOG_LIVER_IDS.has(cat)) out.push(cat);
+    return out;
+  }
+
 export async function ensureScope(ch){
     await Promise.all(scopeChannels(ch).map(loadChannel));
-    if (ch !== 'all' && CATALOG_LIVER_IDS.has(ch)) await loadGuest(ch);
+    if (ch !== 'all') {
+      for (const gid of guestCatalogIdsFor(ch)) await loadGuest(gid);
+    }
   }
 
 export async function ensureAll(){ await Promise.all(allChannelIds().map(loadChannel)); }
@@ -232,7 +247,9 @@ export function prefetchRest(){
     if (!S.channels.length) return;
     const idle = window.requestIdleCallback || (cb => setTimeout(cb, 400));
     const rest = allChannelIds().filter(id => !S.loadedCh.has(id));
-    const guests = Array.from(CATALOG_LIVER_IDS).filter(id => S.chMap[id] && !S.loadedGuest.has(id));
+    const guestIds = new Set();
+    Object.keys(S.chMap).forEach(id => guestCatalogIdsFor(id).forEach(g => guestIds.add(g)));
+    const guests = Array.from(guestIds).filter(id => !S.loadedGuest.has(id));
     let i = 0;
     const step = () => {
       if (i >= rest.length) {
