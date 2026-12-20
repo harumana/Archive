@@ -12,7 +12,7 @@ import { S } from '../core/store.js';
 import { store } from '../core/storage.js';
 import { setLoading, toast } from '../core/ui.js';
 import { TODAY } from '../core/utils/format.js';
-import { bindChipReorder, chSort, closeChannelPicker, closeEditSheet, renderChips } from '../features/channels.js';
+import { bindChipReorder, bindRailReorder, chSort, closeChannelPicker, closeEditSheet, renderChips } from '../features/channels.js';
 import { openDetail } from '../features/detail.js';
 import { getFiltered } from '../features/filters.js';
 import { openAddForm, openVideoAddForm } from '../features/forms.js';
@@ -33,6 +33,7 @@ import { saveLedgerView } from '../services/ledger-store.js';
 import { isTodo, isWatched } from '../services/library.js';
 import { refreshTarget, refreshTargets, targetName } from '../services/live-cache.js';
 import { ensureSetlists } from '../services/setlists.js';
+import { loadPublicSummaryIndex } from '../services/summaries.js';
 
 /* At the top of the page — tolerates the rubber-band overscroll (negative y on
 iOS)
@@ -194,6 +195,8 @@ async function runRefresh(){
     const scheds = await fetchJSON('data/schedules.json?v=' + APP_VERSION).catch(() => null);
     if (Array.isArray(scheds)) S.schedules = scheds;
   } catch (e) { console.warn('schedules refresh fail', e); }
+  /* 공용 방송 요약 인덱스도 다시 읽어 초록 점·`요약` 딱지가 새로고침 즉시 반영되게 한다. */
+  try { await loadPublicSummaryIndex(true); } catch (e) { console.warn('summary index refresh fail', e); }
   let label = '';
   let added = 0;
   const pageLabels = {
@@ -564,6 +567,7 @@ on(EVENTS.REFRESH, () => softRefresh());
 
 export function bindEvents(){
     bindChipReorder();
+    bindRailReorder();
     installImgErrorHandler();
 
     window.addEventListener('resize', () => { syncHeaderVar(); });

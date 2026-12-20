@@ -43,6 +43,12 @@
   -webkit-tap-highlight-color:transparent;
 }
 .rail-item:active{transform:scale(.94)}
+/* 롱프레스로 순서를 바꾸는 동안 — 끌고 있는 아이콘은 살짝 크게·진하게, 나머지는 반투명 */
+.rail-scroll.reordering{touch-action:none}
+.rail-item.dragging{transform:scale(1.12); opacity:.92; z-index:4;
+  background:color-mix(in srgb,var(--c) 18%,transparent);}
+.rail-item.dragging:active{transform:scale(1.12)}
+.rail-scroll.reordering .rail-item:not(.dragging):not(.rail-all){opacity:.5}
 .rail-item.on{
   background:color-mix(in srgb,var(--c) 15%,transparent);
   box-shadow:inset 0 0 0 1.2px color-mix(in srgb,var(--c) 38%,transparent);

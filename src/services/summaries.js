@@ -15,8 +15,9 @@ export const PUB_ITEM_BASE = 'data/summaries/';
 export let sumMap = {};
 
 /* Shared summaries live in the repo as `data/summaries/{videoId}.json`.
-   The lightweight id index (`data/summaries/index.json`) is loaded once at boot
-   for green dots and the `요약만` filter; bodies are fetched lazily on demand and
+   The lightweight id index (`data/summaries/index.json`) is loaded at boot
+   for green dots and the `요약만` filter and reloaded on every refresh
+   (`loadPublicSummaryIndex(true)`); bodies are fetched lazily on demand and
    cached in memory for the session. A local record always wins over the shared one. */
 let pubIds = new Set();
 const pubRecs = Object.create(null);
@@ -33,8 +34,8 @@ function normalizePubIndex(doc){
     return out;
   }
 
-export function loadPublicSummaryIndex(){
-    if (pubIndexPromise) return pubIndexPromise;
+export function loadPublicSummaryIndex(force){
+    if (!force && pubIndexPromise) return pubIndexPromise;
     pubIndexPromise = fetch(PUB_INDEX_URL, {cache: 'no-cache'})
       .then(res => (res && res.ok ? res.json() : null))
       .then(doc => { if (doc) pubIds = normalizePubIndex(doc); return pubIds; })

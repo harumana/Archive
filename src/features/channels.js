@@ -75,6 +75,7 @@ export function isRailTab(tab){
 }
 
 let railLiveIds = new Set();
+let railReorderActive = false;
 const RAIL_COLLAPSED_KEY = 'bg_rail_collapsed';
 
 function railIsCollapsed(){
@@ -128,6 +129,7 @@ function syncRailMetrics(){
 export function renderRail(){
     const rail = $('chRail');
     if (!rail) return;
+    if (railReorderActive) return;   /* 순서를 바꾸는 중에는 다시 그리지 않는다 */
     const hasCh = !!(S.channels && S.channels.length);
     const railTab = isRailTab(S.tab) && hasCh;
     const collapsed = railTab && railIsCollapsed();
@@ -307,6 +309,138 @@ export function bindChipReorder(){
       if (dragEl && e.cancelable) e.preventDefault();
     }, {passive: false});
     chipsEl.addEventListener('contextmenu', e => {
+      if (dragEl) e.preventDefault();
+    });
+  }
+
+/* ---- 세로 레일 롱프레스 순서 변경 ----
+   0.4초 꾹 누르면 누른 아이콘이 살짝 커지며 드래그 모드로 들어가고, 위아래로 끌어
+   즐겨찾기(bg_fav_ch) 순서를 바꾼다. 스크롤(overflow-y)과 겹치지 않게 롱프레스 전에
+   8px 넘게 움직이면(스크롤 시작) 취소하고, 드래그 중에는 touchmove 기본 동작을 막는다. */
+let railReorderBound = false;
+
+export function bindRailReorder(){
+    const rail = $('chRail');
+    if (!rail || railReorderBound) return;
+    railReorderBound = true;
+    const HOLD_MS = 400, MOVE_CANCEL = 8;
+    let pressTimer = 0, startX = 0, startY = 0, lastY = 0;
+    let dragEl = null, dragPid = null, autoTimer = 0, autoDir = 0;
+    let suppressClick = false, suppressTimer = 0, dragMoved = false, dragTouch = false;
+
+    const scrollEl = () => rail.querySelector('.rail-scroll');
+    const clearPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = 0; } };
+    const suppressNextClick = () => {
+      suppressClick = true;
+      clearTimeout(suppressTimer);
+      suppressTimer = setTimeout(() => { suppressClick = false; }, 700);
+    };
+    const stopAuto = () => { if (autoTimer) { clearInterval(autoTimer); autoTimer = 0; } autoDir = 0; };
+
+    const moveTo = y => {
+      if (!dragEl) return;
+      const box = scrollEl();
+      if (!box) return;
+      const items = Array.from(box.querySelectorAll('.rail-item[data-ch]'))
+        .filter(b => b !== dragEl && b.dataset.ch !== 'all');
+      let before = null;
+      for (const b of items) {
+        const r = b.getBoundingClientRect();
+        if (y < r.top + r.height / 2) { before = b; break; }
+      }
+      if (before) { if (dragEl.nextElementSibling !== before) box.insertBefore(dragEl, before); }
+      else if (dragEl.nextElementSibling) box.appendChild(dragEl);
+    };
+
+    const finish = (commit) => {
+      clearPress();
+      stopAuto();
+      railReorderActive = false;
+      const el = dragEl;
+      const box = scrollEl();
+      if (!el) { dragPid = null; return; }
+      dragEl = null;
+      dragPid = null;
+      el.classList.remove('dragging');
+      if (box) box.classList.remove('reordering');
+
+      if (dragMoved || dragTouch) suppressNextClick();
+      if (commit && el.isConnected && box) {
+        const domOrder = Array.from(box.querySelectorAll('.rail-item[data-ch]'))
+          .map(b => b.dataset.ch).filter(id => id && id !== 'all');
+        const order = domOrder.filter(id => S.fav.includes(id));
+        const next = order.concat(S.fav.filter(id => !order.includes(id)));
+        if (order.length && next.join('|') !== S.fav.join('|')) {
+          S.fav = next;
+          saveFav();   /* bg_fav_ch 저장 + 드라이브 동기화(scheduleSync) 트리거 */
+          renderRail();
+          toast('레일 순서를 바꿨어요');
+          return;
+        }
+      }
+      renderRail();
+    };
+
+    rail.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const item = e.target.closest && e.target.closest('.rail-item[data-ch]');
+      if (!item || item.dataset.ch === 'all') return;
+      clearPress();
+      startX = e.clientX; startY = e.clientY; lastY = e.clientY;
+      dragTouch = e.pointerType !== 'mouse';
+      const pid = e.pointerId;
+      pressTimer = setTimeout(() => {
+        pressTimer = 0;
+        if (!item.isConnected) return;
+        dragEl = item;
+        dragPid = pid;
+        dragMoved = false;
+        railReorderActive = true;
+        item.classList.add('dragging');
+        const box = scrollEl();
+        if (box) box.classList.add('reordering');
+        if (e.pointerType !== 'mouse') suppressNextClick();
+        try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
+      }, HOLD_MS);
+    }, {passive: true});
+
+    document.addEventListener('pointermove', e => {
+      if (dragEl) {
+        if (dragPid !== null && e.pointerId !== dragPid) return;
+        if (e.cancelable) e.preventDefault();
+        if (!dragMoved) { dragMoved = true; suppressNextClick(); }
+        lastY = e.clientY;
+        moveTo(lastY);
+        const box = scrollEl();
+        if (box) {
+          const r = box.getBoundingClientRect();
+          const dir = e.clientY < r.top + 34 ? -1 : (e.clientY > r.bottom - 34 ? 1 : 0);
+          if (dir !== autoDir) {
+            stopAuto();
+            autoDir = dir;
+            if (dir) autoTimer = setInterval(() => { box.scrollTop += dir * 10; moveTo(lastY); }, 16);
+          }
+        }
+        return;
+      }
+      if (!pressTimer) return;
+      if (Math.abs(e.clientX - startX) > MOVE_CANCEL || Math.abs(e.clientY - startY) > MOVE_CANCEL) clearPress();
+    }, {passive: false});
+
+    document.addEventListener('pointerup', () => { finish(!!dragEl); }, true);
+    document.addEventListener('pointercancel', () => { finish(false); }, true);
+
+    rail.addEventListener('click', e => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
+
+    rail.addEventListener('touchmove', e => {
+      if (dragEl && e.cancelable) e.preventDefault();
+    }, {passive: false});
+    rail.addEventListener('contextmenu', e => {
       if (dragEl) e.preventDefault();
     });
   }

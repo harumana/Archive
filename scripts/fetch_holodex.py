@@ -95,6 +95,13 @@ BACKFILL_MIN_YEAR = 2018        # --backfill: 니지산지 데뷔(2018)부터
 BACKFILL_MAX_PER_CHANNEL = 20000  # --backfill: 채널당 collabs 안전 상한 (실제로는 빈 페이지에서 끝난다)
 BACKFILL_PAGE = 1000             # --backfill: 페이지 크기 (API가 1000까지 받는다)
 MAX_PARTICIPANTS = 10   # 이 수 이상이면 대규모 합방으로 보고 제외
+# 본인 방송과 같은 시각에 다른 등록 채널에 함께 출연한 POV — 규칙상 빠지지만 사용자가
+# 그 시점도 자기 달력에 보고 싶다고 지정한 영상(영상 id → [pid]). 3-1 단계에서
+# '본인 방송과 동시 시점' 제외만 건너뛰고, 나머지 안전 필터·기존 항목 보존은 그대로다.
+#   예: 2026-12-13 하루 채널 포털2 합방(마나 본인 포털2 와 같은 22:00)
+FORCE_GUEST_LINKS = {
+    'JWg_fyOxiFI': ['mana'],
+}
 CLIP_MAX_SEC = 900      # 15분 미만 + 노래·MV 아님 → 잘라낸 하이라이트 클립으로 본다
 COMPILATION_MAX_SEC = 1800  # 모음집·편집본(まとめ·NG集 등)은 30분 미만일 때만 클립으로 본다
 OFFICIAL_MAX_VIDEOS = 6000  # 공식 채널 훑기 안전 상한
@@ -108,7 +115,7 @@ OFFICIAL_CHANNELS = {
 
 # 제목에서 출연자를 찾는 이름표 (Holodex mentions 가 비어 있는 공식 영상용)
 TITLE_NAME_KEYWORDS = {
-    'mana': ['緋八マナ', 'ヒバチマナ'],
+    'mana': ['緋八マナ', 'ヒバチマナ', '緋八'],
     'haru': ['甲斐田晴', '甲斐田', 'カイダハル'],
     'taiga': ['神永タイガ', '神永', 'カミナガタイガ'],
     'sunny': ['Sonny Brisko', 'サニー・ブリスコ', 'サニー'],
@@ -1056,11 +1063,12 @@ def main():
             if host in pid_unit_channels.get(pid, []):
                 reg_skip['유닛 동료'] += 1
                 continue
-            if not (yt in rec['ment'] or pid in detect_guest_pids(title, members_by_unit)):
+            forced = pid in FORCE_GUEST_LINKS.get(vid, ())
+            if not forced and not (yt in rec['ment'] or pid in detect_guest_pids(title, members_by_unit)):
                 reg_skip['출연 확인 안 됨'] += 1
                 continue
             # 커버곡·MV 는 '동시 방송'이 아니라 발매다 — 그 시각에 본인 방송이 있어도 남긴다
-            if not song and self_on_air(pid, start, exact=(status in ('upcoming', 'live'))):
+            if not song and not forced and self_on_air(pid, start, exact=(status in ('upcoming', 'live'))):
                 reg_skip['본인 방송과 동시 시점'] += 1
                 continue
             guests.append(pid)
