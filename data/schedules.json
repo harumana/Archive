@@ -481,8 +481,8 @@
     "url": "https://www.youtube.com/watch?v=VMwvWlmcRKY",
     "sourceUrl": "https://x.com/sumeragi_0o/status/2134589970002457005",
     "videoId": "VMwvWlmcRKY",
-    "durationSec": 7590,
-    "isLive": true,
+    "durationSec": 7579,
+    "isLive": false,
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
