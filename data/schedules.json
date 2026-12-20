@@ -473,5 +473,28 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261221_mana_stream_resume",
+    "ch": "mana",
+    "targets": [
+      "mana"
+    ],
+    "date": "2026-12-21",
+    "time": "미정",
+    "title": "통상 방송 재개 (시간 미정)",
+    "summary": "12/20 아침 잡담에서 Peace제 APEX 대회(14:30 워밍업·15:00 본선)가 끝나면 12/21(월)부터 통상 방송을 재개한다고 예고했어요. 구체적인 시간은 말하지 않았어요.",
+    "matchKeywords": [
+      "雑談",
+      "通常配信",
+      "配信",
+      "朝活",
+      "アサカツ",
+      "あさかつ"
+    ],
+    "url": "https://www.youtube.com/watch?v=smp72NYFX4c",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
