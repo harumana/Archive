@@ -159,10 +159,10 @@ class ReviewChangesTest(unittest.TestCase):
         path.write_text(json.dumps(doc or record(), ensure_ascii=False), encoding='utf-8')
         return f'data/summaries/{vid}.json'
 
-    def test_valid_add_and_modify_pass(self):
+    def test_valid_add_pass(self):
         f1 = self.write_summary('abcdefghijk')
         f2 = self.write_summary('ZYXWVUTS_12')
-        changes = [v.Change('added', f1), v.Change('modified', f2)]
+        changes = [v.Change('added', f1), v.Change('added', f2)]
         result = v.review_changes(changes, self.root)
         self.assertTrue(result.ok, result.problems)
         self.assertEqual(result.files_checked, 2)
@@ -200,6 +200,32 @@ class ReviewChangesTest(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertEqual(result.problems[0].code, 'disallowed_status')
 
+    def test_modified_existing_summary_rejected(self):
+        # 수정(modified)은 기존 요약 덮어쓰기 방지 규칙으로 무조건 차단
+        f1 = self.write_summary('abcdefghijk')
+        result = v.review_changes([v.Change('modified', f1)], self.root)
+        self.assertFalse(result.ok)
+        self.assertEqual(result.problems[0].code, 'disallowed_status')
+        self.assertIn('신규 추가만', result.problems[0].message)
+
+    def test_file_already_on_main_rejected(self):
+        # PR 기준으로는 added 여도 현재 main 에 파일이 있으면 덮어쓰기로 막는다
+        f1 = self.write_summary('abcdefghijk')
+        main_dir = Path(self._tmp.name) / 'main-tree'
+        (main_dir / 'data' / 'summaries').mkdir(parents=True)
+        (main_dir / f1).write_text('{}', encoding='utf-8')
+        result = v.review_changes([v.Change('added', f1)], self.root, main_dir=main_dir)
+        self.assertFalse(result.ok)
+        self.assertEqual(result.problems[0].code, 'file_exists')
+        self.assertEqual(result.files_checked, 0)
+
+    def test_add_not_on_main_passes_with_main_dir(self):
+        f1 = self.write_summary('abcdefghijk')
+        main_dir = Path(self._tmp.name) / 'main-tree'
+        (main_dir / 'data' / 'summaries').mkdir(parents=True)
+        result = v.review_changes([v.Change('added', f1)], self.root, main_dir=main_dir)
+        self.assertTrue(result.ok, result.problems)
+
     def test_bad_video_filename_rejected(self):
         path = self.root / 'data' / 'summaries' / 'badname.json'
         path.write_text(json.dumps(record(), ensure_ascii=False), encoding='utf-8')
@@ -227,7 +253,7 @@ class ReviewChangesTest(unittest.TestCase):
         f1 = self.write_summary('abcdefghijk')
         manifest = self.root / 'files.tsv'
         manifest.write_text(
-            f'added\t{f1}\t\nmodified\tsrc/app/boot.js\t\n',
+            f'added\t{f1}\t\nadded\tsrc/app/boot.js\t\n',
             encoding='utf-8',
         )
         changes = v.read_manifest(manifest)

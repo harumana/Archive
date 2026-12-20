@@ -5,8 +5,9 @@ GitHub Actions(`auto-merge-summaries.yml`)가 나루·지은 님 쪽 등이 올�
 요약 PR을 자동으로 검수할 때 쓰고, 로컬에서도 같은 규칙으로 확인할 수 있다.
 
 검수 규칙
-1. 변경 파일은 `data/summaries/{videoId}.json` 의 추가·수정만 허용한다.
-   (`index.json`, 앱 코드, 워크플로 등 다른 경로가 섞이면 자동 머지하지 않는다.)
+1. 변경 파일은 `data/summaries/{videoId}.json` 의 **신규 추가(`added`)만** 허용한다.
+   이미 `main` 에 있는 요약 파일의 수정·덮어쓰기는 막는다. (`index.json`, 앱 코드,
+   워크플로 등 다른 경로가 섞이면 자동 머지하지 않는다.)
 2. 파일명 `{videoId}` 는 유튜브 영상 ID 11자(`[A-Za-z0-9_-]`)여야 한다.
 3. UTF-8 유효한 JSON 객체이고 필수 필드
    `ch`, `date`, `title`, `koTitle`, `text`, `updatedAt` 가 비어 있지 않아야 한다.
@@ -16,7 +17,7 @@ GitHub Actions(`auto-merge-summaries.yml`)가 나루·지은 님 쪽 등이 올�
 
 사용
   python3 scripts/validate_summary_pr.py data/summaries/abcdefghijk.json
-  python3 scripts/validate_summary_pr.py --manifest files.tsv --root pr-tree
+  python3 scripts/validate_summary_pr.py --manifest files.tsv --root pr-tree --main-dir .
 
   files.tsv 는 `status<TAB>filename<TAB>previous_filename` 줄 목록이다.
 """
@@ -44,8 +45,8 @@ ANGLE_RE = re.compile(r'[<>]')
 MIN_TEXT_LEN = 50
 MAX_FILE_BYTES = 1024 * 1024
 
-# GitHub `pulls/{n}/files` 의 status 중 자동 머지를 허용하는 값
-ALLOWED_STATUSES = ('added', 'modified')
+# GitHub `pulls/{n}/files` 의 status — 신규 추가만 허용한다(공용 요약 덮어쓰기 방지)
+ALLOWED_STATUSES = ('added',)
 
 MAX_REPORT_PROBLEMS = 30
 
@@ -206,10 +207,16 @@ def review_changes(
     changes,
     root,
     *,
+    main_dir=None,
     max_file_bytes: int | None = MAX_FILE_BYTES,
 ) -> ReviewResult:
-    """PR 변경 목록 전체를 검수한다."""
+    """PR 변경 목록 전체를 검수한다.
+
+    main_dir 를 주면 그 디렉터리(현재 main 체크아웃)에 이미 있는 파일도 막는다
+    — 베이스가 뒤처져 있어 `added` 로 보여도 main 에 이미 있는 요약은 덮어쓸 수 없다.
+    """
     root_path = Path(root)
+    main_path = Path(main_dir) if main_dir is not None else None
     problems: list[Problem] = []
     checked = 0
     summary_changes = 0
@@ -225,11 +232,20 @@ def review_changes(
             problems.append(Problem(
                 filename,
                 'disallowed_status',
-                f'`{change.status}` 변경은 자동 머지하지 않습니다 (추가·수정만 허용)',
+                f'`{change.status}` 변경은 자동 머지하지 않습니다 '
+                '(이미 있는 요약은 덮어쓸 수 없고 신규 추가만 허용)',
             ))
             continue
 
         summary_changes += 1
+        if main_path is not None and (main_path / filename).exists():
+            problems.append(Problem(
+                filename,
+                'file_exists',
+                f'이미 main 에 있는 요약 파일은 덮어쓸 수 없습니다 (신규 추가만 허용): `{filename}`',
+            ))
+            continue
+
         name = PurePosixPath(filename).name
         stem = name[:-5] if name.endswith('.json') else name
         if not is_valid_video_id(stem):
@@ -299,12 +315,15 @@ def main(argv=None) -> int:
     parser.add_argument('files', nargs='*', help='검수할 파일 경로 (로컬 모드)')
     parser.add_argument('--manifest', help='PR 변경 파일 TSV (status<TAB>filename<TAB>previous_filename)')
     parser.add_argument('--root', default='.', help='--manifest 때 변경 파일을 내려받은 루트 디렉터리')
+    parser.add_argument('--main-dir', help='현재 main 체크아웃 경로 — 여기에 이미 있는 파일은 덮어쓰기로 막는다')
     parser.add_argument('--max-file-bytes', type=int, default=MAX_FILE_BYTES)
     args = parser.parse_args(argv)
 
     if args.manifest:
         changes = read_manifest(Path(args.manifest))
-        result = review_changes(changes, Path(args.root), max_file_bytes=args.max_file_bytes)
+        result = review_changes(
+            changes, Path(args.root), main_dir=args.main_dir, max_file_bytes=args.max_file_bytes,
+        )
     else:
         if not args.files:
             parser.error('검수할 파일 또는 --manifest 가 필요합니다')
