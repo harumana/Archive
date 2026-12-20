@@ -496,5 +496,53 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20270101_newyear_taiga",
+    "ch": "taiga",
+    "targets": [
+      "taiga"
+    ],
+    "date": "2027-01-01",
+    "time": "미정",
+    "title": "신년 방송 (카미나가 신사)",
+    "summary": "12/19 멘겐 작업 방송에서 1월 1일에는 카미나가 신사를 시청자를 위해 빌려준다고 하며, 2027년 첫날부터 모두와 만날 수 있다고 예고했어요. 구체적인 시간과 형식은 말하지 않았어요.",
+    "matchKeywords": [
+      "新年",
+      "2027年",
+      "신년",
+      "カミナガ神社",
+      "神永神社",
+      "카미나가 신사"
+    ],
+    "url": "https://www.youtube.com/watch?v=3099C-BYOt0",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20270706_surprise_rhyzygy",
+    "ch": "rhyzygy",
+    "targets": [
+      "rhyzygy"
+    ],
+    "date": "2027-07-06",
+    "time": "미정",
+    "title": "7월 6일 서프라이즈",
+    "summary": "11/25 멘겐에서 7월 6일을 기대해 달라고 예고했어요. 상상을 넘는 서프라이즈가 있을 수 있고, 다음에는 7월에 선물을 여는 방송이 될지도 모른다고 했어요. 7월 6일은 류의 생일 서프라이즈로 추정되지만 방송에서 명시하지는 않았어요.",
+    "matchKeywords": [
+      "7月6日",
+      "誕生日",
+      "生誕",
+      "サプライズ",
+      "서프라이즈",
+      "りゅう",
+      "龍一郎",
+      "류"
+    ],
+    "url": "https://www.youtube.com/watch?v=JzcVysVDdz4",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
