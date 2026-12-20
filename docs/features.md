@@ -365,3 +365,10 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 
 - **전용 컬러 버튼** — 채널 편집 시트의 색 프리셋 아래에 팍투르즈(FAC2RS, `facs`) 채널일 때만 **뤼에르 `#FFBDC2`** · **로뷔스트 `#AED8F9`** 멤버 색 버튼을 보여 줍니다. 버튼마다 멤버 이름과 색 스와치가 함께 있고, 누르면 `syncColor` 로 컬러 피커(`#edColor`)·HEX 입력(`#edColorHex`)·아바타 테두리 미리보기(`#edAv`)가 바로 바뀝니다. 저장은 기존 `saveChannelOverride` 흐름 그대로입니다.
 - **적용 범위** — `id === 'facs'` 이거나 `dictUnitForChannel` 이 FAC2RS 유닛(`fac2rs`)으로 풀리는 채널(유튜브 채널을 공유하는 커스텀 채널 포함)만 해당합니다. 일반 `COLOR_PRESETS` 와 다른 채널 편집 화면은 그대로입니다.
+
+## 비공개 뱃지 · 썸네일 복원 — 타이가 12/11 멘겐 (v2.2.54)
+
+- **데이터** — `data/channels/taiga.json` 의 `z3SvvEFrcWs`(12/11 23:00 「【メン限】1週間おつかれ様！！！🍺」)에 `"private": true` 와 `"thumb": "./data/assets/thumbs/z3SvvEFrcWs.jpg"` 를 붙였습니다. RSS·홀덱스 수집기는 기존 항목의 추가 필드를 보존하므로 자동 수집이 돌아도 표시가 유지됩니다.
+- **썸네일 복원** — 방송이 비공개로 바뀌면서 `i.ytimg.com/vi/z3SvvEFrcWs/*` 가 404 이고 Wayback Machine·아카이브에도 원본 스냅샷이 없어, Google Lens '정확히 일치하는 결과'에 남아 있던 300×168 캐시 썸네일(원본 일러스트: 白筒 @8910momomo `#神さむね` 1920×1080 + `MENGEN`·`メン限` 타이포)을 `data/assets/thumbs/z3SvvEFrcWs.jpg` 로 저장했습니다. 원본 1280×720 보다 작은 해상도지만 실제 방송 썸네일 그대로입니다.
+- **표시** — v2.2.52 의 공통 헬퍼(`isPrivateItem`·`privateBadgeHtml`·`thumbSrc`)를 그대로 써서 달력·하루 목록·리스트 카드·상세 히어로에 비공개 뱃지·블러와 복원 썸네일이 함께 보입니다(코드 변경 없음, 데이터·에셋만 추가).
+- **검증** — `?preset=jjoo` 모바일 뷰포트(390×844)에서 타이가 12/11 하루 목록·리스트 카드·상세 히어로에 `./data/assets/thumbs/z3SvvEFrcWs.jpg` 가 로드되고 `비공개` 뱃지·블러가 붙는 것을 확인했습니다.
