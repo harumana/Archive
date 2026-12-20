@@ -198,9 +198,11 @@ export function renderCalendar(items){
         ? list.slice().sort((a, b) => String(a.time || '99:99').localeCompare(String(b.time || '99:99')))[0]
         : null;
       const schedCol = schedTop ? (schedColorOf(schedTop) || '#9aa3b2') : '';
-      const schedLbl = schedTop && schedTop.date && schedTop.date < TODAY
-        ? (KIND_LABEL[schedTop.kind] || '일정')
-        : '예정';
+      const schedLbl = schedTop && schedTop.isLive
+        ? 'LIVE'
+        : (schedTop && schedTop.date && schedTop.date < TODAY
+          ? (KIND_LABEL[schedTop.kind] || '일정')
+          : '예정');
 
       html += `<div class="${cls.join(' ')}"${schedMode ? ` style="--sched-col:${schedCol}"` : ''} data-day="${ds}">`;
       html += `<div class="day-num"><span class="d">${d}</span>`;

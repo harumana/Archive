@@ -72,7 +72,7 @@ export function customFallbackThumb(it, color, dark){
     const o = it || {};
     const raw = String(o.time || '').trim();
     const when = /^\d{1,2}:\d{2}$/.test(raw) ? fmtTime(raw) : '시간 미정';
-    const lbl = (o.date && o.date < TODAY) ? (KIND_LABEL[o.kind] || '일정') : '예정';
+    const lbl = o.isLive ? 'LIVE' : ((o.date && o.date < TODAY) ? (KIND_LABEL[o.kind] || '일정') : '예정');
     const col = normHex(color) || '#9aa3b2';
     const edges = quoteEdgeColors(col) || {light: col, dark: col};
     const tint = dark ? edges.dark : edges.light;
