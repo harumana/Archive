@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-20T18:01:36+09:00",
- "generated": "2026-12-20T18:01:36+09:00",
- "total": 22131,
+ "updated": "2026-12-20T18:32:24+09:00",
+ "generated": "2026-12-20T18:32:24+09:00",
+ "total": 22136,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -69,7 +69,7 @@
   },
   "splare": {
    "name": "스프레아",
-   "count": 338
+   "count": 339
   },
   "seitokai": {
    "name": "칠차원 학생회",
@@ -81,11 +81,11 @@
   },
   "isumi": {
    "name": "시로세 이스미",
-   "count": 367
+   "count": 368
   },
   "ryuichiro": {
    "name": "야마다 류이치로",
-   "count": 176
+   "count": 177
   },
   "reo": {
    "name": "스메라기 레오",
@@ -97,11 +97,11 @@
   },
   "kuzuha": {
    "name": "쿠즈하",
-   "count": 962
+   "count": 963
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
-   "count": 40
+   "count": 41
   },
   "nagisatrout": {
    "name": "渚トラウト / Nagisa Trout【にじさんじ】",
