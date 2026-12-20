@@ -1,0 +1,242 @@
+name: 방송 요약 PR 자동 검수·머지
+
+# 나루(kidhbc)·지은 님 쪽(easyau87)·누나(harumana)가 올리는 방송 요약 PR
+# (`data/summaries/{영상ID}.json` 추가·수정만)을 피클(마루) 없이 검수하고 합칩니다.
+#
+# 보안 메모
+# - 외부 Fork PR 에서도 동작해야 해서 write 토큰이 있는 pull_request_target 을 씁니다.
+#   그래서 PR 브랜치의 코드는 절대 체크아웃하거나 실행하지 않습니다. 기준 브랜치(main)의
+#   `scripts/validate_summary_pr.py` 만 실행하고, PR 이 바꾼 파일은 데이터(JSON)로만 읽습니다.
+# - 작성자가 허용 목록(harumana·kidhbc·easyau87)이 아니면 아무것도 하지 않습니다.
+# - `data/summaries/{영상ID}.json` 추가·수정 외의 변경(index.json·앱 코드·스크립트·워크플로)이
+#   한 줄이라도 섞이면 머지하지 않고 코멘트만 남깁니다.
+# - 통과하면 Squash Merge 후 `data/summaries/index.json` 도 바로 갱신해 푸시합니다.
+#   GITHUB_TOKEN 으로 만든 push 이벤트는 다른 워크플로를 깨우지 않기 때문입니다.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-merge-summaries-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  review-and-merge:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+
+    steps:
+      - name: 기준 브랜치 체크아웃 (PR 코드는 받지 않음)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: PR 정보 확인 · 작성자 허용 목록
+        id: gate
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/pulls/$PR_NUMBER" > "$RUNNER_TEMP/pr.json"
+          author=$(jq -r '.user.login' "$RUNNER_TEMP/pr.json")
+          state=$(jq -r '.state' "$RUNNER_TEMP/pr.json")
+          merged=$(jq -r '.merged // false' "$RUNNER_TEMP/pr.json")
+          draft=$(jq -r '.draft // false' "$RUNNER_TEMP/pr.json")
+          changed=$(jq -r '.changed_files // 0' "$RUNNER_TEMP/pr.json")
+          head_sha=$(jq -r '.head.sha' "$RUNNER_TEMP/pr.json")
+          echo "HEAD_SHA=$head_sha" >> "$GITHUB_ENV"
+          echo "CHANGED=$changed" >> "$GITHUB_ENV"
+
+          allowed=false
+          case "$author" in
+            harumana|kidhbc|easyau87) allowed=true ;;
+          esac
+          skip=false
+          if [ "$state" != "open" ] || [ "$merged" = "true" ] || [ "$draft" = "true" ]; then
+            skip=true
+          fi
+          too_many=false
+          if [ "$changed" -gt 3000 ]; then
+            too_many=true
+          fi
+
+          echo "allowed=$allowed" >> "$GITHUB_OUTPUT"
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+          echo "too_many=$too_many" >> "$GITHUB_OUTPUT"
+
+          if [ "$allowed" != "true" ]; then
+            echo "::notice::허용되지 않은 PR 작성자($author) — 자동 검수·머지를 하지 않습니다."
+          elif [ "$skip" = "true" ]; then
+            echo "::notice::열려 있지 않거나 초안·이미 머지된 PR — 건너뜁니다."
+          fi
+
+      - name: 변경 파일 목록 가져오기
+        if: steps.gate.outputs.allowed == 'true' && steps.gate.outputs.skip != 'true' && steps.gate.outputs.too_many != 'true'
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --paginate \
+            --jq '.[] | [.status, .filename, (.previous_filename // "")] | @tsv' \
+            > "$RUNNER_TEMP/pr-files.tsv"
+          listed=$(wc -l < "$RUNNER_TEMP/pr-files.tsv" | tr -d ' ')
+          echo "변경 목록: ${listed}개 (PR changed_files=${CHANGED})"
+          if [ "$listed" -ne "$CHANGED" ]; then
+            echo "::warning::변경 파일 목록 수가 PR 정보와 다릅니다 (${listed} vs ${CHANGED})."
+          fi
+
+      - name: PR 머리 커밋에서 요약 파일만 내려받기 (실행하지 않음)
+        if: steps.gate.outputs.allowed == 'true' && steps.gate.outputs.skip != 'true' && steps.gate.outputs.too_many != 'true'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "pull/$PR_NUMBER/head"
+          fetched=$(git rev-parse FETCH_HEAD)
+          if [ "$fetched" != "$HEAD_SHA" ]; then
+            echo "::notice::검수 중 PR head 가 바뀌었습니다 ($HEAD_SHA -> $fetched). 다음 실행에서 다시 검사합니다."
+            exit 1
+          fi
+
+          root="$RUNNER_TEMP/pr-tree"
+          rm -rf "$root"
+          mkdir -p "$root/data/summaries"
+          while IFS=$'\t' read -r status filename previous; do
+            if [ "$status" != "added" ] && [ "$status" != "modified" ]; then
+              continue
+            fi
+            prefix="data/summaries/"
+            if [ "${filename#"$prefix"}" = "$filename" ]; then
+              continue
+            fi
+            rest="${filename#"$prefix"}"
+            case "$rest" in
+              */*) continue ;;
+              index.json) continue ;;
+            esac
+            # 영상 ID 규칙에 맞는 파일만 안전하게 내려받는다(이름이 틀린 파일은 검수 스크립트가 잡음)
+            if [[ ! "$rest" =~ ^[A-Za-z0-9_-]{11}\.json$ ]]; then
+              continue
+            fi
+            git show "$HEAD_SHA:$filename" > "$root/data/summaries/$rest"
+          done < "$RUNNER_TEMP/pr-files.tsv"
+          echo "내려받은 요약 파일: $(find "$root/data/summaries" -type f | wc -l | tr -d ' ')개"
+
+      - name: 요약 규격 검수
+        id: validate
+        if: steps.gate.outputs.allowed == 'true' && steps.gate.outputs.skip != 'true'
+        env:
+          TOO_MANY: ${{ steps.gate.outputs.too_many }}
+        run: |
+          set +e
+          if [ "$TOO_MANY" = "true" ]; then
+            printf '%s\n' \
+              '❌ 요약 PR 자동 검수 실패 — 변경 파일이 3,000개를 넘어 전체 목록을 확인할 수 없습니다.' \
+              'PR 을 여러 개로 나눠 올려 주세요.' > "$RUNNER_TEMP/review.md"
+            code=1
+          else
+            python3 scripts/validate_summary_pr.py \
+              --manifest "$RUNNER_TEMP/pr-files.tsv" \
+              --root "$RUNNER_TEMP/pr-tree" > "$RUNNER_TEMP/review.md" 2>&1
+            code=$?
+          fi
+          cat "$RUNNER_TEMP/review.md"
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Squash Merge
+        id: merge
+        if: steps.gate.outputs.allowed == 'true' && steps.gate.outputs.skip != 'true' && steps.validate.outputs.exit_code == '0'
+        run: |
+          set +e
+          out=$(gh pr merge "$PR_NUMBER" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA" 2>&1)
+          code=$?
+          echo "$out"
+          if [ "$code" -ne 0 ]; then
+            {
+              echo '❌ 자동 검수는 통과했지만 자동 머지에 실패했습니다.'
+              echo
+              echo '```'
+              echo "$out"
+              echo '```'
+              echo
+              echo '직접 확인해서 머지해 주세요.'
+            } > "$RUNNER_TEMP/merge-error.md"
+            echo "failed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "failed=false" >> "$GITHUB_OUTPUT"
+          fi
+          exit 0
+
+      - name: 실패 코멘트 (검수 실패 · 머지 실패)
+        if: (steps.gate.outputs.allowed == 'true' && steps.gate.outputs.skip != 'true' && steps.validate.outputs.exit_code != '' && steps.validate.outputs.exit_code != '0') || steps.merge.outputs.failed == 'true'
+        env:
+          MERGE_FAILED: ${{ steps.merge.outputs.failed }}
+        run: |
+          set -euo pipefail
+          {
+            echo '<!-- archive-summary-bot -->'
+            if [ "$MERGE_FAILED" = "true" ] && [ -f "$RUNNER_TEMP/merge-error.md" ]; then
+              cat "$RUNNER_TEMP/merge-error.md"
+            else
+              cat "$RUNNER_TEMP/review.md"
+              echo
+              echo '_요약 파일을 고쳐 다시 올리면 자동으로 다시 검사합니다._'
+            fi
+          } > "$RUNNER_TEMP/comment.md"
+          jq -n --rawfile body "$RUNNER_TEMP/comment.md" '{body: $body}' > "$RUNNER_TEMP/comment.json"
+          comment_id=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- archive-summary-bot -->"))) | .id' \
+            | tail -n 1)
+          if [ -n "$comment_id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$comment_id" --input "$RUNNER_TEMP/comment.json" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" --input "$RUNNER_TEMP/comment.json" > /dev/null
+          fi
+          exit 1
+
+      - name: 머지 후 방송 요약 인덱스 갱신
+        if: steps.merge.outputs.failed == 'false'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git reset --hard FETCH_HEAD
+          python3 scripts/rebuild_summaries_index.py
+          if git diff --quiet -- data/summaries/index.json; then
+            echo "인덱스 변경 없음 — 커밋하지 않습니다."
+            exit 0
+          fi
+          git add data/summaries/index.json
+          git commit -m "chore: 방송 요약 인덱스 갱신 [skip ci]"
+          for i in 1 2 3; do
+            if git push; then exit 0; fi
+            echo "푸시 거절 — 원격을 받아 다시 시도합니다 ($i/3)"
+            git pull --rebase --autostash origin main || true
+          done
+          echo "인덱스 푸시에 실패했습니다."
+          exit 1
+
+      - name: 이전 실패 코멘트 정리
+        if: steps.merge.outputs.failed == 'false'
+        continue-on-error: true
+        run: |
+          comment_id=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- archive-summary-bot -->"))) | .id' \
+            | tail -n 1)
+          if [ -z "$comment_id" ]; then exit 0; fi
+          printf '%s\n' '<!-- archive-summary-bot -->' '✅ 검수 통과 — 자동 머지했습니다.' > "$RUNNER_TEMP/comment.md"
+          jq -n --rawfile body "$RUNNER_TEMP/comment.md" '{body: $body}' > "$RUNNER_TEMP/comment.json"
+          gh api -X PATCH "repos/$REPO/issues/comments/$comment_id" --input "$RUNNER_TEMP/comment.json" > /dev/null
