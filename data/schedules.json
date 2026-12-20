@@ -391,5 +391,28 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20270121_concert_rhyzygy",
+    "ch": "rhyzygy",
+    "targets": [
+      "rhyzygy"
+    ],
+    "date": "2027-01-21",
+    "time": "미정",
+    "title": "제5회 정기 연주회",
+    "summary": "12/18 리지지 멘겐 애프터 토크에서 다음 정기 연주회가 2027년 1월 21일(목) 제5회라고 예고했어요. 어떤 곡을 연주할지는 아직 알려 주지 않았어요.",
+    "matchKeywords": [
+      "RhyZyGy",
+      "리지지",
+      "リジジー",
+      "定期演奏会",
+      "정기 연주회",
+      "CONCERT"
+    ],
+    "url": "https://www.youtube.com/watch?v=nISVE-pJzHs",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
