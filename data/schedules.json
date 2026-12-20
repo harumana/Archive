@@ -519,30 +519,5 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
-  },
-  {
-    "id": "sched_20270706_surprise_rhyzygy",
-    "ch": "rhyzygy",
-    "targets": [
-      "rhyzygy"
-    ],
-    "date": "2027-07-06",
-    "time": "미정",
-    "title": "7월 6일 서프라이즈",
-    "summary": "11/25 멘겐에서 7월 6일을 기대해 달라고 예고했어요. 상상을 넘는 서프라이즈가 있을 수 있고, 다음에는 7월에 선물을 여는 방송이 될지도 모른다고 했어요. 7월 6일은 류의 생일 서프라이즈로 추정되지만 방송에서 명시하지는 않았어요.",
-    "matchKeywords": [
-      "7月6日",
-      "誕生日",
-      "生誕",
-      "サプライズ",
-      "서프라이즈",
-      "りゅう",
-      "龍一郎",
-      "류"
-    ],
-    "url": "https://www.youtube.com/watch?v=JzcVysVDdz4",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
   }
 ]
