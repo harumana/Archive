@@ -20,7 +20,7 @@ import { markGone } from '../services/backup.js';
 import { chLabel, chObj, isUpcoming } from '../services/channel-model.js';
 import { deleteCustomVideo } from '../services/custom-videos.js';
 import { scheduleSync } from '../services/drive.js';
-import { getMemo, getTs, isStar, isTodo, isWatched, memoShotsOf, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
+import { getMemo, getTs, isPrivateItem, isStar, isTodo, isWatched, memoShotsOf, privateBadgeHtml, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
 import { forgetPhotos } from '../services/photos.js';
 import { saveUserSeg } from '../services/setlists.js';
 import { clearSummary, itemTitle, setSummary, summaryText } from '../services/summaries.js';
@@ -33,7 +33,8 @@ export function heroImgHtml(it){
     const imgFit = it.isCustom ? 'object-fit:contain;background:#0e1014' : '';
     const twFull = (it.tweet && it.tweet.photoFull) || [];
     const src = thumbSrc(it);
-    return `<img src="${esc(safeImgUrl(src))}" data-fallback="${PLACEHOLDER}" alt="" style="${imgFit}"${isTweetImg(src) ? ' referrerpolicy="no-referrer" data-full="' + esc(twFull[0] || src) + '"' : ''}>`;
+    return `<img src="${esc(safeImgUrl(src))}" data-fallback="${PLACEHOLDER}" alt="" style="${imgFit}"${isTweetImg(src) ? ' referrerpolicy="no-referrer" data-full="' + esc(twFull[0] || src) + '"' : ''}>` +
+      (isPrivateItem(it) ? privateBadgeHtml() : '');
   }
 
 function heroPlayNative(vid, it){
@@ -178,7 +179,7 @@ export function openDetail(it){
     if (tagOpen) h += tagEditBoxHtml(it, getTags(it), Array.isArray(getUserTags(it.id)));
 
     const twFull = (it.tweet && it.tweet.photoFull) || [];
-    h += `<div class="hero-thumb" id="heroThumb">${heroImgHtml(it)}</div>`;
+    h += `<div class="hero-thumb${isPrivateItem(it) ? ' is-private' : ''}" id="heroThumb">${heroImgHtml(it)}</div>`;
 
     if (it.isCustom) {
       const allShots = memoShotsOf(it);

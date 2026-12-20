@@ -353,3 +353,10 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **앱 버전 업데이트까지 한 번에** — 새로고침이 끝나면 배포된 `sw.js` 의 `archive-vX.Y.Z` 와 현재 `APP_VERSION` 을 비교해 새 버전이 있으면 `reg.update()` → 대기 중인 워커에 `SKIP_WAITING` → `controllerchange` → `location.reload()` 로 새 빌드로 넘어갑니다. 새 버전이 없으면 리로드 없이 완료 토스트만 보여 줍니다. 부팅이 끝난 뒤 `load` 이벤트가 이미 지났어도 서비스 워커 등록이 빠지지 않게 등록 시점을 보정했습니다.
 - **`QuotaExceededError` 해결 — 큰 데이터를 IndexedDB 로** — 드라이브 백업이 14.6MB(요약 2,633건)까지 커지며 브라우저 `localStorage` 한도(5MB)를 넘어 `The quota has been exceeded.` 오류로 드라이브 동기화·요약 저장·채널 추가가 실패하던 문제를 고쳤습니다. 새 `src/core/storage.js` 가 `summary_`·`watched_`·`todo_`·`star_`·`memo_`·`ts_`·`seg_`·`custom_ev_`·`liked_songs_`·`ytch_`·`ytlive_` 키를 IndexedDB(`archive-kv` / `kv` 스토어)에 저장하고 메모리 미러로 동기식 API를 그대로 제공합니다. 부팅 시(`initStorage()`) 기존 `localStorage` 에 있던 해당 키를 IndexedDB 로 자동 이전한 뒤 `localStorage` 에서 지워 용량을 회수합니다(저장 완료 후에만 삭제). 작은 설정 키는 `localStorage` 에 남기되 쓰기 실패를 삼켜 세션 메모리로 대체하고, `enableBuiltin()` 은 프리셋을 메모리에도 기억해 용량 초과로 화면이 비어 버리지 않습니다.
 - **검증** — 실제 14.6MB `archive-backup.json`(2,633건 요약) + 한도까지 채운 7,941개 레거시 `localStorage` 키(iPhone 390×844, `?preset=jjoo`)로 확인: 부팅 시 8,119개 키를 IndexedDB 로 이전하고 `localStorage` 를 27개 59KB로 줄였으며 `QuotaExceededError` 0건, 원격 요약(12/20 마나 아침방송) 상세 표시·스와이프 새로고침·헤더 버튼 회전/토스트·sw.js 새 버전 감지→캐시 `archive-v2.2.52` 전환 리로드까지 통과했습니다. 로컬에서 3/6개로 줄어 있던 커스텀 채널도 드라이브 백업과 합쳐 6/6개로 복원되고 즐겨찾기 10개·프리셋 `jjoo`·별칭 10개가 그대로 유지됐습니다.
+
+## 비공개 방송 뱃지 — 시안 C (v2.2.52)
+
+- **데이터** — `data/channels/rhyzygy.json` 의 `SAgFKJ7HhX0`(12/18 21:00 리지지 정기 연주회 본방)에 `"private": true` 를 붙였습니다. RSS·홀덱스 수집기는 기존 항목의 추가 필드를 보존하므로 자동 수집이 돌아도 표시가 유지됩니다.
+- **공통 헬퍼** — `src/services/library.js` 에 `isPrivateItem(it)` 과 `privateBadgeHtml()` 를 추가했습니다. 뱃지는 작은 단색 선 자물쇠 SVG + `비공개` 글자로, 썸네일 우상단에 겹치지 않게 얹습니다.
+- **표시 화면** — 달력 하루 목록(`.dl-thumb`), 목록·검색·보관함 목록 카드(`.ep-thumb`), 상세 시트·미니 플레이어 복귀 시 히어로(`.hero-thumb`)에 `is-private` 클래스와 `비공개` 뱃지를 적용했습니다. 썸네일은 `blur(.8px) brightness(.74)` 로 살짝 뿌옇게 하고, 뱃지는 `rgba(92,98,110,.80)` + `backdrop-filter: blur(2px)` 우상단 배치입니다. 기존 시각(좌하단)·체크(우하단)·재생시간(우하단) 뱃지와 자리가 겹치지 않습니다.
+- **검증** — `?preset=jjoo` 모바일 뷰포트(390×844)에서 리지지 12/18 하루 목록·리스트 화면의 `SAgFKJ7HhX0` 카드에 뱃지·블러가 적용되고, 같은 날 공개 방송 카드에는 붙지 않는 것을 확인했습니다.

@@ -38,6 +38,18 @@ export function hasRealThumb(it){
     return true;
   }
 
+/** 비공개(멤버십 전용 등) 표시를 붙인 방송인가 — 카드 썸네일을 뿌옇게 하고 '비공개' 뱃지를 단다. */
+export function isPrivateItem(it){
+    return !!(it && it.private === true);
+  }
+
+const PRIV_LOCK_SVG = '<svg class="priv-lock" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.3" y="5.3" width="7.4" height="5.1" rx="1.1"/><path d="M4 5.3V3.7a2 2 0 0 1 4 0v1.6"/></svg>';
+
+/** 우상단 미니 뱃지 — 작은 단색 선 자물쇠 + '비공개' (시안 C). */
+export function privateBadgeHtml(){
+    return `<span class="priv-badge">${PRIV_LOCK_SVG}비공개</span>`;
+  }
+
 export function thumbSrc(it){
 
     if (it && it.isCustom) {

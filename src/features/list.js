@@ -11,7 +11,7 @@ import { TODAY, esc, fmtDur, fmtTime } from '../core/utils/format.js';
 import { safeImgUrl } from '../core/utils/url.js';
 import { openDetail } from './detail.js';
 import { chLabel, isUpcoming } from '../services/channel-model.js';
-import { extractHashtags, findItemById, getMemo, isStar, isTodo, isWatched, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
+import { extractHashtags, findItemById, getMemo, isPrivateItem, isStar, isTodo, isWatched, privateBadgeHtml, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
 import { itemTitle, summaryText } from '../services/summaries.js';
 import { getTags, tagBadgesHtml } from '../services/tags.js';
 import { isTweetImg, tweetFirstLine } from '../services/x-post.js';
@@ -27,6 +27,7 @@ export function epCardHtml(it, opt){
     const sum = summaryText(it);
     const upcoming = isUpcoming(it);
     const tags = getTags(it);
+    const priv = isPrivateItem(it);
     const tStr = fmtTime(it.time);
     const dStr = fmtDur(it.duration);
     const tagHtml = it.isCustom
@@ -36,7 +37,8 @@ export function epCardHtml(it, opt){
     const catHtml = tagBadgesHtml(tags.slice(0, 3));
     const dateTxt = o.shortDate ? (it.date || '').slice(2).replace(/-/g, '') : (o.fullDate ? (it.date || '') : (it.date || '').slice(5).replace('-', '/'));
     return `<div class="ep-card" data-vid="${esc(it.id)}">` +
-      `<div class="ep-thumb"><img src="${esc(safeImgUrl(thumbSrc(it)))}"${isTweetImg(thumbSrc(it)) ? ' referrerpolicy="no-referrer"' : ''} data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
+      `<div class="ep-thumb${priv ? ' is-private' : ''}"><img src="${esc(safeImgUrl(thumbSrc(it)))}"${isTweetImg(thumbSrc(it)) ? ' referrerpolicy="no-referrer"' : ''} data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
+      (priv ? privateBadgeHtml() : '') +
       (dStr ? `<span class="dur">${esc(dStr)}</span>` : '') +
       `</div>` +
       `<div class="ep-meta">` +

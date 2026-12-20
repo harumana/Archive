@@ -12,7 +12,7 @@ import { safeUrl } from '../core/utils/url.js';
 import { heroImgHtml, openDetail } from './detail.js';
 import { setlistSyntheticItem, topChJaList } from './setlist.js';
 import { closeSheet } from './sheet.js';
-import { findItemById } from '../services/library.js';
+import { findItemById, isPrivateItem } from '../services/library.js';
 import { scheduleSync } from '../services/drive.js';
 import { deleteUserSeg, ensureSetlists, setlistsOf, userSegsOf } from '../services/setlists.js';
 import { itemTitle } from '../services/summaries.js';
@@ -828,6 +828,7 @@ function restoreHeroThumb(){
     if (!host) return;
     host.classList.remove('playing', 'seg', 'has-seg-dock');
     const it = segState.item || findItemById(S.detailOpenId);
+    host.classList.toggle('is-private', isPrivateItem(it));
     host.innerHTML = it ? heroImgHtml(it) : '';
   }
 
