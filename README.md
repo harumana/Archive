@@ -2,7 +2,7 @@
 
 A single-page PWA that turns a VTuber channel subscription list into a broadcast
 calendar, watch log, setlist browser, and expense tracker. Data is collected by a
-GitHub Actions pipeline every 30 minutes and served as static JSON alongside the
+GitHub Actions pipeline every 10 minutes and served as static JSON alongside the
 app bundle.
 
 Live: `https://niji-arc-2629.pages.dev/?preset=jjoo`
@@ -122,15 +122,15 @@ derived from `package.json` version — bump the version when shipping app chang
 
 ## Data pipeline
 
-`.github/workflows/sync-archive.yml` runs every 30 minutes:
+`.github/workflows/sync-archive.yml` runs every 10 minutes:
 
 ```
 sync_subs_channels.py → fetch_rss.py → fetch_holodex.py → fetch_setlists.py → commit data/ → push
 ```
 
-GitHub's own scheduler is unreliable at this cadence (about half of the 30-minute
+GitHub's own scheduler is unreliable at this cadence (about half of the 10-minute
 slots were dropped), so an external timer (cron-job.org job `NIJI Archive Sync`)
-dispatches the workflow every 30 minutes and the workflow itself carries no
+dispatches the workflow every 10 minutes and the workflow itself carries no
 `schedule`. Each run bills about one Actions minute, which keeps the private
 repository inside the 2,000-minute monthly allowance. `.github/workflows/update-rss.yml`
 is manual-only, kept for an RSS + Holodex refresh without the full sync; both
