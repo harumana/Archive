@@ -14,6 +14,7 @@ import { closeSheet } from './sheet.js';
 import { registerItems } from '../services/api.js';
 import { channelByToken, inUnitCalOn, isSubChannel, normKey, relatedSubChannels, shortName, subChannels, tabName, unitLabel, unitOf, unitScopeOn, unitTokensOf } from '../services/channel-model.js';
 import { customChannels, deleteCustomChannel, ensureScope, mergeCustomChannels, refreshCustomChannel, resetChannelOverride, saveChannelOverride, saveCustomChannels, saveFav, storeCustomChannel } from '../services/channels.js';
+import { dictUnitForChannel } from '../services/ledger-livers.js';
 import { customCache, fetchAllCustom, isPersonal } from '../services/custom-videos.js';
 import { officialColorFor, pickChannelColor } from '../services/liver-colors.js';
 import { LIVER_DICT, dictLabel, dictSearch, dictUnitFor, isRetiredLiver } from '../services/liver-dict.js';
@@ -335,6 +336,20 @@ export function openAddChannelSheet(){
   }
 
 const COLOR_PRESETS = ['#64C8F0','#9B8CFF','#FF8FB1','#F59E0B','#10B981','#3B82F6','#EF4444','#A3A3A3'];
+
+/* 팍투르즈(FAC2RS)는 두 멤버가 유튜브 채널 하나를 같이 쓴다 — 채널 색 편집에서
+   멤버 공식 색(뤼에르 #FFBDC2 · 로뷔스트 #AED8F9)을 한 번에 넣도록 전용 버튼을 둔다. */
+const FAC2RS_MEMBER_COLORS = [
+  { name: '뤼에르', color: '#FFBDC2' },
+  { name: '로뷔스트', color: '#AED8F9' }
+];
+
+function fac2rsMembersOf(c){
+  if (!c) return null;
+  const unit = dictUnitForChannel(c);
+  const key = String((unit && unit.key) || '').toLowerCase();
+  return (c.id === 'facs' || key === 'fac2rs') ? FAC2RS_MEMBER_COLORS : null;
+}
 
 export function sheetHeadHtml(title, sub){
     return `<div class="sheet-head"><b style="font-size:15.5px">${esc(title)}</b>` +
@@ -1018,6 +1033,8 @@ function openChannelEdit(id){
       if (l && !grpSuggest.some(g => normKey(g) === normKey(l))) grpSuggest.push(l);
     });
     const curColor = /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '#64C8F0';
+    const curHex = curColor.toUpperCase();
+    const facMembers = fac2rsMembersOf(c);
     const unitToggle = {t: '유닛 · 그룹 달력으로 보여주기', e: '켜면 유닛 달력에도 이 채널이 함께 떠요.'};
     editBody.innerHTML = sheetHeadHtml('채널 편집', '') +
       `<div class="ed-hero"><span class="ed-av${c.avatar ? ' has-img' : ''}" id="edAv" style="--c:${esc(curColor)}">${c.avatar ? `<i class="av-fb">${esc(avatarText(c))}</i><img src="${esc(safeImgUrl(c.avatar))}" alt="" referrerpolicy="no-referrer">` : esc(avatarText(c))}</span>` +
@@ -1029,6 +1046,15 @@ function openChannelEdit(id){
       `<div class="ed-colors"><input type="color" id="edColor" value="${esc(curColor.toLowerCase())}" aria-label="채널 색">` +
         COLOR_PRESETS.map(p => `<button type="button" class="ed-sw" data-sw="${p}" style="background:${p}" aria-label="${p}"></button>`).join('') +
       `</div>` +
+      (facMembers
+        ? `<div class="ed-mem-colors" role="group" aria-label="FAC2RS 멤버 색">` +
+            facMembers.map(m => {
+              const on = normHex(m.color) === curHex;
+              return `<button type="button" class="ed-mem${on ? ' on' : ''}" data-mem-color="${m.color}" style="--c:${m.color}" aria-pressed="${on ? 'true' : 'false'}">` +
+                `<i class="ed-mem-sw" aria-hidden="true"></i>${esc(m.name)}</button>`;
+            }).join('') +
+          `</div>`
+        : '') +
       `<div class="ed-hex-row">` +
         `<input class="ed-input ed-hex" id="edColorHex" maxlength="7" value="${esc(curColor.toUpperCase())}" placeholder="#64C8F0" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="컬러코드 직접 입력">` +
         `<button type="button" class="ed-auto" id="edColorAuto">${officialColorFor(c.ja, c.name, c.ytName, c.handle, c.alias, c.id) ? '공식 색 적용' : '프사 색 자동'}</button>` +
@@ -1072,6 +1098,11 @@ function openChannelEdit(id){
       if (colorInp) colorInp.value = h.toLowerCase();
       if (hexInp && !keepHex) hexInp.value = h;
       if (av) av.style.setProperty('--c', h);
+      editBody.querySelectorAll('[data-mem-color]').forEach(b => {
+        const on = normHex(b.dataset.memColor) === h;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
       return h;
     };
     const setNameShown = () => {
@@ -1081,6 +1112,9 @@ function openChannelEdit(id){
     if (nameInp) nameInp.addEventListener('input', setNameShown);
     editBody.querySelectorAll('[data-sw]').forEach(sw => {
       sw.onclick = () => syncColor(sw.dataset.sw);
+    });
+    editBody.querySelectorAll('[data-mem-color]').forEach(b => {
+      b.onclick = () => syncColor(b.dataset.memColor);
     });
     if (colorInp) colorInp.addEventListener('input', () => syncColor(colorInp.value, true));
     if (hexInp) {

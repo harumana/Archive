@@ -509,6 +509,15 @@ width:40px;height:34px;border:1px solid var(--line);border-radius:10px;backgroun
 }
 .ed-sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--line);flex:none}
 .ed-sw:active{transform:scale(.92)}
+.ed-mem-colors{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0 2px}
+.ed-mem{
+display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px 0 7px;
+border:1px solid var(--line);border-radius:999px;background:var(--bg2);
+color:var(--ink);font-family:inherit;font-size:12px;font-weight:800;letter-spacing:-.01em;
+}
+.ed-mem-sw{width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 70%,#000 12%);flex:none}
+.ed-mem.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--bg2));box-shadow:0 0 0 1px var(--c)}
+.ed-mem:active{transform:scale(.96)}
 .ed-hex-row{display:flex;align-items:center;gap:7px;margin-top:7px}
 .ed-hex{
 flex:1;min-width:0;text-transform:uppercase;letter-spacing:.05em;
