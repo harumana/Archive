@@ -1,11 +1,11 @@
 name: 아카이브 자동 수집 (Subs → RSS → Holodex → Setlist)
 
-# 30분 주기 — 비공개 저장소 Actions 무료 한도(월 2,000분)에 맞춘 주기.
-# 깨우는 쪽은 외부 타이머(cron-job.org `NIJI Archive Sync`, 30분) 하나만 쓴다.
-# GitHub 자체 schedule 은 같은 일을 한 번 더 돌려 분을 두 배로 쓰고, 30분 슬롯도 절반쯤
+# 10분 주기 — 비공개 저장소 Actions 무료 한도(월 2,000분)에 맞춘 주기.
+# 깨우는 쪽은 외부 타이머(cron-job.org `NIJI Archive Sync`, 10분) 하나만 쓴다.
+# GitHub 자체 schedule 은 같은 일을 한 번 더 돌려 분을 두 배로 쓰고, 10분 슬롯도 절반쯤
 # 건너뛰어서 쓰지 않는다. cron-job.org 가 멈추면 아래 schedule 주석을 풀어 대신 돌린다.
 #   schedule:
-#     - cron: '*/30 * * * *'
+#     - cron: '*/10 * * * *'
 on:
   workflow_dispatch:
 
