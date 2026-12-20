@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21T03:21:18+09:00",
+ "updated": "2026-12-21T06:41:58+09:00",
  "channels": [
   {
    "id": "mana",
@@ -343,6 +343,18 @@
    "color": "#00C853",
    "unit": "",
    "ytChannelId": "UCtest",
+   "core": false,
+   "avatar": "",
+   "from": "subs:jjoo"
+  },
+  {
+   "id": "lucakaneshiro",
+   "name": "루카 카네시로",
+   "ja": "루카 카네시로",
+   "emoji": "📺",
+   "color": "#D4AF37",
+   "unit": "",
+   "ytChannelId": "UC7Gb7Uawe20QyFibhLl1lzA",
    "core": false,
    "avatar": "",
    "from": "subs:jjoo"
