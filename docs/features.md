@@ -410,3 +410,14 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **채널 색 세로선** — 유닛 채널(리지지 등)·커스텀 채널·채널 편집에서 사용자가 고른 색까지 `chObj(it).color` 그대로 `--q-edge`/`--q-edge-dark`에 넣습니다(화자 추측 없음, 유닛은 현재 채널 색 하나로 통일). `quoteEdgeColors()`(`src/core/utils/color.js`)는 라이트(#f6f7f9)·다크(#161920) 배경에서 약 3:1 대비가 되도록 HSL 색상·채도를 유지한 채 명도만 보정하고, 순백·순흑처럼 극단적인 색에서 명도 보정 루프가 첫 단계에 멈추던 버그를 고쳤습니다.
 - **데이터** — `data/summaries/3099C-BYOt0.json`(타이가 12/19)의 `설날 요리`·`설날 재료`·`설날에는 인사 때문에`를 `새해 요리`·`새해 음식 재료`·`새해에는 인사 때문에`로, `리지의 멤버`를 `리지지 멤버`로 교정했습니다.
 - **검증** — 로컬 빌드에서 리지지 멘겐 `nISVE-pJzHs`(6개), 팍투르즈 `jzkfbDQhwtw`(9개·사용자 지정 색 `#A5D6A7`), `sK_TpGWkRP4` `│` 줄(5개), 커스텀 채널(3개), `xIpYVHizvYE` quotes 배열(13개), `3099C-BYOt0`(4개)을 라이트·다크로 열어 `.q-item` 왼쪽 세로선 `border-left-color`가 `quoteEdgeColors()` 값과 일치하고 빈 박스가 없는 것을 확인했습니다(`scripts/test-summary.mjs` 43건 통과).
+
+## 일정 연동 LIVE — 외부 게스트 생방·녹화 공개 (v2.2.59)
+
+- **무엇** — 방송 탭 맨 위 `LIVE` 줄이 Holodex 생방 목록뿐 아니라 `data/schedules.json` 일정에 유튜브 링크가 걸린 **외부 채널 게스트 출연·녹화 공개**도 잡아 `● 레오`처럼 띄웁니다. 레오의 12/20 22:30 `ミューコミVR`(VMwvWlmcRKY)처럼 내 라이버가 남의 채널에 나가는 방송, 정해진 시각에 공개되는 녹화 영상이 대상입니다. 해당 채널 아바타(세로 레일)에도 빨간 라이브 점이 붙습니다.
+- **대상 판정** — 날짜가 오늘/어제(KST, 자정 넘김 포함)이고, `videoId` 또는 유튜브 `url`/`videoUrl`에서 11자 영상 ID가 나오며, `ch` 또는 `targets` 중 하나가 켜 둔 채널(`isChannelOn`)인 일정. 링크가 다른 날의 참고 영상(예: 내일 방송 예고에 오늘 아침 방송 링크)을 가리키면 영상 시작이 슬롯과 ±6시간 밖이라 걸러집니다(시간 미정이면 같은 날만).
+- **실제 생방/프리미어** — 워커 `archive-yt-proxy`에 `/video?id=…`(YouTube Data API 1 unit, 60초 캐시)를 추가해 지금 `live`인지 확인합니다. 상태가 `live`면 실제 시작이 조금 빨라도 표시합니다.
+- **녹화 공개(길이만큼)** — `startTime <= now <= startTime + durationSec` 동안 표시합니다. `durationSec`는 일정에 적힌 값 → 워커가 준 실제 길이 → 없을 때만 60분 fallback 순서. 길이를 아는 경우 그 시각이 **하드 종료**라서, 마지막 상태 확인이 아직 `live`여도 `start + durationSec`이 지나면 내려갑니다. fallback 60분만 있을 때는 실제 생방이 계속되는 동안 유지합니다.
+- **새로고침 없이 자동 종료** — `renderLiveStrip()`이 다음 경계(시작/종료)에 맞춘 `setTimeout`과 30초 주기 재평가를 겁니다(탭을 벗어나면 해제, `visibilitychange`에서 즉시 재평가). 앱을 열어 둔 채 종료 시각이 지나면 상단 줄에서 사라지고 레일 점도 함께 꺼집니다.
+- **중복 방지** — Holodex 생방 목록에 같은 영상 ID가 이미 있거나, 같은 켜 둔 채널이 이미 생방 중이면 일정 쪽은 따로 띄우지 않습니다. 상세(`Live Now`) 시트의 Favorites 에도 같은 항목이 들어갑니다.
+- **데이터·수집** — `data/schedules.json`의 `sched_20261220_2230_reo_mc1242`는 `url`을 YouTube 링크(`VMwvWlmcRKY`)로 바꾸고 원래 X 트윗은 `sourceUrl`에 남겼으며 `videoId`·`durationSec`·`isLive`를 넣었습니다. 생방 중에는 YouTube가 길이를 `P0D`(0)로 주므로 `durationSec`은 최근 회차(7,484~7,768초) 평균 7590초로 두었고, 생방이 끝나면 `scripts/fetch_schedule_videos.py`가 실제 길이로 바꿉니다. 이 스크립트는 `scripts/fetch_rss.py`가 함께 호출하므로 `sync-archive.yml`의 10분 수집에서 오늘·미래 일정의 영상 상태(`isLive`·`durationSec`)를 채웁니다(워커 `/video` → Holodex → watch 페이지 폴백, 0인 길이로 덮어쓰지 않음, 참고 영상 길이로 덮지 않음).
+- **테스트** — `scripts/test-schedule-live.mjs` 58건, `scripts/test_fetch_schedule_videos.py` 11건. 로컬·실배포 Playwright(390×844, `?preset=jjoo`, 연주 님 채널 구성을 시드)에서 `● 레오`·레일 점·상세 시트, 종료 시각 도달 후 새로고침 없이 자동 제거(창 열고 대기 중 사라짐, `window.__marker` 유지), 시작 전·종료 후 숨김을 확인했습니다.

@@ -143,6 +143,12 @@ export function setCatalogLivers(list){
     });
   }
 
+/* 카탈로그 채널(커스텀으로 다시 추가한 채널 포함)의 유튜브 채널 ID → 기본 채널 id.
+   커스텀 레오 채널(yt_UCcYrL_…)을 기본 `reo` 로 이어 표기·이름을 맞출 때 쓴다. */
+export function catalogIdForYt(yt){
+    return (yt && CATALOG_LIVER_BY_YT.get(String(yt))) || '';
+  }
+
 export function normalizeCustomChannels(){
     let list = null;
     try { list = JSON.parse(store.getItem('bg_custom_ch') || '[]'); } catch (e) { return []; }

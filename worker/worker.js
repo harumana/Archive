@@ -18,6 +18,12 @@
  *   → { ok, org, hours, source:'holodex'|'nijisanji', counts, live[], upcoming[] }
  *   Holodex가 4.5초 안에 응답하지 않거나 오류면 니지산지 공식 스케줄(nijisanji.jp/streams)로 자동 폴백.
  *
+ * 영상 상태·길이 (일정 연동 LIVE)
+ *   GET /video?id=VMwvWlmcRKY  ·  GET /video?ids=a,b  (50개까지, 60초 캐시)
+ *   → { ok, fetchedAt, videos:[{ id, title, chId, chName, status, liveStatus, isLive,
+ *        start, scheduledStartTime, actualStartTime, actualEndTime, durationSec }], missing[] }
+ *   YouTube Data API videos (snippet,contentDetails,liveStreamingDetails). 생방 중 durationSec 0.
+ *
  * 환경 변수(Secret): YT_API_KEY  — YouTube Data API v3 키 (코드에 하드코딩 금지)
  * 선택 변수: ALLOW_ORIGIN (기본 *), CACHE_TTL (초, 기본 1800)
  */
@@ -30,6 +36,9 @@ const DEFAULT_MAX_PAGES = 18;   // 한 번에 18페이지 = 900개 (무료 플�
 const HOLODEX = 'https://holodex.net/api/v2';
 const HOLODEX_TTL = 90;         // 초 — 생방 목록은 90초면 충분하다
 const HOLODEX_DEFAULT_LIMIT = 50;
+
+/* ── 영상 한 건의 상태·길이 (일정에 걸린 외부 영상 LIVE 판정) ── */
+const VIDEO_TTL = 60;           // 초 — 생방 상태는 1분이면 충분하다
 
 /* ── 니지산지 공식 스케줄 (홀덱스 폴백) ─────────────────────
  * https://www.nijisanji.jp/streams 의 <script id="__NEXT_DATA__"> 안
@@ -583,6 +592,67 @@ async function handleHolodex(params, env) {
   return res;
 }
 
+/* /video?id=VMwvWlmcRKY 또는 /video?ids=a,b
+   → 일정(schedules.json)에 걸린 유튜브 영상이 지금 생방·프리미어인지, 끝났으면
+   실제 길이(durationSec)가 얼마인지 YouTube Data API(videos)로 확인한다.
+   60초 캐시. 한 번에 50개까지. */
+function videoIdsOf(params){
+  const raw = `${params.get('ids') || ''},${params.get('id') || ''}`;
+  const out = [];
+  raw.split(',').map(s => s.trim()).filter(Boolean).forEach(id => {
+    if (/^[A-Za-z0-9_-]{11}$/.test(id) && !out.includes(id)) out.push(id);
+  });
+  return out.slice(0, 50);
+}
+
+async function handleVideo(params, env){
+  const ids = videoIdsOf(params);
+  if (!ids.length) throw new UserError(400, 'missing_video', 'id=... 또는 ids=a,b (11자 유튜브 영상 ID) 가 필요합니다.');
+  const sorted = ids.slice().sort();
+  const cacheUrl = `https://archive-yt-proxy/video?ids=${sorted.join(',')}`;
+  const cache = (typeof caches !== 'undefined' && caches && caches.default) ? caches.default : null;
+  const cacheKey = new Request(cacheUrl, { method: 'GET' });
+  if (cache) {
+    const hit = await cache.match(cacheKey);
+    if (hit) {
+      const res = new Response(hit.body, hit);
+      res.headers.set('X-Archive-Cache', 'HIT');
+      Object.entries(corsHeaders(env)).forEach(([k, v]) => res.headers.set(k, v));
+      return res;
+    }
+  }
+
+  const r = await ytGet(env, 'videos', { part: 'snippet,contentDetails,liveStreamingDetails', id: ids.join(',') });
+  const byId = new Map();
+  (r.items || []).forEach(v => {
+    const sn = v.snippet || {};
+    const cd = v.contentDetails || {};
+    const ls = v.liveStreamingDetails || {};
+    const liveStatus = sn.liveBroadcastContent || 'none';   // live | upcoming | none
+    byId.set(v.id, {
+      id: v.id,
+      title: String(sn.title || '').trim(),
+      chId: sn.channelId || '',
+      chName: String(sn.channelTitle || '').trim(),
+      status: liveStatus === 'live' ? 'live' : (liveStatus === 'upcoming' ? 'upcoming' : 'past'),
+      liveStatus,
+      isLive: liveStatus === 'live',
+      start: ls.actualStartTime || ls.scheduledStartTime || '',
+      scheduledStartTime: ls.scheduledStartTime || '',
+      actualStartTime: ls.actualStartTime || '',
+      actualEndTime: ls.actualEndTime || '',
+      durationSec: isoDurationToSec(cd.duration),
+      durationIso: cd.duration || '',
+    });
+  });
+  const videos = ids.map(id => byId.get(id)).filter(Boolean);
+  const missing = ids.filter(id => !byId.has(id));
+  const body = { ok: true, fetchedAt: new Date().toISOString(), videos, missing };
+  const res = json(body, 200, env, { 'Cache-Control': `public, max-age=${VIDEO_TTL}` });
+  if (cache) { try { await cache.put(cacheKey, res.clone()); } catch (e) { /* 캐시 실패는 무시 */ } }
+  return res;
+}
+
 /* ── X(트위터) 트윗 한 건 ──────────────────────────────── */
 const FXT = 'https://api.fxtwitter.com';
 const X_TTL = 600;              // 초 — 트윗 본문은 잘 안 바뀐다
@@ -721,6 +791,15 @@ async function handleRequest(request, env) {
   if (/\/holodex\/live\/?$/.test(url.pathname)) {
     try {
       return await handleHolodex(params, env);
+    } catch (e) {
+      return fail(e, env);
+    }
+  }
+
+  // 일정에 걸린 유튜브 영상의 생방 상태·길이 — 키는 서버 시크릿(YT_API_KEY)으로만
+  if (/\/video\/?$/.test(url.pathname)) {
+    try {
+      return await handleVideo(params, env);
     } catch (e) {
       return fail(e, env);
     }
@@ -979,4 +1058,4 @@ export default {
   },
 };
 
-export { handleRequest, handleHolodex, handleXTweet, xTweetId, parseTarget, isoDurationToSec, secToHms, kst, hxBranch, fetchNijisanjiLive, nijiVideoId };
+export { handleRequest, handleHolodex, handleVideo, handleXTweet, xTweetId, parseTarget, isoDurationToSec, secToHms, kst, hxBranch, fetchNijisanjiLive, nijiVideoId, videoIdsOf };

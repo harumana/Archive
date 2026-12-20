@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""일정 영상 상태 갱신 테스트 — 영상 ID 추출 · 슬롯 대조 · isLive/durationSec 갱신.
+
+실행: python3 scripts/test_fetch_schedule_videos.py
+"""
+import sys
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import fetch_schedule_videos as fsv  # noqa: E402
+
+
+def kst_ms(y, mo, d, h, mi, s=0):
+    return int(datetime(y, mo, d, h, mi, s, tzinfo=timezone(timedelta(hours=9))).timestamp() * 1000)
+
+
+NOW = kst_ms(2026, 12, 20, 22, 54)
+REO = {
+    'id': 'sched_20261220_2230_reo_mc1242',
+    'ch': 'yt_UCcYrL_GQe8X8K2ARhw_Syww',
+    'targets': ['reo', 'yt_UCcYrL_GQe8X8K2ARhw_Syww'],
+    'date': '2026-12-20', 'time': '22:30',
+    'url': 'https://www.youtube.com/watch?v=VMwvWlmcRKY',
+    'videoId': 'VMwvWlmcRKY', 'durationSec': 7590, 'isLive': True,
+}
+LIVE_STATUS = {
+    'VMwvWlmcRKY': {'id': 'VMwvWlmcRKY', 'status': 'live', 'liveStatus': 'live',
+                    'start': '2026-12-20T13:31:13Z', 'actualStartTime': '2026-12-20T13:31:13Z',
+                    'durationSec': 0},
+}
+ENDED_STATUS = {
+    'VMwvWlmcRKY': {'id': 'VMwvWlmcRKY', 'status': 'past', 'liveStatus': 'none',
+                    'start': '2026-12-20T13:31:13Z', 'actualEndTime': '2026-12-20T15:37:00Z',
+                    'durationSec': 7592},
+}
+
+
+class VideoIdTest(unittest.TestCase):
+    def test_urls(self):
+        self.assertEqual(fsv.youtube_video_id('https://www.youtube.com/watch?v=VMwvWlmcRKY'), 'VMwvWlmcRKY')
+        self.assertEqual(fsv.youtube_video_id('https://www.youtube.com/live/VMwvWlmcRKY?si=x'), 'VMwvWlmcRKY')
+        self.assertEqual(fsv.youtube_video_id('https://youtu.be/VMwvWlmcRKY'), 'VMwvWlmcRKY')
+        self.assertEqual(fsv.youtube_video_id('https://www.youtube.com/shorts/VMwvWlmcRKY'), 'VMwvWlmcRKY')
+        self.assertEqual(fsv.youtube_video_id('VMwvWlmcRKY'), 'VMwvWlmcRKY')
+        self.assertEqual(fsv.youtube_video_id('https://x.com/a/status/1'), '')
+        self.assertEqual(fsv.youtube_video_id('https://www.youtube.com/watch?v=short'), '')
+        self.assertEqual(fsv.youtube_video_id(''), '')
+
+    def test_schedule_video_id(self):
+        self.assertEqual(fsv.schedule_video_id(REO), 'VMwvWlmcRKY')
+        self.assertEqual(fsv.schedule_video_id({'url': 'https://www.youtube.com/watch?v=lAwzNYq4T9w'}), 'lAwzNYq4T9w')
+        self.assertEqual(fsv.schedule_video_id({'url': 'https://x.com/a/status/1',
+                                                'videoUrl': 'https://youtu.be/VMwvWlmcRKY'}), 'VMwvWlmcRKY')
+        self.assertEqual(fsv.schedule_video_id({'url': 'https://x.com/a/status/1'}), '')
+
+
+class SlotTest(unittest.TestCase):
+    def test_schedule_start_kst(self):
+        self.assertEqual(fsv.schedule_start_ms(REO), kst_ms(2026, 12, 20, 22, 30))
+        self.assertIsNone(fsv.schedule_start_ms({'date': '2026-12-20', 'time': '미정'}))
+
+    def test_matches_slot(self):
+        self.assertTrue(fsv.matches_slot(REO, fsv.parse_ms('2026-12-20T13:31:13Z')))
+        self.assertFalse(fsv.matches_slot(REO, fsv.parse_ms('2026-12-19T11:52:23Z')))
+        self.assertFalse(fsv.matches_slot(REO, kst_ms(2026, 12, 20, 7, 0)))
+        undated = {'date': '2026-12-21', 'time': '미정'}
+        self.assertFalse(fsv.matches_slot(undated, kst_ms(2026, 12, 20, 7, 1, 45)))
+        self.assertTrue(fsv.matches_slot(undated, kst_ms(2026, 12, 21, 0, 5)))
+
+
+class UpdateSchedulesTest(unittest.TestCase):
+    def test_live_keeps_duration(self):
+        sc = [dict(REO)]
+        changed = fsv.update_schedules(sc, LIVE_STATUS, now_ms=NOW)
+        self.assertFalse(changed)
+        self.assertTrue(sc[0]['isLive'])
+        self.assertEqual(sc[0]['durationSec'], 7590)
+
+    def test_ended_fills_actual_duration_and_clears_live(self):
+        sc = [dict(REO)]
+        later = kst_ms(2026, 12, 21, 0, 40)
+        changed = fsv.update_schedules(sc, ENDED_STATUS, now_ms=later)
+        self.assertTrue(changed)
+        self.assertFalse(sc[0]['isLive'])
+        self.assertEqual(sc[0]['durationSec'], 7592)
+
+    def test_live_without_duration_does_not_write_zero(self):
+        sc = [dict(REO)]
+        del sc[0]['durationSec']
+        fsv.update_schedules(sc, LIVE_STATUS, now_ms=NOW)
+        self.assertNotIn('durationSec', sc[0])
+        self.assertTrue(sc[0]['isLive'])
+
+    def test_reference_video_from_another_day_is_not_this_slot(self):
+        ref = {'id': 'sched_20261221_mana_stream_resume', 'date': '2026-12-21', 'time': '미정',
+               'url': 'https://www.youtube.com/watch?v=smp72NYFX4c', 'isLive': True, 'durationSec': 999}
+        sc = [ref]
+        st = {'smp72NYFX4c': {'id': 'smp72NYFX4c', 'status': 'past', 'start': '2026-12-19T22:01:45Z', 'durationSec': 7511}}
+        fsv.update_schedules(sc, st, now_ms=NOW)
+        self.assertFalse(ref['isLive'])
+        self.assertEqual(ref['durationSec'], 999)   # 참고 영상 길이로 덮지 않는다
+
+    def test_past_schedule_clears_live(self):
+        old = dict(REO, date='2026-12-18')
+        sc = [old]
+        fsv.update_schedules(sc, LIVE_STATUS, now_ms=NOW)
+        self.assertFalse(old['isLive'])
+
+    def test_undated_same_day_live(self):
+        sc = [{'id': 'x', 'date': '2026-12-20', 'time': '미정', 'url': 'https://www.youtube.com/watch?v=lAwzNYq4T9w'}]
+        st = {'lAwzNYq4T9w': {'id': 'lAwzNYq4T9w', 'status': 'live', 'start': '2026-12-20T13:00:00Z', 'durationSec': 0}}
+        fsv.update_schedules(sc, st, now_ms=NOW)
+        self.assertTrue(sc[0]['isLive'])
+
+    def test_no_video_url_untouched(self):
+        sc = [{'id': 'x', 'date': '2026-12-20', 'time': '22:30', 'url': 'https://x.com/a/status/1'}]
+        self.assertFalse(fsv.update_schedules(sc, LIVE_STATUS, now_ms=NOW))
+        self.assertNotIn('isLive', sc[0])
+
+
+if __name__ == '__main__':
+    unittest.main()

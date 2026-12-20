@@ -296,6 +296,15 @@ def main():
     ch_meta = {c['id']: c for c in channels}
     unit_map = unit_keyword_map(channels)
 
+    # 일정에 걸린 유튜브 영상의 생방 상태·길이 (schedules.json) — 새 RSS 영상이 없어도
+    # 여기서 갱신해 둔다. 실패해도 RSS 수집은 그대로 진행한다.
+    if not args.channel:
+        try:
+            from fetch_schedule_videos import update_file as update_schedule_videos
+            update_schedule_videos(dry_run=args.dry_run, verbose=args.verbose)
+        except Exception as e:
+            print(f'일정 영상 상태 갱신 실패: {e}', file=sys.stderr)
+
     # 채널별 방송 로드
     store = {}
     existing_by_id = {}

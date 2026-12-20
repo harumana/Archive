@@ -8,18 +8,23 @@ import { GEAR_SVG, GLOBE_SVG, PLACEHOLDER, STAR_SVG } from '../core/icons.js';
 import { normalizeBlocked, toggleLiveBlock, visibleLiveStreams } from '../core/live-block.js';
 import { isMineStation, stationYtIds } from '../core/live-station.js';
 import { capGuestLive, liveGuestLabel, liveNameList } from '../core/live-title.js';
+import { scheduleInDateWindow, scheduleIsMine, scheduleLiveInfo, scheduleVideoId } from '../core/schedule-live.js';
 import { S } from '../core/store.js';
 import { TODAY, esc, pad2 } from '../core/utils/format.js';
 import { safeImgUrl, safeUrl } from '../core/utils/url.js';
 import { closeSheet } from './sheet.js';
 import { proxyBase } from '../services/custom-videos.js';
+import { isChannelOn } from '../services/channel-model.js';
+import { catalogIdForYt } from '../services/channels.js';
 import { isUnitChannel, liveMineChannels, liveSourceTag, matchLiveChannel, matchLiveChannels } from '../services/live-match.js';
 import { LIVER_DICT, dictSearch } from '../services/liver-dict.js';
 import { store } from '../core/storage.js';
 
 const LIVE_TTL = 90 * 1000;
+const LIVE_TICK_MS = 30 * 1000;
 
-const LIVE = {data: null, at: 0, loading: false, err: '', filter: 'all', blockPanel: false, blockQ: ''};
+const LIVE = {data: null, at: 0, loading: false, err: '', filter: 'all', blockPanel: false, blockQ: '', sched: null};
+let liveTimer = 0;
 
 function liveMyMap(){
     const m = new Map();
@@ -31,6 +36,7 @@ function liveMyMap(){
   }
 
 function liveChName(item, map){
+    if (item && item.schedName) return String(item.schedName).trim();
     const c = map && map.get(item.chId);
     if (c) return String(c.alias || SHORT_NAMES[c.id] || c.name || '').trim();
     const gs = matchLiveChannels(item);
@@ -103,15 +109,160 @@ function liveMineIds(d, map){
     return ids;
   }
 
-/* 방송 탭 레일의 라이브 빨간 점 — 지금 생방 중인 내 채널 id 들을 DOM 이벤트로 알려 준다.
-   상시(Station·24h) 스트림은 점을 계속 켜 두지 않는다. */
-function publishRailLive(d, map, ids){
+/* ── 일정에 걸린 외부 영상(게스트 출연·녹화 공개) ───────────────── */
+
+function scheduleCandidates(nowMs){
+    const n = Number.isFinite(nowMs) ? nowMs : Date.now();
+    const list = Array.isArray(S.schedules) ? S.schedules : [];
+    return list.filter(sc => sc && scheduleVideoId(sc) && scheduleInDateWindow(sc, n) && scheduleIsMine(sc, isChannelOn));
+  }
+
+function scheduleRemoteOf(videoId){
+    const byId = (LIVE.sched && LIVE.sched.byId) || {};
+    return byId[videoId] || null;
+  }
+
+/* A schedule entry's switched-on channel records.
+   targets carries both a built-in channel (`reo`) and a custom one (`yt_UC…`);
+   whichever is on for this device takes part. */
+function scheduleMyChannels(sc){
+    const ids = [sc.ch].concat(Array.isArray(sc.targets) ? sc.targets : []).filter(Boolean);
+    const seen = new Set(), out = [];
+    ids.forEach(id => {
+      if (seen.has(id) || !isChannelOn(id)) return;
+      seen.add(id);
+      const c = S.chMap[id];
+      if (c) out.push(c);
+    });
+    return out;
+  }
+
+/* Short label for a schedule LIVE pill: the user's alias first, then the Korean
+   tab name (`레오`), also for a custom channel that mirrors a catalog liver. */
+function scheduleChLabel(sc){
+    const list = scheduleMyChannels(sc);
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      const cat = catalogIdForYt(c.channelId || c.ytChannelId || '') || c.id;
+      const nm = c.alias || TAB_NAMES[cat] || TAB_NAMES[c.id] || SHORT_NAMES[cat] || SHORT_NAMES[c.id] || c.name;
+      if (nm) return String(nm).trim();
+    }
+    const ids = [sc.ch].concat(Array.isArray(sc.targets) ? sc.targets : []).filter(Boolean);
+    for (let i = 0; i < ids.length; i++) {
+      const nm = TAB_NAMES[ids[i]] || SHORT_NAMES[ids[i]];
+      if (nm) return String(nm).trim();
+    }
+    return String(sc.title || '').trim() || '일정';
+  }
+
+function scheduleLiveItem(sc, info){
+    const chans = scheduleMyChannels(sc);
+    const c = chans[0] || null;
+    const label = scheduleChLabel(sc);
+    const remote = scheduleRemoteOf(info.videoId) || {};
+    return {
+      id: info.videoId,
+      title: info.title || sc.title || '',
+      chId: (c && (c.ytChannelId || c.channelId)) || sc.ch || '',
+      chName: label,
+      schedName: label,
+      views: Number(remote.liveViewers) || 0,
+      start: info.start || '',
+      actual: info.actual || '',
+      status: 'live',
+      type: 'stream',
+      branch: 'JP',
+      photo: '',
+      org: 'Nijisanji',
+      schedId: sc.id,
+      sched: sc
+    };
+  }
+
+/* Schedule entries that belong on the LIVE strip right now. A video already in
+   the Holodex live list (same id, or the same switched-on channel already live)
+   stays only once, as the Holodex item. */
+function scheduleLiveItems(d, map, nowMs, ids){
+    const cands = scheduleCandidates(nowMs);
+    if (!cands.length) return [];
+    const liveList = (d && d.live) || [];
+    /* Only a Holodex item that is itself on my strip can duplicate the schedule
+       pill — an unrelated stream with the same id is not shown anyway. */
+    const mineLive = ids ? liveList.filter(x => x && ids.has(x.id)) : liveList;
     const out = [];
+    cands.forEach(sc => {
+      const vid = scheduleVideoId(sc);
+      const info = scheduleLiveInfo(sc, scheduleRemoteOf(vid), nowMs, isChannelOn);
+      if (!info || !info.active) return;
+      if (mineLive.some(x => x.id === info.videoId)) return;
+      const mineIds = new Set(scheduleMyChannels(sc).map(c => c.id));
+      const dup = mineIds.size && mineLive.some(x => {
+        const c = liveMineCh(x, map);
+        return !!(c && mineIds.has(c.id));
+      });
+      if (dup) return;
+      out.push(scheduleLiveItem(sc, info));
+    });
+    return out;
+  }
+
+/* Switched-on channels of every active schedule entry — the rail dot follows
+   the schedule even when the pill itself was deduplicated against Holodex. */
+function scheduleActiveRailIds(nowMs){
+    const out = [];
+    scheduleCandidates(nowMs).forEach(sc => {
+      const vid = scheduleVideoId(sc);
+      const info = scheduleLiveInfo(sc, scheduleRemoteOf(vid), nowMs, isChannelOn);
+      if (!info || !info.active) return;
+      scheduleMyChannels(sc).forEach(c => { if (c.id && out.indexOf(c.id) < 0) out.push(c.id); });
+    });
+    return out;
+  }
+
+/* When the next schedule window opens or closes (epoch ms), for the timer. */
+function nextScheduleBoundary(nowMs){
+    let next = Infinity;
+    scheduleCandidates(nowMs).forEach(sc => {
+      const vid = scheduleVideoId(sc);
+      const info = scheduleLiveInfo(sc, scheduleRemoteOf(vid), nowMs, isChannelOn);
+      if (!info) return;
+      if (info.active && info.endMs != null && info.endMs > nowMs) next = Math.min(next, info.endMs);
+      else if (!info.active && info.startMs != null && info.startMs > nowMs) next = Math.min(next, info.startMs);
+    });
+    return next;
+  }
+
+function clearLiveTimer(){
+    if (liveTimer) { clearTimeout(liveTimer); liveTimer = 0; }
+  }
+
+/* Re-evaluate the strip at the next window boundary and at least every 30s, so a
+   schedule LIVE entry leaves the bar at `start + durationSec` (and a new one
+   appears at its start) while the app stays open without a refresh. */
+function armLiveTimer(nowMs){
+    clearLiveTimer();
+    if (S.tab !== 'cal' || !(S.channels && S.channels.length)) return;
+    let delay = LIVE_TICK_MS;
+    const nb = nextScheduleBoundary(nowMs);
+    if (Number.isFinite(nb)) delay = Math.min(delay, Math.max(500, nb - nowMs + 400));
+    liveTimer = setTimeout(() => {
+      liveTimer = 0;
+      if (S.tab !== 'cal') return;
+      renderLiveStrip();
+    }, delay);
+  }
+
+/* 방송 탭 레일의 라이브 빨간 점 — 지금 생방 중인 내 채널 id 들을 DOM 이벤트로 알려 준다.
+   상시(Station·24h) 스트림은 점을 계속 켜 두지 않는다. 일정에 걸린 외부 영상도 포함. */
+function publishRailLive(d, map, ids, schedRailIds){
+    const out = [];
+    const add = id => { if (id && out.indexOf(id) < 0) out.push(id); };
     (d.live || []).forEach(x => {
       if (!x || !ids.has(x.id) || isAlwaysOnLive(x)) return;
       const c = liveMineCh(x, map);
-      if (c && c.id && out.indexOf(c.id) < 0) out.push(c.id);
+      if (c && c.id) add(c.id);
     });
+    (schedRailIds || []).forEach(add);
     try { document.dispatchEvent(new CustomEvent('archive:live', {detail: out})); } catch (e) {}
   }
 
@@ -160,25 +311,43 @@ function liveWatchUrl(id){ return `https://www.youtube.com/watch?v=${encodeURICo
 
 async function loadLive(force){
     if (LIVE.loading) return;
-    if (!force && LIVE.data && Date.now() - LIVE.at < LIVE_TTL) return;
+    if (!force && LIVE.at && Date.now() - LIVE.at < LIVE_TTL) return;
     LIVE.loading = true;
-    if (!LIVE.data) renderLiveStrip();
-    try {
-      const res = await fetch(`${proxyBase()}/holodex/live?org=Nijisanji&hours=24&limit=250`, {cache: 'no-store'});
-      if (!res.ok) throw new Error('live ' + res.status);
-      const d = await res.json();
-      if (!d || !d.ok) throw new Error('live payload');
-      LIVE.data = {live: d.live || [], upcoming: d.upcoming || []};
-      LIVE.at = Date.now();
+    if (!LIVE.data && !LIVE.sched) renderLiveStrip();
+    const now = Date.now();
+    const videoIds = Array.from(new Set(scheduleCandidates(now).map(scheduleVideoId).filter(Boolean)));
+    const base = proxyBase();
+    const liveReq = fetch(`${base}/holodex/live?org=Nijisanji&hours=24&limit=250`, {cache: 'no-store'})
+      .then(res => { if (!res.ok) throw new Error('live ' + res.status); return res.json(); })
+      .then(d => { if (!d || !d.ok) throw new Error('live payload'); return {live: d.live || [], upcoming: d.upcoming || []}; });
+    const schedReq = videoIds.length
+      ? fetch(`${base}/video?ids=${encodeURIComponent(videoIds.join(','))}`, {cache: 'no-store'})
+        .then(res => { if (!res.ok) throw new Error('video ' + res.status); return res.json(); })
+        .then(d => {
+          if (!d || !d.ok) throw new Error('video payload');
+          const byId = {};
+          (d.videos || []).forEach(v => { if (v && v.id) byId[v.id] = v; });
+          return byId;
+        })
+      : Promise.resolve({});
+    const [hx, vd] = await Promise.allSettled([liveReq, schedReq]);
+    if (hx.status === 'fulfilled') {
+      LIVE.data = hx.value;
       LIVE.err = '';
-    } catch (e) {
+    } else {
       LIVE.err = '생방 목록을 불러오지 못했어요';
-      console.warn('live load fail', e);
-    } finally {
-      LIVE.loading = false;
-      renderLiveStrip();
-      if (sheetBack.classList.contains('open') && $('liveSheetRoot')) renderLiveSheet();
+      console.warn('live load fail', hx.reason);
     }
+    if (vd.status === 'fulfilled') {
+      LIVE.sched = {at: Date.now(), byId: vd.value || {}, err: ''};
+    } else {
+      LIVE.sched = {at: Date.now(), byId: (LIVE.sched && LIVE.sched.byId) || {}, err: 'video'};
+      console.warn('schedule video load fail', vd.reason);
+    }
+    LIVE.at = Date.now();
+    LIVE.loading = false;
+    renderLiveStrip();
+    if (sheetBack.classList.contains('open') && $('liveSheetRoot')) renderLiveSheet();
   }
 
 function isAlwaysOnLive(item){
@@ -229,11 +398,14 @@ export function renderLiveStrip(){
     if (!el) return;
     const show = S.tab === 'cal' && !!(S.channels && S.channels.length);
     el.hidden = !show;
-    if (!show) return;
-    if (!LIVE.data && !LIVE.loading) loadLive();
+    if (!show) { clearLiveTimer(); return; }
+    if (!LIVE.loading && (!LIVE.at || Date.now() - LIVE.at >= LIVE_TTL)) loadLive();
 
-    const d = LIVE.data;
-    if (!d) {
+    const nowMs = Date.now();
+    const d0 = LIVE.data;
+    const schedReady = !!(LIVE.sched && LIVE.sched.at);
+    if (!d0 && !schedReady) {
+      clearLiveTimer();
       const sig0 = LIVE.err ? 'fail' : 'loading';
       if (el.dataset.sig === sig0 && el.childElementCount) return;
       el.dataset.sig = sig0;
@@ -244,13 +416,26 @@ export function renderLiveStrip(){
       return;
     }
 
+    const d = d0 || {live: [], upcoming: []};
     const map = liveMyMap();
     const ids = liveMineIds(d, map);
-    publishRailLive(d, map, ids);
+    const schedLive = scheduleLiveItems(d, map, nowMs, ids);
+    if (!d0 && LIVE.err && !schedLive.length) {
+      clearLiveTimer();
+      if (el.dataset.sig === 'fail' && el.childElementCount) return;
+      el.dataset.sig = 'fail';
+      el.innerHTML = `<span class="ls-lead"><i class="ls-dot"></i>LIVE</span>` +
+        `<button type="button" class="ls-pill ls-all" id="liveAllBtn">다시 시도 ›</button>`;
+      const b = $('liveAllBtn');
+      if (b) b.onclick = () => loadLive(true);
+      return;
+    }
+    publishRailLive(d, map, ids, scheduleActiveRailIds(nowMs));
     const mineLiveAll = sortMineLive(d.live.filter(x => ids.has(x.id)), map);
-    const mineLive = mineLiveAll.filter(x => !isAlwaysOnLive(x));
+    const mineLive = schedLive.concat(mineLiveAll.filter(x => !isAlwaysOnLive(x)));
     const mineStations = mineLiveAll.filter(x => isAlwaysOnLive(x));
     const mineUp = sortMineUp(d.upcoming.filter(x => ids.has(x.id)), map);
+    armLiveTimer(nowMs);
     const lead = mineLive.length
       ? `<span class="ls-lead"><i class="ls-dot"></i>LIVE</span>`
       : (mineUp.length
@@ -290,7 +475,10 @@ export function renderLiveStrip(){
 
 function allLiveItems(){
     const d = LIVE.data || {live: [], upcoming: []};
-    return d.live.concat(d.upcoming);
+    const map = liveMyMap();
+    const ids = liveMineIds(d, map);
+    const sched = scheduleLiveItems(d, map, Date.now(), ids);
+    return sched.concat(d.live, d.upcoming);
   }
 
 function openLivePreview(item){
@@ -344,7 +532,7 @@ function liveGrid(list, map){
 function renderLiveSheet(){
     if (!sheetBody) return;
     if (LIVE.blockPanel) { renderLiveBlockPanel(); return; }
-    const d = LIVE.data;
+    const d = LIVE.data || ((LIVE.sched && LIVE.sched.at) ? {live: [], upcoming: []} : null);
     if (!d) {
       sheetBody.innerHTML = `<div id="liveSheetRoot"><div class="sheet-head"><h3 class="lv-h"><i class="ls-dot"></i>Live Now</h3>` +
         `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
@@ -355,8 +543,9 @@ function renderLiveSheet(){
     }
     const map = liveMyMap();
     const ids = liveMineIds(d, map);
+    const schedLive = scheduleLiveItems(d, map, Date.now(), ids);
     const mineLiveAll = sortMineLive(d.live.filter(x => ids.has(x.id)), map);
-    const mineLive = mineLiveAll.filter(x => !isAlwaysOnLive(x));
+    const mineLive = schedLive.concat(mineLiveAll.filter(x => !isAlwaysOnLive(x)));
     const mineStations = mineLiveAll.filter(x => isAlwaysOnLive(x));
     const mineUp = sortMineUp(d.upcoming.filter(x => ids.has(x.id)), map);
     const blocked = liveBlockedList();
@@ -486,5 +675,5 @@ function renderLiveBlockPanel(){
   }
 
 document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && S.tab === 'cal') loadLive();
+    if (!document.hidden && S.tab === 'cal') { renderLiveStrip(); loadLive(); }
   });
