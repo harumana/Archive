@@ -1,0 +1,23 @@
+name: 방송 요약 PR 변경 감지
+
+# public 저장소(harumana/Archive)에서는 GitHub 정책상 pull_request_target 이 기본 차단된다.
+# 그래서 이 워크플로는 pull_request 이벤트로 "요약 PR 이 바뀌었다"는 신호만 보내고(읽기 전용),
+# 실제 검수·코멘트·Squash Merge·index.json 갱신은 workflow_run 으로 깨는
+# `auto-merge-summaries.yml` 이 기본 브랜치(main)의 신뢰된 코드로 처리한다.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+    branches: [main]
+    paths:
+      - 'data/summaries/*.json'
+
+permissions:
+  contents: read
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 요약 PR 변경 감지
+        run: |
+          echo "방송 요약 PR #${{ github.event.pull_request.number }} 변경 감지 — auto-merge-summaries.yml 이 검수·머지를 처리합니다."

@@ -1,40 +1,48 @@
 name: 방송 요약 PR 자동 검수·머지
 
-# 나루(kidhbc)·지은 님 쪽(easyau87)·누나(harumana)가 올리는 방송 요약 PR
-# (`data/summaries/{영상ID}.json` 추가·수정만)을 피클(마루) 없이 검수하고 합칩니다.
+# `summary-pr-trigger.yml`(pull_request)이 끝나면 실행됩니다.
+# public 저장소에서는 pull_request_target 이 기본 차단되므로(2026-12 GitHub 정책)
+# `pull_request` 로 신호만 받고, 실제 처리(검수·코멘트·머지·인덱스 갱신)는
+# 이 워크플로가 기본 브랜치(main)의 신뢰된 코드로 수행합니다.
 #
 # 보안 메모
-# - 외부 Fork PR 에서도 동작해야 해서 write 토큰이 있는 pull_request_target 을 씁니다.
-#   그래서 PR 브랜치의 코드는 절대 체크아웃하거나 실행하지 않습니다. 기준 브랜치(main)의
-#   `scripts/validate_summary_pr.py` 만 실행하고, PR 이 바꾼 파일은 데이터(JSON)로만 읽습니다.
+# - 트리거 워크플로의 결과·아티팩트·PR 브랜치 코드는 신뢰하지 않습니다. PR 번호만 받아
+#   PR 메타데이터·변경 파일 목록을 GitHub API 로 다시 읽고, 파일 내용은 git 객체로만
+#   읽어 기준 브랜치(main)의 `scripts/validate_summary_pr.py` 로 검사합니다.
 # - 작성자가 허용 목록(harumana·kidhbc·easyau87)이 아니면 아무것도 하지 않습니다.
-# - `data/summaries/{영상ID}.json` 추가·수정 외의 변경(index.json·앱 코드·스크립트·워크플로)이
+# - 변경이 `data/summaries/{영상ID}.json` **신규 추가**뿐일 때만 머지합니다.
+#   이미 main 에 있는 파일의 수정·삭제·이름 변경, index.json, 앱 코드·스크립트·워크플로가
 #   한 줄이라도 섞이면 머지하지 않고 코멘트만 남깁니다.
 # - 통과하면 Squash Merge 후 `data/summaries/index.json` 도 바로 갱신해 푸시합니다.
 #   GITHUB_TOKEN 으로 만든 push 이벤트는 다른 워크플로를 깨우지 않기 때문입니다.
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, edited, ready_for_review]
-    branches: [main]
+  workflow_run:
+    workflows: ["방송 요약 PR 변경 감지"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: '검수할 PR 번호'
+        required: true
+        type: string
 
 permissions:
   contents: write
   pull-requests: write
 
 concurrency:
-  group: auto-merge-summaries-${{ github.event.pull_request.number }}
+  group: auto-merge-summaries
   cancel-in-progress: false
 
 jobs:
   review-and-merge:
-    if: github.event.pull_request.draft == false
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
 
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
 
     steps:
       - name: 기준 브랜치 체크아웃 (PR 코드는 받지 않음)
@@ -48,8 +56,40 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: PR 번호 확인
+        id: pr
+        run: |
+          set -euo pipefail
+          event="$GITHUB_EVENT_PATH"
+          pr=""
+          if [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then
+            pr=$(jq -r '.inputs.pr // empty' "$event")
+          fi
+          if [ -z "$pr" ] || [ "$pr" = "null" ]; then
+            pr=$(jq -r '.workflow_run.pull_requests[0].number // empty' "$event")
+          fi
+          if [ -z "$pr" ] || [ "$pr" = "null" ]; then
+            # pull_requests 가 비어 있으면 head 브랜치로 열린 PR 을 찾는다
+            head_owner=$(jq -r '.workflow_run.head_repository.owner.login // empty' "$event")
+            head_branch=$(jq -r '.workflow_run.head_branch // empty' "$event")
+            if [ -n "$head_owner" ] && [ -n "$head_branch" ]; then
+              pr=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f "head=$head_owner:$head_branch" \
+                --jq '.[0].number // empty' 2>/dev/null || true)
+            fi
+          fi
+          if ! printf '%s' "$pr" | grep -Eq '^[0-9]+$'; then
+            echo "::notice::PR 번호를 찾지 못했습니다 — 건너뜁니다."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "PR_NUMBER=$pr" >> "$GITHUB_ENV"
+          echo "PR #$pr"
+
       - name: PR 정보 확인 · 작성자 허용 목록
         id: gate
+        if: steps.pr.outputs.found == 'true'
         run: |
           set -euo pipefail
           gh api "repos/$REPO/pulls/$PR_NUMBER" > "$RUNNER_TEMP/pr.json"
@@ -98,7 +138,7 @@ jobs:
             echo "::warning::변경 파일 목록 수가 PR 정보와 다릅니다 (${listed} vs ${CHANGED})."
           fi
 
-      - name: PR 머리 커밋에서 요약 파일만 내려받기 (실행하지 않음)
+      - name: PR 머리 커밋에서 신규 요약 파일만 내려받기 (실행하지 않음)
         if: steps.gate.outputs.allowed == 'true' && steps.gate.outputs.skip != 'true' && steps.gate.outputs.too_many != 'true'
         run: |
           set -euo pipefail
@@ -113,7 +153,7 @@ jobs:
           rm -rf "$root"
           mkdir -p "$root/data/summaries"
           while IFS=$'\t' read -r status filename previous; do
-            if [ "$status" != "added" ] && [ "$status" != "modified" ]; then
+            if [ "$status" != "added" ]; then
               continue
             fi
             prefix="data/summaries/"
@@ -131,7 +171,7 @@ jobs:
             fi
             git show "$HEAD_SHA:$filename" > "$root/data/summaries/$rest"
           done < "$RUNNER_TEMP/pr-files.tsv"
-          echo "내려받은 요약 파일: $(find "$root/data/summaries" -type f | wc -l | tr -d ' ')개"
+          echo "내려받은 신규 요약 파일: $(find "$root/data/summaries" -type f | wc -l | tr -d ' ')개"
 
       - name: 요약 규격 검수
         id: validate
@@ -148,7 +188,8 @@ jobs:
           else
             python3 scripts/validate_summary_pr.py \
               --manifest "$RUNNER_TEMP/pr-files.tsv" \
-              --root "$RUNNER_TEMP/pr-tree" > "$RUNNER_TEMP/review.md" 2>&1
+              --root "$RUNNER_TEMP/pr-tree" \
+              --main-dir . > "$RUNNER_TEMP/review.md" 2>&1
             code=$?
           fi
           cat "$RUNNER_TEMP/review.md"
