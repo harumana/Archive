@@ -3,12 +3,13 @@
  */
 
 import { renderAll } from './render.js';
-import { CATALOG_LIVER_IDS } from '../core/constants.js';
+import { CATALOG_LIVER_IDS, APP_VERSION } from '../core/constants.js';
 import { $, editBack, editSheetEl, grassBox, pickBack, pickSheetEl, sheetBack, sheetEl, syncTimeEl } from '../core/dom.js';
 import { installImgErrorHandler } from '../core/img-error.js';
 import { LC } from '../core/ledger-core.js';
 import { builtinEnabled } from '../core/presets.js';
 import { S } from '../core/store.js';
+import { store } from '../core/storage.js';
 import { setLoading, toast } from '../core/ui.js';
 import { TODAY } from '../core/utils/format.js';
 import { bindChipReorder, chSort, closeChannelPicker, closeEditSheet, renderChips } from '../features/channels.js';
@@ -33,7 +34,13 @@ import { isTodo, isWatched } from '../services/library.js';
 import { refreshTarget, refreshTargets, targetName } from '../services/live-cache.js';
 import { ensureSetlists } from '../services/setlists.js';
 
-function atTop(){ return (window.scrollY || document.documentElement.scrollTop || 0) <= 0; }
+/* At the top of the page — tolerates the rubber-band overscroll (negative y on
+iOS)
+   and a fractional scroll offset. */
+function atTop(){
+    const y = Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0, (document.body && document.body.scrollTop) || 0);
+    return y <= 1;
+  }
 
 function sheetOpen(){ return sheetBack.classList.contains('open'); }
 
@@ -143,50 +150,74 @@ export function initSheetGestures(){
     window.addEventListener('touchcancel', finish, {passive: true});
   }
 
-export async function softRefresh(){
-    toast('새로고침 중…');
+let refreshBusy = false;
 
-    S.setlistMap = null; S.setlistPromise = null;
-    try {
-      if ('serviceWorker' in navigator) {
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg) await reg.update();
-      }
-    } catch (e) {}
-    if (S.tab === 'scrap' || S.tab === 'ledger' || S.tab === 'inbox' || S.tab === 'series' || S.tab === 'settings') {
-      const labels = {
-        scrap: '스크랩',
-        ledger: '가계부',
-        inbox: '보관함',
-        series: '시리즈',
-        settings: '설정'
-      };
-      const label = labels[S.tab] || '페이지';
-      syncTimeEl.textContent = `${label} 동기화 중…`;
-      if (S.tab === 'series' && builtinEnabled()) {
-        try {
-          const man = await fetchJSON('data/manifest.json').catch(() => null);
-          if (man) S.manifest = man;
-          const ids = Array.from(S.loadedCh).filter(id => CATALOG_LIVER_IDS.has(id) && isChannelOn(id));
-          await Promise.all(ids.map(id => fetchJSON(`data/channels/${encodeURIComponent(id)}.json`)
-            .then(doc => registerItems(doc.items))
-            .catch(() => {})));
-          const gids = Array.from(S.loadedGuest).filter(id => CATALOG_LIVER_IDS.has(id) && isChannelOn(id));
-          await Promise.all(gids.map(id => fetchJSON(`data/guests/${encodeURIComponent(id)}.json`)
-            .then(doc => registerItems(doc.items))
-            .catch(() => {})));
-        } catch (e) {}
-      }
-      if (driveConnected()) {
-        try { await drivePullThenPush(); mergeCustomChannels(); } catch (e) { syncState.err = (e && e.message) || '동기화 실패'; }
-      }
-      await ensureSetlists().catch(() => {});
-      renderChips();
-      renderAll();
-      toast(syncState.err ? `동기화 실패 · ${syncState.err}` : `${label} 최신으로 불러왔어요`);
-      return;
+function setRefreshBusy(on){
+  refreshBusy = on;
+  const btn = $('refreshBtn');
+  if (!btn) return;
+  btn.classList.toggle('spinning', on);
+  btn.disabled = on;
+  btn.setAttribute('aria-busy', on ? 'true' : 'false');
+}
+
+/** Pull-to-refresh · header refresh button · settings "지금 새로고침" all land here. */
+export async function softRefresh(){
+  if (refreshBusy) return;
+  setRefreshBusy(true);
+  try {
+    await runRefresh();
+  } catch (e) {
+    console.warn('refresh fail', e);
+    toast('새로고침에 실패했어요');
+  } finally {
+    setRefreshBusy(false);
+  }
+}
+
+async function runRefresh(){
+  toast('새로고침 중…');
+  S.setlistMap = null; S.setlistPromise = null;
+
+  /* 1) Google Drive backup first — latest summaries and settings show up right away,
+     before the slower channel feed and live checks. */
+  if (driveConnected()) {
+    try { await drivePullThenPush(); mergeCustomChannels(); }
+    catch (e) { syncState.err = (e && e.message) || '동기화 실패'; }
+  }
+  const syncErr = driveConnected() ? (syncState.err || '') : '';
+
+  /* 2) Data reload for the tab that is open */
+  let label = '';
+  let added = 0;
+  const pageLabels = {
+    scrap: '스크랩',
+    ledger: '가계부',
+    inbox: '보관함',
+    series: '시리즈',
+    settings: '설정'
+  };
+  if (S.tab === 'scrap' || S.tab === 'ledger' || S.tab === 'inbox' || S.tab === 'series' || S.tab === 'settings') {
+    label = pageLabels[S.tab] || '페이지';
+    syncTimeEl.textContent = `${label} 동기화 중…`;
+    if (S.tab === 'series' && builtinEnabled()) {
+      try {
+        const man = await fetchJSON('data/manifest.json').catch(() => null);
+        if (man) S.manifest = man;
+        const ids = Array.from(S.loadedCh).filter(id => CATALOG_LIVER_IDS.has(id) && isChannelOn(id));
+        await Promise.all(ids.map(id => fetchJSON(`data/channels/${encodeURIComponent(id)}.json`)
+          .then(doc => registerItems(doc.items))
+          .catch(() => {})));
+        const gids = Array.from(S.loadedGuest).filter(id => CATALOG_LIVER_IDS.has(id) && isChannelOn(id));
+        await Promise.all(gids.map(id => fetchJSON(`data/guests/${encodeURIComponent(id)}.json`)
+          .then(doc => registerItems(doc.items))
+          .catch(() => {})));
+      } catch (e) {}
     }
-    let added = 0;
+    await ensureSetlists().catch(() => {});
+    renderChips();
+    renderAll();
+  } else {
     if (builtinEnabled()) {
       try {
         const man = await fetchJSON('data/manifest.json').catch(() => null);
@@ -211,14 +242,66 @@ export async function softRefresh(){
       try { added += await refreshTarget(t); }
       catch (e) { console.warn('pull refresh fail', t.id, e); }
     }
-    if (driveConnected()) {
-      try { await drivePullThenPush(); mergeCustomChannels(); } catch (e) { syncState.err = (e && e.message) || '동기화 실패'; }
-    }
     await ensureSetlists().catch(() => {});
     renderChips();
     renderAll();
-    toast('최신으로 불러왔어요' + (added ? ` · 새 방송 ${added}개` : ''));
   }
+
+  /* 3) App code update — check the deployed service worker/version and reload
+     into a newer build when one exists; otherwise land on the completion toast. */
+  if (await applyAppUpdateIfAny()) return;
+
+  if (syncErr) { toast(`동기화 실패 · ${syncErr}`); return; }
+  if (label) toast(`${label} 최신으로 불러왔어요`);
+  else toast('최신으로 불러왔어요' + (added ? ` · 새 방송 ${added}개` : ''));
+}
+
+/* Compare the deployed service-worker version with this build. A newer version is
+   asked to take over (skipWaiting + clients.claim); the page reloads into it. */
+async function applyAppUpdateIfAny(){
+  if (!('serviceWorker' in navigator)) return false;
+  const sw = navigator.serviceWorker;
+  let reg = null;
+  try { reg = await sw.getRegistration(); } catch (e) { reg = null; }
+
+  let remoteVer = '';
+  try {
+    const res = await fetch('sw.js?t=' + Date.now(), {cache: 'no-store'});
+    if (res.ok) {
+      const m = (await res.text()).match(/archive-v(\d+(?:\.\d+)*)/);
+      if (m) remoteVer = 'v' + m[1];
+    }
+  } catch (e) {}
+
+  const versionChanged = !!remoteVer && remoteVer !== APP_VERSION;
+  const hasWaiting = !!(reg && reg.waiting);
+  if (!versionChanged && !hasWaiting) {
+    if (reg) { try { await reg.update(); } catch (e) {} }
+    return false;
+  }
+
+  toast('새 버전으로 업데이트하는 중…');
+  if (reg) {
+    try { const p = reg.update(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    try {
+      const w = reg.waiting || reg.installing;
+      if (w && w.postMessage) w.postMessage({type: 'SKIP_WAITING'});
+    } catch (e) {}
+  }
+  await new Promise(resolve => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      try { sw.removeEventListener('controllerchange', finish); } catch (e) {}
+      resolve();
+    };
+    try { sw.addEventListener('controllerchange', finish); } catch (e) { finish(); return; }
+    setTimeout(finish, 1800);
+  });
+  location.reload();
+  return true;
+}
 
 export function initGestures(){
     const ptr = $('ptr');
@@ -230,6 +313,7 @@ export function initGestures(){
     const SWIPE_MIN = 38;
     const SWIPE_FLICK = 20;
     const FLICK_MS = 280;
+    const PULL_READY = 64;   /* visual pull distance (finger travels 2x) needed to refresh */
 
     const FOLLOW = 0.5;
     const FOLLOW_MAX = 48;
@@ -336,6 +420,14 @@ export function initGestures(){
       const dx = t.clientX - sx;
       const dy = t.clientY - sy;
 
+      /* At the top of the page a downward drag is a pull-to-refresh. Cancel the
+         browser's own gesture as soon as the finger clearly moves down: on iOS a
+         single un-prevented move lets Safari's scroll view take over and fire
+         touchcancel mid-pull. (4px keeps ordinary taps/clicks untouched.) */
+      if (pulling && dy >= 4 && dy >= Math.abs(dx) && atTop()) {
+        if (e.cancelable) e.preventDefault();
+      }
+
       if (axis === null) {
         if (Math.abs(dx) < AXIS_LOCK && Math.abs(dy) < AXIS_LOCK) return;
         if (swipeOn && Math.abs(dx) > Math.abs(dy) * AXIS_RATIO) {
@@ -372,7 +464,7 @@ export function initGestures(){
             if (ptr) {
               ptr.style.transform = `translateY(${dist}px)`;
               ptr.classList.add('on');
-              ptr.classList.toggle('ready', dist >= 64);
+              ptr.classList.toggle('ready', dist >= PULL_READY);
             }
             if (e.cancelable) e.preventDefault();
           }
@@ -381,7 +473,7 @@ export function initGestures(){
     }, {passive: false});
 
     window.addEventListener('touchend', e => {
-      const go = pulling && active && dist >= 64;
+      const go = pulling && active && dist >= PULL_READY;
       const dx = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX - sx : 0;
       const wasX = axis === 'x';
       const el = slideEl, kind = swipeKind;
@@ -408,6 +500,7 @@ export function initGestures(){
     }, {passive: true});
 
     window.addEventListener('touchcancel', () => {
+      const go = pulling && active && dist >= PULL_READY;
       const el = slideEl, kind = swipeKind;
       pulling = false; active = false; dist = 0; axis = null; swipeOn = false; slideEl = null; swipeKind = '';
       resetPtr();
@@ -421,6 +514,7 @@ export function initGestures(){
           snapTimer = setTimeout(() => clearSlide(target), IN_MS + 50);
         }
       }
+      if (go) softRefresh();
     }, {passive: true});
 
     window.addEventListener('click', e => {
@@ -497,8 +591,8 @@ export function bindEvents(){
         const f = p.dataset.flag;
         if (f === 'todo') S.fTodo = !S.fTodo;
         else if (f === 'star') S.fStar = !S.fStar;
-        else if (f === 'done') { S.doneOnly = !S.doneOnly; localStorage.setItem('bg_done_only', S.doneOnly ? '1' : '0'); }
-        else if (f === 'shorts') { S.showShorts = !S.showShorts; localStorage.setItem('bg_show_shorts', S.showShorts ? '1' : '0'); }
+        else if (f === 'done') { S.doneOnly = !S.doneOnly; store.setItem('bg_done_only', S.doneOnly ? '1' : '0'); }
+        else if (f === 'shorts') { S.showShorts = !S.showShorts; store.setItem('bg_show_shorts', S.showShorts ? '1' : '0'); }
         renderAll();
       });
     });
@@ -594,6 +688,8 @@ export function bindEvents(){
     document.querySelectorAll('.tb-btn').forEach(b => { b.onclick = () => setTab(b.dataset.tab); });
     const gearBtn = $('settingsBtn');
     if (gearBtn) gearBtn.onclick = () => setTab('settings');
+    const refreshBtn = $('refreshBtn');
+    if (refreshBtn) refreshBtn.onclick = () => { softRefresh(); };
     $('zoomMonth').onclick = () => setZoom('month');
     $('zoomYear').onclick = () => setZoom('year');
 
@@ -609,7 +705,7 @@ export async function setTab(t){
     const TABS = ['cal', 'series', 'scrap', 'inbox', 'ledger', 'settings'];
     S.tab = TABS.includes(t) ? t : 'cal';
     sessionStorage.setItem('bg_tab', S.tab);
-    try { localStorage.setItem('bg_tab', S.tab); } catch (_) {}
+    try { store.setItem('bg_tab', S.tab); } catch (_) {}
     if (S.tab === 'inbox') { loadClips(); S.clipDelPending = ''; S.inboxTried = false; }
     if (S.tab === 'settings') renderSettingsPage();
     if ((S.tab !== 'cal' || S.zoom === 'year') && S.loadedCh.size < allChannelIds().length) {

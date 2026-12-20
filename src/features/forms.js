@@ -19,6 +19,7 @@ import { memoShotsOf } from '../services/library.js';
 import { compressImageFile, forgetPhotos, idbPhotoPut, photoMap, shrinkDataUrl, stripCustomForLocal } from '../services/photos.js';
 import { channelByTweetAuthor, fetchClipMeta, fetchTweetInfo, isTweetImg, parseClipUrl, tweetFirstLine, tweetIdOf } from '../services/x-post.js';
 import { requestRender, requestTab } from '../core/bus.js';
+import { store } from '../core/storage.js';
 
 export function openAddForm(defaultDate, editItem, opts){
     const o = opts || {};
@@ -357,34 +358,32 @@ async function saveCustomItem(obj){
 
       forgetPhotos(obj.id);
       const plain = Object.assign({}, obj, {imgs: [], customImg: obj.customImg || ''});
-      try { localStorage.setItem(key, JSON.stringify(plain)); clearGone(key); return true; }
-      catch (e) { return false; }
+      if (!store.setItem(key, JSON.stringify(plain))) return false;
+      clearGone(key);
+      return true;
     }
     const rec = {id: obj.id, imgs: imgs.slice(), updatedAt: new Date().toISOString()};
     const stored = await idbPhotoPut(rec);
     if (stored) {
       photoMap.set(obj.id, {imgs: rec.imgs, updatedAt: rec.updatedAt});
-      try {
-        localStorage.setItem(key, JSON.stringify(stripCustomForLocal(obj)));
+      if (store.setItem(key, JSON.stringify(stripCustomForLocal(obj)))) {
         clearGone(key);
         return true;
-      } catch (e) {}
+      }
+      /* photo saved but metadata couldn't be stored — drop it and keep the images inline below */
+      photoMap.delete(obj.id);
+      forgetPhotos(obj.id);
     }
 
-    photoMap.delete(obj.id);
-    try {
-      localStorage.setItem(key, JSON.stringify(Object.assign({}, obj, {imgs: imgs.slice(), customImg: obj.customImg || ''})));
+    if (store.setItem(key, JSON.stringify(Object.assign({}, obj, {imgs: imgs.slice(), customImg: obj.customImg || ''})))) {
       clearGone(key);
       return true;
-    } catch (e) {
-      try {
-        const small = [];
-        for (const src of imgs) small.push(await shrinkDataUrl(src, 640, 0.55));
-        localStorage.setItem(key, JSON.stringify(Object.assign({}, obj, {imgs: small, customImg: small[0] || ''})));
-        clearGone(key);
-        return true;
-      } catch (e2) { return false; }
     }
+    const small = [];
+    for (const src of imgs) small.push(await shrinkDataUrl(src, 640, 0.55));
+    const saved = store.setItem(key, JSON.stringify(Object.assign({}, obj, {imgs: small, customImg: small[0] || ''})));
+    if (saved) clearGone(key);
+    return saved;
   }
 
 function videoWatchUrl(vid){ return 'https://www.youtube.com/watch?v=' + encodeURIComponent(vid); }

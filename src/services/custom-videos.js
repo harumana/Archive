@@ -7,6 +7,7 @@ import { PROXY_BASE } from '../core/constants.js';
 import { presetPersonalIds } from '../core/presets.js';
 import { customChannels } from './channels.js';
 import { scheduleSync } from './drive.js';
+import { store } from '../core/storage.js';
 
 const customIds = () => customChannels().map(c => c.id);
 
@@ -50,7 +51,7 @@ function normCustomVideo(v){
 
 export function loadCustomVideos(){
     let o = null;
-    try { o = JSON.parse(localStorage.getItem(CUSTOM_VID_KEY) || 'null'); } catch (e) { o = null; }
+    try { o = JSON.parse(store.getItem(CUSTOM_VID_KEY) || 'null'); } catch (e) { o = null; }
     const arr = Array.isArray(o) ? o : (o && Array.isArray(o.items) ? o.items : []);
     const byId = new Map();
     arr.forEach(raw => { const v = normCustomVideo(raw); if (v) byId.set(v.id, v); });
@@ -59,7 +60,7 @@ export function loadCustomVideos(){
   }
 
 function saveCustomVideos(silent){
-    try { localStorage.setItem(CUSTOM_VID_KEY, JSON.stringify(customVideos)); }
+    try { store.setItem(CUSTOM_VID_KEY, JSON.stringify(customVideos)); }
     catch (e) { console.warn('custom video save fail', e); }
     if (!silent) scheduleSync(true);
   }
@@ -154,11 +155,11 @@ export function manualItem(v){
     };
   }
 
-export function proxyBase(){ return (localStorage.getItem('bg_proxy') || PROXY_BASE).replace(/\/+$/, ''); }
+export function proxyBase(){ return (store.getItem('bg_proxy') || PROXY_BASE).replace(/\/+$/, ''); }
 
 export function customCache(channelId){
     try {
-      const o = JSON.parse(localStorage.getItem('ytch_' + channelId) || 'null');
+      const o = JSON.parse(store.getItem('ytch_' + channelId) || 'null');
       return o && Array.isArray(o.items) ? o : null;
     } catch (e) { return null; }
   }

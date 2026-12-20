@@ -14,6 +14,7 @@ import { absorbCustomPhotos, forgetPhotos, photoMap, refreshCustomKey, stripCust
 import { SEG_PREFIX, mergeUserSegs } from './setlists.js';
 import { SUM_PREFIX, loadSummaries, normSummaryRec, sumExtras, sumMap } from './summaries.js';
 import { TAG_KEY, loadTags, normTagList, saveTagMap } from './tags.js';
+import { store } from '../core/storage.js';
 
 const OAUTH_CLIENT_ID = '913725697175-67u6qe3r7nl33hhcknfsr4n4svmdfs4g.apps.googleusercontent.com';
 
@@ -32,7 +33,7 @@ export const syncState = { token: '', exp: 0, fileId: '', scopeIdx: 0, lastSaved
 function hasValidToken(){ return !!syncState.token && Date.now() < syncState.exp - 30000; }
 
 export function driveConnected(){
-    try { if (localStorage.getItem(DRIVE_ON_KEY) === '1') return true; } catch (e) {}
+    try { if (store.getItem(DRIVE_ON_KEY) === '1') return true; } catch (e) {}
     return hasValidToken();
   }
 
@@ -61,8 +62,8 @@ export function requestToken(interactive){
             syncState.token = resp.access_token;
             syncState.exp = Date.now() + Number(resp.expires_in || 3500) * 1000;
             try {
-              localStorage.setItem(TOKEN_KEY, JSON.stringify({ t: syncState.token, e: syncState.exp, s: syncState.scopeIdx }));
-              localStorage.setItem(DRIVE_ON_KEY, '1');
+              store.setItem(TOKEN_KEY, JSON.stringify({ t: syncState.token, e: syncState.exp, s: syncState.scopeIdx }));
+              store.setItem(DRIVE_ON_KEY, '1');
             } catch (e) {}
             resolve(syncState.token);
           } else {
@@ -157,7 +158,7 @@ function mergeRemote(remote){
           })
         : Object.assign({}, sumExtras(rec), local, {koTitle: rec.koTitle || (local && local.koTitle) || ''});
       try {
-        localStorage.setItem(SUM_PREFIX + id, JSON.stringify(merged));
+        store.setItem(SUM_PREFIX + id, JSON.stringify(merged));
         sumMap[id] = merged;
         changed = true;
       } catch (e) {}
@@ -201,15 +202,15 @@ function mergeRemote(remote){
         if (!robj || !robj.id) return;
         const hadPhotos = !!(photoMap.get(robj.id) && photoMap.get(robj.id).imgs.length);
         absorbCustomPhotos(robj);
-        const rawLocal = localStorage.getItem(k);
+        const rawLocal = store.getItem(k);
         if (rawLocal === null) {
-          try { localStorage.setItem(k, JSON.stringify(stripCustomForLocal(robj))); changed = true; } catch (e) {}
+          try { store.setItem(k, JSON.stringify(stripCustomForLocal(robj))); changed = true; } catch (e) {}
         } else {
           let lobj = null; try { lobj = JSON.parse(rawLocal); } catch (e) { lobj = null; }
           const fixXKind = !!(lobj && lobj.kind === 'x' && robj.kind === 'memo');
           const newer = !!(robj.updatedAt && (!lobj || !lobj.updatedAt || robj.updatedAt > lobj.updatedAt));
           if (fixXKind || newer) {
-            try { localStorage.setItem(k, JSON.stringify(stripCustomForLocal(robj))); changed = true; } catch (e) {}
+            try { store.setItem(k, JSON.stringify(stripCustomForLocal(robj))); changed = true; } catch (e) {}
           } else if (!hadPhotos && photoMap.has(robj.id)) {
             if (refreshCustomKey(k)) changed = true;
           }
@@ -219,7 +220,7 @@ function mergeRemote(remote){
       if (k === 'liked_songs_v1') {
         let rArr = null; try { rArr = JSON.parse(keys[k] || 'null'); } catch (e) { rArr = null; }
         if (!Array.isArray(rArr)) return;
-        let lArr = []; try { lArr = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { lArr = []; }
+        let lArr = []; try { lArr = JSON.parse(store.getItem(k) || '[]'); } catch (e) { lArr = []; }
         if (!Array.isArray(lArr)) lArr = [];
         const keyOf = x => String((x && x.vid) || '') + '@' + Math.floor(Number(x && x.start) || 0);
         const seen = new Set(lArr.map(keyOf));
@@ -230,12 +231,12 @@ function mergeRemote(remote){
           if (!seen.has(xk)) { seen.add(xk); lArr.push(x); added = true; }
         });
         if (added) {
-          try { localStorage.setItem(k, JSON.stringify(lArr)); changed = true; } catch (e) {}
+          try { store.setItem(k, JSON.stringify(lArr)); changed = true; } catch (e) {}
         }
         return;
       }
-      if (localStorage.getItem(k) === null) {
-        localStorage.setItem(k, keys[k]);
+      if (store.getItem(k) === null) {
+        store.setItem(k, keys[k]);
         changed = true;
         if (k === TAG_KEY) tagsFromKeys = true;
       }
@@ -243,18 +244,18 @@ function mergeRemote(remote){
 
     if (goneSet.size) {
       let done = [];
-      try { done = JSON.parse(localStorage.getItem(GONE_DONE_KEY) || '[]'); } catch (e) {}
+      try { done = JSON.parse(store.getItem(GONE_DONE_KEY) || '[]'); } catch (e) {}
       const doneSet = new Set(Array.isArray(done) ? done : []);
       let doneChanged = false;
       goneSet.forEach(k => {
         if (doneSet.has(k)) return;
         try {
-          if (localStorage.getItem(k) !== null) { localStorage.removeItem(k); changed = true; }
+          if (store.getItem(k) !== null) { store.removeItem(k); changed = true; }
           if (k.indexOf('custom_ev_') === 0) forgetPhotos(k.slice(10));
           doneSet.add(k); doneChanged = true;
         } catch (e) {}
       });
-      if (doneChanged) { try { localStorage.setItem(GONE_DONE_KEY, JSON.stringify(Array.from(doneSet))); } catch (e) {} }
+      if (doneChanged) { try { store.setItem(GONE_DONE_KEY, JSON.stringify(Array.from(doneSet))); } catch (e) {} }
     }
     if (tagsFromKeys) loadTags(true);
 
@@ -284,12 +285,12 @@ function mergeRemote(remote){
       (remote.customChannels || []).forEach(c => {
         if (c && c.channelId && !byId.has(c.channelId)) { byId.set(c.channelId, c); changed = true; chAdded = true; }
       });
-      if (chAdded) localStorage.setItem('bg_custom_ch', JSON.stringify(Array.from(byId.values())));
+      if (chAdded) store.setItem('bg_custom_ch', JSON.stringify(Array.from(byId.values())));
       if (byId.size) {
         let favNow = [];
-        try { favNow = JSON.parse(localStorage.getItem('bg_fav_ch') || '[]'); } catch (_) {}
+        try { favNow = JSON.parse(store.getItem('bg_fav_ch') || '[]'); } catch (_) {}
         if (!Array.isArray(favNow) || !favNow.length) {
-          localStorage.setItem('bg_fav_ch', JSON.stringify(Array.from(byId.values()).map(c => c.id)));
+          store.setItem('bg_fav_ch', JSON.stringify(Array.from(byId.values()).map(c => c.id)));
           changed = true;
         }
       }
@@ -297,7 +298,7 @@ function mergeRemote(remote){
 
     if (mergeLedgerRemote(remote)) changed = true;
     normalizeCustomChannels();
-    if (!localStorage.getItem(PRESET_KEY) && (remote.preset === PRESET_JJOO || remote.preset === PRESET_OGU)) { localStorage.setItem(PRESET_KEY, remote.preset); changed = true; }
+    if (!store.getItem(PRESET_KEY) && (remote.preset === PRESET_JJOO || remote.preset === PRESET_OGU)) { store.setItem(PRESET_KEY, remote.preset); changed = true; }
     if (changed) { loadSummaries(); loadTags(true); }
     return changed;
   }
@@ -361,7 +362,7 @@ export function scheduleSync(immediate){
 
 export function restoreSyncSession(){
     let raw = null;
-    try { raw = localStorage.getItem(TOKEN_KEY); } catch (e) {}
+    try { raw = store.getItem(TOKEN_KEY); } catch (e) {}
     if (raw) {
       try {
         const o = JSON.parse(raw);

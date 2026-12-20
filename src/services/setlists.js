@@ -10,6 +10,7 @@ import { customChannels } from './channels.js';
 import { scheduleSync } from './drive.js';
 import { requestRender } from '../core/bus.js';
 import { ensureSongSearchIndex, songTitlesMatching } from './search.js';
+import { store } from '../core/storage.js';
 
 export const SEG_PREFIX = 'seg_';
 
@@ -131,11 +132,10 @@ let segCounts = null;
 function rebuildSegCounts(){
     segCounts = new Map();
     try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
+      for (const k of store.keys()) {
         if (!k || k.indexOf(SEG_PREFIX) !== 0) continue;
         let o = null;
-        try { o = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { o = null; }
+        try { o = JSON.parse(store.getItem(k) || 'null'); } catch (e) { o = null; }
         const n = (o && Array.isArray(o.items)) ? o.items.filter(s => s && s.id && !s.deletedAt).length : 0;
         if (n) segCounts.set(k.slice(SEG_PREFIX.length), n);
       }
@@ -157,7 +157,7 @@ const SETLIST_TAG = '<span class="tag setlist" title="Setlist 있음">Setlist</s
 
 export function segRecOf(vid){
     let o = null;
-    try { o = JSON.parse(localStorage.getItem(SEG_PREFIX + vid) || 'null'); } catch (e) { o = null; }
+    try { o = JSON.parse(store.getItem(SEG_PREFIX + vid) || 'null'); } catch (e) { o = null; }
     if (!o || typeof o !== 'object' || !Array.isArray(o.items)) return {items: []};
     return o;
   }
@@ -167,8 +167,7 @@ export function userSegsOf(vid){ return segRecOf(vid).items.filter(s => s && s.i
 function writeSegRec(vid, items, sync){
     if (!vid) return false;
     const clean = items.filter(s => s && s.id).slice(0, 200);
-    try { localStorage.setItem(SEG_PREFIX + vid, JSON.stringify({v: 1, updatedAt: new Date().toISOString(), items: clean})); }
-    catch (e) { return false; }
+    if (!store.setItem(SEG_PREFIX + vid, JSON.stringify({v: 1, updatedAt: new Date().toISOString(), items: clean}))) return false;
     if (segCounts) {
       const n = clean.filter(s => !s.deletedAt).length;
       if (n) segCounts.set(vid, n); else segCounts.delete(vid);

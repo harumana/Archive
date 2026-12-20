@@ -9,6 +9,7 @@ import { customFallbackThumb } from '../core/utils/format.js';
 import { customVideoById, liveCustomVideos, manualAugmentItem, manualItem } from './custom-videos.js';
 import { scheduleSync } from './drive.js';
 import { photoMap } from './photos.js';
+import { store } from '../core/storage.js';
 
 const DARK_MQ = typeof window !== 'undefined' && window.matchMedia
   ? window.matchMedia('(prefers-color-scheme: dark)')
@@ -59,11 +60,10 @@ function hydrateCustom(obj){
 
 export function getCustomItems(){
     const arr = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
+    for (const k of store.keys()) {
       if (k && k.startsWith('custom_ev_')) {
         try {
-          const obj = JSON.parse(localStorage.getItem(k) || 'null');
+          const obj = JSON.parse(store.getItem(k) || 'null');
           if (obj && obj.id) arr.push(hydrateCustom(obj));
         } catch (e) {}
       }
@@ -136,31 +136,31 @@ export function findItemById(id){
     return getCustomItems().find(x => x.id === id);
   }
 
-export function isWatched(id){ return localStorage.getItem('watched_' + id) === '1'; }
+export function isWatched(id){ return store.getItem('watched_' + id) === '1'; }
 
-export function isTodo(id){ return localStorage.getItem('todo_' + id) === '1'; }
+export function isTodo(id){ return store.getItem('todo_' + id) === '1'; }
 
-export function isStar(id){ return localStorage.getItem('star_' + id) === '1'; }
+export function isStar(id){ return store.getItem('star_' + id) === '1'; }
 
-export function getMemo(id){ return localStorage.getItem('memo_' + id) || ''; }
+export function getMemo(id){ return store.getItem('memo_' + id) || ''; }
 
-export function getTs(id){ return localStorage.getItem('ts_' + id) || ''; }
+export function getTs(id){ return store.getItem('ts_' + id) || ''; }
 
 export function toggleWatched(id){
-    if (isWatched(id)) localStorage.removeItem('watched_' + id);
-    else { localStorage.setItem('watched_' + id, '1'); localStorage.removeItem('todo_' + id); }
+    if (isWatched(id)) store.removeItem('watched_' + id);
+    else { store.setItem('watched_' + id, '1'); store.removeItem('todo_' + id); }
     scheduleSync();
   }
 
 export function toggleTodo(id){
-    if (isTodo(id)) localStorage.removeItem('todo_' + id);
-    else localStorage.setItem('todo_' + id, '1');
+    if (isTodo(id)) store.removeItem('todo_' + id);
+    else store.setItem('todo_' + id, '1');
     scheduleSync();
   }
 
 export function toggleStar(id){
-    if (isStar(id)) localStorage.removeItem('star_' + id);
-    else localStorage.setItem('star_' + id, '1');
+    if (isStar(id)) store.removeItem('star_' + id);
+    else store.setItem('star_' + id, '1');
     scheduleSync();
   }
 
@@ -177,7 +177,7 @@ export function pinIcon(on){
 
 export function favSeries(){
     try {
-      const a = JSON.parse(localStorage.getItem(FAV_SERIES_KEY) || '[]');
+      const a = JSON.parse(store.getItem(FAV_SERIES_KEY) || '[]');
       return Array.isArray(a) ? a.filter(x => typeof x === 'string') : [];
     } catch (e) { return []; }
   }
@@ -186,7 +186,7 @@ export function toggleFavSeries(key){
     const a = favSeries();
     const i = a.indexOf(key);
     if (i >= 0) a.splice(i, 1); else a.push(key);
-    try { localStorage.setItem(FAV_SERIES_KEY, JSON.stringify(a.slice(-400))); } catch (e) {}
+    try { store.setItem(FAV_SERIES_KEY, JSON.stringify(a.slice(-400))); } catch (e) {}
     scheduleSync();
     return i < 0;
   }

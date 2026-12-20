@@ -10,11 +10,12 @@
 import { DEFAULT_FAV } from './constants.js';
 import { normalizeBlocked } from './live-block.js';
 import { TODAY } from './utils/format.js';
+import { store } from './storage.js';
 
 /* Livers hidden from the live sheet's `All Streams`, kept as yt channel ids so
    the Drive backup (`bg_` keys) carries them between devices. */
 function readBlockedLive(){
-  try { return normalizeBlocked(JSON.parse(localStorage.getItem('bg_blocked_livers') || '[]')); }
+  try { return normalizeBlocked(JSON.parse(store.getItem('bg_blocked_livers') || '[]')); }
   catch (e) { return []; }
 }
 
@@ -39,17 +40,17 @@ export const S = {
   query: '',
   fTodo: false,
   fStar: false,
-  showShorts: localStorage.getItem('bg_show_shorts') !== '0',
-  doneOnly: localStorage.getItem('bg_done_only') === '1',
+  showShorts: store.getItem('bg_show_shorts') !== '0',
+  doneOnly: store.getItem('bg_done_only') === '1',
   blockedLive: readBlockedLive(),
   selectedDay: '',
-  grassMode: localStorage.getItem('bg_grass_mode') || 'all',
+  grassMode: store.getItem('bg_grass_mode') || 'all',
   expandedSeries: {},
   tab: 'cal',
   zoom: 'month',
 
   // inbox ("볼 예정 | 즐겨찾기" segment, loading flags)
-  inboxSeg: localStorage.getItem('bg_inbox_seg') || 'later',
+  inboxSeg: store.getItem('bg_inbox_seg') || 'later',
   inboxLoading: false,
   inboxTried: false,
 

@@ -8,6 +8,7 @@ import { S } from '../core/store.js';
 import { TODAY, esc, pad2 } from '../core/utils/format.js';
 import { openAddChannelSheet } from './channels.js';
 import { requestRender } from '../core/bus.js';
+import { store } from '../core/storage.js';
 
 export function renderEmptyHome(){
     epListEl.innerHTML =
@@ -115,8 +116,8 @@ export function renderActiveFilters(){
         if (k === 'watch') S.curFilter = 'all';
         else if (k === 'todo') S.fTodo = false;
         else if (k === 'star') S.fStar = false;
-        else if (k === 'done') { S.doneOnly = false; localStorage.setItem('bg_done_only', '0'); }
-        else if (k === 'shorts') { S.showShorts = true; localStorage.setItem('bg_show_shorts', '1'); }
+        else if (k === 'done') { S.doneOnly = false; store.setItem('bg_done_only', '0'); }
+        else if (k === 'shorts') { S.showShorts = true; store.setItem('bg_show_shorts', '1'); }
         else if (k === 'cat') S.curCat = 'all';
         else if (k === 'hash') S.curHash = '';
         else if (k === 'query') { S.query = ''; const si = $('searchInput'); if (si) si.value = ''; const sc = $('searchClr'); if (sc) sc.classList.remove('show'); }

@@ -15,6 +15,7 @@ import { closeSheet } from './sheet.js';
 import { proxyBase } from '../services/custom-videos.js';
 import { isUnitChannel, liveMineChannels, liveSourceTag, matchLiveChannel, matchLiveChannels } from '../services/live-match.js';
 import { LIVER_DICT, dictSearch } from '../services/liver-dict.js';
+import { store } from '../core/storage.js';
 
 const LIVE_TTL = 90 * 1000;
 
@@ -119,13 +120,13 @@ function publishRailLive(d, map, ids){
    write the key after the store was initialised. A stream that belongs to my
    strip (`Favorites`) is never hidden — the title named a favourite. */
 function liveBlockedList(){
-    try { return normalizeBlocked(JSON.parse(localStorage.getItem('bg_blocked_livers') || '[]')); }
+    try { return normalizeBlocked(JSON.parse(store.getItem('bg_blocked_livers') || '[]')); }
     catch (e) { return normalizeBlocked(S.blockedLive); }
   }
 
 function saveLiveBlocked(list){
     S.blockedLive = normalizeBlocked(list);
-    try { localStorage.setItem('bg_blocked_livers', JSON.stringify(S.blockedLive)); } catch (e) {}
+    try { store.setItem('bg_blocked_livers', JSON.stringify(S.blockedLive)); } catch (e) {}
   }
 
 function liveBlockName(chId){

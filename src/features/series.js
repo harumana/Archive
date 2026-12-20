@@ -14,6 +14,7 @@ import { hitSearch, searchTermsCached } from '../services/search.js';
 import { itemTitle } from '../services/summaries.js';
 import { extractSeriesKey } from '../services/tags.js';
 import { requestRender } from '../core/bus.js';
+import { store } from '../core/storage.js';
 
 function renderSeries(){
     const pool = allItems().filter(it => {
@@ -32,8 +33,8 @@ function renderSeries(){
     });
     const latestOf = g => g.items.reduce((m, x) => ((x.date || '') > m ? (x.date || '') : m), '');
     const remainOf = g => g.items.filter(x => !isWatched(x.id)).length;
-    const sortBy = S.seriesSort || (S.seriesSort = localStorage.getItem('bg_series_sort') || 'recent');
-    const sortDir = S.seriesSortDir || (S.seriesSortDir = localStorage.getItem('bg_series_sort_dir') || (sortBy === 'name' ? 'asc' : 'desc'));
+    const sortBy = S.seriesSort || (S.seriesSort = store.getItem('bg_series_sort') || 'recent');
+    const sortDir = S.seriesSortDir || (S.seriesSortDir = store.getItem('bg_series_sort_dir') || (sortBy === 'name' ? 'asc' : 'desc'));
     const dirMul = sortDir === 'asc' ? -1 : 1;
     const q = S.query.trim().toLowerCase();
     const favs = new Set(favSeries());
@@ -110,8 +111,8 @@ function renderSeries(){
             S.seriesSortDir = k === 'name' ? 'asc' : 'desc';
           }
           try {
-            localStorage.setItem('bg_series_sort', S.seriesSort);
-            localStorage.setItem('bg_series_sort_dir', S.seriesSortDir);
+            store.setItem('bg_series_sort', S.seriesSort);
+            store.setItem('bg_series_sort_dir', S.seriesSortDir);
           } catch (err) {}
           sMenu.hidden = true;
           sBtn.setAttribute('aria-expanded', 'false');
@@ -220,7 +221,7 @@ export const MECHA_KO_FULL = {
 export function seriesView(){
     if (S.seriesView) return S.seriesView;
     let v = 'series';
-    try { v = localStorage.getItem('bg_series_view') === 'setlist' ? 'setlist' : 'series'; } catch (e) {}
+    try { v = store.getItem('bg_series_view') === 'setlist' ? 'setlist' : 'series'; } catch (e) {}
     S.seriesView = v;
     return v;
   }
@@ -239,7 +240,7 @@ export function renderSeriesPage(){
         seg.querySelectorAll('[data-sview]').forEach(b => {
           b.onclick = () => {
             S.seriesView = b.dataset.sview === 'setlist' ? 'setlist' : 'series';
-            try { localStorage.setItem('bg_series_view', S.seriesView); } catch (e) {}
+            try { store.setItem('bg_series_view', S.seriesView); } catch (e) {}
             requestRender();
           };
         });

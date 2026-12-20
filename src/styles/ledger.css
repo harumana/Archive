@@ -16,6 +16,18 @@ color:var(--ink2);background:transparent;margin-left:auto;
 .brand-gear:active{transform:scale(.92)}
 .brand-gear.on{color:var(--ink);background:var(--bg2)}
 
+/* Manual refresh — sits right beside the settings gear with the same tone */
+.brand-refresh{
+flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+color:var(--ink2);background:transparent;margin-left:auto;
+}
+.brand-refresh svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+.brand-refresh:active{transform:scale(.92)}
+.brand-refresh.spinning svg{animation:brand-spin .9s linear infinite}
+.brand-refresh[disabled]{opacity:.6}
+.brand-refresh + .brand-gear{margin-left:0}
+@keyframes brand-spin{to{transform:rotate(360deg)}}
+
 .lg-topbar{display:flex;align-items:center;gap:8px;padding:2px 0 12px}
 .lg-seg{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--bg2);border-radius:12px;padding:3px}
 .lg-seg button{padding:9px 4px;border-radius:9px;font-size:12.5px;font-weight:700;color:var(--ink3);line-height:1.1}

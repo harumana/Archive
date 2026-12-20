@@ -17,6 +17,7 @@ import { chLabel, coverOf, isChannelOn, tabName, watchUnitIds } from '../service
 import { allItems, findItemById, getMemo, hasRealThumb, isSchedFallbackThumb, isStar, isWatched, memoShotsOf, schedColorOf, thumbSrc, toggleWatched } from '../services/library.js';
 import { itemTitle, summaryText } from '../services/summaries.js';
 import { requestRender, requestZoom } from '../core/bus.js';
+import { store } from '../core/storage.js';
 
 export function renderAnni(){
     const watch = S.curCh === 'all' ? [] : watchUnitIds(S.curCh);
@@ -317,8 +318,8 @@ export function renderGrass(scrap){
       `<i style="background:${baseCol}"></i> 많음</div></div>`;
     grassBox.innerHTML = h;
 
-    if ($('gmAll')) $('gmAll').onclick = () => { S.grassMode = 'all'; localStorage.setItem('bg_grass_mode', 'all'); requestRender(); };
-    if ($('gmWatch')) $('gmWatch').onclick = () => { S.grassMode = 'watched'; localStorage.setItem('bg_grass_mode', 'watched'); requestRender(); };
+    if ($('gmAll')) $('gmAll').onclick = () => { S.grassMode = 'all'; store.setItem('bg_grass_mode', 'all'); requestRender(); };
+    if ($('gmWatch')) $('gmWatch').onclick = () => { S.grassMode = 'watched'; store.setItem('bg_grass_mode', 'watched'); requestRender(); };
     if ($('monthTodayBtn')) $('monthTodayBtn').onclick = gotoTodayInCalendar;
     if ($('grassTodayBtn')) $('grassTodayBtn').onclick = gotoTodayInCalendar;
 

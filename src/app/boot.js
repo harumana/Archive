@@ -26,6 +26,7 @@ import { loadSearchSynonyms } from '../services/search.js';
 import { ensureSetlists, scheduleSubsSync } from '../services/setlists.js';
 import { loadSummaries } from '../services/summaries.js';
 import { loadTagRules } from '../services/tags.js';
+import { initStorage, store } from '../core/storage.js';
 
 function readBootState(){
     S.fav = loadFav();
@@ -35,9 +36,9 @@ function readBootState(){
     S.curMonth = sessionStorage.getItem('bg_month') || TODAY.slice(0, 7);
     S.selectedDay = sessionStorage.getItem('bg_day') || '';
 
-    try { localStorage.removeItem('custom_ev_wp_mechatu_overdrive_20261010'); } catch (_) {}
+    try { store.removeItem('custom_ev_wp_mechatu_overdrive_20261010'); } catch (_) {}
     const legacy = sessionStorage.getItem('bg_mode') || '';
-    const tab = sessionStorage.getItem('bg_tab') || localStorage.getItem('bg_tab') || (legacy === 'series' ? 'series' : legacy === 'scrap' ? 'scrap' : 'cal');
+    const tab = sessionStorage.getItem('bg_tab') || store.getItem('bg_tab') || (legacy === 'series' ? 'series' : legacy === 'scrap' ? 'scrap' : 'cal');
     S.tab = ['cal', 'series', 'scrap', 'inbox', 'ledger', 'settings'].includes(tab) ? tab : 'cal';
     const zoom = sessionStorage.getItem('bg_zoom') || (legacy === 'year' ? 'year' : 'month');
     S.zoom = zoom === 'year' ? 'year' : 'month';
@@ -91,6 +92,7 @@ function showAuthGate(){
   }
 
 export async function boot(){
+    await initStorage();
     if (!driveConnected()) {
       setLoading(false);
       await showAuthGate();
@@ -110,22 +112,21 @@ export async function boot(){
 
     const params = new URLSearchParams(location.search);
     const presetParam = (params.get('preset') || '').toLowerCase();
-    if (localStorage.getItem(PRESET_KEY) === null) {
+    if (store.getItem(PRESET_KEY) === null) {
       let hasMine = false;
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
+      for (const k of store.keys()) {
         if (k && /^(watched_|todo_|star_|memo_|ts_|custom_ev_|bg_fav_ch)/.test(k)) { hasMine = true; break; }
       }
-      if (hasMine) localStorage.setItem(PRESET_KEY, PRESET_JJOO);
+      if (hasMine) store.setItem(PRESET_KEY, PRESET_JJOO);
     }
     if (presetParam === PRESET_OGU) {
       enableBuiltin(true, PRESET_OGU);
       try {
         const allowSet = new Set(OGU_CHANNEL_IDS);
-        const rawFav = JSON.parse(localStorage.getItem('bg_fav_ch') || 'null');
+        const rawFav = JSON.parse(store.getItem('bg_fav_ch') || 'null');
         if (Array.isArray(rawFav)) {
           const cleaned = rawFav.filter(id => allowSet.has(id) || String(id).startsWith('yt_'));
-          if (cleaned.length !== rawFav.length) localStorage.setItem('bg_fav_ch', JSON.stringify(cleaned.length ? cleaned : OGU_DEFAULT_FAV));
+          if (cleaned.length !== rawFav.length) store.setItem('bg_fav_ch', JSON.stringify(cleaned.length ? cleaned : OGU_DEFAULT_FAV));
         }
       } catch (_) {}
     } else if (presetParam === PRESET_JJOO || presetParam === 'builtin' || presetParam === '1') enableBuiltin(true, PRESET_JJOO);
@@ -227,7 +228,9 @@ function registerSW(){
       if (hadCtrl) location.reload();
       hadCtrl = true;
     });
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
-    });
+    /* Boot waits for storage and the catalog, so the window `load` event may
+already have fired by now — register right away in that case. */
+    const registerNow = () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+    if (document.readyState === 'complete') registerNow();
+    else window.addEventListener('load', registerNow, {once: true});
   }

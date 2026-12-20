@@ -27,6 +27,7 @@ import { clearSummary, itemTitle, setSummary, summaryText } from '../services/su
 import { clearUserTags, getTags, getUserTags, setUserTags, tagBadgesHtml, tagEditBoxHtml } from '../services/tags.js';
 import { isTweetImg, tweetFirstLine } from '../services/x-post.js';
 import { requestRender } from '../core/bus.js';
+import { store } from '../core/storage.js';
 
 export function heroImgHtml(it){
     const imgFit = it.isCustom ? 'object-fit:contain;background:#0e1014' : '';
@@ -458,8 +459,8 @@ export function openDetail(it){
     function savePersonalNote(close){
       const mv = memoIn.value.trim();
       const tv = tsIn.value.trim();
-      if (mv) localStorage.setItem('memo_' + it.id, mv); else localStorage.removeItem('memo_' + it.id);
-      if (tv) localStorage.setItem('ts_' + it.id, tv); else localStorage.removeItem('ts_' + it.id);
+      if (mv) store.setItem('memo_' + it.id, mv); else store.removeItem('memo_' + it.id);
+      if (tv) store.setItem('ts_' + it.id, tv); else store.removeItem('ts_' + it.id);
       scheduleSync();
       if (badge) {
         badge.classList.add('show');
@@ -481,7 +482,7 @@ export function openDetail(it){
       let delConfirm = false;
       delBtn.onclick = () => {
         if (!delConfirm) { delConfirm = true; delBtn.textContent = '정말 삭제?'; return; }
-        localStorage.removeItem('custom_ev_' + it.id);
+        store.removeItem('custom_ev_' + it.id);
         forgetPhotos(it.id);
         markGone('custom_ev_' + it.id);
         scheduleSync(true);

@@ -23,6 +23,7 @@ import { scheduleSubsSync } from '../services/setlists.js';
 import { SUM_PREFIX, loadSummaries, normSummaryRec } from '../services/summaries.js';
 import { loadTags, normTagList, saveTagMap, userTagCount } from '../services/tags.js';
 import { requestRefresh, requestRender, requestTab } from '../core/bus.js';
+import { store } from '../core/storage.js';
 
 /** 지금 보고 있는 화면의 주소 — 프리셋(?preset=) 같은 쿼리는 그대로 두고 해시만 뺀다 */
 function appPageUrl(){
@@ -33,8 +34,7 @@ function appPageUrl(){
 function settingsSectionsHtml(prevOpen){
     const p = prevOpen || {};
     const keys = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
+    for (const k of store.keys()) {
       if (k && /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|bg_)/.test(k)) keys.push(k);
     }
     const watchedCnt = keys.filter(k => k.startsWith('watched_')).length;
@@ -109,12 +109,11 @@ function bindSettingsPage(){
     if (!root) return;
 
     const keys = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
+    for (const k of store.keys()) {
       if (k && /^(watched_|todo_|star_|memo_|ts_|summary_|custom_ev_|seg_|bg_)/.test(k)) keys.push(k);
     }
     const payload = {};
-    keys.forEach(k => { const v = backupValueOf(k, localStorage.getItem(k)); if (v !== null) payload[k] = v; });
+    keys.forEach(k => { const v = backupValueOf(k, store.getItem(k)); if (v !== null) payload[k] = v; });
     const exportBtn = $('exportBtn');
     if (exportBtn) {
       const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
@@ -166,7 +165,7 @@ function bindSettingsPage(){
     };
     if ($('driveOff')) $('driveOff').onclick = () => {
       syncState.token = ''; syncState.exp = 0; syncState.fileId = '';
-      try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(DRIVE_ON_KEY); } catch (e) {}
+      try { store.removeItem(TOKEN_KEY); store.removeItem(DRIVE_ON_KEY); } catch (e) {}
       toast('드라이브 연결을 끊었어요');
       setTimeout(() => location.reload(), 300);
     };
@@ -222,7 +221,7 @@ function bindSettingsPage(){
               }
 
               if (k.indexOf('custom_ev_') === 0) { if (storeCustomKey(k, obj[k])) cnt++; return; }
-              localStorage.setItem(k, obj[k]);
+              store.setItem(k, obj[k]);
               cnt++;
             }
           });
@@ -232,7 +231,7 @@ function bindSettingsPage(){
             Object.keys(obj.summaries).forEach(id => {
               const rec = normSummaryRec(obj.summaries[id]);
               if (!rec) return;
-              try { localStorage.setItem(SUM_PREFIX + id, JSON.stringify(rec)); cnt++; } catch (e) {}
+              try { store.setItem(SUM_PREFIX + id, JSON.stringify(rec)); cnt++; } catch (e) {}
             });
           }
 
@@ -269,7 +268,7 @@ function bindSettingsPage(){
           mergeCustomChannels();
           applyChannelOverrides();
           try {
-            const fav = JSON.parse(localStorage.getItem('bg_fav_ch') || 'null');
+            const fav = JSON.parse(store.getItem('bg_fav_ch') || 'null');
             if (Array.isArray(fav) && fav.length) S.fav = fav;
           } catch (e) {}
           scheduleSubsSync();

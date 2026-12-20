@@ -5,6 +5,7 @@
 
 import { S } from '../core/store.js';
 import { scheduleSync } from './drive.js';
+import { store } from '../core/storage.js';
 
 export const SUM_PREFIX = 'summary_';
 
@@ -53,10 +54,9 @@ function parseSummaryRaw(raw){
 export function loadSummaries(){
     sumMap = {};
     try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
+      for (const k of store.keys()) {
         if (!k || k.indexOf(SUM_PREFIX) !== 0) continue;
-        const rec = parseSummaryRaw(localStorage.getItem(k));
+        const rec = parseSummaryRaw(store.getItem(k));
         if (rec) sumMap[k.slice(SUM_PREFIX.length)] = rec;
       }
     } catch (e) { sumMap = {}; }
@@ -90,14 +90,14 @@ export function setSummary(id, text, source){
       koTitle: (prev && prev.koTitle) || ''
     }));
     if (!rec) return false;
-    try { localStorage.setItem(SUM_PREFIX + id, JSON.stringify(rec)); } catch (e) { return false; }
+    if (!store.setItem(SUM_PREFIX + id, JSON.stringify(rec))) return false;
     sumMap[id] = rec;
     scheduleSync();
     return true;
   }
 
 export function clearSummary(id){
-    try { localStorage.removeItem(SUM_PREFIX + id); } catch (e) {}
+    try { store.removeItem(SUM_PREFIX + id); } catch (e) {}
     delete sumMap[id];
     scheduleSync();
   }

@@ -5,12 +5,13 @@
 import { S } from '../core/store.js';
 import { scheduleSync } from './drive.js';
 import { findItemById } from './library.js';
+import { store } from '../core/storage.js';
 
 const CLIP_KEY = 'bg_clips';
 
 export function loadClips(){
     let o = null;
-    try { o = JSON.parse(localStorage.getItem(CLIP_KEY) || 'null'); } catch (e) { o = null; }
+    try { o = JSON.parse(store.getItem(CLIP_KEY) || 'null'); } catch (e) { o = null; }
     if (o && Array.isArray(o.items)) {
       S.clipItems = o.items.filter(x => x && x.id);
       S.clipGone = Array.isArray(o.gone) ? o.gone.filter(x => typeof x === 'string') : [];
@@ -25,7 +26,7 @@ export function loadClips(){
   }
 
 export function saveClips(silent){
-    try { localStorage.setItem(CLIP_KEY, JSON.stringify({version: 1, items: S.clipItems, gone: S.clipGone})); } catch (e) {}
+    try { store.setItem(CLIP_KEY, JSON.stringify({version: 1, items: S.clipItems, gone: S.clipGone})); } catch (e) {}
     if (!silent) scheduleSync();
   }
 
@@ -54,9 +55,8 @@ export function mergeClipsPayload(src){
 export function todoIds(){
     const out = [];
     try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.indexOf('todo_') === 0 && localStorage.getItem(k) === '1') out.push(k.slice(5));
+      for (const k of store.keys()) {
+        if (k && k.indexOf('todo_') === 0 && store.getItem(k) === '1') out.push(k.slice(5));
       }
     } catch (e) {}
     return out;
@@ -74,9 +74,8 @@ export function todoItems(){ return itemsByIds(todoIds()); }
 export function starIds(){
     const out = [];
     try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.indexOf('star_') === 0 && localStorage.getItem(k) === '1') out.push(k.slice(5));
+      for (const k of store.keys()) {
+        if (k && k.indexOf('star_') === 0 && store.getItem(k) === '1') out.push(k.slice(5));
       }
     } catch (e) {}
     return out;

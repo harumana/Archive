@@ -14,6 +14,7 @@ import { closeSheet } from './sheet.js';
 import { allChannelIds, ensureAll } from '../services/channels.js';
 import { clipById, loadClips, saveClips, starIds, starItems, todoIds, todoItems } from '../services/clips.js';
 import { clipSrcLabel, fetchClipMeta, fetchTweetInfo, parseClipUrl, tweetFirstLine, tweetIdOf } from '../services/x-post.js';
+import { store } from '../core/storage.js';
 
 function clipCardHtml(c){
     const src = clipSrcLabel(c);
@@ -74,7 +75,7 @@ export function renderInbox(){
     const seg = ['later', 'star'].includes(S.inboxSeg) ? S.inboxSeg : 'later';
     if (S.inboxSeg !== seg) {
       S.inboxSeg = seg;
-      try { localStorage.setItem('bg_inbox_seg', seg); } catch (e) {}
+      try { store.setItem('bg_inbox_seg', seg); } catch (e) {}
     }
     const counts = {
       later: laterItems.length + unseenClips.length,
@@ -193,7 +194,7 @@ export function renderInbox(){
     if (segEl) segEl.querySelectorAll('[data-seg]').forEach(b => {
       b.onclick = () => {
         S.inboxSeg = b.dataset.seg;
-        try { localStorage.setItem('bg_inbox_seg', S.inboxSeg); } catch (e) {}
+        try { store.setItem('bg_inbox_seg', S.inboxSeg); } catch (e) {}
         renderInbox();
       };
     });

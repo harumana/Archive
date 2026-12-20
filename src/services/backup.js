@@ -12,6 +12,7 @@ import { LEDGER_KEY, LEDGER_META_KEY, ledgerBackupFields } from './ledger-store.
 import { backupValueOf } from './photos.js';
 import { localSummaries } from './summaries.js';
 import { loadTags } from './tags.js';
+import { store } from '../core/storage.js';
 
 export const GONE_KEY = 'bg_gone';
 
@@ -19,13 +20,13 @@ export const GONE_DONE_KEY = 'gone_done';
 
 export function loadGone(){
     try {
-      const o = JSON.parse(localStorage.getItem(GONE_KEY) || '{}');
+      const o = JSON.parse(store.getItem(GONE_KEY) || '{}');
       return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
     } catch (e) { return {}; }
   }
 
 export function saveGone(map){
-    try { localStorage.setItem(GONE_KEY, JSON.stringify(map)); } catch (e) {}
+    try { store.setItem(GONE_KEY, JSON.stringify(map)); } catch (e) {}
   }
 
 export function goneKeys(){ return new Set(Object.keys(loadGone()).filter(k => k !== GONE_KEY && SYNC_KEY_RE.test(k))); }
@@ -43,9 +44,9 @@ export function clearGone(key){
     delete g[key];
     saveGone(g);
     try {
-      const done = JSON.parse(localStorage.getItem(GONE_DONE_KEY) || '[]');
+      const done = JSON.parse(store.getItem(GONE_DONE_KEY) || '[]');
       const next = (Array.isArray(done) ? done : []).filter(k => k !== key);
-      localStorage.setItem(GONE_DONE_KEY, JSON.stringify(next));
+      store.setItem(GONE_DONE_KEY, JSON.stringify(next));
     } catch (e) {}
   }
 
@@ -66,13 +67,12 @@ export function savePayload(){
       keys: {}
     };
     const goneSet = goneKeys();
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
+    for (const k of store.keys()) {
       if (!k || k === TOKEN_KEY) continue;
       if (k === LEDGER_KEY || k === LEDGER_META_KEY) continue;
 
       if (SYNC_KEY_RE.test(k) && !goneSet.has(k)) {
-        const v = backupValueOf(k, localStorage.getItem(k));
+        const v = backupValueOf(k, store.getItem(k));
         if (v !== null) out.keys[k] = v;
       }
     }

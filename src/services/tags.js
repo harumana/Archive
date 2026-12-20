@@ -8,6 +8,7 @@ import { esc } from '../core/utils/format.js';
 import { scheduleSync } from './drive.js';
 import { allItems, getCustomItems } from './library.js';
 import { hasSetlist } from './setlists.js';
+import { store } from '../core/storage.js';
 
 export const TAG_KEY = 'bg_tags';
 
@@ -44,7 +45,7 @@ let tagMap = null;
 export function loadTags(force){
     if (tagMap && !force) return tagMap;
     let o = null;
-    try { o = JSON.parse(localStorage.getItem(TAG_KEY) || '{}'); } catch (e) { o = null; }
+    try { o = JSON.parse(store.getItem(TAG_KEY) || '{}'); } catch (e) { o = null; }
     if (!o || typeof o !== 'object' || Array.isArray(o)) o = {};
     const out = {};
     Object.keys(o).forEach(id => {
@@ -56,7 +57,7 @@ export function loadTags(force){
   }
 
 export function saveTagMap(silent){
-    try { localStorage.setItem(TAG_KEY, JSON.stringify(tagMap || {})); } catch (e) { console.warn('tag save fail', e); }
+    try { store.setItem(TAG_KEY, JSON.stringify(tagMap || {})); } catch (e) { console.warn('tag save fail', e); }
     if (!silent) scheduleSync();
   }
 

@@ -7,19 +7,20 @@ import { loadChannel } from './api.js';
 import { shortName, unitOf } from './channel-model.js';
 import { customChannels, refreshCustomChannel } from './channels.js';
 import { fetchCustomChannel } from './custom-videos.js';
+import { store } from '../core/storage.js';
 
 const LIVE_KEY = 'ytlive_';
 
 export function liveCache(cid){
     try {
-      const o = JSON.parse(localStorage.getItem(LIVE_KEY + cid) || 'null');
+      const o = JSON.parse(store.getItem(LIVE_KEY + cid) || 'null');
       return o && Array.isArray(o.items) ? o : null;
     } catch (e) { return null; }
   }
 
 function saveLiveCache(cid, items){
     try {
-      localStorage.setItem(LIVE_KEY + cid, JSON.stringify({
+      store.setItem(LIVE_KEY + cid, JSON.stringify({
         fetchedAt: new Date().toISOString(),
         count: items.length,
         items: items.slice(0, 300)

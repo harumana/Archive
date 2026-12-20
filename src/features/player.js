@@ -17,6 +17,7 @@ import { scheduleSync } from '../services/drive.js';
 import { deleteUserSeg, ensureSetlists, setlistsOf, userSegsOf } from '../services/setlists.js';
 import { itemTitle } from '../services/summaries.js';
 import { loadYT } from '../services/youtube.js';
+import { store } from '../core/storage.js';
 
 export const segState = {
     open: false, itemId: '', vid: '', item: null,
@@ -29,7 +30,7 @@ function likedSongKey(vid, start){ return String(vid || '') + '@' + Math.floor(N
 
 export function loadLikedSongs(){
     try {
-      const arr = JSON.parse(localStorage.getItem('liked_songs_v1') || '[]');
+      const arr = JSON.parse(store.getItem('liked_songs_v1') || '[]');
       return Array.isArray(arr) ? arr : [];
     } catch (e) { return []; }
   }
@@ -53,7 +54,7 @@ export function toggleLikedSong(song){
       members: Array.isArray(song.members) ? song.members : [],
       ch: song.ch || ''
     });
-    try { localStorage.setItem('liked_songs_v1', JSON.stringify(arr)); } catch (e) {}
+    try { store.setItem('liked_songs_v1', JSON.stringify(arr)); } catch (e) {}
     scheduleSync();
     toast(exists ? '저장한 곡에서 뺐어요' : '♥ 저장한 곡에 담았어요');
     return !exists;

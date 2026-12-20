@@ -6,6 +6,7 @@ import { LC } from '../core/ledger-core.js';
 import { S } from '../core/store.js';
 import { scheduleSync } from './drive.js';
 import { requestLedgerRender } from '../core/bus.js';
+import { store } from '../core/storage.js';
 
 export const LEDGER_KEY = 'bg_ledger';
 
@@ -17,11 +18,11 @@ export function loadLedger(){
     if (!LC) return S.ledgerEntries;
     let raw = null, broken = '';
     try {
-      const txt = localStorage.getItem(LEDGER_KEY);
+      const txt = store.getItem(LEDGER_KEY);
       if (txt) raw = JSON.parse(txt);
-    } catch (e) { broken = localStorage.getItem(LEDGER_KEY) || ''; raw = null; }
+    } catch (e) { broken = store.getItem(LEDGER_KEY) || ''; raw = null; }
 
-    if (broken) { try { localStorage.setItem(LEDGER_KEY + '_rescue', broken); } catch (e) {} }
+    if (broken) { try { store.setItem(LEDGER_KEY + '_rescue', broken); } catch (e) {} }
     const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.items) ? raw.items : []);
     S.ledgerEntries = LC.sortEntries(LC.normEntries(list));
     return S.ledgerEntries;
@@ -30,27 +31,27 @@ export function loadLedger(){
 export function loadLedgerMeta(){
     if (!LC) return S.ledgerMeta;
     let raw = null;
-    try { raw = JSON.parse(localStorage.getItem(LEDGER_META_KEY) || 'null'); } catch (e) { raw = null; }
+    try { raw = JSON.parse(store.getItem(LEDGER_META_KEY) || 'null'); } catch (e) { raw = null; }
     S.ledgerMeta = LC.normMeta(raw);
 
     const cats = S.ledgerMeta.categories || [];
     const kept = cats.filter(x => String(x).replace(/\s+/g, '') !== '기간합계');
     if (kept.length !== cats.length) {
       S.ledgerMeta.categories = kept;
-      try { localStorage.setItem(LEDGER_META_KEY, JSON.stringify(S.ledgerMeta)); } catch (e) {}
+      try { store.setItem(LEDGER_META_KEY, JSON.stringify(S.ledgerMeta)); } catch (e) {}
     }
     return S.ledgerMeta;
   }
 
 export function saveLedger(silent){
-    try { localStorage.setItem(LEDGER_KEY, JSON.stringify(S.ledgerEntries)); } catch (e) {}
+    try { store.setItem(LEDGER_KEY, JSON.stringify(S.ledgerEntries)); } catch (e) {}
     saveLedgerMeta(true);
     if (!silent) scheduleSync();
   }
 
 export function saveLedgerMeta(silent){
     S.ledgerMeta = LC.normMeta(S.ledgerMeta);
-    try { localStorage.setItem(LEDGER_META_KEY, JSON.stringify(S.ledgerMeta)); } catch (e) {}
+    try { store.setItem(LEDGER_META_KEY, JSON.stringify(S.ledgerMeta)); } catch (e) {}
     if (!silent) scheduleSync();
   }
 
@@ -78,8 +79,8 @@ export function mergeLedgerRemote(remote){
     const changed = JSON.stringify(S.ledgerEntries) !== before || JSON.stringify(S.ledgerMeta) !== beforeMeta;
     if (changed) {
       try {
-        localStorage.setItem(LEDGER_KEY, JSON.stringify(S.ledgerEntries));
-        localStorage.setItem(LEDGER_META_KEY, JSON.stringify(S.ledgerMeta));
+        store.setItem(LEDGER_KEY, JSON.stringify(S.ledgerEntries));
+        store.setItem(LEDGER_META_KEY, JSON.stringify(S.ledgerMeta));
       } catch (e) {}
     }
     return changed;
@@ -87,7 +88,7 @@ export function mergeLedgerRemote(remote){
 
 export function loadLedgerView(){
     let o = null;
-    try { o = JSON.parse(localStorage.getItem(LEDGER_VIEW_KEY) || 'null'); } catch (e) { o = null; }
+    try { o = JSON.parse(store.getItem(LEDGER_VIEW_KEY) || 'null'); } catch (e) { o = null; }
     if (o && typeof o === 'object') {
       ['view', 'period', 'cur'].forEach(k => { if (typeof o[k] === 'string') S.ledger[k] = o[k]; });
       ['net', 'byUnit', 'filterOpen', 'noShip'].forEach(k => { if (typeof o[k] === 'boolean') S.ledger[k] = o[k]; });
@@ -105,7 +106,7 @@ export function loadLedgerView(){
 export function saveLedgerView(){
     const L = S.ledger;
     try {
-      localStorage.setItem(LEDGER_VIEW_KEY, JSON.stringify({
+      store.setItem(LEDGER_VIEW_KEY, JSON.stringify({
         view: L.view, period: L.period, cur: L.cur, net: L.net, byUnit: L.byUnit,
         filterOpen: L.filterOpen, cats: L.cats, places: L.places, noShip: L.noShip, calMonth: L.calMonth, day: L.day,
         lgZoom: L.lgZoom

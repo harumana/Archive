@@ -18,6 +18,7 @@ import { hitSearch, searchTermsCached, songTitlesMatching } from '../services/se
 import { SEG_PREFIX, mechaMembers, segRecOf, setlistsOf } from '../services/setlists.js';
 import { itemTitle } from '../services/summaries.js';
 import { normName } from '../services/x-post.js';
+import { store } from '../core/storage.js';
 
 function setlistPerf(vid, s, user){
     const it = S.items.get(vid) || null;
@@ -46,8 +47,7 @@ function collectSetlistPerfs(){
       });
     }
     try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
+      for (const k of store.keys()) {
         if (!k || k.indexOf(SEG_PREFIX) !== 0) continue;
         const vid = k.slice(SEG_PREFIX.length);
         if (!/^[A-Za-z0-9_-]{11}$/.test(vid)) continue;
@@ -104,7 +104,7 @@ function slgLatest(g){ return g.perfs.reduce((m, p) => ((p.date || '') > m ? (p.
 export function renderSetlistBrowse(){
     const box = seriesBox;
     if (!box) return;
-    const sort = S.slSort || (S.slSort = (() => { try { return localStorage.getItem('bg_sl_sort') || 'recent'; } catch (e) { return 'recent'; } })());
+    const sort = S.slSort || (S.slSort = (() => { try { return store.getItem('bg_sl_sort') || 'recent'; } catch (e) { return 'recent'; } })());
     const sortHtml =
           `<span class="slg-sort-wrap" id="slgSortWrap">` +
             `<button type="button" id="slgSortBtn" class="sr-sort-sel" aria-haspopup="listbox" aria-expanded="false">${sort === 'name' ? '가나다순' : (sort === 'count' ? '많이 부른 순' : '최신순')} ▾</button>` +
@@ -167,7 +167,7 @@ export function renderSetlistBrowse(){
     box.querySelectorAll('[data-slsort]').forEach(b => {
       b.onclick = () => {
         S.slSort = b.dataset.slsort;
-        try { localStorage.setItem('bg_sl_sort', S.slSort); } catch (e) {}
+        try { store.setItem('bg_sl_sort', S.slSort); } catch (e) {}
         renderSetlistBrowse();
       };
     });

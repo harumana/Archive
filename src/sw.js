@@ -39,6 +39,12 @@ self.addEventListener('activate', event => {
   );
 });
 
+/* The header refresh button asks a waiting worker to take over so the page can
+   reload straight into the new build. */
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
 function isData(url) {
   return url.pathname.includes('/data/');
 }

@@ -2,6 +2,7 @@
  * Photo storage: IndexedDB persistence, image downscaling, and the migration of
  * legacy base64 photos out of `localStorage`.
  */
+import { store } from '../core/storage.js';
 
 const PHOTO_DB = 'archive-photos';
 
@@ -157,24 +158,22 @@ export function storeCustomKey(k, raw){
     try { obj = JSON.parse(raw || 'null'); } catch (e) { return false; }
     if (!obj || !obj.id) return false;
     absorbCustomPhotos(obj);
-    try { localStorage.setItem(k, JSON.stringify(stripCustomForLocal(obj))); return true; }
-    catch (e) { return false; }
+    return store.setItem(k, JSON.stringify(stripCustomForLocal(obj)));
   }
 
 export function refreshCustomKey(k){
-    let raw = null; try { raw = localStorage.getItem(k); } catch (e) { return false; }
+    let raw = null; try { raw = store.getItem(k); } catch (e) { return false; }
     if (raw === null) return false;
     let obj; try { obj = JSON.parse(raw); } catch (e) { return false; }
     if (!obj || !obj.id) return false;
     const next = JSON.stringify(stripCustomForLocal(obj));
     if (next === raw) return false;
-    try { localStorage.setItem(k, next); return true; } catch (e) { return false; }
+    return store.setItem(k, next);
   }
 
 export async function migratePhotosToIdb(){
     const keys = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
+    for (const k of store.keys()) {
       if (k && k.indexOf('custom_ev_') === 0) keys.push(k);
     }
     let moved = 0;
@@ -182,7 +181,7 @@ export async function migratePhotosToIdb(){
     for (const k of keys) {
       if (Date.now() - t0 > 6000) break;
       let obj;
-      try { obj = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { continue; }
+      try { obj = JSON.parse(store.getItem(k) || 'null'); } catch (e) { continue; }
       if (!obj || !obj.id) continue;
       const imgs = splitPhotosOf(obj);
       if (!imgs.length) continue;
@@ -191,7 +190,7 @@ export async function migratePhotosToIdb(){
       const back = await idbPhotoGet(obj.id);
       if (!back || !Array.isArray(back.imgs) || back.imgs.length !== imgs.length) continue;
       photoMap.set(obj.id, {imgs: back.imgs, updatedAt: rec.updatedAt});
-      try { localStorage.setItem(k, JSON.stringify(stripCustomForLocal(obj))); moved++; } catch (e) {}
+      if (store.setItem(k, JSON.stringify(stripCustomForLocal(obj)))) moved++;
     }
     return moved;
   }

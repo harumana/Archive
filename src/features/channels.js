@@ -19,6 +19,7 @@ import { officialColorFor, pickChannelColor } from '../services/liver-colors.js'
 import { LIVER_DICT, dictLabel, dictSearch, dictUnitFor, isRetiredLiver } from '../services/liver-dict.js';
 import { normName } from '../services/x-post.js';
 import { requestRender } from '../core/bus.js';
+import { store } from '../core/storage.js';
 
 function avatarText(c){
     if (c && c.emoji && c.emoji !== '⭐') return c.emoji;
@@ -76,7 +77,7 @@ let railLiveIds = new Set();
 const RAIL_COLLAPSED_KEY = 'bg_rail_collapsed';
 
 function railIsCollapsed(){
-    try { return localStorage.getItem(RAIL_COLLAPSED_KEY) === '1'; } catch (e) { return false; }
+    try { return store.getItem(RAIL_COLLAPSED_KEY) === '1'; } catch (e) { return false; }
   }
 
 function railMiniAvHtml(){
@@ -190,7 +191,7 @@ document.addEventListener('archive:live', e => {
 document.addEventListener('click', e => {
     const t = e.target && e.target.closest ? e.target.closest('#railCollapseBtn, #railOpenBtn') : null;
     if (!t) return;
-    try { localStorage.setItem(RAIL_COLLAPSED_KEY, t.id === 'railCollapseBtn' ? '1' : '0'); } catch (err) {}
+    try { store.setItem(RAIL_COLLAPSED_KEY, t.id === 'railCollapseBtn' ? '1' : '0'); } catch (err) {}
     requestRender();
   });
 
@@ -751,7 +752,7 @@ function bindChannelAdd(root, after){
 
     const DICT_SORT_KEY = 'bg_dict_sort';
     let dictSortDesc = false;
-    try { dictSortDesc = localStorage.getItem(DICT_SORT_KEY) === 'desc'; } catch (e) {}
+    try { dictSortDesc = store.getItem(DICT_SORT_KEY) === 'desc'; } catch (e) {}
     const KIND_LABEL_ADD = {liver: '라이버', unit: '유닛'};
 
     function dictStateOf(it){
@@ -841,14 +842,14 @@ function bindChannelAdd(root, after){
     const CC_RECENT_KEY = 'bg_add_recent';
     function ccRecentKeys(){
       try {
-        const a = JSON.parse(localStorage.getItem(CC_RECENT_KEY) || '[]');
+        const a = JSON.parse(store.getItem(CC_RECENT_KEY) || '[]');
         return Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, 6) : [];
       } catch (e) { return []; }
     }
     function ccPushRecent(key){
       if (!key) return;
       try {
-        localStorage.setItem(CC_RECENT_KEY, JSON.stringify([key].concat(ccRecentKeys().filter(k => k !== key)).slice(0, 6)));
+        store.setItem(CC_RECENT_KEY, JSON.stringify([key].concat(ccRecentKeys().filter(k => k !== key)).slice(0, 6)));
       } catch (e) {}
     }
 
@@ -943,7 +944,7 @@ function bindChannelAdd(root, after){
         if (sortBtn) {
           e.preventDefault();
           dictSortDesc = !dictSortDesc;
-          try { localStorage.setItem(DICT_SORT_KEY, dictSortDesc ? 'desc' : 'asc'); } catch (_) {}
+          try { store.setItem(DICT_SORT_KEY, dictSortDesc ? 'desc' : 'asc'); } catch (_) {}
           renderDictList();
           return;
         }
