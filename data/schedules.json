@@ -486,5 +486,28 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261221_luxiem_relay",
+    "ch": "yt_UC7Gb7Uawe20QyFibhLl1lzA",
+    "targets": [
+      "yt_UC7Gb7Uawe20QyFibhLl1lzA"
+    ],
+    "date": "2026-12-21",
+    "time": "미정",
+    "title": "Luxiem 릴레이 방송 (예고)",
+    "summary": "12/20 루카 카네시로 5주년 방송 말미에 \"내일 릴레이도 있다\"고 언급했어요(자동 자막에는 'deluxe stuff'로 받아 적힘, 팬 타임스탬프 댓글은 'luxiem relay tomorrow'로 표기). 정확한 시간·날짜·루카 출연 여부는 확인되지 않았어요.",
+    "matchKeywords": [
+      "Luxiem",
+      "ルクシム",
+      "ルカ",
+      "Luca",
+      "릴레이",
+      "リレー"
+    ],
+    "url": "https://www.youtube.com/watch?v=fO3lCh1mFKY",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
