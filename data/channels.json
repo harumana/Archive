@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21T22:41:38+09:00",
+ "updated": "2026-12-21T23:01:44+09:00",
  "channels": [
   {
    "id": "mana",
@@ -378,6 +378,18 @@
    "color": "#4A4A5C",
    "unit": "",
    "ytChannelId": "UC9HYkiQZ1_b3J_F8gc12eaA",
+   "core": false,
+   "avatar": "",
+   "from": "subs:ogu"
+  },
+  {
+   "id": "rayon_y4t4",
+   "name": "레용",
+   "ja": "레용",
+   "emoji": "📺",
+   "color": "#558E8D",
+   "unit": "",
+   "ytChannelId": "UCsxs_R8xnsQN4t-F_3qQ8PQ",
    "core": false,
    "avatar": "",
    "from": "subs:ogu"
