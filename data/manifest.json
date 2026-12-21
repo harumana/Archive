@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-21T23:02:11+09:00",
- "generated": "2026-12-21T23:02:11+09:00",
- "total": 23115,
+ "updated": "2026-12-21T23:31:18+09:00",
+ "generated": "2026-12-21T23:31:18+09:00",
+ "total": 23117,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -85,7 +85,7 @@
   },
   "ryuichiro": {
    "name": "야마다 류이치로",
-   "count": 178
+   "count": 179
   },
   "reo": {
    "name": "스메라기 레오",
@@ -113,7 +113,7 @@
   },
   "usamirito": {
    "name": "우사미 리토",
-   "count": 33
+   "count": 34
   },
   "saikiittetsu": {
    "name": "사이키 잇테츠",
