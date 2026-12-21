@@ -255,6 +255,17 @@ function collabLiversOf(it){
     return out;
   }
 
+/* 화면에 띄운 내 채널의 짧은 이름 — 커스텀 채널(`yt_UC…`)은 카탈로그 기본 id의
+   이름표(TAB_NAMES·SHORT_NAMES)를 빌리고, 없으면 채널 이름을 쓴다. */
+function myChannelTabName(id){
+    if (!id) return '';
+    if (TAB_NAMES[id] || SHORT_NAMES[id]) return TAB_NAMES[id] || SHORT_NAMES[id];
+    const c = S.chMap[id];
+    const cat = c && catalogIdForYt(c.channelId || c.ytChannelId || '');
+    if (cat && (TAB_NAMES[cat] || SHORT_NAMES[cat])) return TAB_NAMES[cat] || SHORT_NAMES[cat];
+    return (c && (c.alias || c.name)) || id;
+  }
+
 export function chLabel(it){
     const searching = !!(S.query && S.query.trim());
     if (it.ch === 'collab') {
@@ -263,7 +274,7 @@ export function chLabel(it){
     }
     const base = it.chName || shortName(chObj(it)) || TAB_NAMES[it.ch] || SHORT_NAMES[it.ch] || it.ch;
     if (S.curCh && S.curCh !== 'all' && it.ch !== S.curCh && Array.isArray(it.guests) && it.guests.some(g => catalogAliasesOf(S.curCh).includes(g))) {
-      const gn = TAB_NAMES[S.curCh] || SHORT_NAMES[S.curCh] || S.curCh;
+      const gn = myChannelTabName(S.curCh);
       return `${base} · ${gn} 출연`;
     }
     if (searching) {

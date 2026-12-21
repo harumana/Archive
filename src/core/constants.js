@@ -3,7 +3,7 @@
  * Nothing in here reads or writes runtime state.
  */
 
-export const APP_VERSION = 'v2.2.62';
+export const APP_VERSION = 'v2.2.63';
 
 export const APP_VER = appVerNumOf(APP_VERSION);
 
@@ -13,7 +13,7 @@ export const KIND_COLOR = {mengen:'#f59e0b', concert:'#ec4899', goods:'#8b5cf6',
 
 export const CAT_LABEL = {song:'노래', talk:'잡담', game:'게임', collab:'콜라보', mengen:'멘겐'};
 
-export const PERSONAL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs', 'skiphix'];
+export const PERSONAL_IDS = ['mana', 'haru', 'taiga', 'sunny', 'kanae', 'kanato', 'seraph', 'facs', 'skiphix', 'sakakiness'];
 
 export const PROXY_BASE = 'https://archive-yt-proxy.hrmnt8687.workers.dev';
 
@@ -65,6 +65,7 @@ export const SHORT_NAMES = {
     mana:'緋八マナ', haru:'甲斐田晴', taiga:'神永タイガ', sunny:'Sonny Brisko',
     kanae:'叶', kanato:'風楽奏斗', seraph:'セラフ・ダズルガーデン', facs:'FAC2RS',
     isumi:'城瀬いすみ', ryuichiro:'山田龍一郎', reo:'皇れお', yuno:'篠宮ゆの', kuzuha:'葛葉',
+    sakakiness:'榊ネス',
     voltaction:'VOLTACTION', chronoir:'ChroNoiR', rofmao:'ROF-MAO',
     oriens:'Oriens', rhyzygy:'RhyZyGy', vdlz:'VΔLZ',
     speciale:'Speciale', skm:'3SKM', splare:'すぷれあ', collab:'콜라보'
@@ -73,7 +74,8 @@ export const SHORT_NAMES = {
 export const TAB_NAMES = {
     mana:'마나', haru:'하루', taiga:'타이가', sunny:'써니',
     kanae:'카나에', kanato:'카나토', seraph:'세라프', facs:'FAC2RS',
-    isumi:'이스미', ryuichiro:'류이치로', reo:'레오', yuno:'유노', kuzuha:'쿠즈하'
+    isumi:'이스미', ryuichiro:'류이치로', reo:'레오', yuno:'유노', kuzuha:'쿠즈하',
+    sakakiness:'네스'
   };
 
 export function appVerNumOf(v){

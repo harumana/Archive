@@ -34,7 +34,7 @@ globalThis.fetch = () => Promise.resolve({ ok: false, json: () => Promise.resolv
 
 const { S } = await import('../src/core/store.js');
 const { setCatalogLivers } = await import('../src/services/channels.js');
-const { catalogAliasesOf, isMyChannelOn, matchItem } = await import('../src/services/channel-model.js');
+const { catalogAliasesOf, isMyChannelOn, matchItem, chLabel } = await import('../src/services/channel-model.js');
 const { allItems } = await import('../src/services/library.js');
 
 let pass = 0;
@@ -135,6 +135,33 @@ try {
   ok(matchItem(S.items.get(real.id)) === true, '4-2 실제 데이터: 커스텀 레오 화면에 표시');
 } catch (e) {
   fail.push('4-x 실제 데이터 검증 — ' + e.message);
+}
+
+/* ── 5. 커스텀 채널 화면의 게스트 출연 라벨 ───────────────────── */
+reset(CUSTOM_REO);
+const hostItem = { id: 'hostSk', ch: 'skm', chName: '3SKM', guests: ['reo'], date: '2026-12-16', title: 't' };
+ok(chLabel(hostItem) === '3SKM · 레오 출연', '5-1 커스텀 레오 → 카탈로그 이름표 "레오 출연"', chLabel(hostItem));
+
+/* ── 6. 사카키 네스 — 커스텀 채널과 게스트 색인 ─────────────── */
+try {
+  const fs = await import('node:fs');
+  const chDoc = JSON.parse(fs.readFileSync(new URL('../data/channels.json', import.meta.url), 'utf8'));
+  const ness = (chDoc.channels || []).find(c => c.id === 'sakakiness');
+  ok(!!ness && ness.ytChannelId === 'UCyXBNgCulibV9pRm3ZKpmoQ' && ness.unit === '3SKM' && ness.ja === '榊ネス',
+    '6-1 channels.json 사카키 네스 항목(3SKM·榊ネス)');
+  const { CATALOG_LIVER_IDS } = await import('../src/core/constants.js');
+  ok(CATALOG_LIVER_IDS.has('sakakiness'), '6-2 CATALOG_LIVER_IDS 에 sakakiness');
+  const gdoc = JSON.parse(fs.readFileSync(new URL('../data/guests/sakakiness.json', import.meta.url), 'utf8'));
+  ok((gdoc.items || []).length > 50, '6-3 guests/sakakiness.json 게스트 색인', String((gdoc.items || []).length));
+  setCatalogLivers(chDoc.channels);
+  const customNess = 'yt_' + ness.ytChannelId;
+  S.items.clear(); S.schedules = []; S.curCh = customNess; S.fav = [customNess];
+  S.chMap = { [customNess]: { id: customNess, channelId: ness.ytChannelId, custom: true, isUnit: false, name: '사카키 네스' } };
+  S.channels = Object.values(S.chMap);
+  const gi = (gdoc.items || []).find(it => it.ch !== 'collab') || (gdoc.items || [])[0];
+  ok(matchItem(gi) === true, '6-4 커스텀 네스 채널 화면에 게스트 색인 항목 표시', gi && gi.id);
+} catch (e) {
+  fail.push('6-x 사카키 네스 검증 — ' + e.message);
 }
 
 if (fail.length) {

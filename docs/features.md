@@ -444,3 +444,11 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **제한 제거** — `⚙ 설정 → 채널 관리 → 사전에서 이름으로 찾기`(`src/features/channels.js` `renderDictList`)가 추천·최근 추가를 뺀 나머지를 `CAP = 120` 에서 잘라 `이름으로 검색하면 N명 더 찾을 수 있어요` 안내로 남기던 제한을 없앴습니다. 이제 검색어가 없을 때도 가나다순으로 활성 라이버 전체가 표시됩니다.
 - **검색 결과** — 검색어를 입력했을 때 `slice(0, 40)` 으로 40개만 보여 주던 것도 없애고, 일치하는 라이버·유닛을 모두 표시합니다. 쓰지 않게 된 `.cc-dict-more` 스타일도 정리했습니다.
 - **버전** — `v2.2.62`.
+
+## 사카키 네스 정식 편입 (v2.2.63)
+
+- **채널 등록** — `data/channels.json` 의 `sakakiness` 항목을 라이버 사전(`data/nijisanji-livers.json` `sakaki_ness`) 값으로 채웠습니다: `ja` 榊ネス, `unit` 3SKM, 공식 컬러 `#C2AAE6`, 아바타는 사전 프로필. `JJOO_CHANNEL_IDS`·`DEFAULT_FAV` 에는 넣지 않아 기본 노출은 그대로 없고(커스텀 채널로 추가해 둔 기기에서는 그대로 커스텀 채널로 보입니다), `PERSONAL_IDS` 에만 넣어 카탈로그 라이버(`CATALOG_LIVER_IDS`)로 인정합니다. 그래서 커스텀 네스 채널(`yt_UCyXBN…`)에서도 `catalogAliasesOf()` 로 `data/guests/sakakiness.json` 게스트 색인을 읽습니다.
+- **표시 이름** — `SHORT_NAMES.sakakiness = '榊ネス'`(라이버 사전 연결·생방 제목 매칭), `TAB_NAMES.sakakiness = '네스'`. `chLabel()` 의 `… 출연` 꼬리표는 커스텀 채널(`yt_UC…`)일 때 카탈로그 id 의 이름표(또는 채널 이름)를 쓰도록 고쳤습니다 — 전에는 `3SKM · yt_UCyXBN… 출연`처럼 id 가 그대로 났습니다.
+- **데이터** — `data/channels/sakakiness.json` 을 데뷔(2024-03-15)~현재 753건으로 전체 백필했습니다(멤버십 18건 `src: 'mo'`, 65초 이하·`#short` 65건 `isShort: true`). Holodex 게스트 출연분 `data/guests/sakakiness.json` 은 117건(외부 채널 콜라보 111 + 등록 채널 게스트 6)입니다.
+- **수집기** — `scripts/fetch_holodex.py` 의 `TITLE_NAME_KEYWORDS` 에 `sakakiness: ['榊ネス']`, 등록 채널 간 게스트 연결(3-1)의 기간 제한도 신규 라이버 첫 백필(`backfill_pids`)에는 과거 전체를 허용하도록 후보 필터와 기준을 맞췄습니다. `scripts/fetch_rss.py` `OSHI_KEYWORDS`·`scripts/fetch_setlists.py` `CH_TO_MEMBERS` 에도 `sakakiness` 를 넣었습니다.
+- **버전** — `v2.2.63`.

@@ -128,6 +128,7 @@ TITLE_NAME_KEYWORDS = {
     'reo': ['皇れお', '皇レオ'],
     'yuno': ['篠宮ゆの', '篠宮'],
     'kuzuha': ['葛葉'],
+    'sakakiness': ['榊ネス'],
 }
 
 # 유닛 채널 → 소속 개인 라이버 (app.js 의 UNIT_MEMBERS 와 같은 구성)
@@ -1027,7 +1028,10 @@ def main():
             # 과거 날짜인데 upcoming 으로 남은 유령 대기실 — 예정 방송으로 연결하면 안 된다
             reg_skip['지난 대기실'] += 1
             continue
-        if start.year < min_year or start > future_cut or (past_cut and start < past_cut):
+        # 신규 라이버 첫 1회 백필(backfill_pids)에 걸린 영상이면 이 구간도 과거 전체를 허용한다
+        # (앞의 후보 필터와 같은 기준 — 평상시 실행에는 영향 없다).
+        bf = bool(rec['pids'] & backfill_pids)
+        if start.year < (BACKFILL_MIN_YEAR if bf else min_year) or start > future_cut or (past_cut and not bf and start < past_cut):
             reg_skip['기간 밖'] += 1
             continue
         title = v.get('title') or item.get('title') or ''

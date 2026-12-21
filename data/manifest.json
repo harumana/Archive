@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-21T22:42:01+09:00",
- "generated": "2026-12-21T22:42:01+09:00",
- "total": 22260,
+ "updated": "2026-12-21T22:51:19+09:00",
+ "generated": "2026-12-21T22:51:19+09:00",
+ "total": 23095,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -77,7 +77,7 @@
   },
   "collab": {
    "name": "공식·타 채널 콜라보",
-   "count": 2419
+   "count": 2531
   },
   "isumi": {
    "name": "시로세 이스미",
@@ -133,7 +133,7 @@
   },
   "sakakiness": {
    "name": "사카키 네스",
-   "count": 30
+   "count": 753
   },
   "tsukaharadaichi_y4t4": {
    "name": "츠카하라 다이치",
@@ -146,7 +146,7 @@
   "taiga": 35,
   "sunny": 278,
   "kanae": 423,
-  "kanato": 191,
+  "kanato": 192,
   "seraph": 231,
   "facs": 3,
   "isumi": 42,
@@ -154,15 +154,15 @@
   "reo": 29,
   "yuno": 40,
   "kuzuha": 1339,
-  "tsubasa": 18,
+  "tsubasa": 23,
   "nagisatrout": 241,
   "skiphix": 0,
-  "usamirito": 22,
-  "saikiittetsu": 15,
-  "akagiwen": 7,
+  "usamirito": 31,
+  "saikiittetsu": 22,
+  "akagiwen": 14,
   "cc_test": 0,
   "lucakaneshiro": 15,
-  "sakakiness": 2,
+  "sakakiness": 117,
   "tsukaharadaichi_y4t4": 1
  }
 }

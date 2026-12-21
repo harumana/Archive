@@ -50,6 +50,7 @@ CH_TO_MEMBERS = {
     "oriens": ["佐伯イッテツ", "赤城ウェン", "宇佐美リト", "緋八マナ"],
     "speciale": ["七瀬すず菜", "早乙女ベリー", "雲母たまこ", "酒寄颯馬", "渚トラウト"],
     "splare": ["城瀬いすみ", "皇れお", "篠宮ゆの", "花籠つばさ"], "skm": ["北見遊征", "榊ネス", "魁星"],
+    "sakakiness": ["榊ネス"],
 }
 
 UNITS = {'すぷれあ', 'VOLTACTION', 'VΔLZ', 'ROF-MAO', 'ChroNoiR', 'Oriens', 'Speciale', '3SKM',
