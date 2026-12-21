@@ -212,15 +212,18 @@
       "yt_UCcYrL_GQe8X8K2ARhw_Syww"
     ],
     "date": "2026-12-24",
-    "time": "미정",
-    "title": "크리스마스 이브 통상 방송 예정",
-    "summary": "12/19 동물의 숲 방송에서 12월 24일(크리스마스 이브)은 통상 방송을 하겠다고 했어요. 25일 크리스마스는 휴방 예정(통상 방송 여부는 아직 미정)이라고 전했어요.",
+    "time": "21:00",
+    "title": "크리스마스 이브 통상 방송 (21시쯤)",
+    "summary": "12/19 동물의 숲 방송에서는 12/24 통상 방송, 12/25 휴방 예정이라고 했지만, 12/21 마인크래프트 방송에서 24일·25일 모두 21시쯤 방송한다고 다시 알려 줬어요. 24일은 통상 방송, 25일은 회원 한정(멘한) 크리스마스 파티 예정. 세부는 X 공지 예정.",
     "matchKeywords": [
       "あつまれどうぶつの森",
       "どうぶつの森",
       "동물의 숲",
       "雑談",
-      "クリスマス"
+      "クリスマス",
+      "にじ鯖",
+      "マイクラ",
+      "マインクラフト"
     ],
     "url": "https://www.youtube.com/watch?v=iqh0_9-mOdc",
     "kind": "etc",
@@ -581,6 +584,51 @@
       "朝活"
     ],
     "url": "https://x.com/sumeragi_0o/status/2134932754651607240",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261225_2100_reo_xmas_party",
+    "ch": "reo",
+    "targets": [
+      "reo",
+      "yt_UCcYrL_GQe8X8K2ARhw_Syww"
+    ],
+    "date": "2026-12-25",
+    "time": "21:00",
+    "title": "크리스마스 파티 (회원 한정)",
+    "summary": "12/21 마인크래프트 방송에서 12/25 크리스마스도 21시쯤 회원 한정(멘한)으로 크리스마스 파티를 하겠다고 예고했어요. 세부는 X 공지 예정.",
+    "matchKeywords": [
+      "クリスマス",
+      "メン限",
+      "メンバー限定",
+      "雑談",
+      "にじ鯖"
+    ],
+    "url": "https://www.youtube.com/watch?v=0k-_rWrNy8Y",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261222_kanato_maybe",
+    "ch": "kanato",
+    "targets": [
+      "kanato"
+    ],
+    "date": "2026-12-22",
+    "time": "미정",
+    "title": "방송 가능성 (확정 아님)",
+    "summary": "12/21 Reshine 방송 말미에 '내일은 몇 번 할까, 아마도(ワンチャン)'라고 언급했어요. 확정은 아니고 자세한 건 X에서 알린다고 했어요.",
+    "matchKeywords": [
+      "雑談",
+      "リシャイン",
+      "Reshine",
+      "奏斗",
+      "カナト"
+    ],
+    "url": "https://www.youtube.com/watch?v=VsEzljLB63s",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
