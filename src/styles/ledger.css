@@ -345,7 +345,6 @@ background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
 .cc-dict-grp{padding:7px 9px 4px;font-size:9.5px;font-weight:800;letter-spacing:.01em;
 color:var(--ink3);background:var(--bg2);border-bottom:1px solid var(--line)}
 .cc-dict-grp em{font-style:normal;font-weight:700;color:color-mix(in srgb,var(--ink3) 70%,transparent)}
-.cc-dict-more{padding:8px 9px;font-size:10px;line-height:1.5;color:var(--ink3);text-align:center;background:var(--bg2)}
 .cc-manual{margin-top:8px}
 .cc-manual summary{font-size:11px;font-weight:700;color:var(--ink3);padding:4px 2px;cursor:pointer}
 .cc-manual[open] summary{margin-bottom:6px}

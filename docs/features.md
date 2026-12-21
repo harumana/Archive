@@ -438,3 +438,9 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **수집기** — `scripts/fetch_rss.py` 의 `fetch_shorts_meta()` 가 `/shorts/{vid}` 200 여부로 쇼츠를 판별해 `(is_short, duration)` 를 돌려주고(길이는 `lengthSeconds`, 못 읽으면 `0:59` 폴백), 새 영상·오늘 자 길이 보충 항목에 `isShort: True` 를 기록합니다. 일반 영상·생방에는 키를 넣지 않습니다. `scripts/fetch_setlists.py` 는 `is_short_or_clip(it)` 이 `isShort` 를 우선 보고, 없으면 길이(65초 이하)로 봅니다.
 - **테스트** — `scripts/test_fetch_rss.py`(쇼츠 판별·isShort 기록), `scripts/test_fetch_setlists.py`(isShort 우선·길이 폴백), `scripts/test-short-field.mjs`(앱 isShort·클립·연주 매김) 추가.
 - **버전** — `v2.2.61`.
+
+## 채널 추가 사전 전원 표시 (v2.2.62)
+
+- **제한 제거** — `⚙ 설정 → 채널 관리 → 사전에서 이름으로 찾기`(`src/features/channels.js` `renderDictList`)가 추천·최근 추가를 뺀 나머지를 `CAP = 120` 에서 잘라 `이름으로 검색하면 N명 더 찾을 수 있어요` 안내로 남기던 제한을 없앴습니다. 이제 검색어가 없을 때도 가나다순으로 활성 라이버 전체가 표시됩니다.
+- **검색 결과** — 검색어를 입력했을 때 `slice(0, 40)` 으로 40개만 보여 주던 것도 없애고, 일치하는 라이버·유닛을 모두 표시합니다. 쓰지 않게 된 `.cc-dict-more` 스타일도 정리했습니다.
+- **버전** — `v2.2.62`.

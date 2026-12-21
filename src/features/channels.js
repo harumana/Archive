@@ -957,8 +957,7 @@ function bindChannelAdd(root, after){
       const byAlpha = (a, b) => String(dictLabel(a, isUnit)).localeCompare(String(dictLabel(b, isUnit)), 'ko');
 
       if (q.trim()) {
-        dictList.innerHTML = list.slice(0, 40).map(rowHtml).join('') +
-          (list.length > 40 ? `<div class="cc-dict-more">'${esc(q.trim())}' 결과 ${list.length}개 중 40개 — 이름을 더 적어 주세요</div>` : '');
+        dictList.innerHTML = list.map(rowHtml).join('');
         return;
       }
       if (isUnit) {
@@ -974,14 +973,10 @@ function bindChannelAdd(root, after){
       const recent = pick(ccRecentKeys());
       const rest = list.filter(it => !seen.has(it.key)).sort(byAlpha);
       if (dictSortDesc) rest.reverse();
-      const CAP = 120;
-      const room = Math.max(0, CAP - rec.length - recent.length);
-      const shown = rest.slice(0, room);
       dictList.innerHTML =
         (rec.length ? grpHtml('추천 · 같은 유닛', rec.length) + rec.map(rowHtml).join('') : '') +
         (recent.length ? grpHtml('최근 추가', recent.length) + recent.map(rowHtml).join('') : '') +
-        grpHtml('가나다순', rest.length, true) + shown.map(rowHtml).join('') +
-        (rest.length > shown.length ? `<div class="cc-dict-more">이름으로 검색하면 ${rest.length - shown.length}명 더 찾을 수 있어요</div>` : '');
+        grpHtml('가나다순', rest.length, true) + rest.map(rowHtml).join('');
     }
     function activeLiverCount(){
       if (!LIVER_DICT.loaded) return 0;
