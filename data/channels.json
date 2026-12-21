@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21T22:31:45+09:00",
+ "updated": "2026-12-21T22:41:38+09:00",
  "channels": [
   {
    "id": "mana",
@@ -370,6 +370,18 @@
    "core": false,
    "avatar": "",
    "from": "subs:jjoo"
+  },
+  {
+   "id": "tsukaharadaichi_y4t4",
+   "name": "츠카하라 다이치",
+   "ja": "츠카하라 다이치",
+   "emoji": "📺",
+   "color": "#4A4A5C",
+   "unit": "",
+   "ytChannelId": "UC9HYkiQZ1_b3J_F8gc12eaA",
+   "core": false,
+   "avatar": "",
+   "from": "subs:ogu"
   }
  ]
 }
