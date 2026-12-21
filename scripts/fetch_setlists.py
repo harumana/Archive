@@ -145,6 +145,14 @@ def is_short_dur(dur):
         return False
 
 
+def is_short_or_clip(it):
+    """쇼츠·클립인가 — 수집기가 쇼츠로 판별해 남긴 `isShort` 필드를 우선 보고,
+    그게 없는 기존 항목·백필 전 데이터는 길이(65초 이하)로 본다."""
+    if it.get('isShort') is True:
+        return True
+    return is_short_dur(it.get('duration'))
+
+
 def _norm(s):
     return re.sub(r'[\s・·.,、。:：\-–—_/\\\'"`]', '', str(s or '')).lower()
 
@@ -924,7 +932,7 @@ def main():
             if KARAOKE_RE.search(t) and not KARAOKE_SKIP_RE.search(t):
                 cands[vid] = (ch, it, False)          # 노래방·歌枠 — songs → 설명 → 댓글
             elif (PERF_RE.search(t) and not PERF_SKIP_RE.search(t)
-                  and not is_short_dur(it.get('duration'))):
+                  and not is_short_or_clip(it)):
                 # 순수 弾き語り·연주 방송도 설명·댓글까지 본다 (朝活·雑談·振り返り만 songs 만)
                 cands[vid] = (ch, it, songs_only_for(t))
 

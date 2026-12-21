@@ -276,6 +276,9 @@ export function chLabel(it){
   }
 
 function isShort(it){
+    /* 수집기가 쇼츠로 판별한 영상(`/shorts/{vid}` 200)은 길이와 무관하게 쇼츠다.
+       나머지는 백필 완료 전까지 기존 기준(수동 표시·#short·65초 이하)을 그대로 본다. */
+    if (it.isShort === true) return true;
     if (it.manual && it.manualShort) return true;
     const t = (it.title || '').toLowerCase();
     if (t.includes('#short')) return true;

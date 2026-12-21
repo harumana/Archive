@@ -430,3 +430,11 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **일정이 사라지지 않게** — `scheduleMatchedByReal()`(`src/services/library.js`)이 실제 방송을 찾을 때도 지금 화면에 보이는 항목(`matchItem`)일 때만 일정 카드를 대신합니다. 12/20 22:30 `ミューコミVR`(VMwvWlmcRKY)은 00:31 자동 수집으로 `data/guests/reo.json`·`isumi.json`·`data/channels/collab.json` 에 들어오자 일정 카드는 실제 항목으로 지워졌는데, 커스텀 레오 채널 화면에서는 그 실제 항목이 걸러져 둘 다 사라졌습니다. 이제 `reo`·`isumi` 화면에 실제 방송으로 남고, 실제 항목이 이 화면에 걸리지 않으면 종료된 일정 카드가 그대로 남습니다.
 - **어제 일정 `isLive` 정리** — `scripts/fetch_schedule_videos.py` 의 `fetchable_video_ids()` 가 어제 날짜(자정 넘김 포함) 영상도 조회해 생방이 끝난 뒤 `isLive` 를 내립니다. 전에는 오늘·미래만 조회해서 어제 날짜 일정의 `isLive` 가 그대로 `true` 로 남았습니다.
 - **버전** — PR #16 squash 머지(`959ff23`) 뒤 이 항목을 더해 `v2.2.60`.
+
+## 쇼츠 전용 필드 `isShort` 분리 — 앱·수집기 (v2.2.61)
+
+- **배경** — 쇼츠를 `duration <= 65초` 로만 판별하다 보니, 실제 길이가 65초를 넘는 쇼츠(예: 2:50 `#ろふまお`)나 길이를 못 읽은 쇼츠가 일반 영상으로 샜습니다. 수집기가 쇼츠로 판별한 영상에 `isShort: true` 를 따로 남겨, 길이와 무관하게 쇼츠로 다룹니다(기존 `0:59` 619건 백필은 별도 PR).
+- **앱** — `isShort()`(`src/services/channel-model.js`) 최상단에서 `it.isShort === true` 를 먼저 봅니다. 기존 `manualShort`·`#short` 제목·65초 이하 기준은 백필 완료 전까지 하위 호환으로 그대로 두고, `isPerfCover`·`isClip`·`isShortOrClip` 동작(`演奏切り抜き` 65초 초과 예외, `切り抜き` 클립 숨김)은 바꾸지 않았습니다.
+- **수집기** — `scripts/fetch_rss.py` 의 `fetch_shorts_meta()` 가 `/shorts/{vid}` 200 여부로 쇼츠를 판별해 `(is_short, duration)` 를 돌려주고(길이는 `lengthSeconds`, 못 읽으면 `0:59` 폴백), 새 영상·오늘 자 길이 보충 항목에 `isShort: True` 를 기록합니다. 일반 영상·생방에는 키를 넣지 않습니다. `scripts/fetch_setlists.py` 는 `is_short_or_clip(it)` 이 `isShort` 를 우선 보고, 없으면 길이(65초 이하)로 봅니다.
+- **테스트** — `scripts/test_fetch_rss.py`(쇼츠 판별·isShort 기록), `scripts/test_fetch_setlists.py`(isShort 우선·길이 폴백), `scripts/test-short-field.mjs`(앱 isShort·클립·연주 매김) 추가.
+- **버전** — `v2.2.61`.

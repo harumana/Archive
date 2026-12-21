@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""fetch_rss 길이 채우기 테스트 — watch lengthSeconds · /shorts/ 판별 · 예정 시각 파싱.
+"""fetch_rss 길이 채우기 테스트 — watch lengthSeconds · /shorts/ 판별 · isShort 기록 · 예정 시각 파싱.
 
 실행: python3 scripts/test_fetch_rss.py
 """
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -82,6 +84,110 @@ class FetchWatchMetaTest(unittest.TestCase):
             raise OSError('timeout')
         with mock.patch.object(fetch_rss, '_fetch_page', side_effect=fake):
             self.assertEqual(fetch_rss.fetch_watch_meta('x'), (None, None, '0:31'))
+
+
+class ShortsMetaTest(unittest.TestCase):
+    def test_shorts_page_is_short_with_length(self):
+        with mock.patch.object(fetch_rss, '_fetch_page', return_value=('https://www.youtube.com/shorts/vid1', SHORT_HTML)):
+            self.assertEqual(fetch_rss.fetch_shorts_meta('vid1'), (True, '0:31'))
+
+    def test_shorts_without_length_is_short_with_sentinel(self):
+        with mock.patch.object(fetch_rss, '_fetch_page', return_value=('https://www.youtube.com/shorts/vid1', '<html></html>')):
+            self.assertEqual(fetch_rss.fetch_shorts_meta('vid1'), (True, '0:59'))
+
+    def test_redirect_to_watch_is_not_short(self):
+        with mock.patch.object(fetch_rss, '_fetch_page', return_value=('https://www.youtube.com/watch?v=vid2', SHORT_HTML)):
+            self.assertEqual(fetch_rss.fetch_shorts_meta('vid2'), (False, ''))
+
+    def test_error_is_not_short(self):
+        with mock.patch.object(fetch_rss, '_fetch_page', side_effect=OSError('boom')):
+            self.assertEqual(fetch_rss.fetch_shorts_meta('vid3'), (False, ''))
+
+
+class FetchWatchMetaExTest(unittest.TestCase):
+    def test_watch_length_found_is_not_short(self):
+        with mock.patch.object(fetch_rss, '_fetch_page', return_value=('https://www.youtube.com/watch?v=vid1', WATCH_HTML)) as fp:
+            self.assertEqual(fetch_rss.fetch_watch_meta_ex('vid1'), (None, None, '12:34', False))
+            self.assertEqual(fp.call_count, 1)
+
+    def test_empty_watch_falls_back_to_short(self):
+        def fake(url, timeout=8):
+            if '/shorts/' in url:
+                return ('https://www.youtube.com/shorts/Ni52US1n96o', SHORT_HTML)
+            return ('https://www.youtube.com/watch?v=Ni52US1n96o', WATCH_NO_DUR)
+        with mock.patch.object(fetch_rss, '_fetch_page', side_effect=fake):
+            self.assertEqual(fetch_rss.fetch_watch_meta_ex('Ni52US1n96o'), (None, None, '0:31', True))
+
+    def test_watch_error_falls_back_to_short(self):
+        def fake(url, timeout=8):
+            if '/shorts/' in url:
+                return ('https://www.youtube.com/shorts/x', SHORT_HTML)
+            raise OSError('timeout')
+        with mock.patch.object(fetch_rss, '_fetch_page', side_effect=fake):
+            self.assertEqual(fetch_rss.fetch_watch_meta_ex('x'), (None, None, '0:31', True))
+
+    def test_normal_video_without_duration_is_not_short(self):
+        def fake(url, timeout=8):
+            if '/shorts/' in url:
+                return ('https://www.youtube.com/watch?v=liv1', '<html></html>')
+            return ('https://www.youtube.com/watch?v=liv1', WATCH_NO_DUR)
+        with mock.patch.object(fetch_rss, '_fetch_page', side_effect=fake):
+            self.assertEqual(fetch_rss.fetch_watch_meta_ex('liv1'), (None, None, '', False))
+
+
+FEED_XML = '''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>shortvid01</yt:videoId><title>쇼츠 2:50 테스트</title><published>2026-12-21T01:00:00+00:00</published></entry>
+  <entry><yt:videoId>shortfall1</yt:videoId><title>쇼츠 길이 없음</title><published>2026-12-21T00:30:00+00:00</published></entry>
+  <entry><yt:videoId>normalvid1</yt:videoId><title>일반 방송</title><published>2026-12-20T12:00:00+00:00</published></entry>
+  <entry><yt:videoId>oldshort01</yt:videoId><title>기존 쇼츠</title><published>2026-12-21T00:00:00+00:00</published></entry>
+</feed>'''
+EMPTY_FEED = b'<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom"></feed>'
+
+
+class IsShortFieldTest(unittest.TestCase):
+    """쇼츠로 판별된 항목에만 `isShort: True` 를 기록하고 일반 영상에는 키를 넣지 않는다."""
+
+    def test_main_writes_isShort_only_for_shorts(self):
+        today = fetch_rss.now_kst().strftime('%Y-%m-%d')
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'data'
+            (data / 'channels').mkdir(parents=True)
+            (data / 'channels.json').write_text(json.dumps({
+                'updated': '2026-12-21T00:00:00+09:00',
+                'channels': [{'id': 'mana', 'name': '마나', 'ytChannelId': 'UCmana'}],
+            }, ensure_ascii=False), encoding='utf-8')
+            (data / 'channels' / 'mana.json').write_text(json.dumps({
+                'id': 'mana',
+                'items': [{'id': 'oldshort01', 'ch': 'mana', 'date': today, 'time': '', 'pub': '',
+                           'title': '기존 쇼츠', 'duration': '', 'status': 'raw', 'src': 'rss'}],
+            }, ensure_ascii=False), encoding='utf-8')
+
+            def fake_meta(vid):
+                return {
+                    'shortvid01': (None, None, '2:50', True),   # 65초 초과 실길이여도 isShort
+                    'shortfall1': (None, None, '0:59', True),   # 길이 못 읽음 → 0:59 폴백
+                    'normalvid1': (None, None, '12:34', False),
+                    'oldshort01': (None, None, '0:31', True),
+                }[vid]
+
+            with mock.patch.object(fetch_rss, 'DATA', data), \
+                 mock.patch.object(fetch_rss, 'fetch_feed', return_value=FEED_XML.encode('utf-8')), \
+                 mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=EMPTY_FEED), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_meta_ex', side_effect=fake_meta), \
+                 mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
+                self.assertEqual(fetch_rss.main(), 0)
+
+            doc = json.loads((data / 'channels' / 'mana.json').read_text(encoding='utf-8'))
+            by_id = {it['id']: it for it in doc['items']}
+            self.assertIs(by_id['shortvid01'].get('isShort'), True)
+            self.assertEqual(by_id['shortvid01']['duration'], '2:50')
+            self.assertIs(by_id['shortfall1'].get('isShort'), True)
+            self.assertEqual(by_id['shortfall1']['duration'], '0:59')
+            self.assertIs(by_id['oldshort01'].get('isShort'), True)
+            self.assertEqual(by_id['oldshort01']['duration'], '0:31')
+            self.assertNotIn('isShort', by_id['normalvid1'])
+            self.assertEqual(by_id['normalvid1']['duration'], '12:34')
 
 
 if __name__ == '__main__':

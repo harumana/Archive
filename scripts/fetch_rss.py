@@ -6,6 +6,7 @@
 - 날짜는 KST(+09:00) 기준. RSS의 published 시각은 편성 시각과 어긋나는 경우가 많아(방송 종료 후 공개 등)
   time 은 비워 두고 pub 에 원본 시각을 남긴다. duration 은 RSS 에 없어 watch 페이지의
   lengthSeconds 로 채우고, 비어 있으면 /shorts/{id}(200 이면 쇼츠)로 판별해 채운다.
+  쇼츠로 판별된 항목에는 `"isShort": True` 를 남긴다(일반 영상·생방에는 키를 넣지 않는다).
 - 새 영상이 있으면 data/manifest.json 의 updated 를 갱신하고, 게스트 인덱스(data/guests/*.json)와
   채널별 건수도 다시 계산한다.
 
@@ -221,33 +222,47 @@ def parse_watch_meta(html):
     return nd, nt, dur
 
 
-def fetch_shorts_duration(vid, timeout=8):
-    """`/shorts/{vid}` 가 200 으로 남아 있으면 쇼츠다 — 그 페이지의 lengthSeconds 를 읽고,
-    길이를 못 읽으면 0:59(앱의 쇼츠 기준 65초 이하)로 채운다. 일반 영상은 watch 로 303 이라 빈 값."""
+def fetch_shorts_meta(vid, timeout=8):
+    """`/shorts/{vid}` 가 200 으로 남아 있으면 쇼츠다 — (is_short, duration) 을 돌려준다.
+    그 페이지의 lengthSeconds 를 읽고, 길이를 못 읽으면 0:59(앱의 쇼츠 기준 65초 이하)로 채운다.
+    일반 영상은 watch 로 303 이라 (False, '')."""
     try:
         url, html = _fetch_page(SHORTS_URL.format(vid), timeout=timeout)
     except Exception:
-        return ''
+        return False, ''
     if '/shorts/' not in url:
-        return ''
+        return False, ''
     m = LENGTH_RE.search(html or '')
     if m and int(m.group(1)) > 0:
-        return fmt_duration(int(m.group(1)))
-    return '0:59'
+        return True, fmt_duration(int(m.group(1)))
+    return True, '0:59'
 
 
-def fetch_watch_meta(vid):
-    """watch 페이지에서 예정 방송의 최신 시작 시각(KST)과 영상 길이를 조회한다.
-    길이가 비어 있으면 /shorts/{vid} 로 쇼츠인지 확인해 duration 을 채운다."""
+def fetch_shorts_duration(vid, timeout=8):
+    """쇼츠면 그 길이(못 읽으면 0:59), 아니면 빈 값."""
+    return fetch_shorts_meta(vid, timeout=timeout)[1]
+
+
+def fetch_watch_meta_ex(vid):
+    """watch 페이지에서 예정 방송의 최신 시작 시각(KST)과 영상 길이를, 쇼츠 판별 결과(is_short)와
+    함께 조회한다. 길이가 비어 있으면 /shorts/{vid} 로 쇼츠인지 확인해 duration 을 채운다."""
     nd = nt = dur = ''
     try:
         _, html = _fetch_page(f'https://www.youtube.com/watch?v={vid}')
         nd, nt, dur = parse_watch_meta(html)
     except Exception:
         pass
+    is_short = False
     if not dur:
-        dur = fetch_shorts_duration(vid)
-    return (nd or None), (nt or None), dur
+        is_short, dur = fetch_shorts_meta(vid)
+    return (nd or None), (nt or None), dur, is_short
+
+
+def fetch_watch_meta(vid):
+    """watch 페이지에서 예정 방송의 최신 시작 시각(KST)과 영상 길이를 조회한다.
+    길이가 비어 있으면 /shorts/{vid} 로 쇼츠인지 확인해 duration 을 채운다."""
+    nd, nt, dur, _ = fetch_watch_meta_ex(vid)
+    return nd, nt, dur
 
 
 def sort_items(items):
@@ -358,7 +373,7 @@ def main():
                     if ent['title'] and old.get('title') != ent['title']:
                         old['title'] = ent['title']
                         changed = True
-                    nd, nt, dur = fetch_watch_meta(ent['id'])
+                    nd, nt, dur, is_short = fetch_watch_meta_ex(ent['id'])
                     if nd and (old.get('date') != nd or (nt and old.get('time') != nt)):
                         old['date'] = nd
                         if nt:
@@ -366,6 +381,9 @@ def main():
                         changed = True
                     if dur and not old.get('duration'):
                         old['duration'] = dur
+                        changed = True
+                    if is_short and old.get('isShort') is not True:
+                        old['isShort'] = True
                         changed = True
                     if changed:
                         updated_existing.append(old)
@@ -376,7 +394,7 @@ def main():
                     continue
             else:
                 guests = []
-            nd, nt, dur = fetch_watch_meta(ent['id'])
+            nd, nt, dur, is_short = fetch_watch_meta_ex(ent['id'])
             item = {
                 'id': ent['id'],
                 'ch': cid,
@@ -388,6 +406,8 @@ def main():
                 'status': 'raw',
                 'src': 'rss',
             }
+            if is_short:
+                item['isShort'] = True
             if guests:
                 item['guests'] = guests
             store.setdefault(cid, []).append(item)
