@@ -509,5 +509,29 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261231_2000_nijigaku24",
+    "ch": "kanae",
+    "targets": [
+      "kanae",
+      "kanato",
+      "akagiwen",
+      "saikiittetsu"
+    ],
+    "date": "2026-12-31",
+    "time": "20:00",
+    "title": "니지산지 학원24시 최강 클래스 결정전 IN 체육제",
+    "summary": "20:00~24:15 니지산지 공식 유튜브 무료 본방송(연말 특집 30인 출연). 카나에는 클래스 E(취표조: 카나에·하야마 마린·하야세 소우·후라 카나토·이시가미 노조미).",
+    "matchKeywords": [
+      "にじさんじ学院24時",
+      "体育祭",
+      "학원24시",
+      "체육제"
+    ],
+    "url": "https://www.nijisanji.jp/events/2026-2027/",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
