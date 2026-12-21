@@ -560,7 +560,8 @@
     "url": "https://www.youtube.com/live/lW-NJl2AYPQ",
     "kind": "etc",
     "isCustom": true,
-    "isSchedule": true
+    "isSchedule": true,
+    "isLive": false
   },
   {
     "id": "sched_20261221_2300_reo_stream",

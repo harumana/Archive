@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21T21:40:53+09:00",
+ "updated": "2026-12-21T22:31:45+09:00",
  "channels": [
   {
    "id": "mana",
@@ -355,6 +355,18 @@
    "color": "#D4AF37",
    "unit": "",
    "ytChannelId": "UC7Gb7Uawe20QyFibhLl1lzA",
+   "core": false,
+   "avatar": "",
+   "from": "subs:jjoo"
+  },
+  {
+   "id": "sakakiness",
+   "name": "사카키 네스",
+   "ja": "사카키 네스",
+   "emoji": "📺",
+   "color": "#C2AAE6",
+   "unit": "",
+   "ytChannelId": "UCyXBNgCulibV9pRm3ZKpmoQ",
    "core": false,
    "avatar": "",
    "from": "subs:jjoo"

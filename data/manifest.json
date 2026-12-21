@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-21T21:40:53+09:00",
- "generated": "2026-12-21T21:40:53+09:00",
- "total": 22207,
+ "updated": "2026-12-21T22:32:08+09:00",
+ "generated": "2026-12-21T22:32:08+09:00",
+ "total": 22238,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -77,7 +77,7 @@
   },
   "collab": {
    "name": "공식·타 채널 콜라보",
-   "count": 2417
+   "count": 2418
   },
   "isumi": {
    "name": "시로세 이스미",
@@ -130,6 +130,10 @@
   "lucakaneshiro": {
    "name": "루카 카네시로",
    "count": 29
+  },
+  "sakakiness": {
+   "name": "사카키 네스",
+   "count": 30
   }
  },
  "guests": {
@@ -153,6 +157,7 @@
   "saikiittetsu": 15,
   "akagiwen": 7,
   "cc_test": 0,
-  "lucakaneshiro": 15
+  "lucakaneshiro": 15,
+  "sakakiness": 2
  }
 }
