@@ -17,6 +17,7 @@ import { chLabel, coverOf, isChannelOn, tabName, watchUnitIds } from '../service
 import { allItems, findItemById, getMemo, hasRealThumb, isPrivateItem, isSchedFallbackThumb, isStar, isWatched, memoShotsOf, privateBadgeHtml, schedColorOf, thumbSrc, toggleWatched } from '../services/library.js';
 import { hasSummary, itemTitle } from '../services/summaries.js';
 import { requestRender, requestZoom } from '../core/bus.js';
+import { FAC2RS_CH_ID, fac2rsBadgeHtml, fac2rsMembersIn, fac2rsMembersOfItem, stripFac2rsPrefix } from '../core/fac2rs.js';
 import { store } from '../core/storage.js';
 
 export function renderAnni(){
@@ -82,6 +83,8 @@ function renderDayLives(sourceItems, forceDate){
           const shot = shots[0] || '';
           const more = shots.length > 1 ? `<span class="dl-memo-more">＋${shots.length - 1}</span>` : '';
           const noteTxt = (note || '').replace(/[ \t]+$/gm, '').trim();
+          const facMems = r.ch === FAC2RS_CH_ID ? fac2rsMembersIn(title, noteTxt) : [];
+          const titleShown = facMems.length ? stripFac2rsPrefix(title) : title;
           const metaBits = [];
           if (r.ch && S.chMap[r.ch]) metaBits.push(tabName(S.chMap[r.ch]));
           else if (r.chName) metaBits.push(r.chName);
@@ -89,7 +92,7 @@ function renderDayLives(sourceItems, forceDate){
           const meta = metaBits.length ? `<em class="dl-memo-meta">${esc(metaBits.join(' · '))}</em>` : '';
           return `<div class="dl-memo${shot ? ' has-shot' : ''}" data-mid="${esc(r.id)}">` +
             (shot ? `<div class="dl-memo-shot"><img src="${esc(safeImgUrl(shot))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">${more}</div>` : '') +
-            `<div class="dl-memo-body">${meta}<b>${esc(title)}</b>` +
+            `<div class="dl-memo-body">${meta}${facMems.length ? `<div class="fac-line">${fac2rsBadgeHtml(facMems)}</div>` : ''}<b>${esc(titleShown)}</b>` +
             `<span>${esc(noteTxt || '사진만 있는 메모')}</span></div></div>`;
         }).join('') + '</div>';
       }
@@ -119,6 +122,9 @@ function renderDayLives(sourceItems, forceDate){
       const w = isWatched(it.id);
       const priv = isPrivateItem(it);
       const tStr = fmtTime(it.time);
+      const ttl = itemTitle(it);
+      const facMems = fac2rsMembersOfItem(it, ttl);
+      const ttlShown = facMems.length ? stripFac2rsPrefix(ttl) : ttl;
       html += `<div class="dl-card" data-id="${esc(it.id)}">`;
       html += `<div class="dl-thumb${priv ? ' is-private' : ''}"><img src="${esc(safeImgUrl(thumbSrc(it)))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
       if (priv) html += privateBadgeHtml();
@@ -127,8 +133,9 @@ function renderDayLives(sourceItems, forceDate){
       if (tStr && !isSchedFallbackThumb(it)) html += `<span class="dl-tm">${esc(tStr)}</span>`;
       html += `<button type="button" class="dl-chk${w ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="체크">✓</button>`;
       html += `</div>`;
-      if (S.curCh === 'all' || watchUnitIds(S.curCh).length) html += `<div class="dl-name">${esc(chLabel(it))}</div>`;
-      html += `<div class="dl-title">${it.isCustom ? '[' + esc(KIND_LABEL[it.kind] || '일정') + '] ' : ''}${esc(itemTitle(it))}</div>`;
+      if (S.curCh === 'all' || watchUnitIds(S.curCh).length) html += `<div class="dl-name">${esc(chLabel(it))}${fac2rsBadgeHtml(facMems)}</div>`;
+      else if (facMems.length) html += `<div class="dl-name">${fac2rsBadgeHtml(facMems)}</div>`;
+      html += `<div class="dl-title">${it.isCustom ? '[' + esc(KIND_LABEL[it.kind] || '일정') + '] ' : ''}${esc(ttlShown)}</div>`;
       html += `</div>`;
     });
     html += '</div>';

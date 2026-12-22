@@ -16,10 +16,14 @@ import { ensurePublicSummary, hasPublicSummary, hasSummary, itemTitle, summaryTe
 import { getTags, tagBadgesHtml } from '../services/tags.js';
 import { isTweetImg, tweetFirstLine } from '../services/x-post.js';
 import { requestRender } from '../core/bus.js';
+import { FAC2RS_CH_ID, FAC2RS_MEMBERS, fac2rsBadgeHtml, fac2rsFilterHtml, fac2rsMembersIn, fac2rsMembersOfItem, stripFac2rsPrefix } from '../core/fac2rs.js';
+import { getFac2rsPick, setFac2rsPick } from './scrap.js';
 
 export function epCardHtml(it, opt){
     const o = opt || {};
-    const title = itemTitle(it);
+    const rawTitle = itemTitle(it);
+    const facMems = fac2rsMembersOfItem(it, rawTitle);
+    const title = facMems.length ? stripFac2rsPrefix(rawTitle) : rawTitle;
     const watched = isWatched(it.id);
     const todo = isTodo(it.id);
     const star = isStar(it.id);
@@ -46,6 +50,7 @@ export function epCardHtml(it, opt){
       `</div>` +
       `<div class="ep-meta">` +
       `<div class="ep-top"><span class="ep-ch">${esc(chLabel(it))}</span>` +
+      fac2rsBadgeHtml(facMems) +
       `<span>${esc(dateTxt)}${tStr ? ' ' + esc(tStr) : ''}</span>` +
       tagHtml + catHtml +
       (todo ? `<span class="tag todo" title="보관함">${BM_SVG}</span>` : '') +
@@ -137,9 +142,19 @@ export function renderMemoList(entries, opt){
     const q = S.query.trim();
     listCountEl.textContent = `${entries.length}건`;
     listTitleEl.textContent = S.curHash ? `${S.curHash} 모아보기` : (q ? '스크랩 검색 결과' : (o.byMonth ? `${(S.curMonth || TODAY).slice(0, 4)}년 스크랩` : '내 스크랩'));
+    /* 팍투르즈(FAC2RS) 채널일 때만 — 스크랩 멤버 필터 칩 (전체 · 뤼에르 · 로뷔스트). */
+    const facPick = getFac2rsPick();
+    const facBar = (S.tab === 'scrap' && S.curCh === FAC2RS_CH_ID) ? fac2rsFilterHtml(facPick) : '';
+    const bindFacBar = () => {
+      epListEl.querySelectorAll('[data-fac2rs]').forEach(b => {
+        b.addEventListener('click', () => { setFac2rsPick(b.dataset.fac2rs || ''); requestRender(); });
+      });
+    };
     if (!entries.length) {
-      epListEl.innerHTML =
-        '<div class="empty-state">아직 모은 스크랩이 없어요.<br>오른쪽 아래 <b>＋</b> 로 트윗 캡처·메모를 남겨 보세요.</div>';
+      epListEl.innerHTML = facBar + (facBar && facPick
+        ? `<div class="empty-state">${esc((FAC2RS_MEMBERS.find(m => m.key === facPick) || {}).name || '')} 스크랩이 아직 없어요.</div>`
+        : '<div class="empty-state">아직 모은 스크랩이 없어요.<br>오른쪽 아래 <b>＋</b> 로 트윗 캡처·메모를 남겨 보세요.</div>');
+      bindFacBar();
       return;
     }
     const DOW = ['일','월','화','수','목','금','토'];
@@ -147,7 +162,7 @@ export function renderMemoList(entries, opt){
     if (o.byMonth) entries.forEach(e => { const mk = (e.date || '').slice(0, 7); monthCounts[mk] = (monthCounts[mk] || 0) + 1; });
     let lastDay = '';
     let lastMonth = '';
-    epListEl.innerHTML = entries.map(e => {
+    epListEl.innerHTML = facBar + entries.map(e => {
       let head = '';
       if (o.byMonth) {
         const mk = (e.date || '').slice(0, 7);
@@ -164,6 +179,8 @@ export function renderMemoList(entries, opt){
         head += `<div class="memo-day">${esc(e.date.replace(/-/g, '.'))}${dow}</div>`;
       }
       const ch = e.ch ? (S.chMap[e.ch] ? chLabel({ch: e.ch}) : e.ch) : '';
+      const facMems = e.ch === FAC2RS_CH_ID ? fac2rsMembersIn(e.title, e.note) : [];
+      const titleShown = facMems.length ? stripFac2rsPrefix(e.title) : e.title;
       const kindTag = e.custom
         ? `<span class="tag custom">${esc(KIND_LABEL.memo)}</span>`
         : '<span class="tag cat">한줄 후기</span>';
@@ -183,9 +200,9 @@ export function renderMemoList(entries, opt){
       const quote = tw && tw.quote
         ? `<div class="mc-quote">↪ <b>@${esc(tw.quote.handle || '')}</b> ${esc(tweetFirstLine(tw.quote.text, 70))}</div>` : '';
       const titleHtml = tw && tw.handle
-        ? `${esc(e.title)} <span class="mc-handle">@${esc(tw.handle)}</span>`
-        : esc(e.title);
-      const body = `<div class="mc-top">${ch ? `<span class="mc-ch">${esc(ch)}</span>` : ''}${kindTag}</div>` +
+        ? `${esc(titleShown)} <span class="mc-handle">@${esc(tw.handle)}</span>`
+        : esc(titleShown);
+      const body = `<div class="mc-top">${ch ? `<span class="mc-ch">${esc(ch)}</span>` : ''}${fac2rsBadgeHtml(facMems)}${kindTag}</div>` +
         `<div class="mc-title">${titleHtml}</div>` +
         (noteBody ? `<div class="mc-note">${esc(noteBody)}</div>` : '') +
         quote +
@@ -196,6 +213,7 @@ export function renderMemoList(entries, opt){
         : '';
       return head + `<div class="memo-card${tw ? ' tw-card' : ''}" data-mid="${esc(e.id)}"><div style="min-width:0">${body}${grid}</div>${shots}</div>`;
     }).join('');
+    bindFacBar();
     epListEl.querySelectorAll('.memo-card').forEach(card => {
       card.addEventListener('click', ev => {
         const im = ev.target && ev.target.closest ? ev.target.closest('img[data-full]') : null;

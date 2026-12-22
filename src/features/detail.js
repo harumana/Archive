@@ -22,6 +22,7 @@ import { deleteCustomVideo } from '../services/custom-videos.js';
 import { scheduleSync } from '../services/drive.js';
 import { getMemo, getTs, isPrivateItem, isStar, isTodo, isWatched, memoShotsOf, privateBadgeHtml, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
 import { parseScheduleLink, scheduleFormPayload, scheduleLinkHint, scheduleLinkOf, SCHED_SUMMARY_MAX, SCHED_TITLE_MAX } from '../core/schedule-edit.js';
+import { fac2rsBadgeHtml, fac2rsMembersOfItem, stripFac2rsPrefix } from '../core/fac2rs.js';
 import { applyScheduleDeleteLocal, applyScheduleUpdateLocal, deleteSharedSchedule, scheduleApiErrorText, updateSharedSchedule } from '../services/shared-schedules.js';
 import { forgetPhotos } from '../services/photos.js';
 import { saveUserSeg } from '../services/setlists.js';
@@ -264,6 +265,8 @@ export function openDetail(it){
     const tsVal = getTs(it.id);
     const ytUrl = ytUrlOf(it);
     const mainTitle = itemTitle(it);
+    const facMems = fac2rsMembersOfItem(it, mainTitle);
+    const titleShown = facMems.length ? stripFac2rsPrefix(mainTitle) : mainTitle;
     const tStr = fmtTime(it.time);
     const dStr = fmtDur(it.duration);
     const isMemo = it.isCustom && it.kind === 'memo';
@@ -274,6 +277,7 @@ export function openDetail(it){
     let h = `<div class="sheet-head">` +
       `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">` +
       `<span class="tag" style="background:${esc(ch.color)};color:#0b1116;padding:2px 7px;border-radius:6px">${esc(chLabel(it))}</span>` +
+      fac2rsBadgeHtml(facMems) +
       (it.isCustom ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>` : '') +
       (isXPost ? `<span class="tag" style="background:var(--bg3);color:var(--ink2);padding:2px 7px;border-radius:6px">X</span>` : '') +
       ((!hasSummary(it) && isUpcoming(it)) ? `<span class="tag up">예정</span>` : '') +
@@ -296,7 +300,7 @@ export function openDetail(it){
     if (it.tweet && it.tweet.quote) {
       h += `<div class="dt-quote">↪ <b>@${esc(it.tweet.quote.handle || '')}</b> ${esc(tweetFirstLine(it.tweet.quote.text, 120))}</div>`;
     }
-    h += `<h3 class="sheet-title">${esc(mainTitle)}</h3>`;
+    h += `<h3 class="sheet-title">${esc(titleShown)}</h3>`;
     if (it.title && mainTitle && mainTitle !== it.title) h += `<p class="sheet-rawtitle">${esc(it.title)}</p>`;
     else h += `<div style="height:6px"></div>`;
 

@@ -3,6 +3,7 @@
  */
 
 import { S } from '../core/store.js';
+import { FAC2RS_CH_ID, fac2rsMembersIn } from '../core/fac2rs.js';
 import { isUpcoming, matchItem } from '../services/channel-model.js';
 import { allItems, extractHashtags, getMemo, isStar, isTodo, isWatched } from '../services/library.js';
 import { hitSearch, searchTermsCached } from '../services/search.js';
@@ -74,6 +75,19 @@ function memoEntries(){
     return out;
   }
 
+/* 스크랩 탭 — 팍투르즈(FAC2RS) 채널일 때만 쓰는 멤버 필터 ('' 전체 · 'lueur' · 'robuste'). */
+let fac2rsPick = '';
+
+export function getFac2rsPick(){ return fac2rsPick; }
+
+export function setFac2rsPick(key){
+    fac2rsPick = (key === 'lueur' || key === 'robuste') ? key : '';
+  }
+
+export function fac2rsPickActive(){
+    return (S.tab === 'scrap' && S.curCh === FAC2RS_CH_ID) ? fac2rsPick : '';
+  }
+
 export function memoEntriesViewed(opt){
     const o = opt || {};
     let list = memoEntries();
@@ -89,6 +103,9 @@ export function memoEntriesViewed(opt){
     if (S.fStar) list = list.filter(e => isStar(e.id));
     if (S.doneOnly) list = list.filter(e => !e.item || e.item.isCustom || hasSummary(e.item));
     if (S.curCat !== 'all') list = list.filter(e => !e.item || e.item.isCustom || tagKeysOf(e.item).has(S.curCat));
+    /* 팍투르즈 채널 스크랩 — 고른 멤버(뤼에르·로뷔스트)가 제목·본문에 나오는 것만. */
+    const facPick = fac2rsPickActive();
+    if (facPick) list = list.filter(e => fac2rsMembersIn(e.title, e.note).some(m => m.key === facPick));
     return list;
   }
 

@@ -20,6 +20,7 @@ import { officialColorFor, pickChannelColor } from '../services/liver-colors.js'
 import { LIVER_DICT, dictLabel, dictSearch, dictUnitFor, isRetiredLiver } from '../services/liver-dict.js';
 import { normName } from '../services/x-post.js';
 import { requestRender } from '../core/bus.js';
+import { FAC2RS_MEMBERS } from '../core/fac2rs.js';
 import { store } from '../core/storage.js';
 
 function avatarText(c){
@@ -472,11 +473,9 @@ export function openAddChannelSheet(){
 const COLOR_PRESETS = ['#64C8F0','#9B8CFF','#FF8FB1','#F59E0B','#10B981','#3B82F6','#EF4444','#A3A3A3'];
 
 /* 팍투르즈(FAC2RS)는 두 멤버가 유튜브 채널 하나를 같이 쓴다 — 채널 색 편집에서
-   멤버 공식 색(뤼에르 #FFBDC2 · 로뷔스트 #AED8F9)을 한 번에 넣도록 전용 버튼을 둔다. */
-const FAC2RS_MEMBER_COLORS = [
-  { name: '뤼에르', color: '#FFBDC2' },
-  { name: '로뷔스트', color: '#AED8F9' }
-];
+   멤버 공식 색(뤼에르 #FFBDC2 · 로뷔스트 #AED8F9)을 한 번에 넣도록 전용 버튼을 둔다.
+   색·이름은 core/fac2rs.js 한 곳에서 온다(뱃지·스크랩 필터와 같은 값). */
+const FAC2RS_MEMBER_COLORS = FAC2RS_MEMBERS;
 
 function fac2rsMembersOf(c){
   if (!c) return null;
