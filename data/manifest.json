@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-22T17:21:20+09:00",
- "generated": "2026-12-22T17:21:20+09:00",
- "total": 23129,
+ "updated": "2026-12-22T18:01:54+09:00",
+ "generated": "2026-12-22T18:01:54+09:00",
+ "total": 23132,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -17,7 +17,7 @@
   },
   "sunny": {
    "name": "써니 브리스코",
-   "count": 872
+   "count": 873
   },
   "kanae": {
    "name": "카나에",
@@ -45,7 +45,7 @@
   },
   "rofmao": {
    "name": "로후마오",
-   "count": 622
+   "count": 623
   },
   "oriens": {
    "name": "오리엔스",
@@ -109,7 +109,7 @@
   },
   "skiphix": {
    "name": "스키픽스",
-   "count": 19
+   "count": 20
   },
   "usamirito": {
    "name": "우사미 리토",
