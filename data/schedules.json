@@ -230,27 +230,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261220_1900_facs_zelda",
-    "ch": "facs",
-    "targets": [
-      "facs"
-    ],
-    "date": "2026-12-20",
-    "time": "19:00",
-    "title": "젤다의 전설 시간의 오카리나",
-    "summary": "12/19 뤼에르·로뷔스트가 함께 올린 주간 캘린더(12/20~26) 기준 — 12/20(일) 19:00~ 「젤다의 전설 시간의 오카리나」.",
-    "matchKeywords": [
-      "ゼルダ",
-      "젤다",
-      "時のオカリナ",
-      "オカリナ"
-    ],
-    "url": "https://x.com/Lueur_Facteur/status/2134234186827636827",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20261221_1900_facs_chigau_fuyu",
     "ch": "facs",
     "targets": [
