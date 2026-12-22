@@ -36,6 +36,8 @@ jobs:
         run: python3 scripts/apply_schedule_edit.py
 
       - name: 변경분 커밋 · 푸시
+        env:
+          SCHED_PAYLOAD_B64: ${{ inputs.payload }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
