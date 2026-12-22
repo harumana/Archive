@@ -4,7 +4,7 @@
 
 import { CAT_LABEL, KIND_LABEL } from '../core/constants.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
-import { BM_SVG, EXT_SVG, EYE_OFF_SVG, EYE_SVG, PLACEHOLDER, STAR_SVG, YT_SVG } from '../core/icons.js';
+import { BM_SVG, EXT_SVG, PLACEHOLDER, STAR_SVG, YT_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { esc, fmtClock, fmtDur, fmtTime, isExternalManual, isYtUrl, parseSegTime, parseTsSeconds, playableVideoId, ytUrlOf } from '../core/utils/format.js';
@@ -20,7 +20,9 @@ import { markGone } from '../services/backup.js';
 import { chLabel, chObj, isUpcoming } from '../services/channel-model.js';
 import { deleteCustomVideo } from '../services/custom-videos.js';
 import { scheduleSync } from '../services/drive.js';
-import { getMemo, getTs, hiddenSchedules, hideSched, isPrivateItem, isSchedHidden, isStar, isTodo, isWatched, memoShotsOf, privateBadgeHtml, restoreAllScheds, restoreSched, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
+import { getMemo, getTs, isPrivateItem, isStar, isTodo, isWatched, memoShotsOf, privateBadgeHtml, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
+import { parseScheduleLink, scheduleFormPayload, scheduleLinkHint, scheduleLinkOf, SCHED_SUMMARY_MAX, SCHED_TITLE_MAX } from '../core/schedule-edit.js';
+import { applyScheduleDeleteLocal, applyScheduleUpdateLocal, deleteSharedSchedule, scheduleApiErrorText, updateSharedSchedule } from '../services/shared-schedules.js';
 import { forgetPhotos } from '../services/photos.js';
 import { saveUserSeg } from '../services/setlists.js';
 import { clearSummary, ensurePublicSummary, hasPublicSummary, hasSummary, itemTitle, publicSummaryRec, setSummary, summaryRec } from '../services/summaries.js';
@@ -237,62 +239,15 @@ function hydrateSummary(it){
     });
   }
 
-/* 숨긴 공용 예정 일정 목록 — 캘린더 아래 '숨긴 일정 N건'에서 연다. */
-export function openHiddenScheds(){
-    const list = hiddenSchedules().slice().sort((a, b) => ((b.date || '') + (b.time || '')).localeCompare((a.date || '') + (a.time || '')));
-    S.sheetMode = 'hiddenScheds';
-    let h = `<div class="sheet-head">` +
-      `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:15px">숨긴 일정</b>` +
-      `<span style="font-size:12px;color:var(--ink3)">${list.length}건 · 내 화면에서만 숨김</span></div>` +
-      `<button type="button" class="sheet-close" id="closeSheet" aria-label="닫기">✕</button></div>`;
-    if (!list.length) {
-      h += `<div class="page-empty">숨긴 일정이 없어요.</div>`;
-    } else {
-      h += `<div class="hs-list">` + list.map(sc => {
-        const ch = chObj(sc);
-        const tm = fmtTime(sc.time);
-        return `<div class="hs-row" data-sid="${esc(sc.id)}">` +
-          `<div class="hs-main" role="button" tabindex="0">` +
-            `<div class="hs-meta"><span class="tag" style="background:${esc(ch.color)};color:#0b1116;padding:2px 7px;border-radius:6px">${esc(chLabel(sc))}</span>` +
-            `<span>${esc(sc.date || '')}${tm ? ' · ' + esc(tm) : ''}</span></div>` +
-            `<div class="hs-title">${esc(itemTitle(sc))}</div></div>` +
-          `<button type="button" class="hs-restore" data-restore="${esc(sc.id)}">${EYE_SVG}<span>복원</span></button></div>`;
-      }).join('') + `</div>`;
-      if (list.length > 1) h += `<div class="hs-actions"><button type="button" class="btn-sec" id="restoreAllSched">모두 복원</button></div>`;
-    }
-    sheetBody.innerHTML = h;
-    const box = $('sheet');
-    if (box) box.scrollTop = 0;
-    sheetBack.classList.add('open');
-
-    const cl = $('closeSheet');
-    if (cl) cl.onclick = closeSheet;
-    sheetBody.querySelectorAll('[data-restore]').forEach(b => {
-      b.onclick = () => {
-        restoreSched(b.dataset.restore);
-        requestRender();
-        toast('일정을 되살렸어요');
-        if (hiddenSchedules().length) openHiddenScheds(); else closeSheet();
-      };
-    });
-    const all = $('restoreAllSched');
-    if (all) all.onclick = () => {
-      restoreAllScheds();
-      requestRender();
-      closeSheet();
-      toast('숨긴 일정을 모두 되살렸어요');
-    };
-    sheetBody.querySelectorAll('.hs-main').forEach(row => {
-      const open = () => {
-        const sid = row.parentElement.dataset.sid;
-        const sc = hiddenSchedules().find(x => x.id === sid) || (Array.isArray(S.schedules) ? S.schedules : []).find(x => x && x.id === sid);
-        if (!sc) return;
-        S.sheetMode = '';
-        openDetail(sc);
-      };
-      row.onclick = open;
-      row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
-    });
+/**
+ * 사진 없는 텍스트 스크랩(kind: memo) — 상세 시트에서 '예정' 폴백 카드를 띄우지 않는다.
+ * 실제 사진·썸네일·유튜브 videoId 가 있는 스크랩과 예정 일정(isSchedule)은 그대로 보여 준다.
+ */
+function isTextMemoScrap(it){
+    if (!it || !it.isCustom || it.isSchedule || it.kind !== 'memo') return false;
+    if (memoShotsOf(it).length) return false;
+    if (it.customImg || it.thumb || it.videoId || it.manualThumb) return false;
+    return true;
   }
 
 export function openDetail(it){
@@ -330,7 +285,7 @@ export function openDetail(it){
     if (tagOpen) h += tagEditBoxHtml(it, getTags(it), Array.isArray(getUserTags(it.id)));
 
     const twFull = (it.tweet && it.tweet.photoFull) || [];
-    h += `<div class="hero-thumb${isPrivateItem(it) ? ' is-private' : ''}" id="heroThumb">${heroImgHtml(it)}</div>`;
+    if (!isTextMemoScrap(it)) h += `<div class="hero-thumb${isPrivateItem(it) ? ' is-private' : ''}" id="heroThumb">${heroImgHtml(it)}</div>`;
 
     if (it.isCustom) {
       const allShots = memoShotsOf(it);
@@ -347,12 +302,6 @@ export function openDetail(it){
 
     const playId = playableVideoId(it);
     let topParts = '';
-    if (it.isSchedule) {
-      const hidden = isSchedHidden(it.id);
-      topParts += hidden
-        ? `<button type="button" class="btn-watch sched-hide" id="restoreSchedBtn" title="내 화면에 다시 보이기">${EYE_SVG}<span>복원</span></button>`
-        : `<button type="button" class="btn-watch sched-hide" id="hideSchedBtn" title="내 화면에서만 숨기기">${EYE_OFF_SVG}<span>숨기기</span></button>`;
-    }
     if (it.isCustom && !it.isSchedule) {
       topParts += `<button type="button" class="btn-watch" id="editCustomBtn">수정</button>`;
       topParts += `<button type="button" class="btn-danger" id="delCustomBtn">삭제</button>`;
@@ -432,6 +381,13 @@ export function openDetail(it){
 
     if (it.isCustom) {
       if (it.summary) h += `<div class="note-box"><h4>메모</h4><p style="white-space:pre-wrap">${esc(it.summary)}</p></div>`;
+    }
+
+    if (it.isSchedule) {
+      h += `<div class="sched-act">` +
+        `<button type="button" class="sched-act-btn" id="schedEditBtn">수정</button>` +
+        `<button type="button" class="sched-act-btn del" id="schedDelBtn">삭제</button>` +
+        `</div>`;
     }
 
     sheetBody.innerHTML = h;
@@ -585,20 +541,10 @@ export function openDetail(it){
     }));
 
     if (it.isSchedule) {
-      const hideBtn = $('hideSchedBtn');
-      if (hideBtn) hideBtn.onclick = () => {
-        hideSched(it.id);
-        closeSheet();
-        requestRender();
-        toast('일정을 숨겼어요', {label: '취소', onClick: () => { restoreSched(it.id); requestRender(); toast('일정을 되살렸어요'); }});
-      };
-      const restoreBtn = $('restoreSchedBtn');
-      if (restoreBtn) restoreBtn.onclick = () => {
-        restoreSched(it.id);
-        closeSheet();
-        requestRender();
-        toast('일정을 되살렸어요');
-      };
+      const editBtn = $('schedEditBtn');
+      if (editBtn) editBtn.onclick = () => openScheduleEdit(it);
+      const delBtn = $('schedDelBtn');
+      if (delBtn) delBtn.onclick = () => openScheduleDelete(it);
     }
 
     if (it.isCustom && !it.isSchedule) {
@@ -645,4 +591,119 @@ export function openDetail(it){
     }
     requestAnimationFrame(syncSegDockPos);
     setTimeout(syncSegDockPos, 80);
+  }
+
+/* ── 공용 예정 일정 수정 ───────────────────────────────────── */
+
+const SCHED_FORM_MSG = {
+  invalid_date: '날짜를 확인해 주세요',
+  invalid_time: '시각은 20:00 형식이나 미정으로 넣어 주세요',
+  invalid_title: '제목을 넣어 주세요 (120자까지, < > 없이)',
+  invalid_link: '유튜브 링크나 11자리 영상 ID를 확인해 주세요',
+  invalid_summary: '메모가 너무 길어요 (1000자까지, < > 없이)'
+};
+
+function openScheduleEdit(it){
+    const linkInit = scheduleLinkOf(it);
+    const h = `<div class="sheet-head">` +
+      `<b style="font-size:15.5px">예정 일정 수정</b>` +
+      `<button type="button" class="sheet-close" id="closeSheet" aria-label="닫기">✕</button></div>` +
+      `<div class="form-row">` +
+        `<div class="form-group"><label for="seDate">날짜</label><input type="date" id="seDate" class="f-in" value="${esc(it.date || '')}"></div>` +
+        `<div class="form-group"><label for="seTime">시각</label><input type="text" id="seTime" class="f-in" autocomplete="off" spellcheck="false" placeholder="20:00 · 미정" value="${esc(it.time || '')}"></div>` +
+      `</div>` +
+      `<div class="form-group"><label for="seTitle">제목</label><input type="text" id="seTitle" class="f-in" maxlength="${SCHED_TITLE_MAX}" value="${esc(it.title || '')}"></div>` +
+      `<div class="form-group"><label for="seLink">유튜브 링크 <span class="fg-opt">videoId 자동 추출</span></label>` +
+        `<input type="url" id="seLink" class="f-in" inputmode="url" autocomplete="off" spellcheck="false" placeholder="youtu.be/…" value="${esc(linkInit)}">` +
+        `<div class="se-hint" id="seHint"></div>` +
+      `</div>` +
+      `<div class="form-group"><label for="seSummary">메모 <span class="fg-opt">선택</span></label>` +
+        `<textarea id="seSummary" class="f-in" rows="3" maxlength="${SCHED_SUMMARY_MAX}">${esc(it.summary || '')}</textarea></div>` +
+      `<div class="se-actions">` +
+        `<button type="button" class="btn-sec" id="seCancel">취소</button>` +
+        `<button type="button" class="btn-primary" id="seSave">공용 저장</button>` +
+      `</div>`;
+    sheetBody.innerHTML = h;
+    const box = $('sheet');
+    if (box) box.scrollTop = 0;
+    sheetBack.classList.add('open');
+
+    $('closeSheet').onclick = closeSheet;
+    $('seCancel').onclick = () => openDetail(it);
+
+    const linkEl = $('seLink'), hintEl = $('seHint');
+    const syncHint = () => {
+      hintEl.textContent = scheduleLinkHint(linkEl.value);
+      const vid = parseScheduleLink(linkEl.value).videoId;
+      hintEl.classList.toggle('warn', !!linkEl.value.trim() && !vid);
+    };
+    linkEl.addEventListener('input', syncHint);
+    syncHint();
+
+    const saveBtn = $('seSave');
+    saveBtn.onclick = async () => {
+      if (saveBtn.disabled) return;
+      const checked = scheduleFormPayload({
+        date: $('seDate').value,
+        time: $('seTime').value,
+        title: $('seTitle').value,
+        link: linkEl.value,
+        summary: $('seSummary').value
+      });
+      if (!checked.ok) { toast(SCHED_FORM_MSG[checked.error] || '입력값을 확인해 주세요'); return; }
+      saveBtn.disabled = true;
+      saveBtn.textContent = '저장 중…';
+      try {
+        const res = await updateSharedSchedule(it.id, checked.value);
+        const updated = res.item || Object.assign({}, it, checked.value);
+        applyScheduleUpdateLocal(updated);
+        requestRender();
+        openDetail(updated);
+        toast('공용 일정이 수정됐어요');
+      } catch (e) {
+        toast(scheduleApiErrorText(e));
+        saveBtn.disabled = false;
+        saveBtn.textContent = '공용 저장';
+      }
+    };
+  }
+
+/* ── 공용 예정 일정 삭제 ───────────────────────────────────── */
+
+function openScheduleDelete(it){
+    const when = it.time ? `${it.date || ''} · ${it.time}` : (it.date || '');
+    const h = `<div class="sched-del-wrap">` +
+      `<div class="sched-del-title">공용 일정에서 삭제할까요?</div>` +
+      `<div class="sched-del-name">${esc(itemTitle(it))}</div>` +
+      `<div class="sched-del-when">${esc(when)}</div>` +
+      `<div class="sched-del-warn">언니 화면에서도 함께 삭제돼요 (복구 가능)</div>` +
+      `<div class="sched-del-acts">` +
+        `<button type="button" class="btn-sec" id="sdCancel">취소</button>` +
+        `<button type="button" class="btn-danger-solid" id="sdOk">삭제</button>` +
+      `</div>` +
+      `<p class="sched-del-foot">실수로 지워도 깃허브 기록에 남아 있어<br>마루에게 말씀하시면 바로 복구해 드려요</p>` +
+      `</div>`;
+    sheetBody.innerHTML = h;
+    const box = $('sheet');
+    if (box) box.scrollTop = 0;
+    sheetBack.classList.add('open');
+
+    $('sdCancel').onclick = () => openDetail(it);
+    const okBtn = $('sdOk');
+    okBtn.onclick = async () => {
+      if (okBtn.disabled) return;
+      okBtn.disabled = true;
+      okBtn.textContent = '삭제 중…';
+      try {
+        await deleteSharedSchedule(it.id);
+        applyScheduleDeleteLocal(it.id);
+        closeSheet();
+        requestRender();
+        toast('공용 일정이 삭제됐어요');
+      } catch (e) {
+        toast(scheduleApiErrorText(e));
+        okBtn.disabled = false;
+        okBtn.textContent = '삭제';
+      }
+    };
   }

@@ -49,4 +49,12 @@ ok(decodeURIComponent(customFallbackThumb(liveNoVid, '#e88', true)).includes('LI
 const withThumb = { ...live, thumb: './data/assets/radio-24h-2026.jpg' };
 ok(thumbSrc(withThumb) === './data/assets/radio-24h-2026.jpg', '기존 thumb가 videoId보다 우선');
 
+/* 사진 없는 텍스트 스크랩(kind: memo) — 폴백 카드 라벨이 '예정'이 아니라 '스크랩' */
+const memoNoPhoto = { id: 'custom_ev_memo_1', date: '2999-01-01', time: '01:12', kind: 'memo', isCustom: true, summary: '아직 안 잤어?' };
+const memoFallback = decodeURIComponent(thumbSrc(memoNoPhoto));
+ok(memoFallback.includes('스크랩'), '사진 없는 스크랩 폴백 라벨은 스크랩');
+ok(!memoFallback.includes('예정'), '사진 없는 스크랩 폴백에 예정 라벨 없음');
+const oldMemo = { ...memoNoPhoto, date: '2000-01-01' };
+ok(decodeURIComponent(thumbSrc(oldMemo)).includes('스크랩'), '지난 스크랩 폴백 라벨도 스크랩');
+
 process.exit(fail ? 1 : 0);

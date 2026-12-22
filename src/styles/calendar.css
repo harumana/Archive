@@ -49,15 +49,6 @@ body.fab-on .toast.lift{bottom:calc(140px + env(safe-area-inset-bottom))}
 
 .cal-foot #calTodayLegend{display:inline-flex;align-items:center}
 .cal-foot #calTodayLegend[hidden]{display:none}
-.hidden-sched-btn{
-  display:inline-flex;align-items:center;gap:4px;
-  padding:2px 8px;border-radius:999px;
-  background:var(--bg2);border:1px solid var(--line);
-  color:var(--ink2);font-size:10.5px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;
-}
-.hidden-sched-btn[hidden]{display:none}
-.hidden-sched-btn .ui-ic{width:12px;height:12px;display:block}
-.hidden-sched-btn:active{opacity:.65}
 .lg-cal-foot{
 display:flex;align-items:center;gap:8px;
 color:var(--ink3);font-size:10.5px;padding:7px 2px 0;

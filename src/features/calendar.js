@@ -4,17 +4,17 @@
 
 import { ANNIS, KIND_LABEL } from '../core/constants.js';
 import { $, anniStripEl, calGridEl, grassBox, monthLabelEl } from '../core/dom.js';
-import { EYE_OFF_SVG, PLACEHOLDER } from '../core/icons.js';
+import { PLACEHOLDER } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { TODAY, esc, fmtTime, pad2 } from '../core/utils/format.js';
 import { safeImgUrl } from '../core/utils/url.js';
-import { openDetail, openHiddenScheds } from './detail.js';
+import { openDetail } from './detail.js';
 import { passCommonFilter } from './filters.js';
 import { openAddForm } from './forms.js';
 import { gotoTodayInCalendar } from './layout.js';
 import { dayHasMemo, isMemoMode, layoutScrapMasonry, memoEntriesViewed } from './scrap.js';
 import { chLabel, coverOf, isChannelOn, tabName, watchUnitIds } from '../services/channel-model.js';
-import { allItems, findItemById, getMemo, hasRealThumb, hiddenSchedules, isPrivateItem, isSchedFallbackThumb, isStar, isWatched, memoShotsOf, privateBadgeHtml, schedColorOf, thumbSrc, toggleWatched } from '../services/library.js';
+import { allItems, findItemById, getMemo, hasRealThumb, isPrivateItem, isSchedFallbackThumb, isStar, isWatched, memoShotsOf, privateBadgeHtml, schedColorOf, thumbSrc, toggleWatched } from '../services/library.js';
 import { hasSummary, itemTitle } from '../services/summaries.js';
 import { requestRender, requestZoom } from '../core/bus.js';
 import { store } from '../core/storage.js';
@@ -144,17 +144,6 @@ function renderDayLives(sourceItems, forceDate){
     });
   }
 
-/* 달력 아래 — 숨긴 공용 일정이 있을 때만 작은 복원 진입점을 띄운다. */
-function syncHiddenSchedEntry(){
-    const btn = $('hiddenSchedBtn');
-    if (!btn) return;
-    const n = S.tab === 'cal' ? hiddenSchedules().length : 0;
-    btn.hidden = !n;
-    if (!n) { btn.innerHTML = ''; btn.onclick = null; return; }
-    btn.innerHTML = `${EYE_OFF_SVG}<span>숨긴 일정 ${n}건</span>`;
-    btn.onclick = openHiddenScheds;
-  }
-
 export function renderCalendar(items){
     const [y, m] = S.curMonth.split('-').map(Number);
     monthLabelEl.textContent = `${y}.${pad2(m)}`;
@@ -212,9 +201,11 @@ export function renderCalendar(items){
       const schedCol = schedTop ? (schedColorOf(schedTop) || '#9aa3b2') : '';
       const schedLbl = schedTop && schedTop.isLive
         ? 'LIVE'
-        : (schedTop && schedTop.date && schedTop.date < TODAY
-          ? (KIND_LABEL[schedTop.kind] || '일정')
-          : '예정');
+        : (schedTop && schedTop.kind === 'memo'
+          ? (KIND_LABEL.memo || '스크랩')
+          : (schedTop && schedTop.date && schedTop.date < TODAY
+            ? (KIND_LABEL[schedTop.kind] || '일정')
+            : '예정'));
       /* 실제 썸네일이 있는 칸에서도 방송 중인 일정을 LIVE 로 표시한다. */
       const hasLiveSched = !isScrapCal && list.some(x => x && x.isLive === true);
 
@@ -276,7 +267,6 @@ export function renderCalendar(items){
       if (sel) sel.classList.add('sel');
     }
     renderDayLives(items);
-    syncHiddenSchedEntry();
   }
 
 export function renderGrass(scrap){

@@ -122,51 +122,9 @@ function scheduleMatchedByReal(sc, realList){
     });
   }
 
-/* 내 화면에서만 숨긴 공용 예정 일정 id — 공용 data/schedules.json 은 건드리지 않고
-   이 브라우저의 store 에만 둔다(드라이브 백업 키 규칙 밖이라 다른 기기에는 번지지 않는다). */
-const HIDDEN_SCHED_KEY = 'hidden_sched_ids';
-
-export function hiddenSchedIds(){
-    try {
-      const a = JSON.parse(store.getItem(HIDDEN_SCHED_KEY) || '[]');
-      return Array.isArray(a) ? a.filter(x => typeof x === 'string' && x) : [];
-    } catch (e) { return []; }
-  }
-
-export function isSchedHidden(id){
-    return !!id && hiddenSchedIds().includes(id);
-  }
-
-export function hideSched(id){
-    if (!id) return false;
-    const a = hiddenSchedIds();
-    if (!a.includes(id)) a.push(id);
-    store.setItem(HIDDEN_SCHED_KEY, JSON.stringify(a.slice(-200)));
-    return true;
-  }
-
-export function restoreSched(id){
-    const a = hiddenSchedIds().filter(x => x !== id);
-    if (a.length) store.setItem(HIDDEN_SCHED_KEY, JSON.stringify(a));
-    else store.removeItem(HIDDEN_SCHED_KEY);
-    return true;
-  }
-
-export function restoreAllScheds(){
-    store.removeItem(HIDDEN_SCHED_KEY);
-  }
-
-/** 지금 공용 일정 목록에 남아 있는 숨긴 일정들(복원용). */
-export function hiddenSchedules(){
-    const set = new Set(hiddenSchedIds());
-    if (!set.size) return [];
-    return (Array.isArray(S.schedules) ? S.schedules : []).filter(sc => sc && sc.id && set.has(sc.id));
-  }
-
 function activeSchedules(realList){
-    const hidden = new Set(hiddenSchedIds());
     const list = Array.isArray(S.schedules) ? S.schedules : [];
-    return list.filter(sc => sc && sc.id && !hidden.has(sc.id) && !scheduleMatchedByReal(sc, realList));
+    return list.filter(sc => sc && sc.id && !scheduleMatchedByReal(sc, realList));
   }
 
 export function allItems(){
