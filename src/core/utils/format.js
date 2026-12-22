@@ -108,8 +108,27 @@ export function parseTsSeconds(tok){
 
 export function isYtUrl(u){ return /^https?:\/\/(?:[a-z0-9-]+\.)*(?:youtube\.com|youtu\.be)\//i.test(String(u || '')); }
 
+/** 손으로 넣은, 유튜브가 아닌 외부 링크 항목(트위캐스 등). */
+export function isExternalManual(it){
+    return !!(it && it.manual && it.manualUrl && !isYtUrl(it.manualUrl));
+  }
+
+/** 외부 링크용 결정적 ID — 허용 문자만 쓰고 11자(유튜브 영상 ID 길이)가 되지 않게 20자로 만든다. */
+export function externalVideoId(url){
+    const s = String(url || '').trim();
+    let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+      h2 = Math.imul(h2 ^ c, 0x85ebca6b) >>> 0;
+    }
+    const hex = (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+    return 'ext_' + hex;
+  }
+
 export function playableVideoId(it){
     if (!it || it.isCustom || it.ph) return '';
+    if (isExternalManual(it)) return '';
     const id = String(it.id || '');
     return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : '';
   }

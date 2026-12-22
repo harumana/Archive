@@ -7,7 +7,7 @@ import { $, sheetBack, sheetBody } from '../core/dom.js';
 import { PLACEHOLDER } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
-import { TODAY, chipDate, esc, fmtDur } from '../core/utils/format.js';
+import { TODAY, chipDate, esc, externalVideoId, fmtDur, isYtUrl } from '../core/utils/format.js';
 import { safeImgUrl } from '../core/utils/url.js';
 import { chipName, switchChannel } from './channels.js';
 import { isMemoMode } from './scrap.js';
@@ -388,17 +388,27 @@ async function saveCustomItem(obj){
 
 function videoWatchUrl(vid){ return 'https://www.youtube.com/watch?v=' + encodeURIComponent(vid); }
 
+function externalLinkUrl(raw){
+    const s = String(raw || '').trim();
+    if (!/^https?:\/\//i.test(s)) return '';
+    const p = parseClipUrl(s);
+    if (!p || !/^https?:\/\//i.test(p.url || '') || p.kind === 'youtube') return '';
+    return p.url;
+  }
+
 export function openVideoAddForm(opts){
     const o = opts || {};
     const edit = o.editId ? customVideoById(o.editId) : null;
+    const editIsExt = !!(edit && edit.url && !isYtUrl(edit.url));
     const st = {
-      vid: edit ? edit.id : '',
-      url: edit ? (edit.url || videoWatchUrl(edit.id)) : '',
+      vid: edit ? (editIsExt ? '' : edit.id) : '',
+      kind: edit ? (editIsExt ? 'ext' : 'yt') : '',
+      url: edit ? (edit.url || (editIsExt ? '' : videoWatchUrl(edit.id))) : '',
       title: edit ? edit.title : '',
       date: edit ? edit.date : (o.date || S.selectedDay || TODAY),
       time: edit ? edit.time : '',
       targets: new Set(edit ? manualTargetsOf(edit) : (o.target ? [o.target] : (S.curCh !== 'all' ? [S.curCh] : []))),
-      thumb: edit ? edit.thumb : '',
+      thumb: edit ? (edit.thumb || '') : '',
       duration: edit ? edit.duration : '',
       short: edit ? !!edit.short : false,
       state: edit ? 'ready' : '',
@@ -435,6 +445,17 @@ export function openVideoAddForm(opts){
     function renderPrev(){
       const el = $('cvPrev');
       if (!el) return;
+      if (st.kind === 'ext') {
+        const title = (st.title || '').trim();
+        const thumb = st.thumb ? safeImgUrl(st.thumb) : '';
+        if (!title && !thumb) { el.hidden = true; el.innerHTML = ''; return; }
+        el.hidden = false;
+        el.innerHTML = (thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy" data-fallback="${PLACEHOLDER}">` : '') +
+          `<div class="cv-prev-t"><b>${esc(title || '제목 없음')}</b>` +
+          `<small>외부 링크</small>` +
+          `</div>`;
+        return;
+      }
       if (!st.vid) { el.hidden = true; el.innerHTML = ''; return; }
       const known = S.items.get(st.vid);
       const title = st.title || (known && (known.koTitle || known.title)) || '';
@@ -449,6 +470,12 @@ export function openVideoAddForm(opts){
         (bits.length ? `<small>${esc(bits.join(' · '))}</small>` : '') +
         (st.state === 'loading' ? `<small class="cv-wait">불러오는 중…</small>` : '') +
         `</div>`;
+    }
+    function syncKindUI(){
+      const wrap = $('cvThumbWrap');
+      if (wrap) wrap.hidden = st.kind !== 'ext';
+      const ti = $('cvTitle');
+      if (ti) ti.placeholder = st.kind === 'ext' ? '제목 (필수)' : '링크를 넣으면 자동으로 채워요';
     }
     function bindTargets(){
       const tg = $('cvTargets');
@@ -467,17 +494,18 @@ export function openVideoAddForm(opts){
     function render(){
       sheetBody.innerHTML =
         `<div class="sheet-head"><b style="font-size:15.5px">${edit ? '영상 수정' : '영상 링크 추가'}</b>` +
-          `<span class="ss-headsub">${edit ? '날짜 · 달력' : '유튜브 주소 하나'}</span>` +
+          `<span class="ss-headsub">${edit ? '날짜 · 달력' : '유튜브 · 외부 링크'}</span>` +
           `<button type="button" class="sheet-close" id="closeSheet" aria-label="닫기">✕</button></div>` +
-        `<div class="form-group"><label for="cvUrl">유튜브 링크</label>` +
-          `<input type="url" id="cvUrl" class="f-in" inputmode="url" autocomplete="off" spellcheck="false" placeholder="youtu.be/… · /watch · /live · /shorts" value="${esc(st.url)}"${edit ? ' readonly' : ''}>` +
+        `<div class="form-group"><label for="cvUrl">링크</label>` +
+          `<input type="url" id="cvUrl" class="f-in" inputmode="url" autocomplete="off" spellcheck="false" placeholder="youtu.be/… · /watch · twitcasting.tv/…" value="${esc(st.url)}"${edit ? ' readonly' : ''}>` +
         `</div>` +
         `<div class="cv-prev" id="cvPrev" hidden></div>` +
         `<div class="form-row">` +
           `<div class="form-group"><label>날짜</label><input type="date" id="cvDate" class="f-in" value="${esc(st.date)}"></div>` +
           `<div class="form-group"><label>시간</label><input type="time" id="cvTime" class="f-in" value="${esc(st.time)}"></div>` +
         `</div>` +
-        `<div class="form-group"><label for="cvTitle">제목</label><input type="text" id="cvTitle" class="f-in" value="${esc(st.title)}" placeholder="링크를 넣으면 자동으로 채워요"></div>` +
+        `<div class="form-group"><label for="cvTitle">제목</label><input type="text" id="cvTitle" class="f-in" value="${esc(st.title)}" placeholder="${st.kind === 'ext' ? '제목 (필수)' : '링크를 넣으면 자동으로 채워요'}"></div>` +
+        `<div class="form-group" id="cvThumbWrap"${st.kind === 'ext' ? '' : ' hidden'}><label for="cvThumb">썸네일 <span class="fg-opt">선택</span></label><input type="url" id="cvThumb" class="f-in" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://… (비워 두면 채널 색 카드)" value="${esc(st.thumb)}"></div>` +
         `<div class="form-group"><label>달력에 넣기 <span class="fg-opt">여러 개 고를 수 있어요</span></label>` +
           `<div class="ed-grp-chips" id="cvTargets">${targetsHtml()}</div>` +
           `<div class="cc-msg" id="cvMsg">${esc(st.note)}</div>` +
@@ -494,12 +522,14 @@ export function openVideoAddForm(opts){
         urlIn.addEventListener('paste', () => { clearTimeout(timer); timer = setTimeout(() => lookup(false), 30); });
         urlIn.addEventListener('change', () => lookup(true));
       }
-      const dateIn = $('cvDate'), timeIn = $('cvTime'), titleIn = $('cvTitle');
+      const dateIn = $('cvDate'), timeIn = $('cvTime'), titleIn = $('cvTitle'), thumbIn = $('cvThumb');
       if (dateIn) dateIn.addEventListener('change', () => { st.date = dateIn.value; touched.date = true; });
       if (timeIn) timeIn.addEventListener('change', () => { st.time = timeIn.value; touched.time = true; });
       if (titleIn) titleIn.addEventListener('input', () => { st.title = titleIn.value; touched.title = true; renderPrev(); });
+      if (thumbIn) thumbIn.addEventListener('input', () => { st.thumb = thumbIn.value; renderPrev(); });
       bindTargets();
       $('cvSave').onclick = save;
+      syncKindUI();
       renderPrev();
       if (!edit && st.url) lookup(false);
       if (!edit && urlIn) setTimeout(() => { try { urlIn.focus(); } catch (e) {} }, 160);
@@ -509,17 +539,36 @@ export function openVideoAddForm(opts){
       const urlIn = $('cvUrl');
       const raw = ((urlIn && urlIn.value) || '').trim();
       const p = parseClipUrl(raw);
-      if (!raw) { st.vid = ''; st.state = ''; setMsg(''); renderPrev(); return; }
+      if (!raw) { st.kind = ''; st.vid = ''; st.state = ''; setMsg(''); syncKindUI(); renderPrev(); return; }
       if (!p || p.kind !== 'youtube' || !p.videoId) {
+        const ext = externalLinkUrl(raw);
+        if (ext) {
+          if (st.kind !== 'ext') { st.thumb = ''; const ti = $('cvThumb'); if (ti) ti.value = ''; }
+          st.kind = 'ext';
+          st.vid = externalVideoId(ext);
+          st.url = ext;
+          st.duration = '';
+          st.short = false;
+          st.state = 'ready';
+          setMsg('외부 링크예요 · 제목·날짜·채널을 적어 주세요');
+          syncKindUI();
+          renderPrev();
+          return;
+        }
+        st.kind = '';
         st.vid = '';
         st.state = 'fail';
-        if (manual) setMsg('유튜브 주소만 넣을 수 있어요 (youtu.be · /watch · /live · /shorts)');
+        if (manual) setMsg('유튜브 주소 또는 https:// 외부 링크를 넣어 주세요');
+        syncKindUI();
         renderPrev();
         return;
       }
+      if (st.kind === 'ext') { st.thumb = ''; const ti = $('cvThumb'); if (ti) ti.value = ''; }
+      st.kind = 'yt';
       st.vid = p.videoId;
       st.url = videoWatchUrl(p.videoId);
       st.short = /\/shorts\//.test(p.url);
+      syncKindUI();
 
       const prevRec = customVideoById(st.vid);
       if (prevRec) {
@@ -577,34 +626,66 @@ export function openVideoAddForm(opts){
       if (v('cvDate') !== undefined) st.date = v('cvDate');
       if (v('cvTime') !== undefined) st.time = v('cvTime');
       if (v('cvTitle') !== undefined) st.title = v('cvTitle');
+      if (v('cvThumb') !== undefined) st.thumb = v('cvThumb');
+    }
+
+    function urlInfoOf(raw){
+      const s = String(raw || '').trim();
+      if (!s) return null;
+      const p = parseClipUrl(s);
+      if (!p) return null;
+      if (p.kind === 'youtube' && p.videoId) return { kind: 'yt', vid: p.videoId, url: videoWatchUrl(p.videoId) };
+      const ext = externalLinkUrl(s);
+      if (ext) return { kind: 'ext', vid: externalVideoId(ext), url: ext };
+      return null;
     }
 
     function save(){
       readDom();
-      if (!st.vid) {
-        const p = parseClipUrl(($('cvUrl') && $('cvUrl').value) || '');
-        if (!p || p.kind !== 'youtube' || !p.videoId) {
-          setMsg('유튜브 주소를 넣어 주세요');
-          if ($('cvUrl')) $('cvUrl').focus();
-          return;
-        }
-        st.vid = p.videoId;
+      const info = urlInfoOf(($('cvUrl') && $('cvUrl').value) || '');
+      if (!info) {
+        setMsg('유튜브 주소 또는 https:// 외부 링크를 넣어 주세요');
+        if ($('cvUrl')) $('cvUrl').focus();
+        return;
       }
       if (!st.date) { setMsg('날짜를 정해 주세요'); if ($('cvDate')) $('cvDate').focus(); return; }
       const picked = targetList().map(c => c.id).filter(id => st.targets.has(id));
       if (!picked.length) { setMsg('넣을 달력을 하나 이상 골라 주세요'); return; }
-      const rec = upsertCustomVideo({
-        id: st.vid,
-        title: (st.title || '').trim(),
-        date: st.date,
-        time: st.time || '',
-        channelId: picked[0],
-        targetChannels: picked,
-        thumb: st.thumb || '',
-        url: videoWatchUrl(st.vid),
-        duration: st.duration || '',
-        short: !!st.short
-      }, true);
+      let rec;
+      if (info.kind === 'ext') {
+        const title = (st.title || '').trim();
+        if (!title) { setMsg('제목을 적어 주세요'); if ($('cvTitle')) $('cvTitle').focus(); return; }
+        const thumb = (st.thumb || '').trim();
+        if (thumb && !safeImgUrl(thumb)) { setMsg('썸네일 주소를 확인해 주세요 (https://…)'); if ($('cvThumb')) $('cvThumb').focus(); return; }
+        const id = (edit && editIsExt && info.url === edit.url && edit.id) ? edit.id : info.vid;
+        rec = upsertCustomVideo({
+          id,
+          title,
+          date: st.date,
+          time: st.time || '',
+          channelId: picked[0],
+          targetChannels: picked,
+          thumb,
+          url: info.url,
+          manual: true,
+          manualUrl: info.url,
+          duration: '',
+          short: false
+        }, true);
+      } else {
+        rec = upsertCustomVideo({
+          id: info.vid,
+          title: (st.title || '').trim(),
+          date: st.date,
+          time: st.time || '',
+          channelId: picked[0],
+          targetChannels: picked,
+          thumb: st.thumb || '',
+          url: info.url,
+          duration: st.duration || '',
+          short: !!st.short
+        }, true);
+      }
       if (!rec) { setMsg('저장하지 못했어요'); return; }
       closeSheet();
       S.curMonth = st.date.slice(0, 7); sessionStorage.setItem('bg_month', S.curMonth);

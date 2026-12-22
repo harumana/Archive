@@ -5,7 +5,7 @@
 
 import { S } from '../core/store.js';
 import { normHex } from '../core/utils/color.js';
-import { customFallbackThumb } from '../core/utils/format.js';
+import { customFallbackThumb, isExternalManual } from '../core/utils/format.js';
 import { customVideoById, liveCustomVideos, manualAugmentItem, manualItem } from './custom-videos.js';
 import { matchItem } from './channel-model.js';
 import { scheduleSync } from './drive.js';
@@ -33,13 +33,14 @@ export function isSchedFallbackThumb(it){
     if (!it) return false;
     if (it.isCustom) return !memoShotsOf(it).length && !it.customImg && !it.thumb && !it.videoId;
     if (it.isSchedule) return !it.thumb && !it.videoId;
+    if (isExternalManual(it)) return !it.manualThumb && !it.thumb;
     return false;
   }
 
 /** 그날을 대표할 실제 사진이 있는가 — 없으면 달력은 예고 카드로 그린다. */
 export function hasRealThumb(it){
     if (!it) return false;
-    if (it.isCustom || it.isSchedule) return !isSchedFallbackThumb(it);
+    if (it.isCustom || it.isSchedule || isExternalManual(it)) return !isSchedFallbackThumb(it);
     return true;
   }
 
@@ -65,7 +66,7 @@ export function thumbSrc(it){
     if (it && it.manual && it.manualThumb) return it.manualThumb;
     if (it && it.thumb) return it.thumb;
     if (it && it.videoId) return `https://i.ytimg.com/vi/${encodeURIComponent(it.videoId)}/mqdefault.jpg`;
-    if (it && (it.isCustom || it.isSchedule)) return customFallbackThumb(it, schedColorOf(it), prefersDark());
+    if (it && (it.isCustom || it.isSchedule || isExternalManual(it))) return customFallbackThumb(it, schedColorOf(it), prefersDark());
     return `https://i.ytimg.com/vi/${encodeURIComponent(it.id)}/mqdefault.jpg`;
   }
 

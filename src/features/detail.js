@@ -7,12 +7,12 @@ import { $, sheetBack, sheetBody } from '../core/dom.js';
 import { BM_SVG, EXT_SVG, PLACEHOLDER, STAR_SVG, YT_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
-import { esc, fmtClock, fmtDur, fmtTime, isYtUrl, parseSegTime, parseTsSeconds, playableVideoId, ytUrlOf } from '../core/utils/format.js';
+import { esc, fmtClock, fmtDur, fmtTime, isExternalManual, isYtUrl, parseSegTime, parseTsSeconds, playableVideoId, ytUrlOf } from '../core/utils/format.js';
 import { safeImgUrl, safeUrl } from '../core/utils/url.js';
 import { getFiltered } from './filters.js';
 import { openAddForm, openVideoAddForm } from './forms.js';
 import { renderList } from './list.js';
-import { closeSegPanel, cycleSegRepeat, openSegPanel, renderSegList, segAdvance, segDurationOf, segItemsFor, segNowTime, segNudge, segPanelHtml, segPlayPause, segReset, segState, syncSegDockPos, syncSegRepeatUI, updateSegUI, ytLinkHref } from './player.js';
+import { closeSegPanel, cycleSegRepeat, openSegPanel, renderSegList, segAdvance, segDurationOf, segItemsFor, segNowTime, segNudge, segPanelHtml, segPlayPause, segReset, segState, setMediaSessionFor, syncSegDockPos, syncSegRepeatUI, updateSegUI, ytLinkHref } from './player.js';
 import { copyPayload, copyText, pickleRequest } from './share.js';
 import { closeSheet } from './sheet.js';
 import { summarySectionHtml } from './summary.js';
@@ -47,13 +47,30 @@ function heroPlayNative(vid, it){
     host.removeAttribute('role');
     host.removeAttribute('tabindex');
     host.innerHTML = `<iframe class="hero-frame" src="https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="${esc(it ? itemTitle(it) : '')}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+    setMediaSessionFor(it, null);
   }
 
 function setupHero(it){
     const host = $('heroThumb');
     if (!host) return;
     const vid = playableVideoId(it);
-    if (!vid) return;
+    if (!vid) {
+      /* 유튜브가 아닌 수동 외부 링크는 임베드 플레이어 대신 새 탭으로 연다. */
+      if (isExternalManual(it)) {
+        const ext = safeUrl(ytUrlOf(it));
+        if (!ext) return;
+        host.classList.add('tap-play');
+        host.setAttribute('role', 'button');
+        host.setAttribute('tabindex', '0');
+        host.setAttribute('aria-label', '외부 링크 열기');
+        const open = () => { try { window.open(ext, '_blank', 'noopener'); } catch (e) {} };
+        host.onclick = ev => { ev.stopPropagation(); open(); };
+        host.onkeydown = ev => {
+          if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); }
+        };
+      }
+      return;
+    }
     host.classList.add('tap-play');
     host.setAttribute('role', 'button');
     host.setAttribute('tabindex', '0');
@@ -292,6 +309,10 @@ export function openDetail(it){
       S.detailYtBase = ytUrl; S.detailYtId = playId;
       bottomParts += `<a class="btn-watch state link-orig" id="linkYtBtn" href="${esc(safeUrl(ytLinkHref(ytUrl, playId)))}" target="_blank" rel="noopener" aria-label="유튜브에서 열기" title="유튜브에서 열기">${YT_SVG}</a>`;
     }
+    if (!it.isCustom && isExternalManual(it) && ytUrl) {
+      const ext = safeUrl(ytUrl);
+      if (ext) bottomParts += `<a class="btn-watch state link-orig" id="linkExtBtn" href="${esc(ext)}" target="_blank" rel="noopener" aria-label="외부에서 열기" title="외부에서 열기">${EXT_SVG}<span>열기</span></a>`;
+    }
 
     if (it.isCustom && ytUrl) {
       bottomParts += `<a class="btn-watch state link-orig" id="linkOrigBtn" href="${esc(safeUrl(ytUrl))}" target="_blank" rel="noopener" title="원문 열기">${EXT_SVG}<span>원문</span></a>`;
@@ -315,7 +336,7 @@ export function openDetail(it){
 
     const tsChips = tsVal.split(/[,\n]+/).map(x => x.trim()).filter(Boolean).map(tok => {
       const sec = parseTsSeconds(tok);
-      if (sec == null || !ytUrl || it.isCustom) return `<span class="ts-chip">${esc(tok)}</span>`;
+      if (sec == null || !ytUrl || it.isCustom || !isYtUrl(ytUrl)) return `<span class="ts-chip">${esc(tok)}</span>`;
       const sep = ytUrl.includes('?') ? '&' : '?';
       return `<a class="ts-chip" href="${esc(safeUrl(ytUrl + sep + 't=' + sec))}" target="_blank" rel="noopener"><span>▶</span>${esc(tok)}</a>`;
     }).join('');

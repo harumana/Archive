@@ -9,11 +9,13 @@ import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { requestRender } from '../core/bus.js';
 import { esc, fmtClock, isYtUrl, playableVideoId } from '../core/utils/format.js';
-import { safeUrl } from '../core/utils/url.js';
+import { safeImgUrl, safeUrl } from '../core/utils/url.js';
 import { heroImgHtml, openDetail } from './detail.js';
 import { setlistSyntheticItem, topChJaList } from './setlist.js';
 import { closeSheet } from './sheet.js';
-import { findItemById, isPrivateItem } from '../services/library.js';
+import { findItemById, isPrivateItem, thumbSrc } from '../services/library.js';
+import { chLabel } from '../services/channel-model.js';
+import { dictLiverFor } from '../services/liver-dict.js';
 import { scheduleSync } from '../services/drive.js';
 import { deleteUserSeg, ensureSetlists, isVideoUnplayable, markVideoUnplayable, setlistsOf, userSegsOf } from '../services/setlists.js';
 import { itemTitle } from '../services/summaries.js';
@@ -27,6 +29,65 @@ export const segState = {
     playing: false, ready: false, player: null, timer: null, time: 0, dragging: false,
     switching: false
   };
+
+let mediaMetaSig = '';
+
+function mediaArtworkOf(it){
+    if (!it) return '';
+    const src = safeImgUrl(thumbSrc(it));
+    return /^https?:\/\//i.test(src) ? src : '';
+  }
+
+/* 가창자(한글 이름이 있으면 한글) → 없으면 채널 이름. */
+function mediaArtistOf(it, seg){
+    const singers = seg && seg.singers && !seg.user ? String(seg.singers).trim() : '';
+    if (singers) {
+      const names = singers.split(/\s*[,、/&]\s*|\s+&\s+/).map(x => x.trim()).filter(Boolean).slice(0, 2)
+        .map(n => {
+          const lv = dictLiverFor(n);
+          return (lv && (lv.ko || lv.en || lv.ja)) || n;
+        });
+      if (names.length) return names.join(', ');
+    }
+    return chLabel(it) || '';
+  }
+
+function applyMediaMetadata(title, artist, artwork){
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !navigator.mediaSession) return;
+    const ms = navigator.mediaSession;
+    const sig = title ? JSON.stringify([title, artist || '', artwork || '']) : '';
+    if (sig === mediaMetaSig) return;
+    try {
+      if (!title) {
+        ms.metadata = null;
+        if ('playbackState' in ms) ms.playbackState = 'none';
+        mediaMetaSig = '';
+      } else if (typeof MediaMetadata === 'function') {
+        const md = {title: String(title), artist: String(artist || '')};
+        if (artwork) md.artwork = [{src: artwork}];
+        ms.metadata = new MediaMetadata(md);
+        mediaMetaSig = sig;
+      }
+    } catch (e) {}
+  }
+
+export function clearMediaSession(){ applyMediaMetadata('', '', ''); }
+
+/** 현재 곡(또는 방송 전체) 정보로 iOS 잠금화면 메타데이터를 맞춘다. */
+export function setMediaSessionFor(it, seg){
+    if (!it) { clearMediaSession(); return; }
+    const s = seg || null;
+    const songTitle = s && s.title ? String(s.title).trim() : '';
+    const title = songTitle || itemTitle(it) || 'NIJI ARCHIVE';
+    applyMediaMetadata(title, mediaArtistOf(it, s), mediaArtworkOf(it));
+  }
+
+function syncCurrentMediaSession(){
+    const it = segState.item;
+    if (!it) { clearMediaSession(); return; }
+    const seg = segState.items && segState.items.length ? segState.items[segState.idx] : null;
+    setMediaSessionFor(it, seg);
+  }
 
 function likedSongKey(vid, start){ return String(vid || '') + '@' + Math.floor(Number(start) || 0); }
 
@@ -153,6 +214,7 @@ function segDetach(){
     segState.switching = false;
     syncWakeLock();
     if (p) { try { p.stopVideo(); } catch (e) {} try { p.destroy(); } catch (e) {} }
+    clearMediaSession();
     const dock = $('segYtDock');
     if (dock) { dock.innerHTML = ''; dock.hidden = true; }
     syncSegDockPos();
@@ -325,6 +387,7 @@ export function mountSegPlayer(opts){
           live.cueVideoById({ videoId: segState.vid, startSeconds: start });
         }
         segState.playing = !!o.play;
+        if (o.play) syncCurrentMediaSession(); else clearMediaSession();
         segStartTick();
         updateSegUI();
         syncSegDockPos();
@@ -333,6 +396,7 @@ export function mountSegPlayer(opts){
     }
 
     segDetach();
+    if (o.play) syncCurrentMediaSession(); else clearMediaSession();
     const host = $('heroThumb');
     if (host) host.classList.add('playing', 'seg');
     segYtSeq += 1;
@@ -367,6 +431,7 @@ export function mountSegPlayer(opts){
               segStartTick();
               updateSegUI();
               syncSegDockPos();
+              if (o.play) syncCurrentMediaSession();
             },
             onStateChange: ev => {
               if (!document.getElementById(ytId)) return;
@@ -396,7 +461,7 @@ function onSegState(e){
     if (!e) return;
     /* 곡을 바꾸는 중에는 새 영상의 시간이 잡히기 전까지 구간 끝 판정을 미룬다. */
     if (e.data !== -1) segState.switching = false;
-    if (e.data === 1) { segState.playing = true; updateSegPlayIcon(); }
+    if (e.data === 1) { segState.playing = true; updateSegPlayIcon(); syncCurrentMediaSession(); }
     else if (e.data === 2) { segState.playing = false; updateSegPlayIcon(); }
     else if (e.data === 0) {
 
@@ -407,6 +472,7 @@ function onSegState(e){
         segAdvance(1);
       } else {
         segState.playing = false; updateSegPlayIcon();
+        clearMediaSession();
       }
     }
   }
@@ -575,6 +641,7 @@ function segSelect(i, play){
       mountSegPlayer({time: start, play: play !== false});
     }
     renderSegList();
+    if (play !== false || segState.playing) syncCurrentMediaSession();
     updateSegUI();
   }
 
@@ -792,6 +859,7 @@ export function segPlayPause(){
     }
     segState.playing = !segState.playing;
     try { segState.playing ? p.playVideo() : p.pauseVideo(); } catch (e) {}
+    if (segState.playing) syncCurrentMediaSession();
     updateSegPlayIcon();
   }
 
@@ -903,6 +971,7 @@ export function openSegPanel(it, opt){
         if (segState.idx >= segState.items.length) segState.idx = 0;
         renderSegList();
         updateSegUI();
+        if (segState.playing) syncCurrentMediaSession();
       });
     }
   }
