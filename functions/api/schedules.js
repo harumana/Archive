@@ -7,13 +7,19 @@
  *
  * GITHUB_TOKEN 은 Pages 프로젝트 환경변수(Secret)로만 두고 브라우저에는 절대 내보내지 않는다.
  * Origin 헤더가 https://niji-arc-2629.pages.dev (또는 로컬 개발 서버)일 때만 받고,
- * 허용한 두 액션과 정해진 스키마 필드만 검증해 GitHub Contents API 로 main 에 커밋한다.
+ * 허용한 두 액션과 정해진 스키마 필드만 검증한다.
+ *
+ * 토큰은 `Actions: write`·`Metadata: read` 만 가진 GitHub 토큰이라 파일을 직접 커밋하지 못한다.
+ * 그래서 이 함수는 data/schedules.json 을 읽어 id 가 있는지 확인한 뒤,
+ * `.github/workflows/schedule-edit.yml` 을 workflow_dispatch 로 깨워 넘긴다.
+ * 실제 커밋은 그 워크플로 실행의 GITHUB_TOKEN(contents: write)이 한다.
  * 실수로 지운 일정은 GitHub 커밋 히스토리에서 언제든 되살릴 수 있다.
  */
 
 const REPO = 'harumana/Archive';
 const FILE_PATH = 'data/schedules.json';
 const BRANCH = 'main';
+const WORKFLOW = 'schedule-edit.yml';
 const GH_API = 'https://api.github.com';
 
 const ALLOWED_ORIGINS = new Set([
@@ -34,7 +40,6 @@ const CTRL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 const MAX_BODY = 12000;
 const MAX_TITLE = 120;
 const MAX_SUMMARY = 1000;
-const RETRIES = 3;
 
 /* ── 응답 도우미 ───────────────────────────────────────────── */
 
@@ -161,7 +166,7 @@ export function applyScheduleUpdate(item, v){
   return next;
 }
 
-/* ── GitHub Contents API ───────────────────────────────────── */
+/* ── GitHub API ────────────────────────────────────────────── */
 
 function ghHeaders(token){
   return {
@@ -205,57 +210,17 @@ async function readSchedules(token){
   let list;
   try { list = JSON.parse(decodeB64Utf8(doc.content)); } catch (e) { throw ghError(502, 'bad_data'); }
   if (!Array.isArray(list)) throw ghError(502, 'bad_data');
-  return { sha: doc.sha, list };
+  return list;
 }
 
-/* sha 가 그 사이 바뀌었으면(다른 커밋과 충돌) 다시 읽어 재시도하라는 표시로 409/422 를 올린다. */
-async function writeSchedules(token, sha, list, message){
-  const content = JSON.stringify(list, null, 2) + '\n';
-  const res = await fetch(`${GH_API}/repos/${REPO}/contents/${FILE_PATH}`, {
-    method: 'PUT',
+/* 워크플로를 깨워 수정·삭제를 맡긴다. dispatch 성공은 204 No Content. */
+async function dispatchWorkflow(token, payload){
+  const res = await fetch(`${GH_API}/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
+    method: 'POST',
     headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders(token)),
-    body: JSON.stringify({ message, content: encodeB64Utf8(content), sha, branch: BRANCH }),
+    body: JSON.stringify({ ref: BRANCH, inputs: { payload: encodeB64Utf8(JSON.stringify(payload)) } }),
   });
-  if (res.status === 409 || res.status === 422) {
-    const e = ghError(res.status, 'conflict');
-    e.retry = true;
-    throw e;
-  }
-  if (!res.ok) throw ghError(res.status, 'write_failed');
-  let out = {};
-  try { out = await res.json(); } catch (e) {}
-  return (out && out.commit && out.commit.sha) || '';
-}
-
-async function mutateSchedules(token, v){
-  for (let attempt = 0; attempt < RETRIES; attempt++) {
-    const { sha, list } = await readSchedules(token);
-    const idx = list.findIndex(x => x && typeof x === 'object' && x.id === v.id);
-    if (idx < 0) throw ghError(404, 'not_found');
-
-    const next = list.slice();
-    let item = null;
-    let message;
-    if (v.action === 'update') {
-      item = applyScheduleUpdate(list[idx], v);
-      next[idx] = item;
-      message = `fix(schedules): 공용 일정 수정 — ${v.title.slice(0, 60)}`;
-    } else {
-      next.splice(idx, 1);
-      const oldTitle = String(list[idx].title || '').slice(0, 60);
-      message = `fix(schedules): 공용 일정 삭제 — ${oldTitle}`;
-    }
-
-    try {
-      const commit = await writeSchedules(token, sha, next, message);
-      if (v.action === 'update') return { ok: true, action: 'update', id: v.id, item, commit };
-      return { ok: true, action: 'delete', id: v.id, commit };
-    } catch (e) {
-      if (e && e.retry) continue;
-      throw e;
-    }
-  }
-  throw ghError(409, 'conflict');
+  if (!res.ok) throw ghError(res.status, 'dispatch_failed');
 }
 
 /* ── 진입점 ───────────────────────────────────────────────── */
@@ -277,14 +242,19 @@ export async function onRequestPost(context){
 
   const checked = validatePayload(body);
   if (!checked.ok) return json(400, { ok: false, error: checked.error }, origin);
+  const v = checked.value;
 
   try {
-    const out = await mutateSchedules(token, checked.value);
-    return json(200, out, origin);
+    const list = await readSchedules(token);
+    const idx = list.findIndex(x => x && typeof x === 'object' && x.id === v.id);
+    if (idx < 0) return json(404, { ok: false, error: 'not_found' }, origin);
+    await dispatchWorkflow(token, v);
+    if (v.action === 'update') {
+      return json(200, { ok: true, action: 'update', id: v.id, item: applyScheduleUpdate(list[idx], v), queued: true }, origin);
+    }
+    return json(200, { ok: true, action: 'delete', id: v.id, queued: true }, origin);
   } catch (e) {
     const code = (e && e.code) || 'github_error';
-    if (code === 'not_found') return json(404, { ok: false, error: 'not_found' }, origin);
-    if (code === 'conflict') return json(409, { ok: false, error: 'conflict' }, origin);
     return json(502, { ok: false, error: code }, origin);
   }
 }
