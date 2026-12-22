@@ -17,14 +17,15 @@ import { findItemById, isPrivateItem } from '../services/library.js';
 import { scheduleSync } from '../services/drive.js';
 import { deleteUserSeg, ensureSetlists, isVideoUnplayable, markVideoUnplayable, setlistsOf, userSegsOf } from '../services/setlists.js';
 import { itemTitle } from '../services/summaries.js';
-import { loadYT } from '../services/youtube.js';
+import { loadYT, ytIfReady } from '../services/youtube.js';
 import { store } from '../core/storage.js';
 
 export const segState = {
     open: false, itemId: '', vid: '', item: null,
     items: [], idx: 0, repeat: 'off', shuffle: false,
     queue: null, queueIdx: 0, queueAuto: false,
-    playing: false, ready: false, player: null, timer: null, time: 0, dragging: false
+    playing: false, ready: false, player: null, timer: null, time: 0, dragging: false,
+    switching: false
   };
 
 function likedSongKey(vid, start){ return String(vid || '') + '@' + Math.floor(Number(start) || 0); }
@@ -149,6 +150,7 @@ function segDetach(){
     segState.player = null;
     segState.ready = false;
     segState.playing = false;
+    segState.switching = false;
     syncWakeLock();
     if (p) { try { p.stopVideo(); } catch (e) {} try { p.destroy(); } catch (e) {} }
     const dock = $('segYtDock');
@@ -164,7 +166,8 @@ function segStartTick(){ segStopTick(); segState.timer = setInterval(segTick, 20
 export function syncSegDockPos(){
     const dock = $('segYtDock');
     const mini = $('segMini');
-    const active = !!(segState.player && segState.itemId && dock && dock.firstElementChild);
+    /* 플레이어 생성 중에도 도크를 먼저 보이게 둔다(iOS 는 display:none 안의 iframe 재생을 막는다). */
+    const active = !!(segState.itemId && dock && dock.firstElementChild);
     if (!active) {
       if (dock) dock.hidden = true;
       if (mini) mini.hidden = true;
@@ -307,43 +310,92 @@ export function mountSegPlayer(opts){
     const o = opts || {};
     const cur = segState.items[segState.idx] || {start: 0};
     const start = Math.max(0, Math.floor(o.time != null ? o.time : (cur.start || 0)));
+    segState.time = start;
+
+    /* 살아 있는 플레이어는 새로 만들지 않고 이 탭 제스처 안에서 바로 불러와 재생한다.
+       iOS Safari/PWA 는 제스처 밖(비동기 onReady)에서 부른 loadVideoById/playVideo 를 막고 일시정지 상태로 둔다. */
+    const live = segState.player;
+    if (live && segState.ready) {
+      try {
+        if (o.play) {
+          segState.switching = true;
+          live.loadVideoById({ videoId: segState.vid, startSeconds: start });
+        } else {
+          segState.switching = false;
+          live.cueVideoById({ videoId: segState.vid, startSeconds: start });
+        }
+        segState.playing = !!o.play;
+        segStartTick();
+        updateSegUI();
+        syncSegDockPos();
+        return;
+      } catch (e) { segState.switching = false; }
+    }
+
     segDetach();
     const host = $('heroThumb');
     if (host) host.classList.add('playing', 'seg');
     segYtSeq += 1;
     const ytId = 'slYt' + segYtSeq;
     dock.innerHTML = `<div id="${ytId}" class="sl-yt"></div>`;
+    /* 도크를 먼저 보이고 자리를 잡은 뒤 플레이어를 만든다 — display:none 이면 iOS 가 자동재생을 막는다. */
+    syncSegDockPos();
     const note = $('slNote');
     if (note) { note.hidden = true; note.textContent = ''; }
-    loadYT().then(YT => {
+    const build = YT => {
       if (!document.getElementById(ytId)) return;
-      segState.player = new YT.Player(ytId, {
-        videoId: segState.vid,
-        playerVars: {
-          playsinline: 1, rel: 0, modestbranding: 1,
-          start: start,
-          origin: (typeof location !== 'undefined' && location.origin) ? location.origin : undefined
-        },
-        events: {
-          onReady: ev => {
-            segState.ready = true;
-            try {
-              if (o.play) ev.target.loadVideoById({ videoId: segState.vid, startSeconds: start });
-            } catch (e) {}
-            segStartTick();
-            updateSegUI();
-            syncSegDockPos();
+      try {
+        segState.player = new YT.Player(ytId, {
+          videoId: segState.vid,
+          playerVars: {
+            autoplay: o.play ? 1 : 0,
+            playsinline: 1, rel: 0, modestbranding: 1,
+            start: start,
+            origin: (typeof location !== 'undefined' && location.origin) ? location.origin : undefined
           },
-          onStateChange: onSegState,
-          onError: ev => segPlayerError(ev)
-        }
-      });
+          events: {
+            onReady: ev => {
+              if (!document.getElementById(ytId)) return;
+              segState.ready = true;
+              try {
+                /* autoplay:1 로 이미 재생 중이면 건드리지 않는다 — 중복 loadVideoById 가 iOS 재생을 끊는다. */
+                if (o.play) {
+                  const st = ev.target.getPlayerState ? ev.target.getPlayerState() : -1;
+                  if (st !== 1 && st !== 3) ev.target.playVideo();
+                }
+              } catch (e) {}
+              segStartTick();
+              updateSegUI();
+              syncSegDockPos();
+            },
+            onStateChange: ev => {
+              if (!document.getElementById(ytId)) return;
+              onSegState(ev);
+            },
+            onError: ev => {
+              if (!document.getElementById(ytId)) return;
+              segState.switching = false;
+              segPlayerError(ev);
+            }
+          }
+        });
+      } catch (e) {
+        segDetach();
+        segPlayerError();
+        return;
+      }
       syncSegDockPos();
-    }).catch(() => segPlayerError());
+    };
+    /* API 가 이미 로드돼 있으면 탭 제스처가 살아 있는 지금 동기적으로 만든다. */
+    const YT = ytIfReady();
+    if (YT) build(YT);
+    else loadYT().then(build).catch(() => { segDetach(); segPlayerError(); });
   }
 
 function onSegState(e){
     if (!e) return;
+    /* 곡을 바꾸는 중에는 새 영상의 시간이 잡히기 전까지 구간 끝 판정을 미룬다. */
+    if (e.data !== -1) segState.switching = false;
     if (e.data === 1) { segState.playing = true; updateSegPlayIcon(); }
     else if (e.data === 2) { segState.playing = false; updateSegPlayIcon(); }
     else if (e.data === 0) {
@@ -362,6 +414,7 @@ function onSegState(e){
 function segTick(){
     const p = segState.player;
     if (!p || !segState.ready) return;
+    if (segState.switching) return;
     let t = 0;
     try { t = p.getCurrentTime() || 0; } catch (e) { return; }
     segState.time = t;
@@ -544,11 +597,7 @@ function segPlayQueueAt(qi){
     segState.idx = k >= 0 ? k : 0;
     const start = Math.max(0, Math.floor(next.start || 0));
     segState.time = start;
-    if (segState.player && segState.ready) {
-      try { segState.player.loadVideoById({ videoId: segState.vid, startSeconds: start }); } catch (e) {}
-    } else {
-      mountSegPlayer({time: start, play: true});
-    }
+    mountSegPlayer({time: start, play: true});
     renderSegList();
     updateSegUI();
     return true;

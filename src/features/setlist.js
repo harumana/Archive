@@ -19,6 +19,7 @@ import { hitSearch, searchTermsCached, songTitlesMatching } from '../services/se
 import { SEG_PREFIX, isVideoUnplayable, mechaMembers, segRecOf, setlistsOf } from '../services/setlists.js';
 import { itemTitle } from '../services/summaries.js';
 import { normName } from '../services/x-post.js';
+import { loadYT, ytIfReady } from '../services/youtube.js';
 import { store } from '../core/storage.js';
 
 function setlistPerf(vid, s, user){
@@ -140,6 +141,9 @@ function slgLatest(g){ return g.perfs.reduce((m, p) => ((p.date || '') > m ? (p.
 export function renderSetlistBrowse(){
     const box = seriesBox;
     if (!box) return;
+    /* 곡 목록에 들어오면 YouTube IFrame API 를 미리 로드해 둔다 — 외부 ▶ 를 누를 때
+       탭 제스처 안에서 바로 플레이어를 만들 수 있어야 iOS 자동재생이 막히지 않는다. */
+    if (!ytIfReady()) loadYT().catch(() => {});
     const sort = S.slSort || (S.slSort = (() => { try { return store.getItem('bg_sl_sort') || 'recent'; } catch (e) { return 'recent'; } })());
     const sortHtml =
           `<span class="slg-sort-wrap" id="slgSortWrap">` +
@@ -521,6 +525,7 @@ function playQueueFromList(queue, startIdx, shuffle){
     if (mini) mini.hidden = false;
     document.body.classList.add('has-seg-mini');
     updateSegUI();
+    /* 살아 있는 플레이어가 있으면 mountSegPlayer 가 이 탭 제스처 안에서 동기적으로 loadVideoById 를 부른다. */
     mountSegPlayer({time: start, play: true});
     requestAnimationFrame(syncSegDockPos);
   }

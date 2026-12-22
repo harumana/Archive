@@ -4,6 +4,12 @@
 
 let ytApiPromise = null;
 
+/* 이미 로드된 YouTube IFrame API 를 동기적으로 돌려준다. 탭 제스처 안에서 바로 플레이어를
+   만들어야 하는 곳(iOS 자동재생)은 이걸 먼저 확인하고, 없을 때만 loadYT() 를 쓴다. */
+export function ytIfReady(){
+    return (window.YT && window.YT.Player) ? window.YT : null;
+  }
+
 export function loadYT(){
     if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
     if (ytApiPromise) return ytApiPromise;
