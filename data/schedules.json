@@ -666,32 +666,6 @@
     "durationSec": 3785
   },
   {
-    "id": "sched_20261224_taiga_night",
-    "ch": "taiga",
-    "targets": [
-      "taiga"
-    ],
-    "date": "2026-12-24",
-    "time": "미정",
-    "title": "밤 방송 (고민 중)",
-    "summary": "12/22 아사카츠 #50에서 24일(목) 밤에도 방송할 수 있을지 생각 중이라며 '미리 제대로 공지하겠다'고 했어요. 크리스마스 파티는 25일 21시~24시로 잡혀 있어요.",
-    "matchKeywords": [
-      "雑談",
-      "配信",
-      "夜",
-      "밤",
-      "クリスマス",
-      "朝活",
-      "アサカツ",
-      "あさかつ",
-      "아사카츠"
-    ],
-    "url": "https://www.youtube.com/watch?v=s_CNQWin2C0",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20261223_2000_taiga_sf6",
     "ch": "taiga",
     "targets": [
@@ -771,6 +745,29 @@
       "크리스마스"
     ],
     "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261224_1800_lain_perfume_3",
+    "ch": "taiga",
+    "targets": [
+      "taiga",
+      "isumi",
+      "ryuichiro"
+    ],
+    "date": "2026-12-24",
+    "time": "18:00",
+    "title": "레인 패터슨 애용 향수 조사 3탄 (설문 참여)",
+    "summary": "레인 패터슨 채널에서 총 19명의 니지산지 라이버 애용 향수 설문 결과를 공개하는 방송이에요. 카미나가 타이가·시로세 이스미·야마다 류이치로가 설문에 참여했어요.",
+    "matchKeywords": [
+      "香水調査",
+      "レインと美活",
+      "향수"
+    ],
+    "url": "https://www.youtube.com/live/zRYd6zZxiDI",
+    "videoId": "zRYd6zZxiDI",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
