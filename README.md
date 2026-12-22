@@ -120,6 +120,18 @@ Any push to `main` (including the data pipeline's commits) triggers a build, so
 new `data/` is published within a few minutes. The service worker cache name is
 derived from `package.json` version — bump the version when shipping app changes.
 
+### 공용 예정 일정 수정·삭제 (`/api/schedules`)
+
+`isSchedule` 상세 시트의 `수정`·`삭제` 버튼은 같은 주소의 Pages Function
+`functions/api/schedules.js` 로 `POST` 한다. 함수는 `Origin`(배포 주소·로컬 개발만)과
+스키마를 검사하고 `data/schedules.json` 에서 `id` 확인 뒤 `.github/workflows/schedule-edit.yml`
+을 `workflow_dispatch` 로 깨운다. 실제 커밋은 그 워크플로 실행의 `GITHUB_TOKEN`(contents: write)이
+`scripts/apply_schedule_edit.py` 로 적용한다(충돌 시 최신 파일에 다시 적용·재시도).
+
+- Pages 프로젝트 환경변수(Secret): `GITHUB_TOKEN` — `harumana/Archive` 대상 Fine-grained PAT,
+  `Actions: Read and write` + `Metadata: Read-only` (금고 `GITHUB_ARCHIVE_CRON_TOKEN`).
+- 실수로 지운 일정은 GitHub 커밋 히스토리에서 되살릴 수 있다.
+
 ## Data pipeline
 
 `.github/workflows/sync-archive.yml` runs every 10 minutes:
