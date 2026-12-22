@@ -4,7 +4,7 @@
 
 import { CAT_LABEL, KIND_LABEL } from '../core/constants.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
-import { BM_SVG, EXT_SVG, PLACEHOLDER, STAR_SVG, YT_SVG } from '../core/icons.js';
+import { BM_SVG, EXT_SVG, EYE_OFF_SVG, EYE_SVG, PLACEHOLDER, STAR_SVG, YT_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { esc, fmtClock, fmtDur, fmtTime, isExternalManual, isYtUrl, parseSegTime, parseTsSeconds, playableVideoId, ytUrlOf } from '../core/utils/format.js';
@@ -20,7 +20,7 @@ import { markGone } from '../services/backup.js';
 import { chLabel, chObj, isUpcoming } from '../services/channel-model.js';
 import { deleteCustomVideo } from '../services/custom-videos.js';
 import { scheduleSync } from '../services/drive.js';
-import { getMemo, getTs, isPrivateItem, isStar, isTodo, isWatched, memoShotsOf, privateBadgeHtml, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
+import { getMemo, getTs, hiddenSchedules, hideSched, isPrivateItem, isSchedHidden, isStar, isTodo, isWatched, memoShotsOf, privateBadgeHtml, restoreAllScheds, restoreSched, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
 import { forgetPhotos } from '../services/photos.js';
 import { saveUserSeg } from '../services/setlists.js';
 import { clearSummary, ensurePublicSummary, hasPublicSummary, hasSummary, itemTitle, publicSummaryRec, setSummary, summaryRec } from '../services/summaries.js';
@@ -237,6 +237,64 @@ function hydrateSummary(it){
     });
   }
 
+/* 숨긴 공용 예정 일정 목록 — 캘린더 아래 '숨긴 일정 N건'에서 연다. */
+export function openHiddenScheds(){
+    const list = hiddenSchedules().slice().sort((a, b) => ((b.date || '') + (b.time || '')).localeCompare((a.date || '') + (a.time || '')));
+    S.sheetMode = 'hiddenScheds';
+    let h = `<div class="sheet-head">` +
+      `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:15px">숨긴 일정</b>` +
+      `<span style="font-size:12px;color:var(--ink3)">${list.length}건 · 내 화면에서만 숨김</span></div>` +
+      `<button type="button" class="sheet-close" id="closeSheet" aria-label="닫기">✕</button></div>`;
+    if (!list.length) {
+      h += `<div class="page-empty">숨긴 일정이 없어요.</div>`;
+    } else {
+      h += `<div class="hs-list">` + list.map(sc => {
+        const ch = chObj(sc);
+        const tm = fmtTime(sc.time);
+        return `<div class="hs-row" data-sid="${esc(sc.id)}">` +
+          `<div class="hs-main" role="button" tabindex="0">` +
+            `<div class="hs-meta"><span class="tag" style="background:${esc(ch.color)};color:#0b1116;padding:2px 7px;border-radius:6px">${esc(chLabel(sc))}</span>` +
+            `<span>${esc(sc.date || '')}${tm ? ' · ' + esc(tm) : ''}</span></div>` +
+            `<div class="hs-title">${esc(itemTitle(sc))}</div></div>` +
+          `<button type="button" class="hs-restore" data-restore="${esc(sc.id)}">${EYE_SVG}<span>복원</span></button></div>`;
+      }).join('') + `</div>`;
+      if (list.length > 1) h += `<div class="hs-actions"><button type="button" class="btn-sec" id="restoreAllSched">모두 복원</button></div>`;
+    }
+    sheetBody.innerHTML = h;
+    const box = $('sheet');
+    if (box) box.scrollTop = 0;
+    sheetBack.classList.add('open');
+
+    const cl = $('closeSheet');
+    if (cl) cl.onclick = closeSheet;
+    sheetBody.querySelectorAll('[data-restore]').forEach(b => {
+      b.onclick = () => {
+        restoreSched(b.dataset.restore);
+        requestRender();
+        toast('일정을 되살렸어요');
+        if (hiddenSchedules().length) openHiddenScheds(); else closeSheet();
+      };
+    });
+    const all = $('restoreAllSched');
+    if (all) all.onclick = () => {
+      restoreAllScheds();
+      requestRender();
+      closeSheet();
+      toast('숨긴 일정을 모두 되살렸어요');
+    };
+    sheetBody.querySelectorAll('.hs-main').forEach(row => {
+      const open = () => {
+        const sid = row.parentElement.dataset.sid;
+        const sc = hiddenSchedules().find(x => x.id === sid) || (Array.isArray(S.schedules) ? S.schedules : []).find(x => x && x.id === sid);
+        if (!sc) return;
+        S.sheetMode = '';
+        openDetail(sc);
+      };
+      row.onclick = open;
+      row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
+    });
+  }
+
 export function openDetail(it){
     if (S.tagEditOpenId && S.tagEditOpenId !== it.id) S.tagEditOpenId = '';
     S.detailOpenId = it.id;
@@ -289,6 +347,12 @@ export function openDetail(it){
 
     const playId = playableVideoId(it);
     let topParts = '';
+    if (it.isSchedule) {
+      const hidden = isSchedHidden(it.id);
+      topParts += hidden
+        ? `<button type="button" class="btn-watch sched-hide" id="restoreSchedBtn" title="내 화면에 다시 보이기">${EYE_SVG}<span>복원</span></button>`
+        : `<button type="button" class="btn-watch sched-hide" id="hideSchedBtn" title="내 화면에서만 숨기기">${EYE_OFF_SVG}<span>숨기기</span></button>`;
+    }
     if (it.isCustom && !it.isSchedule) {
       topParts += `<button type="button" class="btn-watch" id="editCustomBtn">수정</button>`;
       topParts += `<button type="button" class="btn-danger" id="delCustomBtn">삭제</button>`;
@@ -519,6 +583,23 @@ export function openDetail(it){
     [memoIn, tsIn].forEach(inp => inp.addEventListener('keydown', e => {
       if (e.key === 'Enter') { e.preventDefault(); savePersonalNote(true); }
     }));
+
+    if (it.isSchedule) {
+      const hideBtn = $('hideSchedBtn');
+      if (hideBtn) hideBtn.onclick = () => {
+        hideSched(it.id);
+        closeSheet();
+        requestRender();
+        toast('일정을 숨겼어요', {label: '취소', onClick: () => { restoreSched(it.id); requestRender(); toast('일정을 되살렸어요'); }});
+      };
+      const restoreBtn = $('restoreSchedBtn');
+      if (restoreBtn) restoreBtn.onclick = () => {
+        restoreSched(it.id);
+        closeSheet();
+        requestRender();
+        toast('일정을 되살렸어요');
+      };
+    }
 
     if (it.isCustom && !it.isSchedule) {
       $('editCustomBtn').onclick = () => openAddForm(it.date, it);

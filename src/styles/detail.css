@@ -106,8 +106,27 @@ font-size:12.5px;font-weight:800;letter-spacing:.02em;color:var(--ink3);line-hei
 .ws-btn.done.on{background:var(--done);color:#06202a;box-shadow:none}
 
 .sheet-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin-bottom:12px;flex-wrap:nowrap}
+
+/* hidden schedules sheet */
+.hs-list{display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
+.hs-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:11px;background:var(--bg2)}
+.hs-main{flex:1;min-width:0;cursor:pointer}
+.hs-main:active{opacity:.75}
+.hs-meta{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:10.5px;color:var(--ink3);margin-bottom:3px}
+.hs-title{font-size:13px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.hs-restore{
+  flex:none;display:inline-flex;align-items:center;gap:4px;
+  padding:7px 10px;border-radius:9px;
+  background:var(--bg);border:1px solid var(--line);
+  color:var(--ink);font-size:12px;font-weight:700;
+}
+.hs-restore .ui-ic{width:14px;height:14px;display:block}
+.hs-restore:active{opacity:.7}
+.hs-actions{margin-top:2px}
 .act-row{display:flex;align-items:center;gap:6px;min-width:0}
 .act-row.top .btn-yt,.act-row.top .btn-link{flex:1 1 auto;min-width:0}
+.act-row.top .sched-hide{display:inline-flex;align-items:center;gap:5px}
+.act-row.top .sched-hide .ui-ic{width:15px;height:15px;display:block}
 .act-row.top.end{justify-content:flex-end}
 .act-row .btn-copy{flex:0 0 auto;padding:8px 10px;font-size:11.5px;color:var(--ink2);white-space:nowrap}
 .act-row.bottom .watch-seg,.act-row.bottom .btn-watch{flex:0 0 auto}
