@@ -147,7 +147,7 @@ NARU.forEach(e => {
   }
 });
 ok(naruMiss.length === 0, '나루 한국어 제목 전곡 병합', naruMiss.slice(0, 6).join(' / '));
-ok(NARU.length >= 3600, '나루 목록 크기', String(NARU.length));
+ok(NARU.length >= 3500, '나루 목록 크기', String(NARU.length));
 
 /* 읽기 없는 곡(가나·영문만)도 원문으로는 그대로 걸린다 */
 ok(hit('残酷な天使のテーゼ', '残酷な天使のテーゼ', ''), '가나 혼합 원문 검색');

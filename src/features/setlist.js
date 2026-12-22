@@ -5,6 +5,7 @@
 import { $, seriesBox, sheetEl } from '../core/dom.js';
 import { LIKE_ON_SVG, LIKE_SVG, PLAY_SVG, SEARCH_SVG, SHUF_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
+import { toast } from '../core/ui.js';
 import { esc, fmtClock, playableVideoId } from '../core/utils/format.js';
 import { kanaToHangul, ytVideoIdOf } from '../core/utils/text.js';
 import { openDetail } from './detail.js';
@@ -15,7 +16,7 @@ import { findItemById } from '../services/library.js';
 import { LIVER_DICT, dictLiverFor } from '../services/liver-dict.js';
 import { officialColorFor } from '../services/liver-colors.js';
 import { hitSearch, searchTermsCached, songTitlesMatching } from '../services/search.js';
-import { SEG_PREFIX, mechaMembers, segRecOf, setlistsOf } from '../services/setlists.js';
+import { SEG_PREFIX, isVideoUnplayable, mechaMembers, segRecOf, setlistsOf } from '../services/setlists.js';
 import { itemTitle } from '../services/summaries.js';
 import { normName } from '../services/x-post.js';
 import { store } from '../core/storage.js';
@@ -35,6 +36,7 @@ function setlistPerf(vid, s, user){
       date: (it && it.date) || meta.d || '',
       bt: it ? itemTitle(it) : String(meta.t || ''),
       ch: (it && it.ch) || '',
+      unplayable: isVideoUnplayable(vid),
       user: !!user
     };
   }
@@ -324,7 +326,8 @@ function renderSlgList(){
     if (cntEl) cntEl.textContent = `${groups.length}종 · ${perfCnt}곡`;
     const flatQueue = [];
     shown.forEach(g => g.perfs.slice().sort((a, b) => (String(b.date).localeCompare(String(a.date))) || (a.start - b.start)).forEach(p => flatQueue.push(p)));
-    setSlgHeaderQueue(flatQueue);
+    /* 연속 재생·셔플 큐에는 재생 불가 영상을 넣지 않는다. */
+    setSlgHeaderQueue(flatQueue.filter(p => !p.unplayable));
     const ctx = {tJas: tJas, order: slgMineYtOrder()};
     listEl.innerHTML = shown.map(g => slgCardHtml(g, ctx)).join('') +
       (groups.length > MAX ? `<div class="slg-more">${groups.length - MAX}곡 더 있어요 · 검색으로 좁혀 보세요</div>` : '');
@@ -336,12 +339,24 @@ function renderSlgList(){
         renderSlgList();
       };
     });
+    listEl.querySelectorAll('[data-gplay]').forEach(b => {
+      b.onclick = ev => {
+        ev.stopPropagation();
+        const g = groups.find(x => x.key === b.dataset.gplay);
+        if (!g) return;
+        const q = g.perfs.slice().sort((a, x) => (String(x.date).localeCompare(String(a.date))) || (a.start - x.start)).filter(p => !p.unplayable);
+        if (!q.length) { toast('재생 가능한 공연이 없어요'); return; }
+        playQueueFromList(q, 0, false);
+      };
+    });
     listEl.querySelectorAll('[data-perf]').forEach(b => {
       b.onclick = () => {
-        const idx = flatQueue.findIndex(x => x.vid === b.dataset.vid && Math.floor(x.start) === Math.floor(Number(b.dataset.start) || 0));
+        const vid = b.dataset.vid, start = Number(b.dataset.start) || 0;
+        const idx = flatQueue.findIndex(x => x.vid === vid && Math.floor(x.start) === Math.floor(start));
+        if (isVideoUnplayable(vid)) toast('재생 불가 영상이에요');
         openSetlistPerf({
-          vid: b.dataset.vid,
-          start: Number(b.dataset.start) || 0,
+          vid: vid,
+          start: start,
           end: b.dataset.end === '' ? null : Number(b.dataset.end),
           title: b.dataset.title || ''
         }, flatQueue, idx >= 0 ? idx : 0);
@@ -408,18 +423,21 @@ function slgPerfRowHtml(p, ctx){
     const d = p.date ? p.date.slice(2).replace(/-/g, '') : '';
     const bt = p.bt || (p.user ? '내 구간' : '유튜브');
     const liked = isLikedSong(p.vid, p.start);
+    const unplay = p.unplayable === true;
     const singers = slgPerfSingers(p, ctx);
     const shown = singers.slice(0, 2);
     const more = singers.length - shown.length;
     const singHtml = shown.map(s =>
         `<span class="slg-sg"><i class="slg-dot" style="--c:${esc(s.color || '')}" aria-hidden="true"></i><span class="slg-sgn">${esc(s.label)}</span></span>`
       ).join('') + (more > 0 ? `<span class="slg-sgm">외 ${more}</span>` : '');
-    const timeHtml = `<span class="slg-pt">${esc(fmtClock(p.start))}</span>`;
-    return `<div class="slg-perf-wrap">` +
-      `<button type="button" class="slg-perf" data-perf="1" data-vid="${esc(p.vid)}" data-start="${p.start}" data-end="${p.end == null ? '' : p.end}" data-title="${esc(p.title)}" title="${esc(bt)}">` +
+    const badgeHtml = unplay ? `<span class="slg-badge-unplay">재생불가</span>` : '';
+    const dur = (p.end != null && p.end > p.start) ? fmtClock(p.end - p.start) : '';
+    const timeHtml = `<span class="slg-pt">${dur ? esc(dur) : ''}</span>`;
+    return `<div class="slg-perf-wrap${unplay ? ' is-unplayable' : ''}">` +
+      `<button type="button" class="slg-perf" data-perf="1" data-vid="${esc(p.vid)}" data-start="${p.start}" data-end="${p.end == null ? '' : p.end}" data-title="${esc(p.title)}" title="${esc(bt)}${unplay ? ' · 재생 불가' : ''}">` +
         `<span class="slg-pd">${esc(d)}</span>` +
         `<span class="slg-pm">` +
-          `<span class="slg-singers">${singHtml}${timeHtml}</span>` +
+          `<span class="slg-singers">${singHtml}${badgeHtml}${timeHtml}</span>` +
           `<span class="slg-pb">${esc(bt)}</span>` +
         `</span>` +
       `</button>` +
@@ -433,11 +451,17 @@ function slgCardHtml(g, ctx){
     const memAll = Array.from(g.members).map(slgLiverLabel);
     const mem = memAll.slice(0, 3).join(' · ') + (memAll.length > 3 ? ` 외 ${memAll.length - 3}` : '');
     const sub = [g.orig, mem].filter(Boolean).join(' · ');
+    const canPlay = perfs.some(p => !p.unplayable);
     let h = `<div class="slg-card${open ? ' open' : ''}">` +
-      `<button type="button" class="slg-head" data-g="${esc(g.key)}" aria-expanded="${open}">` +
-        `<span class="slg-t"><b>${esc(g.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>` +
-        `<span class="slg-c">${perfs.length}회</span>` +
-      `</button>`;
+      `<div class="slg-head">` +
+        `<button type="button" class="slg-head-main" data-g="${esc(g.key)}" aria-expanded="${open}">` +
+          `<span class="slg-t">` +
+            `<span class="slg-tt"><b>${esc(g.title)}</b><span class="slg-c">${perfs.length}회</span></span>` +
+            `${sub ? `<small>${esc(sub)}</small>` : ''}` +
+          `</span>` +
+        `</button>` +
+        `<button type="button" class="slg-gplay${canPlay ? '' : ' is-off'}" data-gplay="${esc(g.key)}" aria-label="${esc(g.title)} 전체 재생" title="${canPlay ? '이 곡 전체 재생' : '재생 가능한 공연이 없어요'}"${canPlay ? '' : ' disabled'}>${PLAY_SVG}</button>` +
+      `</div>`;
     if (open) {
       h += `<div class="slg-perfs">` + perfs.map(p => slgPerfRowHtml(p, ctx)).join('') + `</div>`;
     }
@@ -459,6 +483,7 @@ export function setlistSyntheticItem(vid){
 
 function openSetlistPerf(p, queue, qIdx){
     if (!p || !p.vid) return;
+    segState.queueAuto = false;
     segState.queue = (Array.isArray(queue) && queue.length) ? queue : null;
     segState.queueIdx = typeof qIdx === 'number' ? qIdx : 0;
     const it = findItemById(p.vid) || setlistSyntheticItem(p.vid);
@@ -469,12 +494,17 @@ function openSetlistPerf(p, queue, qIdx){
 
 function playQueueFromList(queue, startIdx, shuffle){
     if (!Array.isArray(queue) || !queue.length) return;
-    const idx = Math.max(0, Math.min(startIdx || 0, queue.length - 1));
-    const p = queue[idx];
+    const firstAt = queue[Math.max(0, Math.min(startIdx || 0, queue.length - 1))];
+    const list = queue.filter(p => p && p.vid && p.unplayable !== true && !isVideoUnplayable(p.vid));
+    if (!list.length) { toast('재생 가능한 곡이 없어요'); return; }
+    let idx = list.indexOf(firstAt);
+    if (idx < 0) idx = 0;
+    const p = list[idx];
     if (!p || !p.vid) return;
     const it = findItemById(p.vid) || setlistSyntheticItem(p.vid);
-    segState.queue = queue;
+    segState.queue = list;
     segState.queueIdx = idx;
+    segState.queueAuto = true;
     segState.shuffle = !!shuffle;
     segState.repeat = 'all';
     segState.open = false;

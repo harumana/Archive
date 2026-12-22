@@ -34,7 +34,7 @@ globalThis.fetch = () => Promise.resolve({ ok: false, json: () => Promise.resolv
 
 const { S } = await import('../src/core/store.js');
 const { setCatalogLivers } = await import('../src/services/channels.js');
-const { catalogAliasesOf, isMyChannelOn, matchItem, chLabel } = await import('../src/services/channel-model.js');
+const { catalogAliasesOf, isMyChannelOn, matchItem, chLabel, guestDisplayName } = await import('../src/services/channel-model.js');
 const { allItems } = await import('../src/services/library.js');
 
 let pass = 0;
@@ -162,6 +162,35 @@ try {
   ok(matchItem(gi) === true, '6-4 커스텀 네스 채널 화면에 게스트 색인 항목 표시', gi && gi.id);
 } catch (e) {
   fail.push('6-x 사카키 네스 검증 — ' + e.message);
+}
+
+/* ── 7. 카탈로그 게스트 id → 한글 라벨 (nagisatrout 등) ────────── */
+try {
+  const fs = await import('node:fs');
+  const chDoc = JSON.parse(fs.readFileSync(new URL('../data/channels.json', import.meta.url), 'utf8'));
+  const liverDoc = JSON.parse(fs.readFileSync(new URL('../data/nijisanji-livers.json', import.meta.url), 'utf8'));
+  globalThis.fetch = (url) => String(url).includes('nijisanji-livers.json')
+    ? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(liverDoc) })
+    : Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve(null) });
+  const { loadLiverDict } = await import('../src/services/liver-dict.js');
+  await loadLiverDict();
+  setCatalogLivers(chDoc.channels);
+  S.items.clear(); S.schedules = []; S.curCh = 'all';
+  S.fav = ['mana'];
+  S.chMap = { mana: { id: 'mana', name: '마나' } };
+  S.channels = Object.values(S.chMap);
+  const item = {
+    id: 'aaWSrYJznMM', ch: 'collab', chName: '天宮 こころ', guests: ['mana', 'nagisatrout'],
+    date: '2026-02-23', title: '✯┊3D弾き語り凸待ち┊にじさんじのみんなと ゆったり弾き語り。'
+  };
+  const label = chLabel(item);
+  ok(label === '콜라보 · 마나, 나기사 트라우트', '7-1 nagisatrout → 나기사 트라우트', label);
+  ok(guestDisplayName('nagisatrout') === '나기사 트라우트', '7-2 guestDisplayName nagisatrout', guestDisplayName('nagisatrout'));
+  ok(guestDisplayName('usamirito') === '우사미 리토', '7-3 guestDisplayName usamirito', guestDisplayName('usamirito'));
+  ok(guestDisplayName('saikiittetsu') === '사이키 잇테츠', '7-4 guestDisplayName saikiittetsu', guestDisplayName('saikiittetsu'));
+  ok(guestDisplayName('tsubasa') === '하나카고 츠바사', '7-5 guestDisplayName tsubasa', guestDisplayName('tsubasa'));
+} catch (e) {
+  fail.push('7-x 카탈로그 게스트 라벨 검증 — ' + e.message);
 }
 
 if (fail.length) {

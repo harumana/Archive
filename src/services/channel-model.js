@@ -6,9 +6,9 @@
 import { CATALOG_LIVER_IDS, SHORT_NAMES, TAB_NAMES, UNIT_MEMBERS } from '../core/constants.js';
 import { S } from '../core/store.js';
 import { TODAY } from '../core/utils/format.js';
-import { catalogIdForYt, chOvr } from './channels.js';
+import { catalogChannelById, catalogIdForYt, chOvr } from './channels.js';
 import { isPersonal } from './custom-videos.js';
-import { LIVER_DICT } from './liver-dict.js';
+import { LIVER_DICT, dictLiverFor } from './liver-dict.js';
 
 export function shortName(c){
     if (!c) return '';
@@ -211,12 +211,29 @@ export function coverOf(list){
   }
 
 export function guestDisplayName(g){
-    const cid = (LIVER_DICT.keyToCh && LIVER_DICT.keyToCh.get(g)) || g;
-    const ch = S.chMap[cid];
-    if (ch) return tabName(ch);
+    let cid = (LIVER_DICT.keyToCh && LIVER_DICT.keyToCh.get(g)) || g;
+    const ch = S.chMap[cid] || S.chMap[g];
+    if (ch) {
+      /* 커스텀 채널(yt_…)이 카탈로그 라이버를 다시 추가한 채널이면 카탈로그 id 로 라벨을 찾는다 */
+      const cat = catalogIdForYt(ch.channelId || ch.ytChannelId || '');
+      if (!cat || cat === cid || S.chMap[cat]) return tabName(ch);
+      cid = cat;
+    }
     if (TAB_NAMES[cid]) return TAB_NAMES[cid];
-    const lv = LIVER_DICT.loaded ? (LIVER_DICT.liverByKey.get(g) || LIVER_DICT.liverByKey.get(LIVER_DICT.chToKey && LIVER_DICT.chToKey.get(g))) : null;
+    const lv = LIVER_DICT.loaded ? (LIVER_DICT.liverByKey.get(cid) || LIVER_DICT.liverByKey.get(LIVER_DICT.chToKey && LIVER_DICT.chToKey.get(cid))) : null;
     if (lv) return lv.ko || lv.ja || g;
+    /* 게스트 색인의 카탈로그 채널 id (nagisatrout·usamirito …)는 라이버 사전의 이름·별칭으로 푼다 */
+    const lvName = dictLiverFor(cid, g);
+    if (lvName) return lvName.ko || lvName.ja || g;
+    const catCh = catalogChannelById(cid) || catalogChannelById(g);
+    if (catCh) {
+      const lvCat = dictLiverFor(catCh.ja, catCh.name);
+      if (lvCat) return lvCat.ko || lvCat.ja || g;
+      if (catCh.alias) return catCh.alias;
+      const catJa = String(catCh.ja || '').trim();
+      if (catJa && /[가-힣]/.test(catJa)) return catJa;
+      return SHORT_NAMES[cid] || catJa || catCh.name || g;
+    }
     return SHORT_NAMES[cid] || SHORT_NAMES[g] || g;
   }
 

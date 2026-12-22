@@ -134,13 +134,23 @@ function dropChannelItems(cid){
   }
 
 let CATALOG_LIVER_BY_YT = new Map();
+let CATALOG_CHANNEL_BY_ID = new Map();
 
 export function setCatalogLivers(list){
     CATALOG_LIVER_BY_YT = new Map();
+    CATALOG_CHANNEL_BY_ID = new Map();
     (list || []).forEach(c => {
-      const yid = c && (c.ytChannelId || c.channelId);
+      if (!c || !c.id) return;
+      CATALOG_CHANNEL_BY_ID.set(c.id, c);
+      const yid = c.ytChannelId || c.channelId;
       if (yid) CATALOG_LIVER_BY_YT.set(yid, c.id);
     });
+  }
+
+/* 카탈로그 채널 id → 채널 항목 (게스트 색인의 nagisatrout·usamirito 같은
+   id 를 한글 라벨로 풀 때 쓴다). */
+export function catalogChannelById(id){
+    return (id && CATALOG_CHANNEL_BY_ID.get(String(id))) || null;
   }
 
 /* 카탈로그 채널(커스텀으로 다시 추가한 채널 포함)의 유튜브 채널 ID → 기본 채널 id.

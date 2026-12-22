@@ -72,6 +72,7 @@ export const S = {
   // caches shared between services and features
   setlistMap: null,
   setlistMeta: {},
+  unplayableVids: {},
   setlistPromise: null,
   clipItems: [],
   clipGone: [],

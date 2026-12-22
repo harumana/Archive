@@ -14,6 +14,38 @@ import { store } from '../core/storage.js';
 
 export const SEG_PREFIX = 'seg_';
 
+/* 재생 불가 영상 — 서버 목록(data/unplayable-videos.json)과 플레이어가 YouTube iframe
+   오류(100·101·150 등)를 만나 이 기기에 기억해 둔 목록을 함께 본다. */
+const UNPLAYABLE_KEY = 'unplayable_vids_v1';
+let localUnplayableSet = null;
+
+function localUnplayable(){
+    if (localUnplayableSet) return localUnplayableSet;
+    try {
+      const arr = JSON.parse(store.getItem(UNPLAYABLE_KEY) || '[]');
+      localUnplayableSet = new Set(Array.isArray(arr) ? arr.filter(x => typeof x === 'string' && x) : []);
+    } catch (e) { localUnplayableSet = new Set(); }
+    return localUnplayableSet;
+  }
+
+export function isVideoUnplayable(vid){
+    if (!vid) return false;
+    if (localUnplayable().has(vid)) return true;
+    if (S.unplayableVids && Object.prototype.hasOwnProperty.call(S.unplayableVids, vid)) return true;
+    const meta = S.setlistMeta && S.setlistMeta[vid];
+    return !!(meta && meta.unplayable === true);
+  }
+
+/** 플레이어가 실제로 만난 재생 불가 오류를 이 기기에 기록한다. 새로 기록했으면 true. */
+export function markVideoUnplayable(vid){
+    if (!vid || !/^[A-Za-z0-9_-]{11}$/.test(String(vid))) return false;
+    if (isVideoUnplayable(vid)) return false;
+    const set = localUnplayable();
+    set.add(vid);
+    try { store.setItem(UNPLAYABLE_KEY, JSON.stringify(Array.from(set))); } catch (e) {}
+    return true;
+  }
+
 const SHARED_SETLIST_URL = 'https://script.google.com/macros/s/AKfycbz7O2IU-3v-fSvmzrHx7Tq9nNaBNDNmHxIDOLUmsR7tc6l6wfR7b9GgGfkYdeTw-p8/exec';
 
 export let mechaMembers = [];
@@ -80,18 +112,20 @@ export function ensureSetlists(){
     if (S.setlistPromise) return S.setlistPromise;
     S.setlistPromise = Promise.all([
       fetch('data/setlists.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch(SHARED_SETLIST_URL, {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null)
+      fetch(SHARED_SETLIST_URL, {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch('data/unplayable-videos.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null)
     ])
-      .then(([d, sh]) => {
+      .then(([d, sh, un]) => {
         S.setlistMap = (d && d.videos) || {};
         S.setlistMeta = (d && d.meta) || {};
+        S.unplayableVids = (un && un.videos && typeof un.videos === 'object') ? un.videos : {};
         if (d && Array.isArray(d.members) && d.members.length) mechaMembers = d.members;
         if (sh && sh.ok && Array.isArray(sh.rows)) mergeSharedRows(sh.rows);
 
         requestRender();
         return S.setlistMap;
       })
-      .catch(() => { S.setlistMap = {}; return S.setlistMap; });
+      .catch(() => { S.setlistMap = {}; S.unplayableVids = {}; return S.setlistMap; });
     return S.setlistPromise;
   }
 

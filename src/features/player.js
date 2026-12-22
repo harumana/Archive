@@ -7,6 +7,7 @@ import { $, sheetBack, sheetBody, sheetEl } from '../core/dom.js';
 import { BACK10_SVG, FWD10_SVG, NEXT_SVG, PAUSE_SVG, PLAY_SVG, PREV_SVG, QUEUE_SVG, REPEAT_SVG, SHUF_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
+import { requestRender } from '../core/bus.js';
 import { esc, fmtClock, isYtUrl, playableVideoId } from '../core/utils/format.js';
 import { safeUrl } from '../core/utils/url.js';
 import { heroImgHtml, openDetail } from './detail.js';
@@ -14,7 +15,7 @@ import { setlistSyntheticItem, topChJaList } from './setlist.js';
 import { closeSheet } from './sheet.js';
 import { findItemById, isPrivateItem } from '../services/library.js';
 import { scheduleSync } from '../services/drive.js';
-import { deleteUserSeg, ensureSetlists, setlistsOf, userSegsOf } from '../services/setlists.js';
+import { deleteUserSeg, ensureSetlists, isVideoUnplayable, markVideoUnplayable, setlistsOf, userSegsOf } from '../services/setlists.js';
 import { itemTitle } from '../services/summaries.js';
 import { loadYT } from '../services/youtube.js';
 import { store } from '../core/storage.js';
@@ -22,7 +23,7 @@ import { store } from '../core/storage.js';
 export const segState = {
     open: false, itemId: '', vid: '', item: null,
     items: [], idx: 0, repeat: 'off', shuffle: false,
-    queue: null, queueIdx: 0,
+    queue: null, queueIdx: 0, queueAuto: false,
     playing: false, ready: false, player: null, timer: null, time: 0, dragging: false
   };
 
@@ -272,11 +273,31 @@ export function segNowTime(){
     return Math.floor(segState.time || 0);
   }
 
-function segPlayerError(){
+function segPlayerError(ev){
+    /* YouTube iframe 오류 5·100·101·150 은 플레이어에서 이 영상을 재생할 수 없는 상태다. */
+    const code = Number(ev && ev.data);
+    const unplayable = [5, 100, 101, 150].indexOf(code) >= 0;
+    if (unplayable) {
+      const vid = segState.vid;
+      if (vid && markVideoUnplayable(vid)) {
+        toast('재생 불가 영상이에요');
+        requestRender();
+      }
+    }
     const note = $('slNote');
-    if (!note) return;
-    note.hidden = false;
-    note.innerHTML = `유튜브 재생기를 불러오지 못했어요. <a href="https://www.youtube.com/watch?v=${encodeURIComponent(segState.vid)}" target="_blank" rel="noopener">유튜브에서 열기</a>`;
+    if (note) {
+      note.hidden = false;
+      note.innerHTML = (unplayable ? '이 영상은 재생 불가 상태예요.' : '유튜브 재생기를 불러오지 못했어요.')
+        + ` <a href="https://www.youtube.com/watch?v=${encodeURIComponent(segState.vid)}" target="_blank" rel="noopener">유튜브에서 열기</a>`;
+    }
+    if (unplayable && segState.queueAuto) {
+      segState.queueAuto = false;
+      segAdvance(1);
+    }
+  }
+
+function perfIsUnplayable(p){
+    return !!(p && (p.unplayable === true || isVideoUnplayable(p.vid)));
   }
 
 export function mountSegPlayer(opts){
@@ -314,7 +335,7 @@ export function mountSegPlayer(opts){
             syncSegDockPos();
           },
           onStateChange: onSegState,
-          onError: () => segPlayerError()
+          onError: ev => segPlayerError(ev)
         }
       });
       syncSegDockPos();
@@ -490,6 +511,7 @@ export function renderSegList(){
 function segSelect(i, play){
     const s = segState.items[i];
     if (!s) return;
+    segState.queueAuto = false;
     segState.idx = i;
     const start = Math.max(0, Math.floor(s.start || 0));
     segState.time = start;
@@ -534,18 +556,29 @@ function segPlayQueueAt(qi){
 
 export function segAdvance(dir){
     if (segState.queue && segState.queue.length) {
-      const qn = segState.queue.length;
-      let qi;
-      if (segState.shuffle && qn > 1) {
-        qi = segState.queueIdx;
-        let guard = 0;
-        while (qi === segState.queueIdx && guard++ < 24) qi = Math.floor(Math.random() * qn);
-      } else {
-        qi = segState.queueIdx + dir;
-        if (qi >= qn) qi = segState.repeat === 'all' ? 0 : qn - 1;
-        if (qi < 0) qi = segState.repeat === 'all' ? qn - 1 : 0;
+      const q = segState.queue;
+      const qn = q.length;
+      let qi = segState.queueIdx;
+      const tried = new Set();
+      let guard = 0;
+      while (guard++ <= qn + 2) {
+        let ni;
+        if (segState.shuffle && qn > 1) {
+          let g2 = 0;
+          do { ni = Math.floor(Math.random() * qn); } while (ni === segState.queueIdx && g2++ < 24);
+        } else {
+          ni = qi + dir;
+          if (ni >= qn) ni = segState.repeat === 'all' ? 0 : qn - 1;
+          if (ni < 0) ni = segState.repeat === 'all' ? qn - 1 : 0;
+        }
+        if (tried.has(ni)) break;
+        tried.add(ni);
+        if (perfIsUnplayable(q[ni])) { qi = ni; continue; }   /* 재생 불가 영상은 자동으로 건너뛴다 */
+        segState.queueAuto = true;
+        if (segPlayQueueAt(ni)) return;
+        break;
       }
-      if (segPlayQueueAt(qi)) return;
+      if (perfIsUnplayable(q[qi])) return;
     }
 
     const n = segState.items.length;
@@ -622,6 +655,7 @@ function renderQueueSheet(){
       b.onclick = () => {
         const i = Number(b.dataset.qgo);
         const now = queueSheetRows();
+        segState.queueAuto = false;
         if (now.usingQueue) segPlayQueueAt(i);
         else segSelect(i, true);
         renderQueueSheet();
@@ -795,6 +829,7 @@ export function openSegPanel(it, opt){
     if (!reuse) {
       segState.repeat = 'off';
       segState.shuffle = false;
+      segState.queueAuto = false;
       segState.playing = false;
       segState.time = 0;
     }

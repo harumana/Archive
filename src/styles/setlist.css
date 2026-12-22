@@ -51,10 +51,13 @@ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 .slg-count-row .slg-count{margin-right:auto}
 .slg-count-row .slg-qchip + .slg-count{margin-right:auto}
 .slg-card{background:var(--bg2);border-radius:11px;margin-bottom:6px;overflow:hidden}
-.slg-head{width:100%;display:flex;align-items:center;gap:8px;padding:10px 12px;text-align:left}
-.slg-head:active{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.slg-head{width:100%;display:flex;align-items:center;gap:6px;padding:8px 8px 8px 12px;text-align:left}
+.slg-head-main{flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left}
+.slg-head-main:active .slg-t b{opacity:.6}
 .slg-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.slg-tt{display:flex;align-items:center;gap:5px;min-width:0}
 .slg-t b{
+flex:0 1 auto;min-width:0;
 font-size:13px;font-weight:800;color:var(--ink);line-height:1.25;
 white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
@@ -63,11 +66,20 @@ font-size:10.5px;font-weight:600;color:var(--ink3);line-height:1.3;
 white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .slg-c{
-flex:none;font-size:10.5px;font-weight:800;color:var(--ink2);
-background:var(--bg);border-radius:999px;padding:3px 8px;
-font-variant-numeric:tabular-nums;
+flex:none;font-size:9.5px;font-weight:800;color:var(--ink2);
+background:var(--bg);border-radius:999px;padding:2px 6px;
+font-variant-numeric:tabular-nums;line-height:1.25;
 }
 .slg-card.open .slg-c{background:var(--ink);color:var(--bg)}
+.slg-gplay{
+flex:none;width:30px;height:30px;border-radius:50%;
+display:inline-flex;align-items:center;justify-content:center;
+background:var(--bg);color:var(--ink2);
+box-shadow:inset 0 0 0 1px var(--line);
+}
+.slg-gplay .ui-ic{width:14px;height:14px}
+.slg-gplay:active{background:color-mix(in srgb,var(--accent) 22%,var(--bg));color:var(--ink)}
+.slg-gplay.is-off{opacity:.3;pointer-events:none}
 .slg-perfs{border-top:1px solid var(--line);padding:4px 6px 6px}
 .slg-perf{width:100%;display:flex;align-items:flex-start;gap:8px;padding:7px 6px;border-radius:8px;text-align:left}
 .slg-perf:active{background:color-mix(in srgb,var(--ink) 7%,transparent)}
@@ -79,6 +91,14 @@ font-variant-numeric:tabular-nums;
 .slg-sgn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slg-sgm{flex:none;font-size:10.5px;font-weight:700;color:var(--ink3)}
 .slg-pt{flex:none;margin-left:auto;font-size:10.5px;font-weight:700;color:color-mix(in srgb,var(--accent) 72%,var(--ink3));font-variant-numeric:tabular-nums;letter-spacing:.01em;line-height:1.45}
+.slg-badge-unplay{flex:none;display:inline-flex;align-items:center;height:15px;padding:0 5.5px;border-radius:999px;background:color-mix(in srgb,var(--ink) 11%,transparent);color:var(--ink2);font-size:9px;font-weight:800;line-height:1;letter-spacing:.01em;white-space:nowrap}
+.slg-perf-wrap.is-unplayable .slg-pd,
+.slg-perf-wrap.is-unplayable .slg-sg,
+.slg-perf-wrap.is-unplayable .slg-sgm,
+.slg-perf-wrap.is-unplayable .slg-pb,
+.slg-perf-wrap.is-unplayable .sl-like-btn{opacity:.45}
+.slg-perf-wrap.is-unplayable .slg-sgn{color:var(--ink3)}
+.slg-perf-wrap.is-unplayable .slg-pt{color:var(--ink3)}
 .slg-pb{font-size:11px;font-weight:600;color:var(--ink3);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slg-more{padding:12px 4px;text-align:center;font-size:11px;color:var(--ink3)}
 
