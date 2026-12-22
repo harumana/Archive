@@ -97,6 +97,156 @@ SHORT_SEC = 65          # 이하 = 쇼츠·클립 (앱 isShort 과 같은 기준
 #   나머지는 감상 한 줄이라 곡 목록이 성립하지 않는다 (Holodex songs 도 없음).
 SKIP_VIDS = {'SNXZlOdKqpE'}
 
+# ── 수동 교정 보호 · 외부 소스 우선순위 · 표기 통일 (v2.2.25) ──────────────
+# 유튜브 댓글 등으로 사람이 직접 교정한 영상 — 자동 수집·재정리(--recheck)가 덮어쓰지 않는다.
+MANUAL_FIX_VIDS = {'I8WpTr4ic-Q'}
+
+# 외부 세트리스트 소스 병합 우선순위 (낮을수록 우선). 메챠츠에(MECHATU-A) 전용 아카이브
+# mechatu-ne-archive 가 가장 정확하므로 기준(base)으로 삼고, 2434song.com·seto.li 같은
+# 범용 소스는 빠진 곡·빈 필드 보완에만 쓴다.
+SOURCE_PRIORITY = {'mechatu-ne-archive': 0,
+ 'かいだのおんがくしつ': 1,
+ 'すぺしゃーれ みゅーじっく': 2,
+ 'vcolle': 3,
+ 'holodex': 4,
+ 'desc': 5,
+ 'comment': 6,
+ '2434song.com': 7,
+ '2434song': 7,
+ 'seto.li': 8}
+
+# 표기 차이(전각/반각·장음·작은 가나·별표·오타)만 다른 '같은 곡'의 표준 표기.
+# 다른 곡·다른 버전(超ver, short ver., Acoustic, Remix …)은 절대 넣지 않는다.
+CANONICAL_TITLES_BY_KEY = {'pretender': 'Pretender',
+ 'godknows': 'God knows...',
+ 'プロポーズ': 'プロポーズ',
+ 'テレキャスタービーボーイ': 'テレキャスタービーボーイ',
+ 'virtualtolive': 'Virtual to LIVE',
+ '狂乱heykids': '狂乱 Hey Kids!!',
+ 'lemon': 'Lemon',
+ 'calc': 'Calc.',
+ 'トウキョウシャンディランデヴ': 'トウキョウ・シャンディ・ランデヴ',
+ 'ウィーアー': 'ウィーアー!',
+ '好きすぎて滅': '好きすぎて滅！',
+ 'rainstopsgoodbye': 'rain stops, good-bye',
+ 'rollingstar': 'Rolling star',
+ 'lovers': 'Lovers',
+ 'ルカルカナイトフィーバー': 'ルカルカ★ナイトフィーバー',
+ 'secretbase君がくれたもの': 'secret base 〜君がくれたもの〜',
+ '小悪魔だってかまわない': '小悪魔だってかまわない！',
+ 'daddydaddydo': 'DADDY ! DADDY ! DO !',
+ 'gimme×gimme': 'Gimme×Gimme',
+ '桃色片想い': '桃色片想い',
+ 'snowfairy': 'Snow fairy',
+ '蜜月アンドゥトロワ': '蜜月アン・ドゥ・トロワ',
+ 'おジャ魔女カーニバル': 'おジャ魔女カーニバル!!',
+ 'mrmusic': 'Mr.Music',
+ 'hellogoodbye&hello': 'Hello Goodbye & Hello',
+ 'onemoretimeonemorechance': 'One more time, One more chance',
+ 'mrshowtime': 'Mr. Showtime',
+ 'ワールズエンドダンスホール': 'ワールズエンド・ダンスホール',
+ 'にぎにぎにじたうん': 'にぎにぎにじたうん！',
+ '青': '青',
+ '命に嫌われている': '命に嫌われている。',
+ 'おねがいダーリン': 'おねがいダーリン',
+ 'departuresあなたにおくるアイの歌': 'Departures 〜あなたにおくるアイの歌〜',
+ 'ok': 'OK!',
+ 'フライデーナイト': 'フライデー・ナイト',
+ 'daydreamcafé': 'Daydream café',
+ 'changetheworld': 'Change the World',
+ 'wonderneverland': 'Wonder Never Land',
+ 'goodmorningpolarnight': 'Good Morning, Polar Night',
+ 'fallinlove': 'Fall in Love',
+ '月陽ツキアカリ': '月陽-ツキアカリ',
+ 'orion': 'orion',
+ 'しんでしまうとはなさけない': 'しんでしまうとはなさけない！',
+ 'くりてぃかるぷりちー': 'くりてぃかる♡ぷりちー',
+ '愛言葉iv': '愛言葉IV',
+ 'cagayakegirls': 'Cagayake!GIRLS',
+ 'シャカビーチlakalakala': 'シャカビーチ〜Laka Laka La〜',
+ '心拍数#0822': '心拍数#0822',
+ '灰色と青haiirotoao': '灰色と青 / Haiiro to Ao',
+ '夏色えがおで12jumpnatsuiroegaode12jump': '夏色えがおで1,2,Jump! / Natsuiro Egao de 1, 2, Jump!',
+ 'yell': 'YELL',
+ 'q&aリサイタル': 'Q&A リサイタル!',
+ 'プリキュア5スマイルgogo': 'プリキュア5、スマイル go go!',
+ '農夫と神様大きなイチモツ': '農夫と神様〜大きなイチモツ〜',
+ '好き雪本気マジック': '好き!雪!本気マジック',
+ 'ちゅ多様性': 'ちゅ、多様性。',
+ 'ハロハワユ': 'ハロ/ハワユ',
+ '津軽海峡冬景色': '津軽海峡・冬景色',
+ 'letmebewithyou': 'Let Me Be With You',
+ '天使にふれたよ': '天使にふれたよ！',
+ 'dandan心魅かれてく': 'DAN DAN 心魅かれてく',
+ 'チチをもげ': 'チチをもげ！',
+ '未来予想図ii': '未来予想図II',
+ 'シャルルバルーン': 'シャルル / バルーン',
+ '桜のあとallquartetsleadtothe': '桜のあと / All Quartets Lead to The?',
+ 'motto派手にねmottohadeninechorus': 'motto☆派手にね! / Motto Hade ni ne! (Chorus)',
+ '旅立ちの日にtabidachinohini': '旅立ちの日に / Tabidachi no Hi ni',
+ 'violetsnow': 'Violet Snow',
+ 'onemoretimeonemorechance山崎まさよし': 'One more time, One more chance / 山崎まさよし',
+ 'カタオモイaimer': 'カタオモイ / Aimer'}
+
+# 정규화 키가 같아도 실제로는 다른 곡(동음이의) — 통일하지 않는다.
+TITLE_NO_UNIFY_KEYS = {'bang',
+ 'cosmos',
+ 'handsup',
+ 'if',
+ 'ilove',
+ 'makeit',
+ 'mermaid',
+ 'rain',
+ 'realize',
+ 'reason',
+ 'クリスマスイブ',
+ 'ハイドアンドシーク',
+ '走れ'}
+
+# 정규화 키 밖의 표기 교정(같은 곡의 오타·번호 접두·전각/반각 차이).
+EXTRA_CANONICAL_TITLES = {'丸ノ内サディスティック': '丸の内サディスティック',
+ 'ペテルギウス': 'ベテルギウス',
+ '瞳を閉じて': '瞳をとじて',
+ '愛を込めて花束を': '愛をこめて花束を',
+ '君も悪い人でよかった': 'きみも悪い人でよかった',
+ 'フォニィ': 'フォニイ',
+ 'デリへル呼んだら君が来た': 'デリヘル呼んだら君が来た',
+ 'キューティ一ハニー': 'キューティーハニー',
+ '鬼の宴': '鬼ノ宴',
+ 'RIKA': 'リカ',
+ '倍倍ファイト!': '倍倍FIGHT!',
+ '創世のアクエリオン': '創聖のアクエリオン',
+ '東京ティディベア': '東京テディベア',
+ '太陽系ディスコ [毎日ワンコーラス投稿]': '太陽系デスコ',
+ 'BAE / 「BaNG!!!」': 'BaNG!!!',
+ 'M3. ボクノート': 'ボクノート / Boku Note',
+ 'M4. フィクション': 'フィクション / Fiction',
+ 'M1. 晩餐歌': '晩餐歌 / Bansanka',
+ 'M2. 花に亡霊': '花に亡霊 / Ghost In A Flower',
+ '♡ 1. ぱぺっとかふぇ': 'ぱぺっとかふぇ / Puppet Cafe',
+ '☆ 6. ポジティブ☆ダンスタイム': 'ポジティブ☆ダンスタイム',
+ '♡ 7. キラキラDaydream': 'キラキラDaydream / Kira Kira Daydream',
+ 'ドコノコキノコ': 'ドコノコノキノコ',
+ 'Whenever you are': 'Wherever you are',
+ 'あなたのこと教えて': 'あなたのことをおしえて',
+ 'オトナルホウヘ→': 'オトノナルホウヘ→',
+ 'マツケンサンバll': 'マツケンサンバⅡ',
+ '立ちあがリーヨ': '立ち上がリーヨ',
+ 'うみがたり': 'うみたがり',
+ 'あ一あ': 'あーあ',
+ 'ハレ晴れユカイ': 'ハレ晴レユカイ',
+ 'ジャンキーナイトオーケストラ': 'ジャンキーナイトタウンオーケストラ',
+ 'Daydream cafe': 'Daydream café',
+ '夜空。feat.ハジ→': '夜空。',
+ 'Butter‐fly': 'Butter-Fly',
+ 'UNSEEN TRASURES': 'UNSEEN TREASURES',
+ 'Departurse〜あなたにおくるアイの歌〜': 'Departures 〜あなたにおくるアイの歌〜',
+ 'Departures～あなたに贈るアイの歌': 'Departures 〜あなたにおくるアイの歌〜',
+ '独りんぼエンヴィ': '独りんぼエンヴィー',
+ 'Catch tha Moment': 'Catch the Moment',
+ '1. 浮世演舞': '浮世の演舞'}
+
+
 # ── 필터 2: 남의 솔로 커버 ─────────────────────────────────────────
 COVER_SIGNAL_RE = re.compile(
     r'歌ってみた|歌って踊ってみた|踊ってみた|歌みた|セルフカバー|カバー|(?<![a-z])cover(?![a-z])'
@@ -185,6 +335,116 @@ def strip_ctrl(s):
     """보이지 않는 제어 문자(LRM/RLM/임베딩/제로폭/BOM)를 지운다."""
     s = CTRL_RE.sub('', str(s or ''))
     return ''.join(c for c in s if unicodedata.category(c) not in ('Cf', 'Cc'))
+
+
+# ── 표기 통일·중복 판정 도우미 (v2.2.25) ─────────────────────────────
+TITLE_DECOR_RE = re.compile(r'[♡♥★☆♪♩♬]')
+TITLE_VERSION_RE = re.compile(
+    r'超ver|short\s*ver|acoustic|remix|リミックス|アコースティック|piano\s*ver|guitar\s*ver'
+    r'|instrumental|off\s*vocal|remaster|live\s*ver|3d\s*live|バージョン|アレンジ|アコギ', re.I)
+TITLE_TRACK_PREFIX_RE = re.compile(r'^\s*[\W_]*?\s*(?:[Mm]|#|No\.?)?\s*\d+\s*[.)．、:：]\s*')
+TITLE_MEDLEY_ARROW_RE = re.compile(r'→\s*\S')
+TITLE_SMALL_KANA = str.maketrans('ァィゥェォッャュョヮヵヶ', 'アイウエオツヤユヨワカケ')
+_UNIT_NAMES = {'Oriens', 'Speciale', 'VOLTACTION', 'VΔLZ', 'ROF-MAO', 'ChroNoiR', '3SKM',
+               'RhyZyGy', 'FAC2RS', 'すぷれあ', '게이머즈', '학생회', '외부 출연', 'ミュージカル組',
+               'いぬいなみ', 'ざぶぅん', 'ぱちすた', 'セフィナ'}
+
+
+def title_norm_key(s):
+    """표기 차이 그룹 판정용 키 (NFKC·소문자·파도표시/말줄임표/별표/구분자 통일)."""
+    s = unicodedata.normalize('NFKC', str(s or '')).lower()
+    s = s.replace('～', '~').replace('〜', '~').replace('…', '...').replace('★', '').replace('☆', '')
+    s = re.sub(r'[\s\u3000・·.,、。:：\-–—_‐/\\\'"`!！?？~()（）\[\]【】「」『』♡♥♪♩_→]', '', s)
+    return s
+
+
+def display_title(t):
+    """저장·표시용 표준 제목 — 같은 곡의 표기 변형만 대표 표기로 바꾼다."""
+    t = strip_ctrl(t).strip()
+    if t in EXTRA_CANONICAL_TITLES:
+        return EXTRA_CANONICAL_TITLES[t]
+    k = title_norm_key(t)
+    if k in TITLE_NO_UNIFY_KEYS:
+        return t
+    return CANONICAL_TITLES_BY_KEY.get(k, t)
+
+
+def title_match_key(t):
+    """중복 판정용 정규화 키 — 가나 폭·히라가나/가타카나·탁점·작은 가나·feat 꼬리·번호·구두점을 접는다."""
+    s = strip_ctrl(t).strip()
+    s = TITLE_TRACK_PREFIX_RE.sub('', s)
+    s = unicodedata.normalize('NFKC', s)
+    s = TITLE_DECOR_RE.sub('', s)
+    s = s.lower()
+    s = s.replace('～', '~').replace('〜', '~').replace('…', '...')
+    s = re.sub(r'\s+(?:feat\.?|ft\.?|with|w/)\s*.*$', '', s)
+    s = re.split(r'\s+/\s*|\s*/\s+', s)[0]
+    s = ''.join(chr(ord(c) + 0x60) if 'ぁ' <= c <= 'ゖ' else c for c in s)
+    s = unicodedata.normalize('NFD', s)
+    s = ''.join(c for c in s if unicodedata.category(c) != 'Mn')
+    s = s.translate(TITLE_SMALL_KANA)
+    s = re.sub(r'[\s\u3000・·.,、。:：\-–—_‐/\\\'"`!！?？~()（）\[\]【】「」『』]', '', s)
+    return s
+
+
+def _version_conflict(a, b):
+    return bool(TITLE_VERSION_RE.search(str(a or ''))) != bool(TITLE_VERSION_RE.search(str(b or '')))
+
+
+def _orig_compatible(oa, ob):
+    oa, ob = str(oa or '').strip(), str(ob or '').strip()
+    if not oa or not ob:
+        return True
+    ka, kb = title_match_key(oa), title_match_key(ob)
+    if not ka or not kb or ka == kb or ka in kb or kb in ka:
+        return True
+    from difflib import SequenceMatcher
+    return SequenceMatcher(None, ka, kb).ratio() >= 0.7
+
+
+def same_song_titles(ta, tb):
+    """두 제목이 같은 곡의 표기 변형인가 — 다른 버전·메들리는 막는다."""
+    if _version_conflict(ta, tb):
+        return False
+    if TITLE_MEDLEY_ARROW_RE.search(str(ta or '')) or TITLE_MEDLEY_ARROW_RE.search(str(tb or '')):
+        return False
+    ka, kb = title_match_key(ta), title_match_key(tb)
+    if not ka or not kb:
+        return False
+    if ka == kb:
+        return True
+    if len(ka) >= 3 and len(kb) >= 3 and (ka in kb or kb in ka):
+        return True
+    from difflib import SequenceMatcher
+    return SequenceMatcher(None, ka, kb).ratio() >= 0.86
+
+
+def row_richness(r):
+    """중복 묶음에서 어느 행을 대표로 남길지 — 정보가 많은 행일수록 높다."""
+    sc = 0
+    if r.get('end') not in (None, ''):
+        sc += 3
+    if str(r.get('singers') or '').strip():
+        sc += 2
+    if r.get('m'):
+        sc += 1
+    if str(r.get('orig') or '').strip():
+        sc += 1
+    t = str(r.get('title') or '').strip()
+    if TITLE_TRACK_PREFIX_RE.match(t):
+        sc -= 3
+    if TITLE_DECOR_RE.search(t):
+        sc -= 2
+    sc += min(len(t), 60) * 0.001
+    return sc
+
+
+def source_rank(src):
+    return SOURCE_PRIORITY.get(str(src or ''), 99)
+
+
+def is_manual_fixed(vid):
+    return str(vid or '') in MANUAL_FIX_VIDS
 
 
 def canon_title(t):
@@ -277,20 +537,55 @@ def _split_names(s):
     return [p.strip() for p in re.split(r'\s*,\s*|\s*、\s*|\s*/\s*', strip_ctrl(s)) if p.strip()]
 
 
-def _merge_cluster(group, orig_vote=None):
-    """중복 묶음을 한 행으로 — 시작은 가장 이른 쪽, 끝은 가장 늦은 쪽, m 은 합집합."""
-    titles = [strip_ctrl(r.get('title')).strip() for r in group]
-    title = MARK_RE.sub('', min(titles, key=lambda t: (len(t), titles.index(t)))).strip()
-    origs = [strip_ctrl(r.get('orig')).strip() for r in group if strip_ctrl(r.get('orig')).strip()]
-    orig = ''
-    if origs:
-        votes = (orig_vote or {}).get(canon_title(title)) or {}
-        orig = max(origs, key=lambda o: (votes.get(o, 0), len(o), -origs.index(o)))
-    names = []
-    for r in group:
+def _merge_row_into(hit, r, singer_union=True):
+    """기준 행(hit)에 다른 행(r)의 빈 필드·합집합 정보를 보완한다 (기준 제목·원곡은 유지).
+    singer_union=False 이면 기준 소스의 가수를 덮어쓰지 않고 빈 경우에만 채운다."""
+    if not str(hit.get('orig') or '').strip() and str(r.get('orig') or '').strip():
+        hit['orig'] = strip_ctrl(r['orig']).strip()
+    if r.get('end'):
+        try:
+            hit['end'] = (int(r['end']) if hit.get('end') in (None, '')
+                          else max(int(hit['end']), int(r['end'])))
+        except (TypeError, ValueError):
+            pass
+    hit['m'] = sorted(set(hit.get('m') or []) | set(r.get('m') or []))
+    names = _split_names(hit.get('singers'))
+    if singer_union:
         for nm in _split_names(r.get('singers')):
-            if nm not in names:
+            if nm and nm not in names:
                 names.append(nm)
+    elif not names:
+        names = _split_names(r.get('singers'))
+    indiv = [n for n in names if n not in _UNIT_NAMES]
+    if indiv:
+        names = indiv
+    if names:
+        hit['singers'] = ', '.join(names)
+    if not str(hit.get('title') or '').strip() and r.get('title'):
+        hit['title'] = r['title']
+    return hit
+
+
+def _merge_cluster(group, orig_vote=None):
+    """중복 묶음을 한 행으로 — 정보가 많은 행을 대표로 남기고 빈 필드는 서로 보완한다.
+    시작은 가장 이른 쪽, 끝은 가장 늦은 쪽, m 은 합집합, 가수는 합집합(유닛명은 개인명이 있으면 뺌)."""
+    group = sorted(group, key=lambda r: int(r.get('start') or 0))
+    best = max(group, key=row_richness)
+    titles = [display_title(r.get('title') or '') for r in group]
+    title = display_title(best.get('title') or '') or (min(titles, key=len) if titles else '')
+    orig = strip_ctrl(best.get('orig')).strip()
+    origs = [strip_ctrl(r.get('orig')).strip() for r in group if strip_ctrl(r.get('orig')).strip()]
+    if not orig and origs:
+        votes = (orig_vote or {}).get(title_norm_key(title)) or (orig_vote or {}).get(canon_title(title)) or {}
+        orig = max(origs, key=lambda o: (votes.get(o, 0), -len(o), -origs.index(o)))
+    names = []
+    for r in [best] + group:
+        for nm in _split_names(r.get('singers')):
+            if nm and nm not in names:
+                names.append(nm)
+    indiv = [n for n in names if n not in _UNIT_NAMES]
+    if indiv:
+        names = indiv
     starts, ends = [], []
     for r in group:
         try:
@@ -313,8 +608,34 @@ def _merge_cluster(group, orig_vote=None):
     return row
 
 
+def _rows_match_dup(a, b):
+    """두 행이 같은 곡의 중복인가 — 같은/±2초 start + 정규화 제목 일치·고유사도, 또는 기존 45초 규칙."""
+    ta, tb = display_title(a.get('title') or ''), display_title(b.get('title') or '')
+    try:
+        diff = abs(int(a.get('start') or 0) - int(b.get('start') or 0))
+    except (TypeError, ValueError):
+        return False
+    if _version_conflict(ta, tb):
+        return False
+    if TITLE_MEDLEY_ARROW_RE.search(ta) or TITLE_MEDLEY_ARROW_RE.search(tb):
+        return False
+    ka, kb = title_match_key(ta), title_match_key(tb)
+    if not ka or not kb:
+        return False
+    if diff <= 10 and ka == kb:
+        return True
+    if diff <= 2:
+        if ka == kb:
+            return True
+        return same_song_titles(ta, tb) and _orig_compatible(a.get('orig'), b.get('orig'))
+    return _time_close(a, b) and titles_are_dup(ta, tb)
+
+
 def merge_dup_rows(rows, orig_vote=None):
-    """한 영상 안의 45초 내 동일곡 중복을 병합한다 (진짜 재창·메들리는 건드리지 않는다)."""
+    """한 영상 안의 동일곡 중복을 병합한다 (진짜 재창·메들리·다른 버전은 건드리지 않는다).
+
+    v2.2.25: 기존 45초 규칙에 더해 같은 start(또는 ±2초) + 정규화 제목 일치/고유사도,
+    ±10초 + 정규화 제목 완전 일치도 병합한다. 정보가 많은 행을 대표로 남긴다."""
     n = len(rows)
     if n < 2:
         return rows
@@ -337,9 +658,13 @@ def merge_dup_rows(rows, orig_vote=None):
                 break
             if find(i) == find(j):
                 continue
-            if not titles_are_dup(rows[i].get('title'), rows[j].get('title')):
+            ti, tj = rows[i].get('title') or '', rows[j].get('title') or ''
+            if _version_conflict(ti, tj) and title_match_key(ti) != title_match_key(tj):
                 continue
-            if _time_close(rows[i], rows[j]) or _segment_pair(rows[i], rows[j]) or _span_inside(rows[i], rows[j]):
+            dup = _rows_match_dup(rows[i], rows[j])
+            if not dup and titles_are_dup(ti, tj):
+                dup = _time_close(rows[i], rows[j]) or _segment_pair(rows[i], rows[j]) or _span_inside(rows[i], rows[j])
+            if dup:
                 parent[find(j)] = find(i)
     groups = {}
     for i in range(n):
@@ -352,13 +677,34 @@ def merge_dup_rows(rows, orig_vote=None):
     return out
 
 
+def merge_external_source_rows(primary_rows, secondary_rows, orig_vote=None):
+    """우선 소스(예: mechatu-ne-archive)를 기준으로 삼고 보조 소스(2434song.com·seto.li …)는
+    빠진 곡을 더하거나 빈 필드만 보완한다. 기준 행의 제목·원곡·가수는 덮어쓰지 않는다."""
+    out = [dict(r) for r in primary_rows]
+    for sr in secondary_rows:
+        r = dict(sr)
+        r['title'] = display_title(r.get('title') or '')
+        hit = None
+        for o in out:
+            if _rows_match_dup(o, r):
+                hit = o
+                break
+        if hit is None:
+            out.append(r)
+        else:
+            _merge_row_into(hit, r, singer_union=False)
+    out = merge_dup_rows(out, orig_vote)
+    out.sort(key=lambda x: (int(x.get('start') or 0), display_title(x.get('title') or '')))
+    return out
+
+
 def build_orig_votes(sl):
     """제목별 원곡 표기 다수결 표 — 중복 병합 때 어느 orig 를 남길지 정한다."""
     votes = {}
     for rows in sl['videos'].values():
         for r in rows:
             o = strip_ctrl(r.get('orig')).strip()
-            k = canon_title(r.get('title'))
+            k = title_norm_key(display_title(r.get('title') or ''))
             if not o or not k:
                 continue
             votes.setdefault(k, {})
@@ -367,15 +713,19 @@ def build_orig_votes(sl):
 
 
 def finalize_data(sl):
-    """저장 전 공통 정리 — 제어 문자·비노래 챕터·중복 병합, 곡수/영상수 재계산."""
+    """저장 전 공통 정리 — 제어 문자·비노래 챕터·표기 통일·중복 병합, 곡수/영상수 재계산."""
     votes = build_orig_votes(sl)
     dropped_nonsong = dropped_dup = 0
     for vid, rows in list(sl['videos'].items()):
+        if is_manual_fixed(vid):
+            continue                      # 수동 교정 영상은 자동 정리를 건너뛴다
         kept = []
         for r in rows:
             for f in ('title', 'orig', 'singers'):
                 if isinstance(r.get(f), str):
                     r[f] = strip_ctrl(r[f])
+            if isinstance(r.get('title'), str):
+                r['title'] = display_title(r['title'])
             if is_non_song_title(r.get('title')):
                 dropped_nonsong += 1
                 print(f"  − [비노래 챕터] {vid} {r.get('start')} {str(r.get('title'))[:40]}")
@@ -672,7 +1022,7 @@ def clean_rows(rows, video_title, member_keys, members, name_idx):
             dropped.append((r, '제목 없음'))
             continue
         row = dict(r)
-        row['title'] = title
+        row['title'] = display_title(title)
         if singers:
             row['singers'] = singers
         if is_chat_row(row):
@@ -790,7 +1140,8 @@ def combine_sources(sources, base_idxs, video_title, m_keys, members, name_idx):
             base_i = i
             break
     if base_i is None:
-        base_i = max(range(len(cleaned)), key=lambda i: len(cleaned[i][1]))
+        base_i = max(range(len(cleaned)),
+                     key=lambda i: (len(cleaned[i][1]), -source_rank(cleaned[i][0])))
     out = [dict(r) for r in cleaned[base_i][1]]
     for i, (src, rows) in enumerate(cleaned):
         if i == base_i:
@@ -800,21 +1151,13 @@ def combine_sources(sources, base_idxs, video_title, m_keys, members, name_idx):
                 continue      # 원곡 없는 잡담 타임스탬프가 섞이는 것을 막는다
             hit = None
             for o in out:
-                if titles_are_dup(o.get('title'), r.get('title')) and _time_close(o, r):
+                if _rows_match_dup(o, r):
                     hit = o
                     break
             if hit is None:
                 out.append(dict(r))
                 continue
-            if not str(hit.get('orig') or '').strip() and r.get('orig'):
-                hit['orig'] = r['orig']
-            if r.get('end'):
-                try:
-                    hit['end'] = (int(r['end']) if hit.get('end') in (None, '')
-                                  else max(int(hit['end']), int(r['end'])))
-                except (TypeError, ValueError):
-                    pass
-            hit['m'] = sorted(set(hit.get('m') or []) | set(r.get('m') or []))
+            _merge_row_into(hit, r)
     out = merge_dup_rows(out)
     out.sort(key=lambda x: int(x.get('start') or 0))
     return out
@@ -854,6 +1197,9 @@ def main():
 
     if recheck:
         for vid in list(sl['videos'].keys()):
+            if is_manual_fixed(vid):
+                print(f'  · 수동 교정 보호 — 재점검 건너뜀 {vid}')
+                continue
             rows = sl['videos'][vid]
             meta = sl['meta'].get(vid) or {}
             vtitle = meta.get('t') or ''
@@ -990,6 +1336,8 @@ def main():
     refetch, refetched, refetch_added = [], 0, 0
     today = now_kst().date()
     for vid, rows in sl['videos'].items():
+        if is_manual_fixed(vid):
+            continue
         d = _vdate((sl['meta'].get(vid) or {}).get('d'))
         if not d:
             continue
@@ -1016,22 +1364,14 @@ def main():
         for r in new_rows:
             hit = None
             for o in out:
-                if titles_are_dup(o.get('title'), r.get('title')) and _time_close(o, r):
+                if _rows_match_dup(o, r):
                     hit = o
                     break
             if hit is None:
                 out.append(dict(r))
                 added += 1
                 continue
-            if not str(hit.get('orig') or '').strip() and r.get('orig'):
-                hit['orig'] = r['orig']
-            if r.get('end'):
-                try:
-                    hit['end'] = (int(r['end']) if hit.get('end') in (None, '')
-                                  else max(int(hit['end']), int(r['end'])))
-                except (TypeError, ValueError):
-                    pass
-            hit['m'] = sorted(set(hit.get('m') or []) | set(r.get('m') or []))
+            _merge_row_into(hit, r)
         merged = merge_dup_rows(out)
         merged.sort(key=lambda x: int(x.get('start') or 0))
         if added or len(merged) != len(rows0):

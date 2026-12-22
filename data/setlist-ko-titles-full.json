@@ -1,11 +1,11 @@
 {
  "description": "NIJI ARCHIVE 세트리스트 전체 곡 한국어 의역/음역 검색 제목 (기존 572곡 포함)",
  "source_url": "https://niji-arc-2629.pages.dev/data/setlists.json",
- "segment_count": 8609,
- "unique_setlist_titles": 3402,
+ "segment_count": 8586,
+ "unique_setlist_titles": 4520,
  "existing_included": 572,
  "extra_existing_not_in_setlist": 231,
- "count": 3632,
+ "count": 3544,
  "kanji_count": 1699,
  "missing": [],
  "songs": [
@@ -18,7 +18,7 @@
     "외사랑",
     "한쪽 사랑"
    ],
-   "count": 38,
+   "count": 31,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -28,9 +28,11 @@
    "artist": "Official髭男dism",
    "aliases": [
     "프레텐더",
-    "프리텐더 노래"
+    "프리텐더 노래",
+    "프리텐더",
+    "척하는 사람"
    ],
-   "count": 34,
+   "count": 31,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -43,7 +45,7 @@
     "말린 꽃",
     "마른 꽃"
    ],
-   "count": 31,
+   "count": 24,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -56,7 +58,7 @@
     "냥이",
     "고양이송"
    ],
-   "count": 31,
+   "count": 22,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -72,7 +74,7 @@
     "당신이 모르는 이야기",
     "네가모르는이야기"
    ],
-   "count": 30,
+   "count": 23,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -97,7 +99,7 @@
     "샤루르",
     "샤르루"
    ],
-   "count": 29,
+   "count": 24,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -111,19 +113,20 @@
     "슈가송 비터스텝",
     "슈가송과비터스텝"
    ],
-   "count": 25,
+   "count": 15,
    "has_kanji": false,
    "source": "setlist"
   },
   {
-   "ja": "丸ノ内サディスティック",
+   "ja": "丸の内サディスティック",
    "ko": "마루노우치 새디스틱",
    "artist": "椎名林檎",
    "aliases": [
     "마루노우치새디스틱",
-    "마루노우치 새디스틱 노래"
+    "마루노우치 새디스틱 노래",
+    "마루노우치 새디스틱"
    ],
-   "count": 25,
+   "count": 32,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -148,7 +151,7 @@
     "장수 풍뎅이",
     "풍뎅이"
    ],
-   "count": 24,
+   "count": 14,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -163,7 +166,7 @@
     "밤새도록 그대 생각",
     "밤새도록그대를생각해"
    ],
-   "count": 24,
+   "count": 18,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -176,7 +179,7 @@
     "푸른벤치",
     "아오이 벤치"
    ],
-   "count": 24,
+   "count": 14,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -188,7 +191,7 @@
     "사우다제",
     "그리움"
    ],
-   "count": 22,
+   "count": 15,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -200,7 +203,7 @@
     "피스사인",
     "브이 사인"
    ],
-   "count": 22,
+   "count": 18,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -216,7 +219,7 @@
     "치큐 사이고노 고쿠하쿠",
     "지구최후의고백을"
    ],
-   "count": 22,
+   "count": 15,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -230,7 +233,7 @@
     "아오토 나츠",
     "청색과 여름"
    ],
-   "count": 22,
+   "count": 13,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -242,7 +245,7 @@
     "메리사",
     "메릿사"
    ],
-   "count": 21,
+   "count": 13,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -255,7 +258,7 @@
     "텐타이칸소쿠",
     "천체관측 노래"
    ],
-   "count": 21,
+   "count": 16,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -266,9 +269,13 @@
    "aliases": [
     "갓노우즈",
     "갓 노즈",
-    "신만이 안다"
+    "신만이 안다",
+    "갓 노우즈",
+    "신만이 아신다",
+    "갓노우즈...",
+    "갓 노우즈..."
    ],
-   "count": 20,
+   "count": 16,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -280,7 +287,7 @@
     "왕",
     "킹 노래"
    ],
-   "count": 20,
+   "count": 17,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -292,7 +299,7 @@
     "지옥",
     "인페어노"
    ],
-   "count": 20,
+   "count": 10,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -320,7 +327,7 @@
     "오리온을 그리다",
     "오리온을덧그리다"
    ],
-   "count": 19,
+   "count": 9,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -335,7 +342,7 @@
     "키미쟈나캬 다메미타이",
     "너아니면안될것같아"
    ],
-   "count": 19,
+   "count": 10,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -350,7 +357,7 @@
     "변덕스러운 로맨티크",
     "변덕스러운로맨틱"
    ],
-   "count": 19,
+   "count": 13,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -365,7 +372,7 @@
     "아오노 스미카",
     "푸른 보금자리"
    ],
-   "count": 19,
+   "count": 18,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -380,7 +387,7 @@
     "바람 되어",
     "바람이되다"
    ],
-   "count": 19,
+   "count": 7,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -393,7 +400,7 @@
     "삼백육십육일",
     "삼육육 일"
    ],
-   "count": 18,
+   "count": 8,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -404,9 +411,11 @@
    "aliases": [
     "버터 플라이",
     "나비",
-    "바타후라이"
+    "바타후라이",
+    "버터플라이",
+    "버터플라이 곡"
    ],
-   "count": 18,
+   "count": 9,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -419,7 +428,7 @@
     "만세",
     "후레이"
    ],
-   "count": 18,
+   "count": 17,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -434,7 +443,7 @@
     "이케나이 타이요",
     "안되는태양"
    ],
-   "count": 18,
+   "count": 16,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -447,7 +456,7 @@
     "상처 딱지",
     "가사부타"
    ],
-   "count": 18,
+   "count": 9,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -475,7 +484,7 @@
     "사마타이무 레코도",
     "서머타임레코드"
    ],
-   "count": 18,
+   "count": 11,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -488,7 +497,7 @@
     "자기야",
     "다아링"
    ],
-   "count": 18,
+   "count": 17,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -500,7 +509,7 @@
     "니아",
     "가까움"
    ],
-   "count": 18,
+   "count": 12,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -513,7 +522,7 @@
     "유령 동경",
     "유레이 도쿄"
    ],
-   "count": 18,
+   "count": 13,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -523,9 +532,13 @@
    "artist": "にじさんじ",
    "aliases": [
     "버추얼투라이브",
-    "버추얼 라이브"
+    "버추얼 라이브",
+    "버추얼 투 라이브",
+    "버추얼투라이브(",
+    "버추얼 투 라이브(",
+    "가상에서 라이브로"
    ],
-   "count": 17,
+   "count": 14,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -540,7 +553,7 @@
     "쭈욱 같이",
     "쭈욱함께!"
    ],
-   "count": 17,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -553,7 +566,7 @@
     "빛나면",
     "빛이 난다면"
    ],
-   "count": 17,
+   "count": 10,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -566,7 +579,7 @@
     "카라쿠리 피에로",
     "태엽피에로"
    ],
-   "count": 16,
+   "count": 13,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -579,7 +592,7 @@
     "아이네 크라이네",
     "아이네 클라이너"
    ],
-   "count": 16,
+   "count": 13,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -591,7 +604,7 @@
     "가네트",
     "석류석"
    ],
-   "count": 16,
+   "count": 7,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -603,7 +616,7 @@
     "시루엣",
     "그림자"
    ],
-   "count": 16,
+   "count": 13,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -615,7 +628,7 @@
     "광대",
     "피에로 노래"
    ],
-   "count": 16,
+   "count": 8,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -629,18 +642,6 @@
    ],
    "count": 16,
    "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "丸の内サディスティック",
-   "ko": "마루노우치 새디스틱",
-   "artist": "椎名林檎",
-   "aliases": [
-    "마루노우치새디스틱",
-    "마루노우치 새디스틱 노래"
-   ],
-   "count": 16,
-   "has_kanji": true,
    "source": "setlist"
   },
   {
@@ -666,7 +667,7 @@
     "카나데",
     "가나데"
    ],
-   "count": 16,
+   "count": 10,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -679,7 +680,7 @@
     "렌아이 사이반",
     "연애 재판 노래"
    ],
-   "count": 16,
+   "count": 15,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -718,7 +719,7 @@
     "해바라기약속",
     "해바라기의약속"
    ],
-   "count": 15,
+   "count": 8,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -732,7 +733,7 @@
     "내일의 밤하늘 초계반",
     "내일밤하늘초계반"
    ],
-   "count": 15,
+   "count": 10,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -744,9 +745,11 @@
     "위아",
     "우이아",
     "우리는",
-    "위아!"
+    "위아!",
+    "위 아!",
+    "위 아"
    ],
-   "count": 15,
+   "count": 9,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -786,7 +789,7 @@
     "산딸나무",
     "꽃물나무"
    ],
-   "count": 15,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -799,7 +802,7 @@
     "불티",
     "스파크"
    ],
-   "count": 15,
+   "count": 12,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -814,7 +817,7 @@
     "변치 않는 것",
     "변하지않는것"
    ],
-   "count": 15,
+   "count": 8,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -829,7 +832,7 @@
     "일일오만 킬로 필름",
     "115만킬로미터의필름"
    ],
-   "count": 14,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -842,7 +845,7 @@
     "첫사랑",
     "하츠코이"
    ],
-   "count": 14,
+   "count": 10,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -870,7 +873,7 @@
     "베츠노 히토노 카노죠니 낫타요",
     "다른사람의여자친구가됐어"
    ],
-   "count": 14,
+   "count": 7,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -885,7 +888,7 @@
     "너에게 닿길",
     "너에게닿기를"
    ],
-   "count": 14,
+   "count": 10,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -898,7 +901,7 @@
     "소녀레이",
     "쇼죠 레이"
    ],
-   "count": 14,
+   "count": 11,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -914,7 +917,7 @@
     "카이주노 하나우타",
     "괴수의꽃노래"
    ],
-   "count": 14,
+   "count": 12,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -928,7 +931,7 @@
     "꽃과 망령",
     "꽃에망령"
    ],
-   "count": 14,
+   "count": 8,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -941,9 +944,12 @@
     "도깨비 연회",
     "귀신 연회",
     "도깨비 잔치",
-    "도깨비의연회"
+    "도깨비의연회",
+    "도깨비의 연회",
+    "오니의 연회",
+    "도깨비의 잔치"
    ],
-   "count": 14,
+   "count": 17,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -956,7 +962,7 @@
     "메라",
     "멜라멜라"
    ],
-   "count": 13,
+   "count": 9,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -982,9 +988,13 @@
     "어디에 있든",
     "웨어에버 유아",
     "당신이 어디에 있든",
-    "웨어에버유아"
+    "웨어에버유아",
+    "웨어에버 유 아",
+    "언제든 네가 있을 때",
+    "웬에버유아",
+    "웬에버 유 아"
    ],
-   "count": 13,
+   "count": 10,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -997,7 +1007,7 @@
     "징표",
     "표시"
    ],
-   "count": 13,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1009,9 +1019,15 @@
     "정키나이트타운 오케스트라",
     "정키 나이트타운 오케스트라",
     "쟝키 나이트 타운 오케스트라",
-    "정키나이트타운오케스트라"
+    "정키나이트타운오케스트라",
+    "정키 나이트 타운 오케스트라",
+    "정키나이트 오케스트라",
+    "정키 밤 오케스트라",
+    "정키 나이트오케스트라",
+    "정키나이트오케스트라",
+    "정키 나이트 오케스트라"
    ],
-   "count": 13,
+   "count": 11,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1023,7 +1039,7 @@
     "허구",
     "픽션 노래"
    ],
-   "count": 13,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1033,9 +1049,10 @@
    "artist": "ツミキ",
    "aliases": [
     "가짜",
-    "포니 노래"
+    "포니 노래",
+    "포니"
    ],
-   "count": 13,
+   "count": 12,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1048,7 +1065,7 @@
     "별사랑",
     "별 사랑"
    ],
-   "count": 13,
+   "count": 8,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1062,7 +1079,7 @@
     "보쿠노토",
     "내 노트"
    ],
-   "count": 13,
+   "count": 8,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1089,7 +1106,7 @@
     "작은 존재",
     "작은 것들"
    ],
-   "count": 13,
+   "count": 8,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1103,7 +1120,7 @@
     "치이사나 코이노 우타",
     "작은사랑의노래"
    ],
-   "count": 13,
+   "count": 12,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1117,7 +1134,7 @@
     "아이오 츠타에타이 다토카",
     "사랑을전하고싶다든가"
    ],
-   "count": 13,
+   "count": 12,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1130,7 +1147,7 @@
     "소라이로 데이즈",
     "하늘빛데이즈"
    ],
-   "count": 13,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1142,7 +1159,7 @@
     "스탓토",
     "시작"
    ],
-   "count": 12,
+   "count": 10,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1186,7 +1203,7 @@
     "자파리 파크에 오신 것을 환영합니다",
     "자파리파크에어서오세요"
    ],
-   "count": 12,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1200,7 +1217,7 @@
     "아야노노 코후쿠 리론",
     "아야노의행복이론"
    ],
-   "count": 12,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1212,7 +1229,7 @@
     "상상",
     "상상력"
    ],
-   "count": 12,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1224,7 +1241,7 @@
     "주황",
     "오렌지색"
    ],
-   "count": 12,
+   "count": 10,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1250,7 +1267,7 @@
     "츄링 러브",
     "튜링 러브 노래"
    ],
-   "count": 12,
+   "count": 7,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1264,7 +1281,7 @@
     "도넛 구멍",
     "도오나츠 호루"
    ],
-   "count": 12,
+   "count": 11,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1289,7 +1306,7 @@
     "다시 쓰기",
     "리라이트 노래"
    ],
-   "count": 12,
+   "count": 11,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1303,7 +1320,7 @@
     "로미오랑 신데렐라",
     "로미오와신데렐라"
    ],
-   "count": 12,
+   "count": 10,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1316,7 +1333,7 @@
     "화염",
     "불길"
    ],
-   "count": 12,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1329,7 +1346,7 @@
     "대낮",
     "한낮"
    ],
-   "count": 12,
+   "count": 7,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1342,7 +1359,7 @@
     "수련 꽃",
     "수련꽃"
    ],
-   "count": 12,
+   "count": 9,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1356,7 +1373,7 @@
     "가루 눈",
     "싸락눈"
    ],
-   "count": 12,
+   "count": 9,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1370,7 +1387,7 @@
     "토메이나 신조가 나이테이타",
     "투명한심장이울고있었다"
    ],
-   "count": 12,
+   "count": 8,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1384,7 +1401,7 @@
     "삼 월 구 일",
     "3월9일"
    ],
-   "count": 11,
+   "count": 8,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1407,9 +1424,12 @@
    "aliases": [
     "캐치더모먼트",
     "캐치 더 모멘트",
-    "순간을 잡아"
+    "순간을 잡아",
+    "캐치 더 모먼트",
+    "캐치다모먼트",
+    "캐치 다 모먼트"
    ],
-   "count": 11,
+   "count": 7,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1435,7 +1455,7 @@
     "스노 할레이션",
     "눈 할레이션"
    ],
-   "count": 11,
+   "count": 7,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1448,7 +1468,7 @@
     "코루 보이",
     "콜 보이 노래"
    ],
-   "count": 11,
+   "count": 10,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1460,7 +1480,7 @@
     "팬사",
     "팬서비스 노래"
    ],
-   "count": 11,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1486,7 +1506,7 @@
     "백금",
     "프라치나"
    ],
-   "count": 11,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1499,7 +1519,7 @@
     "믹스너츠",
     "믹스 넛"
    ],
-   "count": 11,
+   "count": 9,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1537,7 +1557,7 @@
     "월드 램프 셰이드",
     "와루도 란푸셰도"
    ],
-   "count": 11,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1550,7 +1570,7 @@
     "흡혈귀",
     "뱀파이어 노래"
    ],
-   "count": 11,
+   "count": 7,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1566,7 +1586,7 @@
     "밤으로 달리다",
     "밤을달리다"
    ],
-   "count": 11,
+   "count": 7,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1579,7 +1599,7 @@
     "연애",
     "사랑 노래"
    ],
-   "count": 11,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1592,7 +1612,7 @@
     "달빛 꽃",
     "월광 꽃"
    ],
-   "count": 11,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1606,7 +1626,7 @@
     "잔코쿠나 텐시노 테제",
     "잔혹한천사의테제"
    ],
-   "count": 11,
+   "count": 7,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1619,7 +1639,7 @@
     "잔향 산카",
     "잔향 산가 노래"
    ],
-   "count": 11,
+   "count": 8,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1634,7 +1654,7 @@
     "회색과 청색",
     "회색과파랑"
    ],
-   "count": 11,
+   "count": 8,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1649,7 +1669,7 @@
     "한여름의 열매",
     "한여름의과실"
    ],
-   "count": 11,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1662,7 +1682,7 @@
     "모래행성",
     "스나노 와쿠세이"
    ],
-   "count": 11,
+   "count": 10,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1676,7 +1696,7 @@
     "눈의 꽃 노래",
     "눈의꽃"
    ],
-   "count": 11,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1689,7 +1709,7 @@
     "일 이 삼",
     "원 투 쓰리"
    ],
-   "count": 10,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1700,9 +1720,11 @@
    "aliases": [
     "카루쿠",
     "계산",
-    "캘크 노래"
+    "캘크 노래",
+    "캘크.",
+    "캘크"
    ],
-   "count": 10,
+   "count": 11,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1715,7 +1737,7 @@
     "핫 리밋",
     "홋토 리미토"
    ],
-   "count": 10,
+   "count": 9,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1728,7 +1750,7 @@
     "질의응답 리사이틀",
     "큐앤에이리사이틀"
    ],
-   "count": 10,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1741,7 +1763,7 @@
     "해일",
     "쓰나미 노래"
    ],
-   "count": 10,
+   "count": 7,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1768,7 +1790,7 @@
     "생명이름",
     "생명의이름"
    ],
-   "count": 10,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1781,7 +1803,7 @@
     "엔비 캣워크",
     "질투 캣워크"
    ],
-   "count": 10,
+   "count": 8,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1794,7 +1816,7 @@
     "업보",
     "카르마 노래"
    ],
-   "count": 10,
+   "count": 8,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1806,7 +1828,7 @@
     "사리시노 하라",
     "사리시노하라 노래"
    ],
-   "count": 10,
+   "count": 9,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1818,7 +1840,7 @@
     "실 부 프레지던트",
     "실부프레지당"
    ],
-   "count": 10,
+   "count": 7,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1830,7 +1852,7 @@
     "소라닝",
     "소라닌 노래"
    ],
-   "count": 10,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1856,7 +1878,7 @@
     "자존심 혁명",
     "프라이도 카쿠메이"
    ],
-   "count": 10,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1881,7 +1903,7 @@
     "메리 고루도",
     "마리 고루도"
    ],
-   "count": 10,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -1921,7 +1943,7 @@
     "세카이와 코이니 오치테이루",
     "세계는사랑에빠져있어"
    ],
-   "count": 10,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1949,7 +1971,7 @@
     "센노 요루오 코에테",
     "천개의밤을넘어"
    ],
-   "count": 10,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1963,7 +1985,7 @@
     "밤하늘 저 너머",
     "밤하늘저편"
    ],
-   "count": 10,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -1974,14 +1996,18 @@
    "aliases": [
     "태양계디스코",
     "타이요케이 디스코",
-    "태양계 디스코 노래"
+    "태양계 디스코 노래",
+    "태양계 디스코",
+    "태양계 디스코 매일 원코러스",
+    "태양계디스코[매일원코러스투고]",
+    "태양계 디스코 [매일 원코러스 투고]"
    ],
-   "count": 10,
+   "count": 8,
    "has_kanji": true,
    "source": "setlist"
   },
   {
-   "ja": "好きすぎて滅!",
+   "ja": "好きすぎて滅！",
    "ko": "너무 좋아서 멸!",
    "artist": "M!LK",
    "aliases": [
@@ -1991,7 +2017,7 @@
     "좋아서 멸",
     "너무좋아서멸!"
    ],
-   "count": 10,
+   "count": 9,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2004,7 +2030,7 @@
     "쇼넨 지다이",
     "소년시대 노래"
    ],
-   "count": 10,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2017,7 +2043,7 @@
     "상상 숲",
     "상상의 포레스트"
    ],
-   "count": 10,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2032,7 +2058,7 @@
     "불꽃놀이",
     "쏘아올린불꽃"
    ],
-   "count": 10,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2046,7 +2072,7 @@
     "별노래",
     "별의노래"
    ],
-   "count": 10,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2060,7 +2086,7 @@
     "케츠이노 아사니",
     "결의의아침에"
    ],
-   "count": 10,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2074,7 +2100,7 @@
     "마바타키",
     "눈 깜박임"
    ],
-   "count": 10,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2089,7 +2115,7 @@
     "신같네",
     "신인 것 같아"
    ],
-   "count": 10,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2102,7 +2128,7 @@
     "홍련 꽃",
     "붉은 연꽃"
    ],
-   "count": 10,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2115,7 +2141,7 @@
     "댄스",
     "춤추기"
    ],
-   "count": 10,
+   "count": 7,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2129,7 +2155,7 @@
     "고스트 오브 어 스마일 노래",
     "고스트오브어스마일"
    ],
-   "count": 9,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2142,7 +2168,7 @@
     "안녕 데이즈",
     "굿 바이 데이즈"
    ],
-   "count": 9,
+   "count": 7,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2156,7 +2182,7 @@
     "헬로 워커 노래",
     "헬로,워커"
    ],
-   "count": 9,
+   "count": 8,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2166,9 +2192,12 @@
    "artist": "米津玄師",
    "aliases": [
     "레모온",
-    "레몬송"
+    "레몬송",
+    "레몬",
+    "레몬 열매",
+    "레몬 한 개"
    ],
-   "count": 9,
+   "count": 11,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2181,7 +2210,7 @@
     "꽃",
     "플로스 노래"
    ],
-   "count": 9,
+   "count": 8,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2194,7 +2223,7 @@
     "온리 마이 레일 건",
     "오직 내 레일건"
    ],
-   "count": 9,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2207,7 +2236,7 @@
     "큐쿠라링",
     "어질어질"
    ],
-   "count": 9,
+   "count": 7,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2220,7 +2249,7 @@
     "주름살",
     "시와 노래"
    ],
-   "count": 9,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2234,7 +2263,7 @@
     "다카라 보쿠와 온가쿠오 야메타",
     "그래서나는음악을그만뒀다"
    ],
-   "count": 9,
+   "count": 8,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2247,7 +2276,7 @@
     "원령공주",
     "모노노케 공주"
    ],
-   "count": 9,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2272,7 +2301,7 @@
     "오츠키미 리사이틀",
     "달맞이 리사이탈"
    ],
-   "count": 9,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2284,7 +2313,7 @@
     "자가포식",
     "오토화지"
    ],
-   "count": 9,
+   "count": 8,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2297,7 +2326,7 @@
     "연결",
     "코네쿠토"
    ],
-   "count": 9,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2325,7 +2354,7 @@
     "한타로 톳토코 노래",
     "햄타로톳토코노래"
    ],
-   "count": 9,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2352,7 +2381,7 @@
     "포켓토니 판타지",
     "포켓에판타지"
    ],
-   "count": 9,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2365,7 +2394,7 @@
     "녹다",
     "녹아"
    ],
-   "count": 9,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2377,7 +2406,7 @@
     "로미오",
     "로메오 노래"
    ],
-   "count": 9,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2403,7 +2432,7 @@
     "오토메 카이보",
     "소녀 해부학"
    ],
-   "count": 9,
+   "count": 7,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2429,9 +2458,13 @@
     "창성 아쿠엘리온",
     "소세이노 아쿠엘리온",
     "창성의 아쿠엘리온 노래",
-    "창성의아쿠엘리온"
+    "창성의아쿠엘리온",
+    "창성의 아쿠에리온",
+    "창세의아쿠엘리온",
+    "창세 아쿠엘리온",
+    "창세의 아쿠에리온"
    ],
-   "count": 9,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2460,7 +2493,7 @@
     "밤 얘기 디시브",
     "밤이야기디시브"
    ],
-   "count": 9,
+   "count": 7,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2474,7 +2507,7 @@
     "밤을 쓰다듬는 마노",
     "밤을어루만지는마노"
    ],
-   "count": 9,
+   "count": 8,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2487,7 +2520,7 @@
     "돈텐",
     "흐린 날"
    ],
-   "count": 9,
+   "count": 8,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2500,7 +2533,7 @@
     "무지개빛",
     "무지개 노래"
    ],
-   "count": 9,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2528,7 +2561,7 @@
     "아크 고스 온",
     "아크고즈온"
    ],
-   "count": 8,
+   "count": 7,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2565,7 +2598,7 @@
     "디테크노 라이프",
     "디 테크노라이프"
    ],
-   "count": 8,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2579,7 +2612,7 @@
     "만카이개화선언",
     "만카이☆개화선언"
    ],
-   "count": 8,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2591,7 +2624,7 @@
     "레디스테디고",
     "준비 출발"
    ],
-   "count": 8,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2616,7 +2649,7 @@
     "위시",
     "소원"
    ],
-   "count": 8,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2642,7 +2675,7 @@
     "이아루 팬 클럽",
     "이야루 팬클럽"
    ],
-   "count": 8,
+   "count": 7,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2657,7 +2690,7 @@
     "부탁해요 근육",
     "부탁해요머슬"
    ],
-   "count": 8,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2669,7 +2702,7 @@
     "카쿠렌보",
     "숨바꼭질 노래"
    ],
-   "count": 8,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2683,7 +2716,7 @@
     "토나리노 토토로",
     "이웃집토토로"
    ],
-   "count": 8,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2696,7 +2729,7 @@
     "보나 페티토",
     "보나페티토 에스"
    ],
-   "count": 8,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2708,7 +2741,7 @@
     "영화",
     "시네마 노래"
    ],
-   "count": 8,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2719,9 +2752,14 @@
    "aliases": [
     "샤카비치 라카라카라",
     "샤카 비치",
-    "샤카비치 라카 라카 라"
+    "샤카비치 라카 라카 라",
+    "샤카비치〜라카 라카 라〜",
+    "샤카 비치 라카 라카 라",
+    "샤카비치",
+    "샤카비치~라카라카라~",
+    "샤카비치~라카 라카 라~"
    ],
-   "count": 8,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2769,9 +2807,12 @@
    "artist": "平野綾・茅原実里・後藤邑子",
    "aliases": [
     "맑음맑음유쾌",
-    "하레하레유카이"
+    "하레하레유카이",
+    "하레하레 유카이",
+    "맑음 맑음 유쾌",
+    "맑음 맑음 유카이"
    ],
-   "count": 8,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2783,7 +2824,7 @@
     "히토리 고토",
     "히토리코토"
    ],
-   "count": 8,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2807,9 +2848,10 @@
    "aliases": [
     "베테루기우스",
     "베텔기우스",
-    "베텔게우스 노래"
+    "베텔게우스 노래",
+    "베텔게우스"
    ],
-   "count": 8,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2834,7 +2876,7 @@
     "라비",
     "러비 노래"
    ],
-   "count": 8,
+   "count": 7,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -2849,7 +2891,7 @@
     "로쿠조넨토 이치야 모노가타리",
     "6조년과하룻밤이야기"
    ],
-   "count": 8,
+   "count": 7,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2862,12 +2904,12 @@
     "나츠 마츠리",
     "여름 마츠리"
    ],
-   "count": 8,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
   {
-   "ja": "天使にふれたよ!",
+   "ja": "天使にふれたよ！",
    "ko": "천사를 만졌어!",
    "artist": "放課後ティータイム",
    "aliases": [
@@ -2876,7 +2918,7 @@
     "천사에게 닿았어",
     "천사를만졌어!"
    ],
-   "count": 8,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2889,7 +2931,7 @@
     "완전 감각 드리머",
     "칸젠 칸카쿠 드리머"
    ],
-   "count": 8,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2901,7 +2943,7 @@
     "사요코 노래",
     "사요코 곡"
    ],
-   "count": 8,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2914,7 +2956,7 @@
     "괴수들",
     "괴수 노래"
    ],
-   "count": 8,
+   "count": 7,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2928,7 +2970,7 @@
     "패배한 소년",
     "패배의소년"
    ],
-   "count": 8,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2955,7 +2997,7 @@
     "호시가 마타타쿠 콘나 요루니",
     "별이반짝이는이런밤에"
    ],
-   "count": 8,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2973,15 +3015,18 @@
    "source": "setlist"
   },
   {
-   "ja": "狂乱 Hey kids!!",
+   "ja": "狂乱 Hey Kids!!",
    "ko": "광란 헤이 키즈!!",
    "artist": "THE ORAL CIGARETTES",
    "aliases": [
     "광란 헤이 키즈",
     "광란 헤이키즈",
-    "쿄란 헤이 키즈"
+    "쿄란 헤이 키즈",
+    "광란 헤이 키즈!!",
+    "광란헤이키즈",
+    "광란헤이키즈!!"
    ],
-   "count": 8,
+   "count": 12,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -2995,7 +3040,7 @@
     "모레 미아모레",
     "빛나라!미아모레"
    ],
-   "count": 8,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3008,7 +3053,7 @@
     "네무리 히메",
     "잠자는 공주님"
    ],
-   "count": 8,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3021,7 +3066,7 @@
     "퍼퓸",
     "향수 노래"
    ],
-   "count": 8,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3045,7 +3090,7 @@
     "체리 노래",
     "체리 곡"
    ],
-   "count": 7,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3057,9 +3102,18 @@
     "디파처스 당신에게 보내는 사랑 노래",
     "디파쳐스 당신에게 보내는 사랑의 노래",
     "출발 당신에게 보내는 사랑의 노래",
-    "디파처스~당신에게보내는사랑의노래~"
+    "디파처스~당신에게보내는사랑의노래~",
+    "디파처스 ~당신에게 보내는 사랑의 노래~",
+    "디파처스 당신에게 보내는 사랑의 노래",
+    "출발 당신에게 보내는 사랑 노래",
+    "디파처스~당신에게 보내는 사랑의 노래~",
+    "디파처스 너에게 보내는 사랑 노래",
+    "디파쳐스 너에게 보내는 사랑의 노래",
+    "출발 너에게 보내는 사랑의 노래",
+    "디파처스~너에게보내는사랑의노래~",
+    "디파처스 ~너에게 보내는 사랑의 노래~"
    ],
-   "count": 7,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3109,7 +3163,7 @@
     "러브 소 스위트",
     "사랑은 달콤해"
    ],
-   "count": 7,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3122,7 +3176,7 @@
     "마이 디어레스트",
     "나의 소중한 사람"
    ],
-   "count": 7,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3134,7 +3188,7 @@
     "무지개",
     "레인보"
    ],
-   "count": 7,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3144,9 +3198,11 @@
    "artist": "YUI",
    "aliases": [
     "롤링스타",
-    "롤링 스타 노래"
+    "롤링 스타 노래",
+    "롤링 스타",
+    "구르는 별"
    ],
-   "count": 7,
+   "count": 8,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3159,7 +3215,7 @@
     "샤이니 서니 스텝 노래",
     "샤이니서니스텝"
    ],
-   "count": 7,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3171,7 +3227,7 @@
     "진심으로",
     "신시어리 노래"
    ],
-   "count": 7,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3184,7 +3240,7 @@
     "유우니온",
     "유니온 노래"
    ],
-   "count": 7,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3211,7 +3267,7 @@
     "못토 화려하게",
     "모토 하데니네"
    ],
-   "count": 7,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3223,9 +3279,13 @@
     "아나타노 코토오 오시에테",
     "당신에 대해 가르쳐줘",
     "너에 대해 알려줘",
-    "당신에대해알려줘"
+    "당신에대해알려줘",
+    "당신에 대해 알려줘",
+    "너에 대해 가르쳐줘",
+    "너의 것을 알려줘",
+    "너에대해알려줘"
    ],
-   "count": 7,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3238,7 +3298,7 @@
     "이카나이데",
     "가지 말아줘"
    ],
-   "count": 7,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3252,7 +3312,7 @@
     "언제든 몇 번이라도",
     "언제나몇번이라도"
    ],
-   "count": 7,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3265,7 +3325,7 @@
     "물거품불꽃",
     "덧없는 불꽃"
    ],
-   "count": 7,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3279,7 +3339,7 @@
     "특별 뽀뽀 해줘",
     "토쿠베츄,해줘"
    ],
-   "count": 7,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3292,7 +3352,7 @@
     "내 히어로",
     "보쿠노 히어로"
    ],
-   "count": 7,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3306,7 +3366,7 @@
     "사랑의 시나리오 노래",
     "사랑의시나리오"
    ],
-   "count": 7,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3319,7 +3379,7 @@
     "호랑 나비",
     "아게하 나비"
    ],
-   "count": 7,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3333,7 +3393,7 @@
     "호빵맨 마치",
     "호빵맨의행진곡"
    ],
-   "count": 7,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3359,7 +3419,7 @@
     "반짝임",
     "스파클 노래"
    ],
-   "count": 7,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3383,9 +3443,12 @@
     "하로하와유",
     "헬로 하와유",
     "헬로하와유",
-    "하로 하와유"
+    "하로 하와유",
+    "하로/하와유",
+    "안녕하와유",
+    "안녕 어때"
    ],
-   "count": 7,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3398,7 +3461,7 @@
     "발라라이카",
     "바라라이카 노래"
    ],
-   "count": 7,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3411,7 +3474,7 @@
     "치명적",
     "치명적인"
    ],
-   "count": 7,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3423,7 +3486,7 @@
     "후리지아",
     "프리지아 노래"
    ],
-   "count": 7,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3436,7 +3499,7 @@
     "파란 새",
     "푸른 새"
    ],
-   "count": 7,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3450,7 +3513,7 @@
     "흑백 키스",
     "모노크롬의키스"
    ],
-   "count": 7,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3463,7 +3526,7 @@
     "눈 녹을 때",
     "눈이 녹는 때"
    ],
-   "count": 7,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3475,7 +3538,7 @@
     "라이카 노래",
     "라이카 곡"
    ],
-   "count": 7,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3501,7 +3564,7 @@
     "전전 전세",
     "전전전생"
    ],
-   "count": 7,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3513,7 +3576,7 @@
     "물망초",
     "와스레나 구사"
    ],
-   "count": 7,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3526,7 +3589,7 @@
     "카와이쿠 나리타이",
     "귀엽게 되고 싶어"
    ],
-   "count": 7,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3540,7 +3603,7 @@
     "이름 없는 괴물들",
     "이름없는괴물"
    ],
-   "count": 7,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3568,7 +3631,7 @@
     "석양 예스터데이",
     "저녁풍경예스터데이"
    ],
-   "count": 7,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3594,7 +3657,7 @@
     "기사라기 어텐션",
     "키사라기 어텐션 노래"
    ],
-   "count": 7,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3621,12 +3684,12 @@
     "기대 취하기",
     "기대어취하기"
    ],
-   "count": 7,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
   {
-   "ja": "小悪魔だってかまわない!",
+   "ja": "小悪魔だってかまわない！",
    "ko": "작은 악마라도 상관없어!",
    "artist": "めいちゃん",
    "aliases": [
@@ -3635,7 +3698,7 @@
     "코아쿠마닷테 카마와나이",
     "작은악마라도상관없어!"
    ],
-   "count": 7,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3648,7 +3711,7 @@
     "코코로 요호",
     "코코로요호"
    ],
-   "count": 7,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3662,7 +3725,7 @@
     "마음없음",
     "마음이 없는"
    ],
-   "count": 7,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3675,7 +3738,7 @@
     "렌아이 서큘레이션",
     "연애 순환"
    ],
-   "count": 7,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3767,7 +3830,7 @@
     "텐뵤노 우타",
     "점묘의노래"
    ],
-   "count": 7,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3780,9 +3843,14 @@
     "눈을 감고",
     "히토미오 토지테",
     "눈동자를 감으며",
-    "눈동자를감고"
+    "눈동자를감고",
+    "눈동자를 감고",
+    "눈 감고",
+    "눈을 감으며",
+    "눈 감아",
+    "눈을감고"
    ],
-   "count": 7,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3839,7 +3907,7 @@
     "요이도레 시라즈",
     "술 취한 적 없어"
    ],
-   "count": 7,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3866,7 +3934,7 @@
     "타카네노 하나코 상",
     "고원의 하나코상"
    ],
-   "count": 7,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3880,7 +3948,7 @@
     "순정한 감정",
     "1/3의순정한감정"
    ],
-   "count": 6,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -3906,7 +3974,7 @@
     "너와 함께 단둘이",
     "올얼론위드유"
    ],
-   "count": 6,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3932,7 +4000,7 @@
     "색깔들",
     "컬러스"
    ],
-   "count": 6,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3945,7 +4013,7 @@
     "글래머러스 하늘",
     "글래머러스 스카이 노래"
    ],
-   "count": 6,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3957,9 +4025,12 @@
     "헬로 굿바이 헬로",
     "헬로굿바이 헬로",
     "안녕 작별 안녕",
-    "헬로굿바이&헬로"
+    "헬로굿바이&헬로",
+    "헬로 굿바이 & 헬로",
+    "헬로 굿바이 앤 헬로",
+    "헬로 굿바이&헬로"
    ],
-   "count": 6,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3972,7 +4043,7 @@
     "잃어버린 내 음악",
     "내 음악을 잃었어"
    ],
-   "count": 6,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3983,9 +4054,10 @@
    "aliases": [
     "러버즈",
     "연인들",
-    "러버스 노래"
+    "러버스 노래",
+    "러버스"
    ],
-   "count": 6,
+   "count": 7,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -3997,7 +4069,7 @@
     "비",
     "레인 노래"
    ],
-   "count": 6,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4034,7 +4106,7 @@
     "더 오버",
     "디 오바"
    ],
-   "count": 6,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4059,9 +4131,15 @@
     "비 그치고 굿바이",
     "레인스톱스굿바이",
     "비가 그치고 안녕",
-    "레인스톱스,굿바이"
+    "레인스톱스,굿바이",
+    "레인 스톱스, 굿바이",
+    "레인 스톱스 굿바이",
+    "비가 그치면 안녕",
+    "레인스톱스 굿바이",
+    "레인 스톱스, 굿 바이",
+    "레인 스톱스 굿 바이"
    ],
-   "count": 6,
+   "count": 8,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4086,7 +4164,7 @@
     "시끄럽다고",
     "시끄러"
    ],
-   "count": 6,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4099,7 +4177,7 @@
     "벚꽃송이",
     "사쿠라꽃"
    ],
-   "count": 6,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4141,7 +4219,7 @@
     "혼자 아니야",
     "혼자가아니야"
    ],
-   "count": 6,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4155,7 +4233,7 @@
     "다시는 사랑하지 않아",
     "더이상사랑따위하지않아"
    ],
-   "count": 6,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4168,7 +4246,7 @@
     "사자 심장",
     "라이온 하트"
    ],
-   "count": 6,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4181,7 +4259,7 @@
     "자기다움",
     "나다운 모습"
    ],
-   "count": 6,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4205,7 +4283,7 @@
     "불사의 영약",
     "암리타 노래"
    ],
-   "count": 6,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4229,9 +4307,12 @@
    "aliases": [
     "큐티하니",
     "귀여운 하니",
-    "큐티 허니"
+    "큐티 허니",
+    "큐티 하니",
+    "큐티허니",
+    "귀여운 허니"
    ],
-   "count": 6,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4244,7 +4325,7 @@
     "반짝반짝",
     "빛남"
    ],
-   "count": 6,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4269,7 +4350,7 @@
     "고고유령선",
     "가자 유령선"
    ],
-   "count": 6,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4294,7 +4375,7 @@
     "바빌로니아",
     "바빌론 도시"
    ],
-   "count": 6,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4306,7 +4387,7 @@
     "빛",
     "광채"
    ],
-   "count": 6,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4319,7 +4400,7 @@
     "불의 춤",
     "화염 댄스"
    ],
-   "count": 6,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4343,7 +4424,7 @@
     "입체 영상",
     "홀로그램 노래"
    ],
-   "count": 6,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4380,7 +4461,7 @@
     "세상은 내 것",
     "월드 이즈 마이"
    ],
-   "count": 6,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4394,7 +4475,7 @@
     "일적의 영향",
     "한방울의영향"
    ],
-   "count": 6,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4408,7 +4489,7 @@
     "일곱 색 심포니",
     "일곱빛깔심포니"
    ],
-   "count": 6,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4489,7 +4570,7 @@
     "치사하게 굴어서",
     "쩨쩨하게굴어서"
    ],
-   "count": 6,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4502,7 +4583,7 @@
     "회회 기담",
     "기이한 이야기"
    ],
-   "count": 6,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4514,7 +4595,7 @@
     "전기 충격",
     "감전 노래"
    ],
-   "count": 6,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4527,7 +4608,7 @@
     "출발의 날에",
     "여행 떠나는 날"
    ],
-   "count": 6,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4541,7 +4622,7 @@
     "제일 귀여워",
     "최상급으로귀여워!"
    ],
-   "count": 6,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4555,7 +4636,7 @@
     "시누나",
     "죽지마!"
    ],
-   "count": 6,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4569,7 +4650,7 @@
     "기분 짱",
     "기분최고↑↑"
    ],
-   "count": 6,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4582,7 +4663,7 @@
     "속세의 연무",
     "덧없는세상의연무"
    ],
-   "count": 6,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4597,7 +4678,7 @@
     "눈물 펑펑",
     "눈물주룩주룩"
    ],
-   "count": 6,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4609,7 +4690,7 @@
     "불꽃",
     "불길"
    ],
-   "count": 6,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4620,9 +4701,11 @@
    "aliases": [
     "외톨이엔비",
     "혼자 엔비",
-    "히토리보 엔비"
+    "히토리보 엔비",
+    "외톨이 엔비",
+    "외톨이 질투"
    ],
-   "count": 6,
+   "count": 7,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4635,7 +4718,7 @@
     "플래티넘 디스코",
     "하얀 금 디스코"
    ],
-   "count": 6,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4649,7 +4732,7 @@
     "신의 마음대로",
     "신의뜻대로"
    ],
-   "count": 6,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4663,7 +4746,7 @@
     "경험치 상승",
     "경험치상승중☆"
    ],
-   "count": 6,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4675,7 +4758,7 @@
     "군청색",
     "울트라마린"
    ],
-   "count": 6,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4689,7 +4772,7 @@
     "귀가 먼 연인과 그 가수",
     "귀가들리지않게된연인과그가수"
    ],
-   "count": 6,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4715,7 +4798,7 @@
     "가쓰시카 랩소디",
     "카츠시카 광시곡"
    ],
-   "count": 6,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4728,7 +4811,7 @@
     "혁명 이원론",
     "혁명 듀얼"
    ],
-   "count": 6,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4742,21 +4825,7 @@
     "바람 부는 마을",
     "바람이부는거리"
    ],
-   "count": 6,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
-   "ja": "鬼の宴",
-   "ko": "도깨비의 연회",
-   "artist": "友成空",
-   "aliases": [
-    "도깨비 연회",
-    "오니의 연회",
-    "도깨비의 잔치",
-    "도깨비의연회"
-   ],
-   "count": 6,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4783,7 +4852,7 @@
     "1퍼센트의 연인",
     "1%의연인"
    ],
-   "count": 5,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -4833,9 +4902,10 @@
     "대디대디두",
     "아빠 아빠 해",
     "대디 대디 두",
-    "대디!대디!두!"
+    "대디!대디!두!",
+    "대디! 대디! 두!"
    ],
-   "count": 5,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4859,9 +4929,11 @@
    "aliases": [
     "데이드림카페",
     "낮꿈 카페",
-    "백일몽 카페"
+    "백일몽 카페",
+    "데이드림 카페",
+    "데이 드림 카페"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4885,9 +4957,12 @@
    "aliases": [
     "기미기미",
     "김미 김미",
-    "줘 줘"
+    "줘 줘",
+    "기미×기미",
+    "기미 기미",
+    "기미 × 기미"
    ],
-   "count": 5,
+   "count": 6,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4913,7 +4988,7 @@
     "그냥 친구로 지내자",
     "친구로만 지내자"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4925,7 +5000,7 @@
     "오케이",
     "좋아"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -4951,7 +5026,7 @@
     "팝 가수",
     "인기 스타"
    ],
-   "count": 5,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5013,7 +5088,7 @@
     "와이에서 와이로",
     "와이 투 와이"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5025,34 +5100,26 @@
     "역설",
     "반어"
    ],
-   "count": 5,
+   "count": 2,
    "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "secret base ~君がくれたもの~",
-   "ko": "시크릿 베이스 ~네가 준 것~",
-   "artist": "ZONE",
-   "aliases": [
-    "시크릿 베이스 네가 준 것",
-    "비밀 기지 네가 준 것",
-    "시크릿베이스"
-   ],
-   "count": 5,
-   "has_kanji": true,
    "source": "setlist"
   },
   {
    "ja": "secret base 〜君がくれたもの〜",
    "ko": "시크릿 베이스 ~네가 준 것~",
-   "artist": "本間芽衣子 (CV:茅野愛衣), 安城鳴子 (CV:戸松遥) & 鶴見知利子 (CV:早見沙織)",
+   "artist": "ZONE",
    "aliases": [
+    "시크릿 베이스 네가 준 것",
+    "비밀 기지 네가 준 것",
+    "시크릿베이스",
+    "시크릿 베이스 ~네가 준 것~",
     "시크릿베이스 네가 준 것",
     "비밀기지 네가 준 것",
     "네가 준 것",
-    "시크릿베이스~네가준것~"
+    "시크릿베이스~네가준것~",
+    "시크릿 베이스"
    ],
-   "count": 5,
+   "count": 7,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5064,7 +5131,7 @@
     "스테이플스테이블",
     "스테이플 스테이블 노래"
    ],
-   "count": 5,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5105,7 +5172,7 @@
     "어른의 규율",
     "어른의규칙"
    ],
-   "count": 5,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5117,7 +5184,9 @@
     "꼬마마법사카니발",
     "오자마녀 카니발",
     "꼬마 마녀 카니발",
-    "꼬마마법사카니발!!"
+    "꼬마마법사카니발!!",
+    "꼬마마법사 카니발!!",
+    "꼬마마법사 카니발"
    ],
    "count": 5,
    "has_kanji": true,
@@ -5133,7 +5202,7 @@
     "여기서만 피어나는 꽃",
     "이곳에서만피는꽃"
    ],
-   "count": 5,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5147,7 +5216,7 @@
     "버찌",
     "체리 열매"
    ],
-   "count": 5,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5161,7 +5230,7 @@
     "사요나라 대신에",
     "작별대신에"
    ],
-   "count": 5,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5174,7 +5243,7 @@
     "작별 엘레지",
     "이별 엘레지"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5202,7 +5271,7 @@
     "잘 가 또 언젠가",
     "안녕,또언젠가!"
    ],
-   "count": 5,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5216,7 +5285,7 @@
     "미래로",
     "그미래로"
    ],
-   "count": 5,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5229,7 +5298,7 @@
     "주근깨 얼굴",
     "주근깨 투성이"
    ],
-   "count": 5,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5272,7 +5341,7 @@
     "푹신푹신 시간",
     "후와후와 시간"
    ],
-   "count": 5,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5284,7 +5353,7 @@
     "호키보시",
     "빗자루별"
    ],
-   "count": 5,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5311,7 +5380,7 @@
     "메자세 포켓몬 마스터",
     "노려라포켓몬마스터"
    ],
-   "count": 5,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5325,7 +5394,7 @@
     "다정함에 안겼다면",
     "다정함에감싸였다면"
    ],
-   "count": 5,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5337,7 +5406,7 @@
     "아폴론",
     "아폴로 신"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5349,7 +5418,7 @@
     "인레이도",
     "침입"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5361,7 +5430,7 @@
     "에우테르페 여신",
     "유테르페"
    ],
-   "count": 5,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5374,7 +5443,7 @@
     "질투 베이비",
     "엔비 아기"
    ],
-   "count": 5,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5398,7 +5467,7 @@
     "커튼 콜",
     "막 내린 뒤 인사"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5424,7 +5493,7 @@
     "대탈출",
     "그랜드 탈출"
    ],
-   "count": 5,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5449,7 +5518,7 @@
     "우주 비행사",
     "코스모너트"
    ],
-   "count": 5,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5462,7 +5531,7 @@
     "햇살 좋은 날",
     "맑은 날"
    ],
-   "count": 5,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5476,7 +5545,7 @@
     "햇님의 노래",
     "태양의노래"
    ],
-   "count": 5,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5489,7 +5558,7 @@
     "다이아몬드 빙하 틈",
     "다이아 크레바스"
    ],
-   "count": 5,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5577,7 +5646,7 @@
     "팡파르",
     "팡파레 노래"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5591,7 +5660,7 @@
     "플라네타륨 진실",
     "플라네타륨의진실"
    ],
-   "count": 5,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5629,7 +5698,7 @@
     "마지 러브 천퍼센트",
     "진심 사랑 천퍼센트"
    ],
-   "count": 5,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5655,7 +5724,7 @@
     "박자기",
     "메트로놈 노래"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5668,7 +5737,7 @@
     "우울한 부엌",
     "멜랑콜리 부엌"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5680,7 +5749,7 @@
     "사랑일까",
     "러브카"
    ],
-   "count": 5,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5692,7 +5761,7 @@
     "라푼첼",
     "라푼젤 노래"
    ],
-   "count": 5,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -5730,7 +5799,7 @@
     "미카즈키",
     "삼일달"
    ],
-   "count": 5,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5769,7 +5838,7 @@
     "처음 사랑이 끝날 때",
     "첫사랑이끝날때"
    ],
-   "count": 5,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5796,7 +5865,7 @@
     "아 멋진 냥생",
     "아아,멋진냥생"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5822,7 +5891,7 @@
     "있어야만 하는 모습",
     "있어야할모습"
    ],
-   "count": 5,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5836,7 +5905,7 @@
     "경계 너머",
     "경계의저편"
    ],
-   "count": 5,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5849,7 +5918,7 @@
     "꿈의 지도",
     "드림 맵"
    ],
-   "count": 5,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5863,7 +5932,7 @@
     "천성의 약함",
     "타고난 약함"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5877,7 +5946,7 @@
     "자고 튀어 리셋",
     "자고도망쳐리셋!"
    ],
-   "count": 5,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5890,7 +5959,7 @@
     "맑게 갠 하늘",
     "카이세이"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5904,7 +5973,7 @@
     "슬픔을 다정하게",
     "슬픔을상냥함으로"
    ],
-   "count": 5,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5929,7 +5998,7 @@
     "사랑 노래",
     "사랑의노래"
    ],
-   "count": 5,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -5941,9 +6010,12 @@
     "사랑 담아 꽃다발을",
     "사랑을 담아서 꽃다발을",
     "꽃다발에 사랑을 담아",
-    "사랑을담아꽃다발을"
+    "사랑을담아꽃다발을",
+    "사랑을 담아 꽃다발을",
+    "사랑을 담아 꽃다발",
+    "애정을 담아 꽃다발을"
    ],
-   "count": 5,
+   "count": 6,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -6010,9 +6082,13 @@
     "쓰가루해협 겨울 풍경",
     "츠가루 해협 겨울 풍경",
     "쓰가루 해협 겨울 경치",
-    "쓰가루해협·겨울풍경"
+    "쓰가루해협·겨울풍경",
+    "쓰가루 해협·겨울 풍경",
+    "쓰가루 해협 겨울경치",
+    "쓰가루해협겨울풍경",
+    "쓰가루 해협 겨울 풍경"
    ],
-   "count": 5,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -6026,7 +6102,7 @@
     "터질 듯 사랑해",
     "폭발적으로사랑해"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -6041,7 +6117,7 @@
     "카타요쿠노 이카로스",
     "한쪽날개의이카로스"
    ],
-   "count": 5,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -6067,7 +6143,7 @@
     "순간 센티멘털",
     "순간의 센티멘탈"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -6119,7 +6195,7 @@
     "불꽃놀이",
     "꽃불"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -6131,7 +6207,9 @@
     "밀월 앙두트루아",
     "허니문 앙 두 트루아",
     "밀월 하나 둘 셋",
-    "밀월앙두트루아"
+    "밀월앙두트루아",
+    "밀월 앙 두 트루아",
+    "신혼여행 앙두트루아"
    ],
    "count": 5,
    "has_kanji": true,
@@ -6148,7 +6226,7 @@
     "금요일 아침 인사",
     "금요일의좋은아침"
    ],
-   "count": 5,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -6172,7 +6250,7 @@
     "번쩍임",
     "섬광 노래"
    ],
-   "count": 5,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -6185,7 +6263,7 @@
     "한계돌파 서바이버",
     "한계를 넘어 서바이버"
    ],
-   "count": 5,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -6283,7 +6361,7 @@
     "이터널블레이즈",
     "영원한 불꽃"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6300,20 +6378,6 @@
    "source": "setlist"
   },
   {
-   "ja": "God Knows...",
-   "ko": "갓 노우즈...",
-   "artist": "平野綾",
-   "aliases": [
-    "갓노우즈",
-    "신만이 아신다",
-    "갓 노즈",
-    "갓노우즈..."
-   ],
-   "count": 4,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "I LOVE...",
    "ko": "아이 러브",
    "artist": "Official髭男dism",
@@ -6322,7 +6386,7 @@
     "사랑해",
     "사랑해요"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6360,7 +6424,7 @@
     "인어 전설",
     "머메이드 전설"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6386,7 +6450,7 @@
     "내 세대",
     "나의 세대"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6400,7 +6464,7 @@
     "새 거리 새 세상",
     "뉴스트리트,뉴월드"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6412,7 +6476,7 @@
     "기도",
     "기도해"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6437,7 +6501,7 @@
     "레인보우걸",
     "무지개 소녀"
    ],
-   "count": 4,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6474,7 +6538,7 @@
     "이유",
     "리즌 노래"
    ],
-   "count": 4,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6497,9 +6561,10 @@
    "aliases": [
     "스노우페어리",
     "눈 요정",
-    "스노 페어리"
+    "스노 페어리",
+    "스노우 페어리"
    ],
-   "count": 4,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6512,7 +6577,7 @@
     "가장 큰 꿈꾸는 자",
     "비기스트 드리머"
    ],
-   "count": 4,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6525,7 +6590,7 @@
     "너와 나",
     "유앤아이"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6550,7 +6615,7 @@
     "과자 퍼레이드",
     "스위트 퍼레이드"
    ],
-   "count": 4,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6564,7 +6629,7 @@
     "이인데스카",
     "괜찮은건가요?"
    ],
-   "count": 4,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6577,7 +6642,7 @@
     "우마뾰이의 전설",
     "말뾰이 전설"
    ],
-   "count": 4,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -6591,7 +6656,7 @@
     "어 그래",
     "어?아아,그래."
    ],
-   "count": 4,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6609,19 +6674,6 @@
    "source": "setlist"
   },
   {
-   "ja": "おジャ魔女カーニバル",
-   "ko": "꼬마마법사 카니발",
-   "artist": "MAHO堂",
-   "aliases": [
-    "꼬마마법사카니발",
-    "오자마녀 카니발",
-    "꼬마 마녀 카니발"
-   ],
-   "count": 4,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "かわいいだけじゃだめですか?",
    "ko": "귀여운 것만으로는 안 되나요?",
    "artist": "CUTIE STREET",
@@ -6631,7 +6683,7 @@
     "귀여운 것만으로 안 되나요",
     "귀여운것만으로는안되나요?"
    ],
-   "count": 4,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6669,7 +6721,7 @@
     "코코로노 타마고",
     "마음의알"
    ],
-   "count": 4,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6697,7 +6749,7 @@
     "이별 메모리즈",
     "작별메모리즈"
    ],
-   "count": 4,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6709,7 +6761,7 @@
     "시오리",
     "갈피"
    ],
-   "count": 4,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6723,7 +6775,7 @@
     "난데모나이야",
     "아무것도아니야"
    ],
-   "count": 4,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6750,7 +6802,7 @@
     "또다시",
     "후타타비"
    ],
-   "count": 4,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6778,7 +6830,7 @@
     "보야의 꿈",
     "아가의꿈이여"
    ],
-   "count": 4,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -6804,7 +6856,7 @@
     "욕심 많은",
     "요쿠바리"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6817,7 +6869,7 @@
     "아이돌 활동 시작",
     "아이돌활동!"
    ],
-   "count": 4,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -6892,7 +6944,7 @@
     "황금 시간 러버",
     "골든 타임 연인"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6967,7 +7019,7 @@
     "천랑성",
     "시리우스 노래"
    ],
-   "count": 4,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -6979,7 +7031,7 @@
     "제트로켓",
     "젯 로켓"
    ],
-   "count": 4,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -7042,7 +7094,7 @@
     "테루의 우타",
     "테루의노래"
    ],
-   "count": 4,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7069,7 +7121,7 @@
     "니코니코 유성군",
     "니코니코동화유성군"
    ],
-   "count": 4,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7107,7 +7159,7 @@
     "파판파 블루 서머 데이즈",
     "파판파!블루서머데이즈"
    ],
-   "count": 4,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -7145,7 +7197,7 @@
     "블러디그루비",
     "피의 그루비"
    ],
-   "count": 4,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -7169,7 +7221,7 @@
     "천체 투영관",
     "플라네타리움"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -7195,7 +7247,7 @@
     "우울한",
     "멜랑콜리"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -7221,7 +7273,7 @@
     "꿈 향해 달려라",
     "꿈을달려라!"
    ],
-   "count": 4,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -7259,7 +7311,7 @@
     "리플렉티어",
     "리플렉티아 노래"
    ],
-   "count": 4,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -7271,9 +7323,14 @@
     "루카루카나이트피버",
     "루카루카 나이트 피버",
     "루카 나이트 피버",
-    "루카루카★나이트피버"
+    "루카루카★나이트피버",
+    "루카루카★나이트 피버",
+    "루카 루카 나이트 피버",
+    "루카루카 밤 열기",
+    "루카루카☆나이트피버",
+    "루카루카☆나이트 피버"
    ],
-   "count": 4,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -7340,7 +7397,7 @@
     "일곱 색 나침반",
     "일곱빛깔나침반"
    ],
-   "count": 4,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7352,7 +7409,7 @@
     "아수라",
     "수라 노래"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7366,7 +7423,7 @@
     "덧없고도 영원한 카나시",
     "덧없고도영원한슬픔"
    ],
-   "count": 4,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7380,7 +7437,7 @@
     "다정한 이유",
     "다정함의이유"
    ],
-   "count": 4,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7392,7 +7449,7 @@
     "요시와라라멘트",
     "요시와라 탄식"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7406,7 +7463,7 @@
     "네 색 시그널",
     "너의색시그널"
    ],
-   "count": 4,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7418,7 +7475,7 @@
     "사랑 고백",
     "코쿠하쿠"
    ],
-   "count": 4,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7446,7 +7503,7 @@
     "여름 끝, 사랑 시작",
     "여름의끝,사랑의시작"
    ],
-   "count": 4,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7459,7 +7516,7 @@
     "여름 빛",
     "나츠이로"
    ],
-   "count": 4,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7472,7 +7529,7 @@
     "여름색 미소로 점프",
     "여름빛 미소 점프"
    ],
-   "count": 4,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7500,7 +7557,7 @@
     "꿈의 등롱",
     "유메토로"
    ],
-   "count": 4,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7513,7 +7570,7 @@
     "태양의 낙원 프로미스드 랜드",
     "태양 낙원"
    ],
-   "count": 4,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7566,7 +7623,7 @@
     "내일의 문",
     "내일로가는문"
    ],
-   "count": 4,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7579,7 +7636,7 @@
     "내일 역시",
     "내일에도"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7633,7 +7690,7 @@
     "미완의 혼인론",
     "미완성 결혼론"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7644,9 +7701,14 @@
    "aliases": [
     "복숭아빛짝사랑",
     "복숭아색 짝사랑",
-    "모모이로 짝사랑"
+    "모모이로 짝사랑",
+    "복숭아빛 짝사랑",
+    "모모이로 카타오모이",
+    "분홍빛 짝사랑",
+    "♡복숭아빛짝사랑♡",
+    "♡복숭아빛 짝사랑♡"
    ],
-   "count": 4,
+   "count": 5,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7660,7 +7722,7 @@
     "사쿠라 뒤",
     "벚꽃이진뒤"
    ],
-   "count": 4,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7687,7 +7749,7 @@
     "심애",
     "깊은 애정"
    ],
-   "count": 4,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7712,20 +7774,6 @@
     "병명은 사랑",
     "병 이름은 사랑이었다",
     "병명은사랑이었다"
-   ],
-   "count": 4,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
-   "ja": "瞳を閉じて",
-   "ko": "눈을 감고",
-   "artist": "平井堅",
-   "aliases": [
-    "눈 감고",
-    "눈을 감으며",
-    "눈 감아",
-    "눈을감고"
    ],
    "count": 4,
    "has_kanji": true,
@@ -7803,7 +7851,7 @@
     "하나",
     "꽃송이"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7817,7 +7865,7 @@
     "청춘의 전부",
     "청춘의모든것"
    ],
-   "count": 4,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7858,7 +7906,7 @@
     "청공 랩소디",
     "푸른하늘의랩소디"
    ],
-   "count": 4,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -7945,7 +7993,7 @@
     "브링잇온",
     "덤벼라"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -7956,7 +8004,9 @@
    "aliases": [
     "카가야케걸즈",
     "빛나라 걸즈",
-    "카가야케!걸즈"
+    "카가야케!걸즈",
+    "카가야케! 걸즈",
+    "카가야케 걸즈"
    ],
    "count": 3,
    "has_kanji": false,
@@ -7969,9 +8019,10 @@
    "aliases": [
     "체인지더월드",
     "세상을 바꿔",
-    "체인지 월드"
+    "체인지 월드",
+    "체인지 더 월드"
    ],
-   "count": 3,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -7996,7 +8047,7 @@
     "횡단보도",
     "건널목"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8045,7 +8096,7 @@
     "퍼스트키스",
     "첫 입맞춤"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8070,7 +8121,7 @@
     "지라프블루스",
     "기린의 블루스"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8110,7 +8161,7 @@
     "거룩한 천사의 캐럴",
     "홀리엔젤스캐럴"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8137,7 +8188,7 @@
     "아이워너유워너",
     "아이워너!유워너!"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8194,14 +8245,16 @@
    "source": "setlist"
   },
   {
-   "ja": "Mr. Music",
+   "ja": "Mr.Music",
    "ko": "미스터 뮤직",
    "artist": "れるりり",
    "aliases": [
     "미스터뮤직",
-    "음악 씨"
+    "음악 씨",
+    "미스터 뮤직",
+    "미스터뮤지크"
    ],
-   "count": 3,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8213,21 +8266,22 @@
     "엠플랫",
     "엠 플랫"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
   {
-   "ja": "One more time,One more chance",
+   "ja": "One more time, One more chance",
    "ko": "원 모어 타임, 원 모어 찬스",
    "artist": "山崎まさよし",
    "aliases": [
     "원모어타임 원모어찬스",
     "한 번 더 한 번 더 기회",
     "원 모어 타임 원 모어 찬스",
-    "원모어타임,원모어찬스"
+    "원모어타임,원모어찬스",
+    "원 모어 타임, 원 모어 찬스"
    ],
-   "count": 3,
+   "count": 5,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8265,7 +8319,7 @@
     "진짜 얼굴",
     "실제 얼굴"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8291,7 +8345,7 @@
     "에스마일잉",
     "웃고 있어"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8380,7 +8434,7 @@
     "함께",
     "같이"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8405,7 +8459,7 @@
     "소원",
     "바람"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8419,20 +8473,23 @@
     "꿈꾸기좋은날",
     "꿈 같은 하루"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
   {
-   "ja": "_青_",
+   "ja": "青",
    "ko": "_푸름_",
    "artist": "164",
    "aliases": [
     "푸름",
     "파랑",
-    "아오"
+    "아오",
+    "_푸름_",
+    "푸른색",
+    "파란색"
    ],
-   "count": 3,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -8444,7 +8501,7 @@
     "아드레날린",
     "아드레날린 폭발"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8495,7 +8552,7 @@
     "사랑해",
     "사랑"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8610,22 +8667,8 @@
     "쉐이크 잇",
     "셰이크잇!"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "♡桃色片想い♡",
-   "ko": "♡복숭아빛 짝사랑♡",
-   "artist": "松浦亜弥",
-   "aliases": [
-    "복숭아색 짝사랑",
-    "모모이로 카타오모이",
-    "분홍빛 짝사랑",
-    "♡복숭아빛짝사랑♡"
-   ],
-   "count": 3,
-   "has_kanji": true,
    "source": "setlist"
   },
   {
@@ -8636,7 +8679,7 @@
     "따뜻하니까",
     "앗타카인다카라"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8661,7 +8704,7 @@
     "안 돼 보더라인",
     "넘으면 안 되는 경계선"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8715,7 +8758,7 @@
     "개구쟁이 키노",
     "개구쟁이기능"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -8727,9 +8770,12 @@
     "오네가이 달링",
     "부탁해요 달링",
     "부탁이야 달링",
-    "부탁해달링"
+    "부탁해달링",
+    "부탁해 달링",
+    "부탁해!달링",
+    "부탁해! 달링"
    ],
-   "count": 3,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8742,7 +8788,7 @@
     "혁신적 메타모르포제",
     "메타모르포제"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -8756,7 +8802,7 @@
     "규토",
     "꼭안아줘."
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8769,7 +8815,7 @@
     "쿠치즈케 다이아몬드",
     "키스 다이아몬드"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8836,21 +8882,23 @@
     "토키메키 슈가",
     "설렘 슈가"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
   {
-   "ja": "にぎにぎにじたうん!",
+   "ja": "にぎにぎにじたうん！",
    "ko": "니기니기 니지타운!",
    "artist": "にじさんじ",
    "aliases": [
     "니기니기니지타운",
     "니기니기 니지타운",
     "무지개 마을",
-    "니기니기니지타운!"
+    "니기니기니지타운!",
+    "니기니기 니지타운!",
+    "니기니기 니지 타운"
    ],
-   "count": 3,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8864,7 +8912,7 @@
     "하지메테노 츄",
     "첫뽀뽀"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8878,7 +8926,7 @@
     "이별한 너에게",
     "헤어진그대에게"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -8892,7 +8940,7 @@
     "외골수 신데렐라",
     "한결같은신데렐라!"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8946,7 +8994,7 @@
     "마블 메이크업",
     "마~블메이크업아하하!"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8959,7 +9007,7 @@
     "무진토노 우타",
     "무인도의 노래"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -8974,7 +9022,7 @@
     "포근한 수해 소녀",
     "보들보들수해걸"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -8988,7 +9036,7 @@
     "나의 사랑은 호치키스",
     "내사랑은스테이플러"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -9025,7 +9073,7 @@
     "어디셔널메모리",
     "추가 메모리"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9076,7 +9124,7 @@
     "삭제",
     "제거"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9100,7 +9148,7 @@
     "의학",
     "의술"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9138,7 +9186,7 @@
     "오토모다치 필름",
     "친구의 필름"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9203,7 +9251,7 @@
     "갈증을 외치다",
     "갈증을울부짖다"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9215,7 +9263,7 @@
     "컨트리로드",
     "시골길"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9227,7 +9275,7 @@
     "기적",
     "키세키 노래"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9265,7 +9313,7 @@
     "귀여운 그녀",
     "큐트나 카노조"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9314,7 +9362,7 @@
     "퀸오브하트",
     "하트 여왕"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9326,7 +9374,7 @@
     "크리스마스이브",
     "성탄 전야"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9338,7 +9386,7 @@
     "고스트룰",
     "유령 규칙"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9362,7 +9410,7 @@
     "시저핸즈",
     "가위손"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9376,7 +9424,7 @@
     "자매 섹트 루주",
     "시스터=섹트루주"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9388,7 +9436,7 @@
     "신데렐라크리스마스",
     "신데렐라 성탄절"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9400,7 +9448,7 @@
     "교향곡",
     "심포니 노래"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9436,7 +9484,7 @@
     "스위트매직",
     "달콤한 마법"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9448,7 +9496,7 @@
     "스타 마인",
     "스타마인 노래"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9534,9 +9582,13 @@
     "데리헬을 불렀더니 너가 왔어",
     "데리헤루 욘다라 키미가 키타",
     "데리헬 불렀더니 네가 왔다",
-    "데리헬을불렀더니네가왔어"
+    "데리헬을불렀더니네가왔어",
+    "데리헬을 불렀더니 네가 왔어",
+    "데리헬 불렀더니 너가 왔다",
+    "데리헬을 불렀더니 네가 왔다",
+    "데리헬불렀더니네가왔다"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -9599,7 +9651,7 @@
     "하트리얼라이즈",
     "마음 실현"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9611,7 +9663,7 @@
     "판다히어로",
     "판다 영웅"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9623,7 +9675,7 @@
     "두 사람 별",
     "후타리 보시"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9636,7 +9688,7 @@
     "블랙록슈터",
     "검은 록 슈터"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9660,7 +9712,7 @@
     "빗자루구름",
     "호우키 구름"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -9696,7 +9748,7 @@
     "미카즈키",
     "미카즈키 달"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9721,7 +9773,7 @@
     "메피스토펠레스",
     "메피스토 노래"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9746,7 +9798,7 @@
     "멜티랜드 악몽",
     "녹는 나라 악몽"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9771,7 +9823,7 @@
     "유메세카이",
     "꿈 세계"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9808,7 +9860,7 @@
     "로켓사이다",
     "로켓 탄산"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9821,7 +9873,7 @@
     "로맨스의 신",
     "로망스 신"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -9846,7 +9898,7 @@
     "구르는 소녀",
     "로링 가루"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9869,9 +9921,11 @@
    "aliases": [
     "월즈엔드댄스홀",
     "세계의 끝 댄스홀",
-    "월즈엔드 댄스홀"
+    "월즈엔드 댄스홀",
+    "월즈 엔드 댄스홀",
+    "월드 엔드 댄스홀"
    ],
-   "count": 3,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -9885,7 +9939,7 @@
     "이치도다케노 코이나라",
     "한번뿐인사랑이라면"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -9897,7 +9951,7 @@
     "불가 붐",
     "후카 붐"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -9924,7 +9978,7 @@
     "세상 끝날 때까지는",
     "세상이끝날때까지는..."
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -9952,7 +10006,7 @@
     "아마이로노 카미노 오토메",
     "아마빛머리의소녀"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -9966,7 +10020,7 @@
     "이마 스키니 나루",
     "지금좋아하게돼."
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -9978,7 +10032,9 @@
     "바이바이파이트",
     "배배 파이트",
     "바이바이 파이트",
-    "바이바이파이트!"
+    "바이바이파이트!",
+    "바이바이 파이트!",
+    "바이바이 화이토"
    ],
    "count": 3,
    "has_kanji": true,
@@ -10035,7 +10091,7 @@
     "미쿠의 소실",
     "하츠네미쿠의소실"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10073,7 +10129,7 @@
     "유키 백퍼센트",
     "용기100%"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10101,7 +10157,7 @@
     "키미노 스키나 우타",
     "네가좋아하는노래"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10113,9 +10169,10 @@
     "생명에게 미움받고 있어",
     "이노치니 키라와레테이루",
     "목숨에게 미움받는 중",
-    "목숨에게미움받고있어"
+    "목숨에게미움받고있어",
+    "목숨에게 미움받고 있어"
    ],
-   "count": 3,
+   "count": 4,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10166,7 +10223,7 @@
     "여름 사랑 불꽃놀이",
     "나츠코이 하나비"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10208,7 +10265,7 @@
     "아마기 넘어",
     "아마기고개넘기"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10234,7 +10291,7 @@
     "온나노코니 나리타이",
     "여자아이가되고싶어"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10248,7 +10305,7 @@
     "좋아해 눈 진심 매직",
     "좋아!눈!진심매직"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10276,7 +10333,7 @@
     "쇼넨토 마호노 로봇",
     "소년과마법의로봇"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10288,7 +10345,7 @@
     "소년브레이브",
     "용감한 소년"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10301,7 +10358,7 @@
     "귀갓길",
     "카에리미치"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10327,7 +10384,7 @@
     "혜성이 될 수 있으면",
     "혜성이될수있다면"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10353,7 +10410,7 @@
     "사랑 할레이션",
     "사랑!할레이션더워"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10366,7 +10423,7 @@
     "사랑의 미쿠루전설",
     "사랑의미쿠루전설"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10391,7 +10448,7 @@
     "아쿠무",
     "악몽 노래"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10418,7 +10475,7 @@
     "아이난다",
     "사랑이다"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10444,7 +10501,7 @@
     "사랑 말",
     "아이코토바"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10457,7 +10514,7 @@
     "사랑의말 사",
     "사랑의 말 포"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10484,7 +10541,7 @@
     "안아 줘 세뇨리타",
     "다이테 세뇨리타"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10496,7 +10553,7 @@
     "성간 비행",
     "별 사이 비행"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10523,7 +10580,7 @@
     "개이다",
     "맑게개다"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10537,7 +10594,7 @@
     "츠키가 키레이네토 이와레타이",
     "달이예쁘네라는말을듣고싶어!"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10563,7 +10620,7 @@
     "도쿄시",
     "토쿄"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10574,7 +10631,9 @@
    "aliases": [
     "도쿄테디베어",
     "도쿄 테디 베어",
-    "토쿄 테디베어"
+    "토쿄 테디베어",
+    "도쿄 테디베어",
+    "도쿄 곰인형"
    ],
    "count": 3,
    "has_kanji": true,
@@ -10602,7 +10661,7 @@
     "영광의 다리",
     "에이코노 카케하시"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10614,7 +10673,7 @@
     "사쿠라",
     "벚꽃나무"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10654,7 +10713,7 @@
     "덧없는 세상크로싱",
     "우키요 크로싱"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10679,7 +10738,7 @@
     "해색",
     "우미이로"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10691,7 +10750,7 @@
     "깊은숲",
     "후카이 모리"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10704,20 +10763,7 @@
     "청렴한 이단자",
     "세이렌나루 헤레틱스"
    ],
-   "count": 3,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
-   "ja": "狂乱 Hey Kids!!",
-   "ko": "광란 헤이 키즈",
-   "artist": "THE ORAL CIGARETTES",
-   "aliases": [
-    "광란 헤이키즈",
-    "쿄란 헤이 키즈",
-    "광란헤이키즈"
-   ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10744,7 +10790,7 @@
     "잔해 탑",
     "가레키노 토"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10757,7 +10803,7 @@
     "살아있어야",
     "이키테코소"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10769,7 +10815,7 @@
     "코가인법첩",
     "코가 인법첩 노래"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10782,7 +10828,7 @@
     "뱌쿠야 트루 라이트",
     "백야~트루라이트~"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10807,7 +10853,7 @@
     "눈먼 우주 비행사",
     "모모쿠노 우추히코시"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10819,7 +10865,7 @@
     "새빨간맹세",
     "진홍 맹세"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10831,7 +10877,7 @@
     "유리의 소년",
     "유리소년"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10845,7 +10891,7 @@
     "와타시 아이돌 센겐",
     "나,아이돌선언"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10857,7 +10903,7 @@
     "이토",
     "실타래"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10870,7 +10916,7 @@
     "홍련 화살",
     "구렌노 유미야"
    ],
-   "count": 3,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -10882,7 +10928,7 @@
     "순수한 사랑 노래",
     "준렌카"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -11039,7 +11085,7 @@
     "초특급 도망 중",
     "초특급도주중"
    ],
-   "count": 3,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -11120,7 +11166,7 @@
     "아오조라노 나미다",
     "푸른하늘의눈물"
    ],
-   "count": 3,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -11133,7 +11179,7 @@
     "이천십이 로쿠벨",
     "로쿠베루"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11146,7 +11192,7 @@
     "아스타리스크",
     "별표"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11286,7 +11332,7 @@
     "불꽃",
     "블레이즈 노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11299,7 +11345,7 @@
     "베이비 스위트 베리 사랑",
     "아기 달콤 베리 사랑"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11348,7 +11394,7 @@
     "믿어",
     "빌리브 노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11360,7 +11406,7 @@
     "베스트프렌드",
     "가장 친한 친구"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11397,7 +11443,7 @@
     "코스믹러브",
     "우주적 사랑"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11433,7 +11479,7 @@
     "미친",
     "크레이지 노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -11471,7 +11517,7 @@
     "추즈 미 달링",
     "츄즈미달링"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11535,7 +11581,7 @@
     "단젠 후타리와 프리큐어",
     "단젠!두사람은프리큐어"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11584,7 +11630,7 @@
     "드루루",
     "드 루 루 노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11608,21 +11654,8 @@
     "가장 소중한",
     "디어레스트"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "Departures〜あなたにおくるアイの歌〜",
-   "ko": "디파처스~당신에게 보내는 사랑의 노래~",
-   "artist": "EGOIST",
-   "aliases": [
-    "디파처스 당신에게 보내는 사랑의 노래",
-    "출발 당신에게 보내는 사랑 노래",
-    "디파처스~당신에게보내는사랑의노래~"
-   ],
-   "count": 2,
-   "has_kanji": true,
    "source": "setlist"
   },
   {
@@ -11659,7 +11692,7 @@
     "모든 것",
     "에브리씽 노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11696,9 +11729,10 @@
    "aliases": [
     "폴인러브",
     "사랑에 빠지다",
-    "사랑에 빠져"
+    "사랑에 빠져",
+    "폴 인 러브"
    ],
-   "count": 2,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11749,7 +11783,7 @@
     "고 마이 웨이",
     "고마이웨이!!"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11763,7 +11797,7 @@
     "고고매니악",
     "고!고!매니악"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11775,9 +11809,12 @@
     "굿모닝 폴라 나이트",
     "굿 모닝 극야",
     "좋은 아침 극야",
-    "굿모닝,폴라나이트"
+    "굿모닝,폴라나이트",
+    "굿 모닝, 폴라 나이트",
+    "굿 모닝 폴라 나이트",
+    "굿모닝폴라나이트"
    ],
-   "count": 2,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11796,20 +11833,6 @@
    "source": "setlist"
   },
   {
-   "ja": "Hello Goodbye&Hello",
-   "ko": "헬로 굿바이&헬로",
-   "artist": "熊木杏里",
-   "aliases": [
-    "헬로굿바이 헬로",
-    "헬로 굿바이 헬로",
-    "헬로 굿바이 앤 헬로",
-    "헬로굿바이&헬로"
-   ],
-   "count": 2,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "Hungry Spider",
    "ko": "헝그리 스파이더",
    "artist": "槇原敬之",
@@ -11818,7 +11841,7 @@
     "배고픈 거미",
     "굶주린 거미"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11891,7 +11914,7 @@
     "리틀트래블러",
     "리틀 트래블러 노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11927,7 +11950,7 @@
     "메이크 데뷔",
     "메이크데뷔!"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -11938,33 +11961,10 @@
    "aliases": [
     "미스터쇼타임",
     "미스터 쇼 타임",
-    "쇼타임 씨"
+    "쇼타임 씨",
+    "미스터 쇼타임"
    ],
-   "count": 2,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "Mr.Music",
-   "ko": "미스터 뮤직",
-   "artist": "れるりり , ロンチーノ=ペペ , かごめP",
-   "aliases": [
-    "미스터뮤직",
-    "미스터뮤지크"
-   ],
-   "count": 2,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "Mr.Showtime",
-   "ko": "미스터 쇼타임",
-   "artist": "ワンダーランズ×ショウタイム",
-   "aliases": [
-    "미스터쇼타임",
-    "미스터 쇼 타임"
-   ],
-   "count": 2,
+   "count": 4,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -12030,18 +12030,6 @@
    "source": "setlist"
   },
   {
-   "ja": "One more time, One more chance",
-   "ko": "원 모어 타임, 원 모어 찬스",
-   "artist": "山崎まさよし",
-   "aliases": [
-    "원 모어 타임 원 모어 찬스",
-    "원모어타임,원모어찬스"
-   ],
-   "count": 2,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "Phantom Joke",
    "ko": "팬텀 조크",
    "artist": "UNISON SQUARE GARDEN",
@@ -12049,7 +12037,7 @@
     "팬텀조크",
     "팬텀 조크 노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -12085,7 +12073,7 @@
     "준비됐어",
     "준비 완료"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -12283,7 +12271,7 @@
     "스터디 이퀄 매직",
     "스터디이퀄매직!"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -12307,7 +12295,7 @@
     "테이크미하이어",
     "테이크 미 하이어 노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -12402,9 +12390,14 @@
    "artist": "甲斐田晴",
    "aliases": [
     "언신트레저즈",
-    "언신 트레저즈 노래"
+    "언신 트레저즈 노래",
+    "언신 트레저즈",
+    "언신 트레저스",
+    "언신 트레져스",
+    "보이지 않는 보물",
+    "언신트라저스"
    ],
-   "count": 2,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -12416,7 +12409,7 @@
     "귀빈",
     "브이아이피 노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -12490,9 +12483,10 @@
    "aliases": [
     "원더 네버랜드",
     "원더네버랜드",
-    "경이로운 네버랜드"
+    "경이로운 네버랜드",
+    "원더 네버 랜드"
    ],
-   "count": 2,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -12505,7 +12499,7 @@
     "앞으로 나아가겠다는 선언",
     "전진선언문"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -12558,18 +12552,6 @@
    "source": "setlist"
   },
   {
-   "ja": "lemon",
-   "ko": "레몬",
-   "artist": "米津玄師",
-   "aliases": [
-    "레몬 열매",
-    "레몬 한 개"
-   ],
-   "count": 2,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "look at the sea",
    "ko": "룩 앳 더 씨",
    "artist": "おいしくるメロンパン",
@@ -12600,9 +12582,11 @@
    "artist": "米津玄師",
    "aliases": [
     "오리온자리",
-    "오리온 별자리"
+    "오리온 별자리",
+    "오리온",
+    "오리온 별"
    ],
-   "count": 2,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -12626,7 +12610,7 @@
     "미소 짓기",
     "웃고 있어"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -12676,7 +12660,7 @@
     "한사람만 다른 음악을 듣고 있는 멤버를 맞춰라",
     "1명만다른음악을듣고있는멤버를맞춰라!#스프레아#"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -12732,7 +12716,7 @@
     "그렇게 같이였는데",
     "그렇게함께였는데"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -12772,7 +12756,7 @@
     "이로하의 노래",
     "이로하노래"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -12837,7 +12821,7 @@
     "부탁해 세뇨리타",
     "부탁해!세뇨리타"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -12890,7 +12874,7 @@
     "반짝반짝 사무라이",
     "반짝반짝무사"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -12901,9 +12885,13 @@
    "aliases": [
     "크리티컬 프리티",
     "크리티칼♡프리티",
-    "크리티컬 하트 프리티"
+    "크리티컬 하트 프리티",
+    "크리티컬♡프리티",
+    "크리티컬프리티",
+    "크리티칼 프리티",
+    "치명적으로 예뻐"
    ],
-   "count": 2,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -12916,7 +12904,7 @@
     "코이노 우타",
     "사랑의노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -12961,16 +12949,21 @@
    "source": "setlist"
   },
   {
-   "ja": "しんでしまうとはなさけない",
+   "ja": "しんでしまうとはなさけない！",
    "ko": "죽어버리다니 한심하구나",
    "artist": "Wonderful★opportunity!",
    "aliases": [
     "죽어버리다니 한심해",
     "죽다니 한심하구나",
     "죽어버리다니 한심하네",
-    "죽어버리다니한심하구나"
+    "죽어버리다니한심하구나",
+    "죽어버리다니 한심하구나",
+    "죽다니 한심해",
+    "신데시마우토와 나사케나이",
+    "죽어버리다니한심해!",
+    "죽어버리다니 한심해!"
    ],
-   "count": 2,
+   "count": 3,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13022,7 +13015,7 @@
     "다이시큐다이슈키",
     "다이시큐~다이슈키"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13036,7 +13029,7 @@
     "치이사나 모험가",
     "작은모험가"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -13090,7 +13083,7 @@
     "도키도키 큥으로 대폭주",
     "두근두근큥!으로대폭주♡"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -13103,7 +13096,7 @@
     "왜? 수수께끼?! 정답",
     "나제 나조 앤서"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -13143,7 +13136,7 @@
     "니지타운에서 약속",
     "니지타운에서만나기"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13156,7 +13149,7 @@
     "네에",
     "저기 봐"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13211,7 +13204,7 @@
     "해피 디프 매직",
     "해피딥매직!!"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13252,7 +13245,7 @@
     "또 보자는 말이 있으면",
     "또보자는말이있다면"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13279,7 +13272,7 @@
     "욧코라세",
     "영차 웃음"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -13304,7 +13297,7 @@
     "우상",
     "우상 아이돌"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13343,7 +13336,7 @@
     "아이 마이 모코",
     "애매모호"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13381,7 +13374,7 @@
     "너를 사랑해 너가 필요해",
     "아이러브유아이니드유"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13394,7 +13387,7 @@
     "반어",
     "아이러니 아이로니"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13468,7 +13461,7 @@
     "바다 아래",
     "언더더씨"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13480,7 +13473,7 @@
     "안티조커",
     "안티 조커 노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13554,7 +13547,7 @@
     "이지 게임 혼마 히마와리",
     "이지게임×혼마히마와리"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -13580,7 +13573,7 @@
     "웃는 얼굴 너에게",
     "웃는 얼굴의너에게"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13604,7 +13597,7 @@
     "엔터테이너 노래",
     "예능인"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13628,9 +13621,14 @@
    "aliases": [
     "소리가 나는 쪽으로",
     "소리가나는쪽으로→",
-    "소리가나는쪽으로"
+    "소리가나는쪽으로",
+    "소리가 나는 쪽으로→",
+    "소리 나는 쪽에",
+    "소리나는 쪽으로",
+    "소리나는쪽으로→",
+    "소리 나는 쪽으로→"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13668,7 +13666,7 @@
     "오렌지 사이다 음료",
     "오렌지 사이더"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13718,7 +13716,7 @@
     "남친의주드",
     "남친 주드"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13731,7 +13729,7 @@
     "카레 우타",
     "카레우타"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13744,7 +13742,7 @@
     "가차가차큐~트·피규@메이트",
     "가챠가챠 큐~트·피규@메이트"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13818,7 +13816,7 @@
     "크로노스 타시스",
     "크로노스타시스 크로노스"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13831,7 +13829,7 @@
     "사슴벌레를 찹으로 쳤더니 타임슬립했다",
     "사슴벌레를 촙으로 쳤더니 타임 슬립했다"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13856,7 +13854,7 @@
     "마음 지도",
     "맘의 지도"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13881,7 +13879,7 @@
     "컴플렉스 이미지",
     "컴플렉스이미지"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13929,7 +13927,7 @@
     "사운드 스케이프",
     "소리 풍경"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13942,7 +13940,7 @@
     "벚꽃이두루퍼진세상",
     "벚꽃이 가득한 세상"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13955,7 +13953,7 @@
     "상드리옹",
     "신데렐라"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -13992,7 +13990,7 @@
     "제트코스터로맨스",
     "제트 코스터 로맨스"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14018,7 +14016,7 @@
     "자바오키 자바오카 자바오키",
     "자바옥키 자바옥카"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14067,7 +14065,7 @@
     "세계는아직시작조차하지않았어",
     "세상은 아직 시작조차 하지 않았어"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -14115,7 +14113,7 @@
     "닿기",
     "타치"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14188,12 +14186,12 @@
     "치캇토치카치카♡",
     "치캇토치카치카"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
   {
-   "ja": "チチをもげ!",
+   "ja": "チチをもげ！",
    "ko": "젖을 뜯어라!",
    "artist": "パルコ・フォルゴレ",
    "aliases": [
@@ -14213,7 +14211,7 @@
     "초콜릿트레인",
     "초코렛 트레인"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14226,7 +14224,7 @@
     "치라치러브 치라치",
     "치라치 사랑"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14238,7 +14236,7 @@
     "칠드런레코드",
     "칠드런 레코드 노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14287,7 +14285,12 @@
    "aliases": [
     "어디의어떤버섯",
     "어디 어떤 버섯",
-    "어디의어떤 버섯"
+    "어디의어떤 버섯",
+    "어디의 어떤 버섯",
+    "도코노코키노코",
+    "어디 버섯",
+    "도코노코 버섯",
+    "도코노코 키노코"
    ],
    "count": 2,
    "has_kanji": false,
@@ -14338,7 +14341,7 @@
     "일본 편-네바다에서 왔습니다-",
     "일본의 편-네바다에서 왔습니다"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14412,7 +14415,7 @@
     "조화",
     "하모니아"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14437,7 +14440,7 @@
     "바틀 프론티어",
     "배틀 프론티아"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14474,7 +14477,7 @@
     "발렌타인키스",
     "바렌타인 키스"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14537,7 +14540,7 @@
     "햐다인의 카카카타 카타오모이",
     "햐다인의 카카카타☆카타오모이"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14563,7 +14566,7 @@
     "영웅",
     "영웅 히어로"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14588,7 +14591,7 @@
     "씁쓸달콤",
     "비타스위트"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14636,7 +14639,7 @@
     "풀카운트",
     "풀 카운트 노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14647,7 +14650,12 @@
    "aliases": [
     "프리큐어5 스마일 고 고",
     "프리큐어5, 스마일 고 고",
-    "프리큐어5,스마일고고!"
+    "프리큐어5,스마일고고!",
+    "프리큐어5, 스마일 고 고!",
+    "프리큐어 오 스마일 고고",
+    "프리큐어5 스마일 고고",
+    "프리큐어 파이브 스마일 고고",
+    "프리큐어 5 스마일 고! 고!"
    ],
    "count": 2,
    "has_kanji": false,
@@ -14675,7 +14683,7 @@
     "마지 매직 피치",
     "진짜매직피치"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14702,12 +14710,12 @@
     "마쓰켄 삼바 이",
     "마츠켄삼바 투"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
   {
-   "ja": "マツケンサンバll",
+   "ja": "マツケンサンバⅡ",
    "ko": "마츠켄 삼바 2",
    "artist": "松平健",
    "aliases": [
@@ -14727,7 +14735,7 @@
     "미라클페인트",
     "미라클 페인트 노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14865,7 +14873,7 @@
     "라♪라♪라♪스위트프리큐어♪",
     "라♪라♪라♪스윗 프리큐어♪"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -14987,7 +14995,7 @@
     "리니어블루를들으며",
     "리니어 블루 들으며"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15010,18 +15018,6 @@
    "aliases": [
     "환생",
     "윤회"
-   ],
-   "count": 2,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "ルカルカナイトフィーバー",
-   "ko": "루카루카 나이트 피버",
-   "artist": "samfree",
-   "aliases": [
-    "루카루카나이트피버",
-    "루카 루카 나이트 피버"
    ],
    "count": 2,
    "has_kanji": false,
@@ -15073,7 +15069,7 @@
     "레이메이",
     "새벽"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -15110,7 +15106,7 @@
     "레드퍼지!!!",
     "레드퍼지"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -15197,7 +15193,7 @@
     "세타가야나이트사파리",
     "세타가야 나이트 사파리 노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15248,7 +15244,7 @@
     "주인공이 되자",
     "주인공이되자!"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15261,7 +15257,7 @@
     "소녀여큰뜻을품어라!!",
     "소녀여 커다란 뜻을 품어라!!"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15274,7 +15270,7 @@
     "가우룽 레트로",
     "구룡 복고"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15286,7 +15282,7 @@
     "인류 모두 선배",
     "인류모두선배!"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15338,7 +15334,7 @@
     "내가 죽으려 생각했던 건",
     "내가 죽으려고 생각한 건"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15351,7 +15347,7 @@
     "우리들 행방",
     "우리 행방"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15364,7 +15360,7 @@
     "나 마음",
     "나의 맘"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15453,7 +15449,7 @@
     "겨울 얘기",
     "겨울날 이야기"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15466,7 +15462,7 @@
     "첫사랑 그림 책",
     "첫 사랑 그림책"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15479,7 +15475,7 @@
     "첫사랑 파라슈트",
     "첫 사랑 낙하산"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15504,7 +15500,7 @@
     "이름 부를게",
     "이름을 부를게요"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15517,7 +15513,7 @@
     "네가 있어서",
     "네가있어서"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15556,7 +15552,7 @@
     "너를 태우고",
     "그대를 태워서"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15595,7 +15591,7 @@
     "여름에 떠난 널 그리워해",
     "여름날에 떠난 너를 그리워해"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15658,7 +15654,12 @@
    "aliases": [
     "밤하늘",
     "요조라",
-    "밤하늘 아래"
+    "밤하늘 아래",
+    "밤하늘.",
+    "밤하늘 하지",
+    "밤하늘 피처링 하지",
+    "요조라 하지",
+    "밤하늘. 피처링 하지→"
    ],
    "count": 2,
    "has_kanji": true,
@@ -15686,7 +15687,7 @@
     "무겐",
     "꿈결"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15714,7 +15715,7 @@
     "태양의 파라다이스 프로미스드 랜드",
     "태양의낙원~프로미스드랜드~"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15740,7 +15741,7 @@
     "계절은 하나둘 죽어간다",
     "계절은차례차례죽어간다"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15753,7 +15754,7 @@
     "잘 익은 소크라테스",
     "완숙한 소크라테스"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15766,7 +15767,7 @@
     "작은손바닥",
     "조그마한 손바닥"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15792,7 +15793,7 @@
     "행복을 바라는 저쪽에서",
     "행복을바라는저편에서"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15806,7 +15807,7 @@
     "유령 저택 목매단 소녀",
     "유령저택의목맨소녀"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15846,9 +15847,13 @@
     "심박수 0822",
     "심박수 샵0822",
     "심박수 공팔이이",
-    "심박수#0822"
+    "심박수#0822",
+    "심박수 #0822",
+    "심박수 영팔이이",
+    "신파쿠수 영팔이이",
+    "심박수 # 0822"
    ],
-   "count": 2,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15873,7 +15878,7 @@
     "하트 데모크라시",
     "심장 민주주의"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15914,7 +15919,7 @@
     "연애 포춘 쿠키",
     "사랑하는포춘쿠키"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15928,7 +15933,7 @@
     "사랑과 병 열",
     "사랑과병열"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15942,7 +15947,7 @@
     "사랑의 파편",
     "사랑의조각"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15969,7 +15974,7 @@
     "사랑 하늘예보",
     "사랑하늘예보"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15983,7 +15988,7 @@
     "사랑 소리 비 내리는 하늘",
     "사랑소리와비내리는하늘"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -15997,7 +16002,7 @@
     "상상 포레스트 진",
     "상상포레스트/진"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16010,7 +16015,7 @@
     "러브 스크림",
     "사랑스크림"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16024,21 +16029,7 @@
     "사랑해요 만세",
     "사랑해만세"
    ],
-   "count": 2,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
-   "ja": "愛を込めて花束を",
-   "ko": "사랑을 담아 꽃다발을",
-   "artist": "Superfly",
-   "aliases": [
-    "사랑 담아 꽃다발을",
-    "사랑을 담아 꽃다발",
-    "애정을 담아 꽃다발을",
-    "사랑을담아꽃다발을"
-   ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16051,7 +16042,7 @@
     "사랑을 감싸는 댄스홀",
     "사랑을감싼댄스홀"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16104,7 +16095,7 @@
     "일본 여름날",
     "일본의여름"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16131,7 +16122,7 @@
     "별가루 인터루드",
     "별먼지의인터루드"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16183,9 +16174,13 @@
    "aliases": [
     "달빛",
     "월양 달빛",
-    "츠키아카리"
+    "츠키아카리",
+    "월양-달빛",
+    "달빛 츠키아카리",
+    "월양 츠키아카리",
+    "월양 - 달빛"
    ],
-   "count": 2,
+   "count": 3,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16208,7 +16203,10 @@
    "aliases": [
     "미래예상도 2",
     "미래 예상도 투",
-    "미래 예상도 이"
+    "미래 예상도 이",
+    "미래 예상도 2",
+    "미래예상도 투",
+    "미라이 요소즈 투"
    ],
    "count": 2,
    "has_kanji": true,
@@ -16223,7 +16221,7 @@
     "미래의 지도",
     "앞날 지도"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16263,7 +16261,7 @@
     "오늘 만개한 내 컬러",
     "오늘,만개한내색!"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16317,7 +16315,7 @@
     "낙원의 도시",
     "파라다이스 도시"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16383,7 +16381,7 @@
     "물색 멜로디",
     "물빛멜로디"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16397,7 +16395,7 @@
     "눈물의 무코우",
     "눈물의저편"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16410,7 +16408,7 @@
     "로맨틱 비행",
     "낭만 플라이트"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16424,7 +16422,7 @@
     "눈물 입맞춤",
     "눈물의키스"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16463,7 +16461,7 @@
     "불씨앗",
     "화종"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16504,7 +16502,7 @@
     "호박색 마을 상하이게의 아침",
     "호박색거리,상하이게의아침"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16545,7 +16543,7 @@
     "병명 사랑병",
     "병명사랑앓이"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16559,7 +16557,7 @@
     "하얀 사랑하는 사람들",
     "하얀연인들"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16626,7 +16624,7 @@
     "축제일",
     "페스티벌"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16652,7 +16650,7 @@
     "소라",
     "창공"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16679,7 +16677,7 @@
     "등신대의 사랑 노래",
     "등신대의러브송"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16692,7 +16690,7 @@
     "언약",
     "약속해"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16719,7 +16717,7 @@
     "근사한 주말을",
     "멋진주말을!"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16745,7 +16743,7 @@
     "유대",
     "인연줄"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16875,7 +16873,7 @@
     "말은 안 하지만 말이야",
     "말하진않지만말이야."
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16887,7 +16885,7 @@
     "죄 갚음",
     "속죄 노래"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16901,7 +16899,7 @@
     "빨간 스위트 피",
     "붉은스위트피"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16920,7 +16918,7 @@
    "source": "setlist"
   },
   {
-   "ja": "農夫と神様~大きなイチモツ~",
+   "ja": "農夫と神様〜大きなイチモツ〜",
    "ko": "농부와 신님~커다란 그놈~",
    "artist": "どぶろっく",
    "aliases": [
@@ -16968,7 +16966,7 @@
     "은색비행선",
     "실버 비행선"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -16992,7 +16990,7 @@
     "냄비랩",
     "냄비 힙합"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -17006,7 +17004,7 @@
     "비 그친 뒤 미래",
     "비그친뒤의미래"
    ],
-   "count": 2,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -17059,7 +17057,7 @@
     "바람 대기 제트",
     "바람기다리는제트"
    ],
-   "count": 2,
+   "count": 1,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -17189,7 +17187,7 @@
     "쿠즈하 착한 아이로 있을 수 있잖아",
     "테키토료쿠 착한 아이"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -17202,7 +17200,7 @@
     "쿠즈하 우쭐대기",
     "테키토료쿠 우쭐"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -17240,7 +17238,7 @@
     "루나",
     "*루나 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -17253,7 +17251,7 @@
     "아마",
     "아마도일 거야"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -17267,7 +17265,7 @@
     "신처럼 보이네",
     "*신같네"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -17346,7 +17344,7 @@
     "2억 4천만의 눈동자",
     "2억4천만개의눈동자"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -17359,7 +17357,7 @@
     "서른하나",
     "삼일"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -17372,7 +17370,7 @@
     "서른둘",
     "삼이"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -17424,7 +17422,7 @@
     "5센티미터",
     "다섯 센티"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -17463,7 +17461,7 @@
     "여든여덟",
     "팔팔"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -17475,7 +17473,7 @@
     "이콜 러브",
     "러브 이콜"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -17561,7 +17559,7 @@
     "다이스키데 다이키라이",
     "악시아~정말좋아서정말싫어~"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -17667,7 +17665,7 @@
     "올 라잇 하트캐치 프리큐어",
     "올라잇!하트캐치프리큐어!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -17771,13 +17769,17 @@
    "source": "setlist"
   },
   {
-   "ja": "BAE / 「BaNG!!!」",
+   "ja": "BaNG!!!",
    "ko": "베이 / 「뱅!!!」",
    "artist": "Paradox Live（パラライ）",
    "aliases": [
     "베이 뱅",
     "배 뱅",
-    "뱅 베이"
+    "뱅 베이",
+    "베이 / 「뱅!!!」",
+    "뱅",
+    "빵!",
+    "뱅!!!"
    ],
    "count": 1,
    "has_kanji": false,
@@ -17910,18 +17912,6 @@
     "버즈 러브 볼택션",
     "버즈러브",
     "버즈 사랑 볼택션"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "BaNG!!!",
-   "ko": "뱅!!!",
-   "artist": "BAE",
-   "aliases": [
-    "뱅",
-    "빵!"
    ],
    "count": 1,
    "has_kanji": false,
@@ -18126,7 +18116,7 @@
     "버닝 하츠 불꽃 엔젤",
     "버닝하츠~불꽃의엔젤~"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -18158,19 +18148,6 @@
    "source": "setlist"
   },
   {
-   "ja": "Butter‐fly",
-   "ko": "버터플라이",
-   "artist": "",
-   "aliases": [
-    "버터 플라이",
-    "나비",
-    "버터플라이 곡"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "CATCH ME feat. MAH (SiM)",
    "ko": "캐치 미 피처링 마 (심)",
    "artist": "THE ORAL CIGARETTES",
@@ -18178,19 +18155,6 @@
     "캐치 미",
     "캐치미",
     "나를 잡아"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "CHANGE THE WORLD",
-   "ko": "체인지 더 월드",
-   "artist": "",
-   "aliases": [
-    "체인지더월드",
-    "세상을 바꿔",
-    "체인지 월드"
    ],
    "count": 1,
    "has_kanji": false,
@@ -18257,7 +18221,7 @@
     "치어즈",
     "치어스 곡"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -18271,7 +18235,7 @@
     "츄츄츄 연구중",
     "츄츄츄연구중!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -18352,20 +18316,6 @@
    "source": "setlist"
   },
   {
-   "ja": "Cagayake! GIRLS",
-   "ko": "카가야케! 걸즈",
-   "artist": "桜高軽音部",
-   "aliases": [
-    "카가야케 걸즈",
-    "빛나라 걸즈",
-    "카가야케걸즈",
-    "카가야케!걸즈"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "CandyDance",
    "ko": "캔디댄스",
    "artist": "",
@@ -18412,7 +18362,7 @@
     "행복을 나르며",
     "행복 운반"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -18437,19 +18387,6 @@
     "캐치유 캐치미",
     "너를 잡고 나를 잡아",
     "캐치유캐치미"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "Catch tha Moment",
-   "ko": "캐치 다 모먼트",
-   "artist": "",
-   "aliases": [
-    "캐치 더 모먼트",
-    "순간을 잡아",
-    "캐치다모먼트"
    ],
    "count": 1,
    "has_kanji": false,
@@ -18593,7 +18530,7 @@
     "협주곡 겨울 라르고",
     "겨울 라르고 피아노 바이올린"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -18743,20 +18680,6 @@
    "source": "setlist"
   },
   {
-   "ja": "DADDY!DADDY!DO!",
-   "ko": "대디! 대디! 두!",
-   "artist": "鈴木雅之",
-   "aliases": [
-    "대디 대디 두",
-    "아빠 아빠 해",
-    "대디대디두",
-    "대디!대디!두!"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "DAN DAN 心魅かれてく",
    "ko": "점점 마음이 끌려가",
    "artist": "FIELD OF VIEW",
@@ -18764,9 +18687,11 @@
     "점점 마음이 끌려",
     "점점마음이끌려가",
     "점점 마음 끌려가",
-    "단단마음이끌려가"
+    "단단마음이끌려가",
+    "점점 마음이 끌려가",
+    "단단 마음이 끌려가"
    ],
-   "count": 1,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -18780,20 +18705,6 @@
    ],
    "count": 1,
    "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "DANDAN心魅かれてく",
-   "ko": "점점 마음이 끌려가",
-   "artist": "FIELD OF VIEW",
-   "aliases": [
-    "단단 마음이 끌려가",
-    "점점 마음 끌려가",
-    "점점 마음이 끌려",
-    "점점마음이끌려가"
-   ],
-   "count": 1,
-   "has_kanji": true,
    "source": "setlist"
   },
   {
@@ -18927,19 +18838,6 @@
    "source": "setlist"
   },
   {
-   "ja": "Daydream cafe",
-   "ko": "데이드림 카페",
-   "artist": "Petit Rabbit's",
-   "aliases": [
-    "데이 드림 카페",
-    "백일몽 카페",
-    "데이드림카페"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "De Lu Lu #VOLTACTION",
    "ko": "드 루 루 #볼택션",
    "artist": "",
@@ -18988,7 +18886,7 @@
     "디어프린스",
     "디어프린스~테니스의왕자님들에게~"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -19002,7 +18900,7 @@
     "스다라부시",
     "데마에칸의노래(스다라부시"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -19026,21 +18924,7 @@
     "디파처스 너에게 보내는 사랑의 노래",
     "출발 너에게 보내는 사랑 노래"
    ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
-   "ja": "Departurse〜あなたにおくるアイの歌〜",
-   "ko": "디파처스 ~너에게 보내는 사랑의 노래~",
-   "artist": "EGOIST",
-   "aliases": [
-    "디파처스 너에게 보내는 사랑 노래",
-    "디파쳐스 너에게 보내는 사랑의 노래",
-    "출발 너에게 보내는 사랑의 노래",
-    "디파처스~너에게보내는사랑의노래~"
-   ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -19079,7 +18963,7 @@
     "다이아몬드 도시 불빛",
     "다이아몬드시티라이츠"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -19352,7 +19236,7 @@
     "펀펀 원더풀 데이즈",
     "펀☆펀☆원더풀데이즈!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -19363,19 +19247,6 @@
    "aliases": [
     "팔코 팔코",
     "팔코"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "Fall in love",
-   "ko": "폴 인 러브",
-   "artist": "Suiet",
-   "aliases": [
-    "폴인러브",
-    "사랑에 빠져",
-    "사랑에 빠지다"
    ],
    "count": 1,
    "has_kanji": false,
@@ -19490,7 +19361,7 @@
     "풀 카운트",
     "풀카운트 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -19661,19 +19532,6 @@
    "source": "setlist"
   },
   {
-   "ja": "Gimme × Gimme",
-   "ko": "기미 × 기미",
-   "artist": "八王子P",
-   "aliases": [
-    "기미기미",
-    "기미 기미",
-    "기미×기미"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "Ginger",
    "ko": "진저",
    "artist": "TOMOO",
@@ -19724,7 +19582,7 @@
     "신은 알고 있어 전조 버전",
     "갓노우즈전조버전"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -19739,22 +19597,8 @@
     "갓노우즈스즈미야하루히히라노아야",
     "갓노우즈.../스즈미야하루히(히라노아야"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
-   "source": "setlist"
-  },
-  {
-   "ja": "Good morning, Polar Night",
-   "ko": "굿 모닝, 폴라 나이트",
-   "artist": "yukkedoluce feat. 初音ミク",
-   "aliases": [
-    "굿 모닝 폴라 나이트",
-    "좋은 아침 극야",
-    "굿모닝폴라나이트",
-    "굿모닝,폴라나이트"
-   ],
-   "count": 1,
-   "has_kanji": false,
    "source": "setlist"
   },
   {
@@ -19941,7 +19785,7 @@
     "손 들어 로프마오 첫 라이브",
     "핸즈업로프마오퍼스트라이브"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -20050,7 +19894,7 @@
     "안녕 일하는 사람",
     "헬로워커"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -20245,7 +20089,7 @@
     "나는 원해 너도 원해 로프마오 첫 라이브",
     "아이워너유워너로프마오퍼스트라이브"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -20320,7 +20164,7 @@
     "이치게키일격",
     "이치게키 일격"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -20381,7 +20225,7 @@
     "잼잼 오리지널 곡",
     "잼잼오리지널곡"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -20393,7 +20237,7 @@
     "정열적인 소년",
     "정열적보이"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -20473,7 +20317,7 @@
     "칸조본딩",
     "칸조본딩(감정본딩)"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -20514,7 +20358,7 @@
     "쿄우미 타이니 오늘처럼",
     "쿄우미타이니(오늘처럼)"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -20621,18 +20465,6 @@
    "source": "setlist"
   },
   {
-   "ja": "LOVERS",
-   "ko": "러버스",
-   "artist": "sumika",
-   "aliases": [
-    "연인들",
-    "러버즈"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "LOVEずっきゅん",
    "ko": "러브 즛큥",
    "artist": "相対性理論",
@@ -20679,7 +20511,7 @@
     "랙핵럭핵",
     "랙핵(럭핵)"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -20744,9 +20576,12 @@
    "artist": "ROUND TABLE featuring Nino",
    "aliases": [
     "너와 함께 있게 해줘",
-    "렛미비위드유"
+    "렛미비위드유",
+    "렛 미 비 위드 유",
+    "너와 함께하게 해줘",
+    "렛 미 비 위드유"
    ],
-   "count": 1,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -20785,7 +20620,7 @@
     "렛츠 고 스마일 프리큐어",
     "렛츠고!스마일프리큐어!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -20799,7 +20634,7 @@
     "인생은 한 번이옵니다",
     "라이프이즈원스데소로라이프이즈원스이옵니다"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -21230,7 +21065,7 @@
     "미드 나이트 오모리 모토키",
     "미드나이트/오모리모토키("
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -21650,16 +21485,19 @@
    "source": "setlist"
   },
   {
-   "ja": "One more time one more chance/ 山崎まさよし",
+   "ja": "One more time, One more chance / 山崎まさよし",
    "ko": "원 모어 타임 원 모어 찬스 / 야마자키 마사요시",
    "artist": "",
    "aliases": [
     "원 모어 타임 원 모어 찬스 야마자키 마사요시",
     "한 번 더, 한 번 더 기회 야마자키 마사요시",
     "원모어타임원모어찬스야마자키마사요시",
-    "원모어타임원모어찬스/야마자키마사요시"
+    "원모어타임원모어찬스/야마자키마사요시",
+    "원 모어 타임 원 모어 찬스 / 야마자키 마사요시",
+    "원모어타임,원모어찬스/야마자키마사요시",
+    "원 모어 타임, 원 모어 찬스/ 야마자키 마사요시"
    ],
-   "count": 1,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -21693,38 +21531,12 @@
    "source": "setlist"
   },
   {
-   "ja": "One more time,One more chance/ 山崎まさよし",
-   "ko": "원 모어 타임, 원 모어 찬스/ 야마자키 마사요시",
-   "artist": "",
-   "aliases": [
-    "원 모어 타임 원 모어 찬스 야마자키 마사요시",
-    "한 번 더, 한 번 더 기회 야마자키 마사요시",
-    "원모어타임원모어찬스야마자키마사요시",
-    "원모어타임,원모어찬스/야마자키마사요시"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "Orange Sapphire",
    "ko": "오렌지 사파이어",
    "artist": "城ヶ崎莉嘉、諸星きらり、城ヶ崎美嘉、本田未央、赤城みりあ",
    "aliases": [
     "주황 사파이어",
     "오렌지사파이어"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "Orion",
-   "ko": "오리온",
-   "artist": "米津玄師",
-   "aliases": [
-    "오리온 별",
-    "오리온자리"
    ],
    "count": 1,
    "has_kanji": false,
@@ -22185,12 +21997,14 @@
    "source": "setlist"
   },
   {
-   "ja": "RIKA",
+   "ja": "リカ",
    "ko": "리카",
    "artist": "SIX LOUNGE",
    "aliases": [
     "리이카",
-    "리카 노래"
+    "리카 노래",
+    "리카",
+    "리 카"
    ],
    "count": 1,
    "has_kanji": false,
@@ -22231,7 +22045,7 @@
     "레인스톱스굿바이니오피",
     "래인 스톱스 굿 바이 니오피"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -22437,7 +22251,7 @@
     "리지기 라이크 언 익스 플로전",
     "리지기|라이크언익스플로전"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -22479,18 +22293,6 @@
    "source": "setlist"
   },
   {
-   "ja": "Rolling Star",
-   "ko": "롤링 스타",
-   "artist": "Yui",
-   "aliases": [
-    "구르는 별",
-    "롤링스타"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "Roman -Ranman~浪漫爛漫~",
    "ko": "로망 -란만~낭만난만~",
    "artist": "海志漢",
@@ -22500,7 +22302,7 @@
     "로망란만낭만난만",
     "로망-란만~낭만난만~"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -22744,7 +22546,7 @@
     "계절들 볼택션 풀 버전은 관련 동영상에서",
     "시즌스볼택션풀버전"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -22808,7 +22610,7 @@
     "알고있는편지",
     "알고있는 편지"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -22970,18 +22772,6 @@
    "aliases": [
     "작은 세상",
     "스몰월드"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "Snow Fairy",
-   "ko": "스노우 페어리",
-   "artist": "FUNKIST",
-   "aliases": [
-    "눈 요정",
-    "스노우페어리"
    ],
    "count": 1,
    "has_kanji": false,
@@ -23162,7 +22952,7 @@
     "슈퍼 스타 아유무 이마즈",
     "슈퍼스타아유무이마즈"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -23397,7 +23187,7 @@
     "디엔터테이너",
     "디 엔터 테이너"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -23609,20 +23399,6 @@
    "source": "setlist"
   },
   {
-   "ja": "UNSEEN TRASURES",
-   "ko": "언신 트레저즈",
-   "artist": "甲斐田晴",
-   "aliases": [
-    "언신 트레저스",
-    "언신 트레져스",
-    "보이지 않는 보물",
-    "언신트라저스"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "Umapyoi Densetsu",
    "ko": "우마뾰이 전설",
    "artist": "！",
@@ -23723,7 +23499,7 @@
     "진짜 매직 피치",
     "마지 매직 피치"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -23773,22 +23549,11 @@
    "aliases": [
     "바이올렛스노우",
     "보랏빛 눈",
-    "바이올렛 스노"
+    "바이올렛 스노",
+    "바이올렛 스노우",
+    "보라색 눈"
    ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "Violet snow",
-   "ko": "바이올렛 스노우",
-   "artist": "",
-   "aliases": [
-    "바이올렛스노우",
-    "보라색 눈",
-    "바이올렛 스노"
-   ],
-   "count": 1,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -23799,31 +23564,6 @@
    "aliases": [
     "버추얼 투 라이브",
     "버추얼투라이브"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "Virtual to LIVE(",
-   "ko": "버추얼 투 라이브(",
-   "artist": "",
-   "aliases": [
-    "버추얼 투 라이브",
-    "버추얼투라이브",
-    "버추얼투라이브("
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "Virtual to Live",
-   "ko": "버추얼 투 라이브",
-   "artist": "にじさんじ",
-   "aliases": [
-    "버추얼투라이브",
-    "가상에서 라이브로"
    ],
    "count": 1,
    "has_kanji": false,
@@ -23887,7 +23627,7 @@
     "승자 고쥬저",
     "위너!고쥬저!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -23940,7 +23680,7 @@
     "우리는 팝스타",
     "위아팝스타(위아팝스타)"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -23979,7 +23719,7 @@
     "웬 유 위시 어폰 스타",
     "웬유위시어폰어스타"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -23995,18 +23735,6 @@
    ],
    "count": 1,
    "has_kanji": true,
-   "source": "setlist"
-  },
-  {
-   "ja": "Whenever you are",
-   "ko": "웬에버 유 아",
-   "artist": "ONE OK ROCK",
-   "aliases": [
-    "언제든 네가 있을 때",
-    "웬에버유아"
-   ],
-   "count": 1,
-   "has_kanji": false,
    "source": "setlist"
   },
   {
@@ -24029,7 +23757,7 @@
     "와일드캔디",
     "야생 사탕"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -24065,18 +23793,6 @@
    "aliases": [
     "위닝샷",
     "승리의 샷"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "Wonder NeverLand",
-   "ko": "원더 네버랜드",
-   "artist": "にじさんじ",
-   "aliases": [
-    "원더네버랜드",
-    "경이로운 네버랜드"
    ],
    "count": 1,
    "has_kanji": false,
@@ -24129,7 +23845,7 @@
     "워크 호시마치 스이세이 쿠즈하",
     "워크/호시마치스이세이×쿠즈하"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -24165,9 +23881,11 @@
    "aliases": [
     "응원",
     "옐!",
-    "외침"
+    "외침",
+    "옐",
+    "외쳐"
    ],
-   "count": 1,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -24206,19 +23924,6 @@
     "유앤아이돌",
     "너와 아이돌",
     "유&아이돌"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "Yell",
-   "ko": "옐",
-   "artist": "いきものがかり",
-   "aliases": [
-    "응원",
-    "옐!",
-    "외쳐"
    ],
    "count": 1,
    "has_kanji": false,
@@ -24337,7 +24042,7 @@
     "투큐트",
     "[투큐트!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -24428,18 +24133,6 @@
    "source": "setlist"
   },
   {
-   "ja": "calc.",
-   "ko": "캘크.",
-   "artist": "ジミーサムP",
-   "aliases": [
-    "캘크",
-    "계산"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "champagne de weekend!!︎",
    "ko": "샴페인 드 위켄드!!",
    "artist": "LIGHT",
@@ -24449,7 +24142,7 @@
     "샴페인드위켄드",
     "샴페인드위켄드!!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -24702,19 +24395,6 @@
    "source": "setlist"
   },
   {
-   "ja": "let me be with you",
-   "ko": "렛 미 비 위드 유",
-   "artist": "ROUND TABLE feat.Nino",
-   "aliases": [
-    "렛미비위드유",
-    "너와 함께하게 해줘",
-    "렛 미 비 위드유"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "let's get it started",
    "ko": "렛츠 겟 잇 스타티드",
    "artist": "ILUNA",
@@ -24772,7 +24452,7 @@
     "럴",
     "그리고 우리들은"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -24838,7 +24518,7 @@
     "미스 유",
     "미스유..."
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -24942,46 +24622,6 @@
    "source": "setlist"
   },
   {
-   "ja": "pretender",
-   "ko": "프리텐더",
-   "artist": "",
-   "aliases": [
-    "척하는 사람",
-    "프리텐더 노래"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "rain stops, good bye",
-   "ko": "레인 스톱스, 굿 바이",
-   "artist": "におP feat. 初音ミク",
-   "aliases": [
-    "레인 스톱스 굿바이",
-    "비가 그치면 안녕",
-    "레인스톱스 굿바이",
-    "레인스톱스,굿바이"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "rain stops,good-bye",
-   "ko": "레인 스톱스, 굿바이",
-   "artist": "におP",
-   "aliases": [
-    "레인스톱스 굿바이",
-    "비가 그치고 안녕",
-    "레인 스톱스 굿 바이",
-    "레인스톱스,굿바이"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "resonance",
    "ko": "레조넌스",
    "artist": "T.M.Revolution",
@@ -25003,7 +24643,7 @@
     "세이 마이 네임 짝사랑",
     "세이마이네임의짝사랑"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -25016,20 +24656,6 @@
     "비밀 기지 네가 준 것",
     "시크릿 베이스 존",
     "시크릿베이스~네가준것~존"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
-   "ja": "secret base~君がくれたもの~",
-   "ko": "시크릿 베이스 ~네가 준 것~",
-   "artist": "ZONE",
-   "aliases": [
-    "시크릿베이스 네가 준 것",
-    "비밀기지 네가 준 것",
-    "시크릿 베이스 네가 준 것",
-    "시크릿베이스~네가준것~"
    ],
    "count": 1,
    "has_kanji": true,
@@ -25194,7 +24820,7 @@
     "에튀드 작품 십 번 십이 번",
     "쇼팽 혁명 에튀드"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -25212,14 +24838,18 @@
    "source": "setlist"
   },
   {
-   "ja": "☆ 6. ポジティブ☆ダンスタイム",
+   "ja": "ポジティブ☆ダンスタイム",
    "ko": "☆ 6. 포지티브☆댄스 타임",
    "artist": "Positive Dance Time (with はにぼむちらし (Umise Yotsuha 🍀 & Nagisa Trout 🐟🍴",
    "aliases": [
     "포지티브 댄스 타임",
     "포지티브 댄스타임",
     "긍정 댄스 타임",
-    "☆6.포지티브☆댄스타임"
+    "☆6.포지티브☆댄스타임",
+    "☆ 6. 포지티브☆댄스 타임",
+    "포지티브댄스타임",
+    "포지티브☆댄스타임",
+    "포지티브☆댄스 타임"
    ],
    "count": 1,
    "has_kanji": false,
@@ -25238,7 +24868,7 @@
    "source": "setlist"
   },
   {
-   "ja": "♡ 1. ぱぺっとかふぇ",
+   "ja": "ぱぺっとかふぇ / Puppet Cafe",
    "ko": "♡ 1. 퍼펫 카페",
    "artist": "Puppet Cafe",
    "aliases": [
@@ -25252,7 +24882,7 @@
    "source": "setlist"
   },
   {
-   "ja": "♡ 7. キラキラDaydream",
+   "ja": "キラキラDaydream / Kira Kira Daydream",
    "ko": "♡ 7. 키라키라 데이드림",
    "artist": "Kira Kira Daydream (with Tsukino Mito 🐰",
    "aliases": [
@@ -25329,7 +24959,7 @@
     "혼자서 살 수 있을 것 같아",
     "「혼자서도살수있을것같아」라니그거말이야,칭찬하는거야?"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -25356,7 +24986,7 @@
     "즐거웠어요",
     "즐거웠다"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -25369,7 +24999,7 @@
     "초강력",
     "슈퍼 최강"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -25461,7 +25091,7 @@
     "백십오만 킬로의 필름",
     "니지 지티에이 필름"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -25528,7 +25158,7 @@
     "오토메 해부",
     "소녀 해부 일절 후렴"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -25541,7 +25171,7 @@
     "오토메 해부",
     "소녀 해부 데코"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -25554,7 +25184,7 @@
     "신경 쓰지 마",
     "돈트마인드미 볼택션 커버"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -25567,7 +25197,7 @@
     "안 되는 태양",
     "이케나이 타이요"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -25580,7 +25210,7 @@
     "죠죠 피의 운명",
     "그 피의 운명"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -25593,7 +25223,7 @@
     "스페셜메들리 볼택션 커버",
     "특별 메들리"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -25607,7 +25237,7 @@
     "세라 문타로 볼택션",
     "【라이브퍼포먼스】세라☆문타로#볼택션커버(『비욘드』#볼타3주년)"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -25620,7 +25250,7 @@
     "톤데모원더즈",
     "엉뚱한 원더즈"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -25633,7 +25263,7 @@
     "번쩍임",
     "섬광 볼택션 커버"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -25646,7 +25276,7 @@
     "마음을 따라가",
     "팔로우유어하트 카가미 하야토"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -25836,7 +25466,7 @@
     "줘 줘 크레이지",
     "쿠레쿠레!크레이지"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -25900,7 +25530,7 @@
     "파판파 블루 서머 데이즈",
     "파판파 푸른 여름날"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -25966,7 +25596,7 @@
     "최강무적 넘버원",
     "승리의노래~최강무적넘버원~"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -26192,7 +25822,7 @@
     "우리는 지금 안에",
     "【남자고교생아이돌이】우리는지금속에서"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -26247,7 +25877,7 @@
     "사랑했었는데도",
     "아이시테이타노니"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -26261,7 +25891,7 @@
     "아이츠코소가 테니스의 왕자님",
     "저녀석이야말로테니스의왕자님"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -26289,7 +25919,7 @@
     "붉은 언덕",
     "아카네언덕"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -26315,7 +25945,7 @@
     "아타시와 유레이",
     "나는유령"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -26342,20 +25972,6 @@
    ],
    "count": 1,
    "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "あなたのこと教えて",
-   "ko": "너에 대해 알려줘",
-   "artist": "キタニタツヤ",
-   "aliases": [
-    "너에 대해 가르쳐줘",
-    "당신에 대해 알려줘",
-    "너의 것을 알려줘",
-    "너에대해알려줘"
-   ],
-   "count": 1,
-   "has_kanji": true,
    "source": "setlist"
   },
   {
@@ -26473,22 +26089,11 @@
    "artist": "syudou",
    "aliases": [
     "아",
-    "아아 노래"
+    "아아 노래",
+    "아아"
    ],
    "count": 1,
    "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "あ一あ",
-   "ko": "아아",
-   "artist": "Syudou",
-   "aliases": [
-    "아",
-    "아아 노래"
-   ],
-   "count": 1,
-   "has_kanji": true,
    "source": "setlist"
   },
   {
@@ -26542,7 +26147,7 @@
     "이츠카노 시아와세",
     "언젠가의행복"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -26668,7 +26273,7 @@
     "이아루 팬클럽",
     "이얼팬클럽×겐즈키토지로"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -26700,25 +26305,17 @@
    "source": "setlist"
   },
   {
-   "ja": "うみがたり",
+   "ja": "うみたがり",
    "ko": "바다 이야기",
    "artist": "MARETU",
    "aliases": [
     "바다이야기",
     "우미가타리",
-    "바다의 이야기"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "うみたがり",
-   "ko": "우미타가리",
-   "artist": "MARETU",
-   "aliases": [
+    "바다의 이야기",
+    "바다 이야기",
     "바다 가고 싶어",
-    "우미타가리 노래"
+    "우미타가리 노래",
+    "우미타가리"
    ],
    "count": 1,
    "has_kanji": false,
@@ -26734,7 +26331,7 @@
     "좋잖아",
     "좋지아니한가"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -26842,19 +26439,6 @@
    "source": "setlist"
   },
   {
-   "ja": "おねがい!ダーリン",
-   "ko": "부탁해! 달링",
-   "artist": "ナナホシ管弦楽団",
-   "aliases": [
-    "부탁해 달링",
-    "오네가이 달링",
-    "부탁해!달링"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "おまめ戦隊ビビンビーン",
    "ko": "콩 전대 비빈빈",
    "artist": "花田ゆういちろう,小野あつこ,小林よしひさ,上原りさ",
@@ -26891,7 +26475,7 @@
     "오요게 타이야키군",
     "헤엄쳐!붕어빵군"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -26932,7 +26516,7 @@
     "좋은 사람 카멜레온",
     "오히토요시 카멜레온"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -26959,7 +26543,7 @@
     "오키니메스마마 연구자조",
     "마음에드는대로연구자조"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -27064,7 +26648,9 @@
     "너도 나쁜 사람이라 다행",
     "너도 나쁜 사람이어서 다행이야",
     "키미모 와루이 히토데 요캇타",
-    "너도나쁜사람이라다행이야"
+    "너도나쁜사람이라다행이야",
+    "너도 나쁜 사람이라 다행이야",
+    "너도 나쁜 사람이라서 다행이야"
    ],
    "count": 1,
    "has_kanji": true,
@@ -27151,19 +26737,6 @@
    "source": "setlist"
   },
   {
-   "ja": "くりてぃかるぷりちー",
-   "ko": "크리티컬 프리티",
-   "artist": "iLiFE!",
-   "aliases": [
-    "크리티컬프리티",
-    "크리티칼 프리티",
-    "치명적으로 예뻐"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "くれくれ!CRAZY",
    "ko": "줘 줘! 크레이지",
    "artist": "甲斐田晴",
@@ -27173,7 +26746,7 @@
     "줘 줘 크레이지",
     "줘줘!크레이지"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -27215,7 +26788,7 @@
     "코노 세카이데 미츠케타 모노",
     "이세상에서찾은것"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -27406,20 +26979,6 @@
    "source": "setlist"
   },
   {
-   "ja": "しんでしまうとはなさけない!",
-   "ko": "죽어버리다니 한심해!",
-   "artist": "じーざすP feat. 鏡音リン・鏡音レン",
-   "aliases": [
-    "죽어버리다니 한심하네",
-    "죽다니 한심해",
-    "신데시마우토와 나사케나이",
-    "죽어버리다니한심해!"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "じぶんROCK",
    "ko": "자신 록",
    "artist": "ONE OK ROCK",
@@ -27441,7 +27000,7 @@
     "스킷",
     "좋아해!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -27454,7 +27013,7 @@
     "스킷 초버전",
     "좋아 초버전"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -27466,7 +27025,7 @@
     "스프레아다이어리",
     "스프레아 일기"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -27479,7 +27038,7 @@
     "언제나",
     "즛토"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -27533,7 +27092,7 @@
     "그걸 애정이라 부른다면",
     "그걸사랑이라부른다면"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -27616,7 +27175,7 @@
     "그렇잖아",
     "그렇지요"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -27661,20 +27220,6 @@
    "source": "setlist"
   },
   {
-   "ja": "ちゅ、多様性",
-   "ko": "쪽, 다양성",
-   "artist": "ano",
-   "aliases": [
-    "쪽 다양성",
-    "뽀뽀, 다양성",
-    "입맞춤, 다양성",
-    "쪽,다양성"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "ちゅ、多様性。",
    "ko": "쪽, 다양성",
    "artist": "ano",
@@ -27682,9 +27227,10 @@
     "쪽 다양성",
     "뽀뽀, 다양성",
     "입맞춤, 다양성",
-    "쪽,다양성"
+    "쪽,다양성",
+    "쪽, 다양성"
    ],
-   "count": 1,
+   "count": 2,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -27738,7 +27284,7 @@
     "정신없던 여름",
     "정신없는여름."
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -27765,7 +27311,7 @@
     "데비 엔 리버시블 링",
     "데비와엔 리버시블링"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -27779,7 +27325,7 @@
     "이웃집토토로 록 편",
     "이웃집토토로록편"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -27793,7 +27339,7 @@
     "이웃집토토로 무한 전조편",
     "이웃집토토로무한전조편"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -27834,7 +27380,7 @@
     "머뭇거림 레시피",
     "망설임 조리법"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -27847,7 +27393,7 @@
     "톤톤 마에",
     "톤톤마에!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -27859,7 +27405,7 @@
     "도로롱",
     "도론 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -27986,18 +27532,6 @@
    "source": "setlist"
   },
   {
-   "ja": "にぎにぎにじたうん",
-   "ko": "니기니기 니지타운",
-   "artist": "にじさんじ",
-   "aliases": [
-    "니기니기니지타운",
-    "니기니기 니지 타운"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "にじ",
    "ko": "무지개",
    "artist": "ケロポンズ",
@@ -28073,7 +27607,7 @@
     "인간은 좋아",
     "인간은참좋아"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -28114,7 +27648,7 @@
     "시작 날",
     "시작의날"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -28127,7 +27661,7 @@
     "출발의 속도",
     "시작의속도"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -28167,7 +27701,7 @@
     "멀리 떨어진 너에게 파트 원",
     "떨어진 너에게 파트 원"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -28180,7 +27714,7 @@
     "파펫 카페",
     "인형 카페"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -28273,7 +27807,7 @@
     "친구가 되고싶어",
     "친구 하고 싶어"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -28286,7 +27820,7 @@
     "블루베리 열차",
     "블루 베리트레인"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -28419,7 +27953,7 @@
     "포카포카한 별",
     "포근포근한별"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -28443,7 +27977,7 @@
     "마츠리",
     "페스티벌"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -28519,7 +28053,7 @@
     "메니슈키 러시슈",
     "메니슈키러시슈"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -28561,7 +28095,7 @@
     "못테케 세일러복",
     "가져가!세일러복"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -28600,7 +28134,7 @@
     "모후룬 롤",
     "모후룬롤 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -28761,7 +28295,7 @@
     "와이 와이 와이 와이 와이 와이",
     "와-이와이와이와이와이와이!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -28851,7 +28385,7 @@
     "아이돌 위드아웃 켄모치토야",
     "아이돌위드아웃켄모치토야"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -28865,7 +28399,7 @@
     "아이돌이어서 다행이야",
     "아이돌이라다행이야."
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -28891,7 +28425,7 @@
     "아이돌 라이브코스터",
     "아이돌라이브코스터!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -28953,7 +28487,7 @@
     "아오이이로",
     "푸른 색"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -29029,7 +28563,7 @@
     "내일의빛",
     "아시타노 히카리"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -29067,7 +28601,7 @@
     "어택 개그 만화 보기 좋은 날",
     "어택!개그만화보기좋은날"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -29178,7 +28712,7 @@
     "어메이징그레이스",
     "놀라운 은혜"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -29252,7 +28786,7 @@
     "안드로메다안드로메다",
     "안드로메다"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -29288,7 +28822,7 @@
     "불신자들",
     "언빌리버즈 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -29327,7 +28861,7 @@
     "이케나이 태양 삼",
     "이케나이태양3"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -29341,7 +28875,7 @@
     "이케나이 태양 사",
     "안되는태양4"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -29355,7 +28889,7 @@
     "나쁜태양 오",
     "나쁜태양5"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -29368,7 +28902,7 @@
     "이치고 쇼트케이크",
     "딸기쇼트케이크"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -29381,7 +28915,7 @@
     "순수한 블루",
     "이노센트 파랑"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -29544,7 +29078,7 @@
     "외계인들",
     "에일리언즈 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -29647,7 +29181,7 @@
     "엔비 캣 워크",
     "엔비캣워크/토마"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -29661,7 +29195,7 @@
     "에브리데이 꿈",
     "에브리데이드림"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -29674,7 +29208,7 @@
     "에이전트 밤을 간다",
     "에이전트밤을가다"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -29700,20 +29234,6 @@
     "어른블루",
     "성인 블루",
     "오토나 블루"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "オトナルホウヘ→",
-   "ko": "소리 나는 쪽으로→",
-   "artist": "Goose house",
-   "aliases": [
-    "소리가 나는 쪽으로",
-    "소리 나는 쪽에",
-    "소리나는 쪽으로",
-    "소리나는쪽으로→"
    ],
    "count": 1,
    "has_kanji": false,
@@ -29779,7 +29299,7 @@
     "오페라 스페이스오페라",
     "오페라!스페이스오페라!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -29804,7 +29324,7 @@
     "유일한 외로운 영광",
     "온리 론리글로리"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -29828,7 +29348,7 @@
     "카오틱라이버",
     "혼돈의 라이버"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -29847,28 +29367,17 @@
    "source": "setlist"
   },
   {
-   "ja": "カタオモイ/ Aimer",
+   "ja": "カタオモイ / Aimer",
    "ko": "짝사랑/ 에메",
    "artist": "",
    "aliases": [
     "카타오모이 에메",
     "외사랑 에메",
-    "짝사랑 에메"
+    "짝사랑 에메",
+    "짝사랑/ 에메",
+    "짝사랑/에메"
    ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "カタオモイ/Aimer",
-   "ko": "짝사랑/에메",
-   "artist": "",
-   "aliases": [
-    "카타오모이 에메",
-    "외사랑 에메",
-    "짝사랑 에메"
-   ],
-   "count": 1,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -29893,7 +29402,7 @@
     "까눌레",
     "카눌레 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -29955,7 +29464,7 @@
     "남친 주드 커버",
     "남친의주드커버"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -30021,7 +29530,7 @@
     "키스 한 번으로",
     "키스하나로"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -30089,7 +29598,7 @@
     "너와 아이돌 프리큐어 라이트업",
     "너와아이돌프리큐어♪라이트업!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -30102,7 +29611,7 @@
     "너 침략자",
     "키미 인베이더"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -30199,18 +29708,6 @@
    "source": "setlist"
   },
   {
-   "ja": "キューティ一ハニー",
-   "ko": "큐티 하니",
-   "artist": "前川陽子",
-   "aliases": [
-    "큐티허니",
-    "귀여운 허니"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "キュートなキューたい",
    "ko": "큐트한 큐타이",
    "artist": "CUTIE STREET",
@@ -30231,7 +29728,7 @@
     "반짝 반짝 데이드림",
     "키라키라 데이드림"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -30256,7 +29753,7 @@
     "키라메키 라리",
     "반짝반짝 라리"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -30280,7 +29777,7 @@
     "키리토리 센",
     "절취선"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -30292,7 +29789,7 @@
     "킹슬레이어",
     "왕 살해자"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -30320,7 +29817,7 @@
     "기미 혁명",
     "기미!레볼루션"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -30358,7 +29855,7 @@
     "기타에게 홀딱 반했어",
     "기타에게푹빠졌어"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -30421,7 +29918,7 @@
     "개성 강한 에이코 오래된 시계2",
     "개성강한에이코고시계2"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -30584,7 +30081,7 @@
     "겟타반반",
     "겟타 반반 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -30761,7 +30258,7 @@
     "사쿠라 너에게 에무",
     "사쿠라키미니에무"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -30775,7 +30272,7 @@
     "사마라바",
     "사마라바!#볼택션"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -30944,28 +30441,14 @@
    "source": "setlist"
   },
   {
-   "ja": "シャカビーチ~Laka Laka La~",
-   "ko": "샤카비치~라카 라카 라~",
-   "artist": "UVERworld",
-   "aliases": [
-    "샤카비치 라카 라카 라",
-    "샤카 비치 라카 라카 라",
-    "샤카비치",
-    "샤카비치~라카라카라~"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "シャルル/バルーン",
+   "ja": "シャルル / バルーン",
    "ko": "샤를/발룬",
    "artist": "",
    "aliases": [
     "샤를",
     "샤를 발룬"
    ],
-   "count": 1,
+   "count": 2,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -31040,7 +30523,7 @@
     "시력 검사",
     "시료쿠켄사"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -31090,7 +30573,7 @@
     "따라 부르기 진화론",
     "싱얼롱진화론"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -31152,7 +30635,7 @@
     "재스민 꽃",
     "재스민 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -31165,7 +30648,7 @@
     "잭팟 새드걸",
     "대박 새드 걸"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -31183,20 +30666,6 @@
    "source": "setlist"
   },
   {
-   "ja": "ジャンキーナイトオーケストラ",
-   "ko": "정키 나이트 오케스트라",
-   "artist": "すりぃ",
-   "aliases": [
-    "정키나이트 오케스트라",
-    "정키 밤 오케스트라",
-    "정키 나이트오케스트라",
-    "정키나이트오케스트라"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "ジョジョ ~その血の運命",
    "ko": "죠죠 ~그 피의 운명",
    "artist": "富永TOMMY弘明",
@@ -31205,7 +30674,7 @@
     "죠죠 피의 운명",
     "죠죠~그피의운명"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -31218,7 +30687,7 @@
     "죠죠 피의 기억",
     "죠죠 그 피의 기억 엔드 오브 더 월드"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -31231,7 +30700,7 @@
     "죠죠 피의 운명",
     "죠죠~그피의운명"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -31256,7 +30725,7 @@
     "스키키라이",
     "좋아해싫어해"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -31281,7 +30750,7 @@
     "스타 블랙게이저",
     "스타블랙게이저"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -31317,7 +30786,7 @@
     "곧게",
     "곧은"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -31343,7 +30812,7 @@
     "스노 매직판타지",
     "스노매직판타지"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -31407,7 +30876,7 @@
     "슬로우 다우너",
     "슬로우다우너×류셴"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -31523,7 +30992,7 @@
     "센치",
     "센티미터 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -31611,7 +31080,7 @@
     "탄포포단에 들어가자",
     "민들레단에들어가자!!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -31673,7 +31142,7 @@
     "더블라리아트",
     "더블 래리어트"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -31700,7 +31169,7 @@
     "춤곡을 함께",
     "댄스넘버를함께"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -31803,7 +31272,7 @@
     "츄루리라 츄루리라 다다다",
     "츄루리라츄루리라닷닷다!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -31921,7 +31390,7 @@
     "테트리스 댄스",
     "테트리스+춤춰보았다"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -31947,7 +31416,7 @@
     "테레카쿠시 사춘기",
     "부끄럼숨기는사춘기"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -31983,7 +31452,7 @@
     "디지 디지",
     "디지디지 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -32010,19 +31479,6 @@
    ],
    "count": 1,
    "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "デリへル呼んだら君が来た",
-   "ko": "데리헬 불렀더니 네가 왔다",
-   "artist": "ナナホシ管弦楽団",
-   "aliases": [
-    "데리헬 불렀더니 너가 왔다",
-    "데리헬을 불렀더니 네가 왔다",
-    "데리헬불렀더니네가왔다"
-   ],
-   "count": 1,
-   "has_kanji": true,
    "source": "setlist"
   },
   {
@@ -32059,7 +31515,7 @@
     "투티",
     "투티! 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -32097,7 +31553,7 @@
     "삼각형",
     "트라이앵글러 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -32109,7 +31565,7 @@
     "트래픽잼",
     "교통 체증"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -32159,19 +31615,6 @@
    "aliases": [
     "교리",
     "독트린 노래"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "ドコノコキノコ",
-   "ko": "도코노코 키노코",
-   "artist": "横山だいすけ,三谷たくみ",
-   "aliases": [
-    "도코노코키노코",
-    "어디 버섯",
-    "도코노코 버섯"
    ],
    "count": 1,
    "has_kanji": false,
@@ -32251,7 +31694,7 @@
     "별똥별",
     "흐르는 별"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -32276,7 +31719,7 @@
     "주먹밥 코시히카리 하루",
     "니기리메시코시히카리→하루"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -32289,7 +31732,7 @@
     "냐스의 노래",
     "나옹의노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -32302,7 +31745,7 @@
     "냐스의 발라드",
     "나옹의발라드"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -32326,7 +31769,7 @@
     "열반",
     "니르바나 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -32393,7 +31836,7 @@
     "네토게 폐인 슈프레히콜",
     "넷게임폐인슈프레히콜"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -32443,7 +31886,7 @@
     "하이터치 메모리",
     "하이파이브 추억"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -32522,7 +31965,7 @@
     "해피 머티리얼",
     "행복 머티리얼"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -32548,7 +31991,7 @@
     "꽃동그라미 센세이션",
     "하나마루 감각"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -32601,7 +32044,7 @@
     "행복",
     "해피니스 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -32615,7 +32058,7 @@
     "햄토리 톳토코우타1",
     "햄타로톳토코우타1"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -32628,7 +32071,7 @@
     "햄토리 톳토코우타2",
     "하무타로톳토코우타2"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -32683,19 +32126,6 @@
    "source": "setlist"
   },
   {
-   "ja": "ハレ晴れユカイ",
-   "ko": "하레하레 유카이",
-   "artist": "SOS団",
-   "aliases": [
-    "하레하레유카이",
-    "맑음 맑음 유쾌",
-    "맑음 맑음 유카이"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "ハレ晴レユカイ(カフェアレンジVer.サビのみ",
    "ko": "하레하레 유카이(카페 어레인지 버전 후렴만",
    "artist": "",
@@ -32716,7 +32146,7 @@
     "헬로",
     "하로 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -32783,7 +32213,7 @@
     "심장의 주장",
     "하트의주장"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -32924,7 +32354,7 @@
     "파판파 느긋한 어쿠스틱",
     "파판파 블루 여름날"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -32974,7 +32404,7 @@
     "퍼펙트생명",
     "완벽한 생명"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -33026,7 +32456,7 @@
     "빛을 향해",
     "빛에게"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -33039,7 +32469,7 @@
     "빛을 향해",
     "빛 쪽으로"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -33218,7 +32648,7 @@
     "비이바",
     "해리"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -33306,7 +32736,7 @@
     "피시스토리",
     "물고기 이야기"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -33318,19 +32748,7 @@
     "피날레",
     "최종막"
    ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "フォニィ",
-   "ko": "포니",
-   "artist": "ツミキ",
-   "aliases": [
-    "가짜",
-    "포니 노래"
-   ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -33381,7 +32799,7 @@
     "풀 카운트 로프마오 라이브",
     "풀카운트 라이브"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -33522,7 +32940,7 @@
     "파란 빛 요코하마",
     "블루라이트요코하마"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -33548,7 +32966,7 @@
     "붐바 본",
     "붐바본!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -33573,7 +32991,7 @@
     "플라스틱러브",
     "플라스틱 사랑"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -33606,19 +33024,6 @@
    "source": "setlist"
   },
   {
-   "ja": "プリキュア5スマイルGO!GO!",
-   "ko": "프리큐어 5 스마일 고! 고!",
-   "artist": "工藤真由",
-   "aliases": [
-    "프리큐어 오 스마일 고고",
-    "프리큐어5 스마일 고고",
-    "프리큐어 파이브 스마일 고고"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "プレゼント",
    "ko": "프레젠트",
    "artist": "JITTERIN' JINN",
@@ -33638,7 +33043,7 @@
     "프리퍼레이드",
     "예비 퍼레이드"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -33711,7 +33116,7 @@
     "헤테로 스타시스",
     "이종항상성"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -33767,18 +33172,6 @@
    "source": "setlist"
   },
   {
-   "ja": "ペテルギウス",
-   "ko": "베텔게우스",
-   "artist": "優里",
-   "aliases": [
-    "베텔기우스",
-    "베텔게우스 노래"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "ホウキ雲/RYTHEM",
    "ko": "빗자루 구름/리듬",
    "artist": "",
@@ -33811,7 +33204,7 @@
     "호문쿨루스 커버",
     "인조인간 커버"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -33905,20 +33298,6 @@
    "source": "setlist"
   },
   {
-   "ja": "ポジティブ☆ダンスタイム",
-   "ko": "포지티브☆댄스 타임",
-   "artist": "キノシタ",
-   "aliases": [
-    "포지티브 댄스 타임",
-    "포지티브댄스타임",
-    "긍정 댄스 타임",
-    "포지티브☆댄스타임"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "ポニーテールとシュシュ",
    "ko": "포니테일과 슈슈",
    "artist": "",
@@ -33928,7 +33307,7 @@
     "포니테일과 머리끈",
     "포니테일과슈슈"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -33952,7 +33331,7 @@
     "마그마그라그라",
     "마그마 흔들흔들"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -33977,7 +33356,7 @@
     "진짜 매직 피치",
     "마지 매직 복숭아"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -34066,7 +33445,7 @@
     "해양 파랑을 따라",
     "마린블루를따라"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -34245,7 +33624,7 @@
     "멜랑콜리 정키",
     "우울 정키"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -34407,7 +33786,7 @@
     "질투의 답",
     "질투의대답"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -34433,7 +33812,7 @@
     "야미타이걸",
     "병든 소녀"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -34512,7 +33891,7 @@
     "꿈의 깃",
     "꿈의날개"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -34590,7 +33969,7 @@
     "요도바시 카메라 곡",
     "요도바시카메라의노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -34628,7 +34007,7 @@
     "사자",
     "라이온 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -34678,7 +34057,7 @@
     "라피스 라줄리",
     "청금석"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -34754,7 +34133,7 @@
     "라무네 음료",
     "라무네 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -34798,18 +34177,6 @@
    "source": "setlist"
   },
   {
-   "ja": "リカ",
-   "ko": "리카",
-   "artist": "SIX LOUNGE",
-   "aliases": [
-    "리 카",
-    "리카 노래"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
    "ja": "リナリア",
    "ko": "리나리아",
    "artist": "",
@@ -34817,7 +34184,7 @@
     "리나 리아",
     "리나리아 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -34855,7 +34222,7 @@
     "리리리리 불타는 밤",
     "리리리리★버닝나이트"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -34866,20 +34233,6 @@
    "aliases": [
     "린다린다",
     "린다 린다 노래"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "ルカルカ☆ナイトフィーバー",
-   "ko": "루카루카☆나이트 피버",
-   "artist": "samfree",
-   "aliases": [
-    "루카루카 나이트 피버",
-    "루카루카나이트피버",
-    "루카루카 밤 열기",
-    "루카루카☆나이트피버"
    ],
    "count": 1,
    "has_kanji": false,
@@ -34921,7 +34274,7 @@
     "룬이 피카 빛나면",
     "룬이반짝빛나면"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -34947,7 +34300,7 @@
     "레이메이 요츠하",
     "레이메이×우미세요츠하"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -34971,7 +34324,7 @@
     "로코로션",
     "로코 로션 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -34997,7 +34350,7 @@
     "록맨의 테마 바람을 꿰뚫어",
     "록맨의테마~바람을꿰뚫고~"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -35023,7 +34376,7 @@
     "긴 희망 필리아",
     "롱호프필리아"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -35088,7 +34441,7 @@
     "동전 하나 준 브라이드",
     "원 코인 준 브라이드"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": false,
    "source": "setlist"
   },
@@ -35099,19 +34452,6 @@
    "aliases": [
     "원더 러스트",
     "방랑벽"
-   ],
-   "count": 1,
-   "has_kanji": false,
-   "source": "setlist"
-  },
-  {
-   "ja": "ワールズエンドダンスホール",
-   "ko": "월즈 엔드 댄스홀",
-   "artist": "wowaka",
-   "aliases": [
-    "월즈엔드댄스홀",
-    "세계의 끝 댄스홀",
-    "월드 엔드 댄스홀"
    ],
    "count": 1,
    "has_kanji": false,
@@ -35187,7 +34527,7 @@
     "일도 요란",
     "한 칼 요란"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -35212,7 +34552,7 @@
     "일격 니지페스",
     "일격 니지 페스"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -35225,7 +34565,7 @@
     "다 함께 내는 목소리",
     "일제히내는목소리"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -35357,7 +34697,7 @@
     "세카이노 만나카오 아루쿠",
     "세상의한가운데를걷는다"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -35384,7 +34724,7 @@
     "세카이와 우츠쿠시이 하즈난다",
     "세상은아름다울텐데"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -35438,7 +34778,7 @@
     "마루노우치미제라블",
     "마루노우치 미제라블 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -35451,7 +34791,7 @@
     "난무 멜로디",
     "란부노 멜로디"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -35490,7 +34830,7 @@
     "히카라비타 버스 히토츠",
     "바싹마른버스하나"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -35686,7 +35026,7 @@
     "오늘밤은 부기백",
     "콘야와 부기 백"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -35771,20 +35111,6 @@
    "source": "setlist"
   },
   {
-   "ja": "倍倍ファイト!",
-   "ko": "바이바이 파이트!",
-   "artist": "CANDY TUNE",
-   "aliases": [
-    "바이바이 파이트",
-    "배배 파이트",
-    "바이바이 화이토",
-    "바이바이파이트!"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "僕たちの歌",
    "ko": "우리들의 노래",
    "artist": "佐香 智久",
@@ -35792,7 +35118,7 @@
     "우리들의노래",
     "보쿠타치노 우타"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -35806,7 +35132,7 @@
     "보쿠니 데키루 코토",
     "내가할수있는것"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -35820,7 +35146,7 @@
     "보쿠니 메로리",
     "나에게푹빠져"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -35902,7 +35228,7 @@
     "보쿠라",
     "우리 모두"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -35957,7 +35283,7 @@
     "보쿠라와 이마노 나카데",
     "우리는지금그속에서"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -35985,7 +35311,7 @@
     "야사시이 히토니 나라나케레바",
     "다정한사람이되지않으면"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -36075,7 +35401,7 @@
     "젠부 키미가 이타카라 싯탄다",
     "전부네가있었기에알았어"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -36089,7 +35415,7 @@
     "젠부 유메닷타",
     "전부꿈이었어!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -36179,7 +35505,7 @@
     "보켄데쇼데쇼",
     "모험이지그렇지?"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -36219,7 +35545,7 @@
     "후유가 하지마루요",
     "겨울이시작돼"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -36259,7 +35585,7 @@
     "겨울 우유",
     "후유노 미루쿠"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -36286,7 +35612,7 @@
     "냉중화 시작했어요",
     "냉중화요리시작했습니다"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -36352,19 +35678,6 @@
     "전전전세 래드윔프스",
     "전전전생",
     "젠젠젠세"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
-   "ja": "創世のアクエリオン",
-   "ko": "창세의 아쿠에리온",
-   "artist": "AKINO",
-   "aliases": [
-    "창세의아쿠엘리온",
-    "창세 아쿠엘리온",
-    "소세이노 아쿠엘리온"
    ],
    "count": 1,
    "has_kanji": true,
@@ -36460,7 +35773,7 @@
     "유샤 우미세 요츠하",
     "용사×우미세요츠하"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -36499,7 +35812,7 @@
     "고야노 마치아와세",
     "한밤중의약속"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -36672,7 +35985,7 @@
     "귀여워지고싶어",
     "카와이쿠 나리타이"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -36834,7 +36147,7 @@
     "카나에타이 코토바카리",
     "이루고싶은것뿐"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -36848,7 +36161,7 @@
     "카나와나이토 이우 코토",
     "이루어지지않는다는것"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -36888,7 +36201,7 @@
     "키미가 쿠레타 나츠",
     "네가준여름"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -36997,7 +36310,7 @@
     "키미노 마마데",
     "너인채로"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -37023,7 +36336,7 @@
     "키미와 토모다치",
     "너는친구"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -37054,20 +36367,6 @@
    "source": "setlist"
   },
   {
-   "ja": "君も悪い人でよかった",
-   "ko": "너도 나쁜 사람이라 다행이야",
-   "artist": "ピノキオピー",
-   "aliases": [
-    "너도 나쁜 사람이라서 다행이야",
-    "너도 나쁜 사람이어서 다행이야",
-    "키미모 와루이 히토데 요캇타",
-    "너도나쁜사람이라다행이야"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "君ダメは手癖で弾くもんちゃうぞもっとやれ",
    "ko": "키미다메는 손버릇으로 치는 게 아니야 더 해라",
    "artist": "",
@@ -37091,7 +36390,7 @@
     "너 사랑 캘린더",
     "너와사랑캘린더"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -37115,7 +36414,7 @@
     "고백라이벌선언",
     "코쿠하쿠 라이벌 센겐"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -37129,7 +36428,7 @@
     "코쿠하쿠 라이벌 센겐 우토",
     "고백라이벌선언×우토케이키"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -37143,7 +36442,7 @@
     "코쿠하쿠비요리 데스",
     "고백하기좋은날,이에요!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -37160,19 +36459,6 @@
    "source": "setlist"
   },
   {
-   "ja": "命に嫌われている",
-   "ko": "목숨에게 미움받고 있어",
-   "artist": "カンザキイオリ",
-   "aliases": [
-    "생명에게 미움받고 있어",
-    "이노치니 키라와레테이루",
-    "목숨에게미움받고있어"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "命に嫌われている。(?)/カンザキイオリ",
    "ko": "목숨에게 미움받고 있어.",
    "artist": "",
@@ -37182,7 +36468,7 @@
     "이노치니 키라와레테이루 칸자키",
     "목숨에게미움받고있어."
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -37556,7 +36842,7 @@
     "요루가 아케루요",
     "날이밝아와"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -37596,7 +36882,7 @@
     "요루와 네무레루카이",
     "밤은잠들수있니?"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -37627,19 +36913,6 @@
    "source": "setlist"
   },
   {
-   "ja": "夜空。feat.ハジ→",
-   "ko": "밤하늘. 피처링 하지→",
-   "artist": "miwa",
-   "aliases": [
-    "밤하늘 하지",
-    "밤하늘 피처링 하지",
-    "요조라 하지"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "夜空ノムコウSMAP",
    "ko": "밤하늘 저편 스맵",
    "artist": "Yozora no Mukou",
@@ -37660,7 +36933,7 @@
     "유메노 츠보미",
     "꿈의꽃봉오리"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -37738,7 +37011,7 @@
     "소중한보물상자",
     "다이지나 타카라바코"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -37898,20 +37171,6 @@
    "source": "setlist"
   },
   {
-   "ja": "太陽系ディスコ [毎日ワンコーラス投稿]",
-   "ko": "태양계 디스코 [매일 원코러스 투고]",
-   "artist": "ナユタン星人",
-   "aliases": [
-    "태양계디스코",
-    "태양계 디스코 매일 원코러스",
-    "타이요케이 디스코",
-    "태양계디스코[매일원코러스투고]"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "失恋ソング沢山聴いて泣いてばかりの私はもう",
    "ko": "실연송 잔뜩 듣고 울기만 하는 나는 이제",
    "artist": "りりあ。",
@@ -37947,7 +37206,7 @@
     "죠시카이 에브리데이",
     "여자회에브리데이!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -37986,7 +37245,7 @@
     "너무 좋아서 멸해",
     "스키스기테 메츠"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38065,7 +37324,7 @@
     "망상질환걸 커버",
     "모소싯칸 걸"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38297,7 +37556,7 @@
     "사요코",
     "사요코 미키토"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38309,7 +37568,7 @@
     "소년과로봇",
     "쇼넨토 로봇토"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38322,7 +37581,7 @@
     "소년과 마법 로봇",
     "쇼넨토 마호노 로봇토"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38349,7 +37608,7 @@
     "시마비토누 타카라",
     "섬사람의보물"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38362,7 +37621,7 @@
     "섬노래",
     "섬의 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38375,7 +37634,7 @@
     "가케노 우에노 포뇨",
     "벼랑위의포뇨"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38400,7 +37659,7 @@
     "호테이손 로프마오 라이브",
     "호테이손 로프마오"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38452,7 +37711,7 @@
     "토코나츠 스카이스크레이퍼",
     "한여름★스카이스크레이퍼 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38514,7 +37773,7 @@
     "겁쟁이몽블랑",
     "요와무시 몽블랑"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38557,20 +37816,6 @@
    "source": "setlist"
   },
   {
-   "ja": "心拍数 # 0822",
-   "ko": "심박수 # 0822",
-   "artist": "蝶々P feat. 初音ミク",
-   "aliases": [
-    "심박수 영팔이이",
-    "심박수 공팔이이",
-    "신파쿠수 영팔이이",
-    "심박수#0822"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "心拍数#0822/蝶々P",
    "ko": "심박수#0822/초초피",
    "artist": "",
@@ -38579,7 +37824,7 @@
     "심박수공팔이이",
     "신파쿠수 초초"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38707,7 +37952,7 @@
     "코이스루 포춘쿠키",
     "사랑하는포춘쿠키(어렴풋이기억)"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38760,7 +38005,7 @@
     "코이노 게키다사 젯초",
     "사랑의엄청촌스러운절정!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38812,7 +38057,7 @@
     "코이오 시타노와",
     "사랑을한것은"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38838,7 +38083,7 @@
     "코이노 유쿠에",
     "사랑의행방"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38928,7 +38173,7 @@
     "코이이로 에너지",
     "사랑빛에너지"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -38954,7 +38199,7 @@
     "하즈카시이카 세이슌와",
     "부끄러운가청춘은"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39058,7 +38303,7 @@
     "아이니 데키루 코토와 마다 아루카이",
     "사랑이할수있는일은아직있을까"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39122,7 +38367,7 @@
     "사랑의 말 쓰리",
     "아이코토바 산"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39148,7 +38393,7 @@
     "감정 본딩 로프마오",
     "칸조 본딩"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39173,7 +38418,7 @@
     "신고 마마노 오하 록쿠",
     "신고마마의오하록"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39199,7 +38444,7 @@
     "처단하겠어요",
     "세이바이 이타스"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39292,7 +38537,7 @@
     "하이케이 열다섯의 그대에게",
     "편지〜삼가아뢰옵니다열다섯의그대에게〜"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39387,7 +38632,7 @@
     "보쿠사츠 천사 도쿠로짱",
     "박살천사도쿠로짱"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39427,7 +38672,7 @@
     "새로운 세상",
     "새 세계"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39467,7 +38712,7 @@
     "떠나는 날에",
     "타비다치의 날에"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39561,7 +38806,7 @@
     "별 부스러기 비너스",
     "호시쿠즈 비너스"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39616,7 +38861,7 @@
     "슌카슈토",
     "사계절"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39644,7 +38889,7 @@
     "사이쿄의 오시",
     "최강의오시!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39729,20 +38974,6 @@
    "source": "setlist"
   },
   {
-   "ja": "月陽 - ツキアカリ",
-   "ko": "월양 - 달빛",
-   "artist": "みきとP",
-   "aliases": [
-    "월양 달빛",
-    "달빛 츠키아카리",
-    "월양 츠키아카리",
-    "월양-달빛"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "有頂天ビバーチェ",
    "ko": "의기양양 비바체",
    "artist": "Last Note",
@@ -39798,19 +39029,6 @@
    "source": "setlist"
   },
   {
-   "ja": "未来予想図 II",
-   "ko": "미래예상도 2",
-   "artist": "DREAMS COME TRUE",
-   "aliases": [
-    "미래 예상도 이",
-    "미래예상도 투",
-    "미라이 요소즈 투"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "未来地図/ ST☆RISH",
    "ko": "미래 지도/ 스타리시",
    "artist": "",
@@ -39834,7 +39052,7 @@
     "혼키 봄버",
     "진심봄버!!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39847,7 +39065,7 @@
     "혼노",
     "본능 혼노"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39885,7 +39103,7 @@
     "도쿄서머세션",
     "도쿄 여름 세션"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39898,7 +39116,7 @@
     "도쿄 서머세션 오리히메 바르츠",
     "도쿄서머세션"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -39911,19 +39129,6 @@
     "도쿄여름세션 일인육역",
     "도쿄 서머 세션 혼자 여섯 역할",
     "도쿄서머세션(1인6역"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
-   "ja": "東京ティディベア",
-   "ko": "도쿄 테디베어",
-   "artist": "Neru",
-   "aliases": [
-    "도쿄테디베어",
-    "도쿄 테디 베어",
-    "도쿄 곰인형"
    ],
    "count": 1,
    "has_kanji": true,
@@ -39991,7 +39196,7 @@
     "물들어요",
     "물들어 가"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40044,7 +39249,7 @@
     "벚꽃의 비",
     "사쿠라노아메"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40058,7 +39263,7 @@
     "숲의 작은 식당",
     "숲속작은레스토랑"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40151,7 +39356,7 @@
     "제국화격단 격",
     "격!제국화격단"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40300,7 +39505,7 @@
     "수요일 약속",
     "스이요비의 약속"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40314,7 +39519,7 @@
     "얼음에 가두어",
     "얼음에가두고"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40327,7 +39532,7 @@
     "영원히 같이",
     "영원히 함께해"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40396,7 +39601,7 @@
     "영원한 불꽃놀이",
     "에이엔 하나비"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40436,7 +39641,7 @@
     "우타카타",
     "포말"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40517,7 +39722,7 @@
     "울보 남친",
     "나키무시 카레시"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40550,20 +39755,6 @@
    "source": "setlist"
   },
   {
-   "ja": "津軽海峡冬景色",
-   "ko": "쓰가루 해협 겨울 풍경",
-   "artist": "石川さゆり",
-   "aliases": [
-    "쓰가루해협 겨울 풍경",
-    "츠가루 해협 겨울 풍경",
-    "쓰가루 해협 겨울경치",
-    "쓰가루해협겨울풍경"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "流れ星キセキ",
    "ko": "유성 기적",
    "artist": "new generations [島村卯月 (CV: 大橋彩香)×渋谷凛 (CV: 福原綾香)×本田未央 (CV: 原 紗友里)]",
@@ -40572,7 +39763,7 @@
     "유성의 기적",
     "별똥별 기적"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40624,7 +39815,7 @@
     "우키요연무",
     "덧없는 세상 연무"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40663,7 +39854,7 @@
     "바다 유령",
     "우미의 유령"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40718,7 +39909,7 @@
     "나미다 서프라이즈",
     "눈물서프라이즈!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40825,7 +40016,7 @@
     "미조노쿠치 태양 족",
     "미조노쿠치 타이요조쿠"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40837,7 +40028,7 @@
     "게키도",
     "격렬한 움직임"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40874,7 +40065,7 @@
     "화장 곡",
     "카소곡"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40888,7 +40079,7 @@
     "하이이로와 아오",
     "회색과파랑(+스다마사키)"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40901,7 +40092,7 @@
     "뜨거운 스위치",
     "샤쿠네츠 스위치"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40926,7 +40117,7 @@
     "불꽃의운명",
     "불꽃 운명"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40951,7 +40142,7 @@
     "카라스",
     "까마귀 노래"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -40996,20 +40187,6 @@
    "source": "setlist"
   },
   {
-   "ja": "狂乱 HeyKids!!",
-   "ko": "광란 헤이 키즈!!",
-   "artist": "THE ORAL CIGARETTES",
-   "aliases": [
-    "광란 헤이키즈",
-    "광란 헤이 키즈",
-    "쿄란 헤이 키즈",
-    "광란헤이키즈!!"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "狐ノ嫁入リ",
    "ko": "여우의 시집가기",
    "artist": "OSTER project",
@@ -41017,19 +40194,6 @@
     "여우의시집가기",
     "여우 시집가기",
     "키츠네의 시집가기"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
-   "ja": "独りんぼエンヴィ",
-   "ko": "외톨이 엔비",
-   "artist": "koyori",
-   "aliases": [
-    "외톨이엔비",
-    "외톨이 질투",
-    "히토리보 엔비"
    ],
    "count": 1,
    "has_kanji": true,
@@ -41124,7 +40288,7 @@
     "남고생 둘이서 키스허그",
     "남자 고등학생 둘이 키스허그"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -41192,7 +40356,7 @@
     "플래티나디스코",
     "백금디스코/아라라기츠키히(이구치유카)플래티나디스코"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -41283,7 +40447,7 @@
     "한밤중의문",
     "한밤중 문"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -41376,7 +40540,7 @@
     "슈쿠사이 무스티벌",
     "축제!무스티벌"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -41403,7 +40567,7 @@
     "카미의 마니마니",
     "신의뜻대로/레루리리"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -41417,7 +40581,7 @@
     "카미아루 알고리즘",
     "카미아루알고리즘×하카세후유키"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -41457,7 +40621,7 @@
     "금지된놀이",
     "금지된 유희"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -41470,7 +40634,7 @@
     "복음",
     "후쿠인"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -41484,7 +40648,7 @@
     "내일 내가 죽는다면",
     "내가내일죽는다면-프로미스미"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -41512,7 +40676,7 @@
     "나는 우리",
     "나는,우리들은"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -42125,26 +41289,16 @@
    "source": "setlist"
   },
   {
-   "ja": "立ちあがリーヨ",
+   "ja": "立ち上がリーヨ",
    "ko": "일어서리요",
    "artist": "T-Pistonz",
    "aliases": [
     "일어서리요 노래",
     "일어나리요",
-    "타치아가리요"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
-   "ja": "立ち上がリーヨ",
-   "ko": "일어서리요",
-   "artist": "T-Pistonz+KMC",
-   "aliases": [
+    "타치아가리요",
+    "일어서리요",
     "일어서 리요",
-    "일어나 리요",
-    "타치아가리요"
+    "일어나 리요"
    ],
    "count": 1,
    "has_kanji": true,
@@ -42172,7 +41326,7 @@
     "동화미궁",
     "동화 미로"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -42252,7 +41406,7 @@
     "끈적한 남자의 십오년 네치네치",
     "집착계남자의15년네치네치"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -42265,7 +41419,7 @@
     "붉은색",
     "진홍"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -42406,7 +41560,7 @@
     "비색의하늘",
     "진홍빛 하늘"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -42418,7 +41572,7 @@
     "직녀와 아기",
     "오리히메와 베이비"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -42444,7 +41598,7 @@
     "아름다운 것들",
     "우츠쿠시키 모노"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -42495,7 +41649,7 @@
     "군청 찬가",
     "군청찬가오리히메바르츠"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -42724,7 +41878,7 @@
     "하나와 오도레야 이로하니호",
     "꽃은춤추어라이로하니호"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -42924,20 +42078,7 @@
     "반딧불의 빛",
     "호타루의 빛"
    ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
-   "ja": "蜜月アンドゥトロワ",
-   "ko": "밀월 앙두트루아",
-   "artist": "DATEKEN",
-   "aliases": [
-    "밀월앙두트루아",
-    "밀월 앙 두 트루아",
-    "신혼여행 앙두트루아"
-   ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -43119,7 +42260,7 @@
     "엄청 좋아",
     "엄청좋아!"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -43211,7 +42352,7 @@
     "역광 플뤼겔",
     "갸쿠코의 플뤼겔"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -43224,7 +42365,7 @@
     "안내자",
     "길 안내"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -43251,7 +42392,7 @@
     "길잡이",
     "표지판"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -43313,7 +42454,7 @@
     "스즈스즈",
     "방울방울"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -43395,7 +42536,7 @@
     "섬광 해버려 그런 가짜 따위",
     "섬광(쇼트)[해버려!그런가짜따위!]"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -43535,19 +42676,6 @@
    "source": "setlist"
   },
   {
-   "ja": "青",
-   "ko": "파랑",
-   "artist": "164",
-   "aliases": [
-    "아오",
-    "푸른색",
-    "파란색"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
    "ja": "青春",
    "ko": "청춘",
    "artist": "THE HIGH-LOWS",
@@ -43672,7 +42800,7 @@
     "카쿠메이 도중",
     "혁명 도중"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -43727,7 +42855,7 @@
     "네가이보시",
     "소망별"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -43769,7 +42897,7 @@
     "바람을 먹어",
     "바람을먹다"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -43782,7 +42910,7 @@
     "바람신",
     "바람의 신"
    ],
-   "count": 1,
+   "count": 0,
    "has_kanji": true,
    "source": "setlist"
   },
@@ -44758,20 +43886,6 @@
    "source": "existing572"
   },
   {
-   "ja": "secret base～君がくれたもの～",
-   "ko": "시크릿 베이스 ~네가 준 것~",
-   "artist": "ZONE",
-   "aliases": [
-    "시크릿 베이스",
-    "비밀 기지 네가 준 것",
-    "시크릿 베이스 네가 준 것",
-    "시크릿베이스~네가준것~"
-   ],
-   "count": 0,
-   "has_kanji": true,
-   "source": "existing572"
-  },
-  {
    "ja": "sister's noise",
    "ko": "시스터즈 노이즈",
    "artist": "fripSide",
@@ -44835,7 +43949,7 @@
     "그래도 되나요",
     "괜찮은건가요"
    ],
-   "count": 0,
+   "count": 4,
    "has_kanji": false,
    "source": "existing572"
   },
@@ -44968,7 +44082,7 @@
     "안녕, 또 언젠가",
     "안녕또언젠가"
    ],
-   "count": 0,
+   "count": 4,
    "has_kanji": false,
    "source": "existing572"
   },
@@ -45207,18 +44321,6 @@
     "생명의행진",
     "이노치노 마치",
     "목숨의 행진"
-   ],
-   "count": 0,
-   "has_kanji": false,
-   "source": "existing572"
-  },
-  {
-   "ja": "ウィーアー！",
-   "ko": "위 아",
-   "artist": "きただにひろし",
-   "aliases": [
-    "위아",
-    "우리는"
    ],
    "count": 0,
    "has_kanji": false,
@@ -45472,21 +44574,6 @@
    "source": "existing572"
   },
   {
-   "ja": "ハロ／ハワユ",
-   "ko": "하로/하와유",
-   "artist": "ナノウ",
-   "aliases": [
-    "하로하와유",
-    "헬로 하와유",
-    "안녕하와유",
-    "하로 하와유",
-    "안녕 어때"
-   ],
-   "count": 0,
-   "has_kanji": false,
-   "source": "existing572"
-  },
-  {
    "ja": "ハート",
    "ko": "하트",
    "artist": "あいみょん",
@@ -45567,7 +44654,7 @@
     "러브카",
     "사랑일까"
    ],
-   "count": 0,
+   "count": 4,
    "has_kanji": false,
    "source": "existing572"
   },
