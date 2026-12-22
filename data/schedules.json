@@ -798,5 +798,65 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261224_haru_xmaseve",
+    "ch": "haru",
+    "targets": [
+      "haru"
+    ],
+    "date": "2026-12-24",
+    "time": "미정",
+    "title": "크리스마스이브 방송 (시간 미정)",
+    "summary": "12/22 원신 방송 말미에 12/23은 쉬고 다음 방송은 12/24 크리스마스이브라고 예고했어요. 엄마가 크리스마스이브와 크리스마스에는 방송하라고 했다는 농담도 했고, 시작 시간은 정해지지 않았어요.",
+    "matchKeywords": [
+      "クリスマス",
+      "雑談",
+      "크리스마스"
+    ],
+    "url": "https://www.youtube.com/watch?v=URNSl1G6qSY",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261225_haru_xmas",
+    "ch": "haru",
+    "targets": [
+      "haru"
+    ],
+    "date": "2026-12-25",
+    "time": "미정",
+    "title": "크리스마스 방송 (시간 미정)",
+    "summary": "12/22 원신 방송 말미에 12/24 크리스마스이브에 이어 12/25 크리스마스에도 방송하겠다고 예고했어요. 시작 시간과 내용은 정해지지 않았고, 연말 12/31까지 방송할 가능성도 있다고 했어요.",
+    "matchKeywords": [
+      "クリスマス",
+      "雑談",
+      "크리스마스"
+    ],
+    "url": "https://www.youtube.com/watch?v=URNSl1G6qSY",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261223_sunny_maybe",
+    "ch": "sunny",
+    "targets": [
+      "sunny"
+    ],
+    "date": "2026-12-23",
+    "time": "미정",
+    "title": "방송 가능성 (확정 아님, 비슷한 시간대)",
+    "summary": "12/22 VSF 백룸 방송 말미에 내일(12/23) 비슷한 시간대에 뭔가 끼워 넣으려 해 보겠다고 했어요. 확정은 아니고, 크리스마스에도 뭔가 하고 싶지만 내용은 아직 정하지 못해 정해지는 대로 알리겠다고 했어요.",
+    "matchKeywords": [
+      "雑談",
+      "配信",
+      "방송"
+    ],
+    "url": "https://www.youtube.com/watch?v=cmmDPnUCjgo",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
