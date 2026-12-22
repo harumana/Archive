@@ -707,7 +707,9 @@
     "url": "https://www.youtube.com/watch?v=s_CNQWin2C0",
     "kind": "etc",
     "isCustom": true,
-    "isSchedule": true
+    "isSchedule": true,
+    "isLive": false,
+    "durationSec": 3785
   },
   {
     "id": "sched_20261224_taiga_night",
