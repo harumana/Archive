@@ -176,6 +176,9 @@ export function matchItem(it){
     const list = [S.curCh].concat(watchUnitIds(S.curCh));
     if (list.includes(it.ch)) return true;
     if (it.ch === S.curCh) return true;
+    /* 커스텀 미러 채널(yt_… ↔ isumi·reo …) 화면에서는 카탈로그 기본 채널 문서의 항목
+       (트위캐스 등)도 이 채널 것으로 본다. */
+    if (mine.includes(it.ch)) return true;
     if (watchUnitIds(S.curCh).includes(it.ch)) return true;
     if (Array.isArray(it.guests) && it.guests.some(g => mine.includes(g))) return true;
     return false;
@@ -285,6 +288,11 @@ function myChannelTabName(id){
 
 export function chLabel(it){
     const searching = !!(S.query && S.query.trim());
+    /* 커스텀 미러 채널(yt_… ↔ isumi·reo …) 화면에서는 카탈로그 기본 채널 문서의 항목
+       (트위캐스 등)도 이 채널 이름으로 표시한다. */
+    if (S.curCh && S.curCh !== 'all' && it.ch !== S.curCh && catalogAliasesOf(S.curCh).includes(it.ch)) {
+      return myChannelTabName(S.curCh);
+    }
     if (it.ch === 'collab') {
       const cols = collabLiversOf(it);
       if (cols.length) return '콜라보 · ' + cols.slice(0, searching ? 3 : 2).join(', ') + (searching && cols.length > 3 ? ` 외 ${cols.length - 3}` : '');

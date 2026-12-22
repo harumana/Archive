@@ -3,7 +3,7 @@
  * Nothing in here reads or writes runtime state.
  */
 
-export const APP_VERSION = 'v2.2.73';
+export const APP_VERSION = 'v2.2.74';
 
 export const APP_VER = appVerNumOf(APP_VERSION);
 
@@ -32,6 +32,11 @@ export const OGU_PERSONAL_IDS = ['isumi', 'ryuichiro', 'taiga', 'reo', 'yuno', '
 export const OGU_DEFAULT_FAV = ['isumi', 'ryuichiro', 'taiga', 'reo', 'yuno', 'facs', 'kuzuha', 'rhyzygy', 'splare', 'chronoir'];
 
 export const CATALOG_LIVER_IDS = new Set(PERSONAL_IDS.concat(OGU_PERSONAL_IDS));
+
+/* 두 프리셋의 기본 채널(JJOO·OGU 유닛 포함)과 개인 라이버 id 전체 — 다른 프리셋의
+   프리셋 라이버를 커스텀 유튜브 채널(yt_…)로 다시 추가했을 때 그 기본 카탈로그
+   문서(data/channels/<id>.json)를 공유하는 범위. */
+export const PRESET_CATALOG_IDS = new Set(JJOO_CHANNEL_IDS.concat(OGU_CHANNEL_IDS, PERSONAL_IDS, OGU_PERSONAL_IDS));
 
 export const DEFAULT_FAV = ['mana', 'haru', 'taiga', 'sunny', 'kanae'];
 

@@ -2,9 +2,10 @@
  * Catalog loading: channel and guest JSON documents plus the in-memory item index.
  */
 
-import { CATALOG_LIVER_IDS } from '../core/constants.js';
+import { CATALOG_LIVER_IDS, PRESET_CATALOG_IDS } from '../core/constants.js';
 import { builtinEnabled } from '../core/presets.js';
 import { S } from '../core/store.js';
+import { catalogIdForYt } from './channels.js';
 import { customCache } from './custom-videos.js';
 import { liveCache, registerLiveItems } from './live-cache.js';
 
@@ -43,24 +44,41 @@ export function registerItems(items){
     });
   }
 
+/* 카탈로그 채널 문서(data/channels/<id>.json) 읽기 — 같은 채널을 이미 읽었거나
+   읽는 중이면 그대로 돌려준다. 실패해도 다음 기회에 다시 시도할 수 있게 loadedCh 에는
+   성공했을 때만 넣는다. */
+function fetchChannelDoc(cat){
+    if (S.loadedCh.has(cat)) return Promise.resolve();
+    if (S.inflight['c:' + cat]) return S.inflight['c:' + cat];
+    const p = fetchJSON(`data/channels/${encodeURIComponent(cat)}.json`)
+      .then(doc => { registerItems(doc.items); S.loadedCh.add(cat); })
+      .catch(err => { console.warn('channel load fail', cat, err); })
+      .finally(() => { delete S.inflight['c:' + cat]; });
+    S.inflight['c:' + cat] = p;
+    return p;
+  }
+
 export function loadChannel(cid){
     if (!S.chMap[cid] || S.loadedCh.has(cid)) return Promise.resolve();
     if (S.inflight['c:' + cid]) return S.inflight['c:' + cid];
     const chMeta = S.chMap[cid];
     if (chMeta && chMeta.custom) {
-      const cache = customCache(chMeta.channelId);
-      if (cache) registerItems(cache.items);
-      S.loadedCh.add(cid);
-      return Promise.resolve();
+      const p = (async () => {
+        const cache = customCache(chMeta.channelId);
+        if (cache) registerItems(cache.items);
+        /* 커스텀 채널(yt_…)이 프리셋 라이버를 다시 추가한 채널이면 그 기본 채널 문서도
+           읽는다 — 트위캐스처럼 data/channels/<cat>.json 에만 있는 항목이 이 채널 화면과
+           ‘전체’에 뜨도록. 실패해도 커스텀 캐시 항목은 그대로 보인다. */
+        const cat = catalogIdForYt(chMeta.channelId || chMeta.ytChannelId || '');
+        if (builtinEnabled() && cat && cat !== cid && PRESET_CATALOG_IDS.has(cat)) await fetchChannelDoc(cat);
+      })().catch(err => { console.warn('custom channel load fail', cid, err); })
+        .finally(() => { S.loadedCh.add(cid); delete S.inflight['c:' + cid]; });
+      S.inflight['c:' + cid] = p;
+      return p;
     }
     const live = liveCache(cid);
     if (live) registerLiveItems(live.items);
-    const p = fetchJSON(`data/channels/${encodeURIComponent(cid)}.json`)
-      .then(doc => { registerItems(doc.items); S.loadedCh.add(cid); })
-      .catch(err => { console.warn('channel load fail', cid, err); })
-      .finally(() => { delete S.inflight['c:' + cid]; });
-    S.inflight['c:' + cid] = p;
-    return p;
+    return fetchChannelDoc(cid);
   }
 
 export function loadGuest(pid){

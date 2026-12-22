@@ -3,7 +3,7 @@
  * favourites, and per-channel scope loading.
  */
 
-import { CATALOG_LIVER_IDS, JJOO_CHANNEL_IDS, OGU_CHANNEL_IDS, PRESET_KEY } from '../core/constants.js';
+import { CATALOG_LIVER_IDS, JJOO_CHANNEL_IDS, OGU_CHANNEL_IDS, PRESET_CATALOG_IDS, PRESET_KEY } from '../core/constants.js';
 import { sheetBack } from '../core/dom.js';
 import { builtinEnabled, presetDefaultFav } from '../core/presets.js';
 import { S } from '../core/store.js';
@@ -242,6 +242,24 @@ function guestCatalogIdsFor(cid){
     const cat = c && catalogIdForYt(c.channelId || c.ytChannelId || '');
     if (cat && cat !== cid && CATALOG_LIVER_IDS.has(cat)) out.push(cat);
     return out;
+  }
+
+/* 수동 새로고침(↻)이 다시 읽을 카탈로그 채널 문서 id — 켜 둔 카탈로그 채널과,
+   커스텀 미러 채널(yt_… ↔ isumi·reo …)이 가리키는 기본 채널을 합집합으로 모은다. */
+export function catalogRefreshIds(){
+    if (!builtinEnabled()) return [];
+    const ids = new Set();
+    Array.from(S.loadedCh).forEach(id => { if (CATALOG_LIVER_IDS.has(id) && isChannelOn(id)) ids.add(id); });
+    const seen = new Set();
+    (S.fav || []).concat(Array.from(S.loadedCh)).forEach(cid => {
+      if (!cid || seen.has(cid)) return;
+      seen.add(cid);
+      const c = S.chMap[cid];
+      if (!c || !c.custom || !isChannelOn(cid)) return;
+      const cat = catalogIdForYt(c.channelId || c.ytChannelId || '');
+      if (cat && cat !== cid && PRESET_CATALOG_IDS.has(cat)) ids.add(cat);
+    });
+    return Array.from(ids);
   }
 
 export async function ensureScope(ch){

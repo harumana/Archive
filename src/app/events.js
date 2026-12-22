@@ -25,8 +25,8 @@ import { renderSetlistBrowse } from '../features/setlist.js';
 import { renderSettingsPage } from '../features/settings.js';
 import { closeSheet, closeYearMonthPicker, openYearMonthPicker, ymBack, ymSheetEl } from '../features/sheet.js';
 import { fetchJSON, registerItems } from '../services/api.js';
-import { isChannelOn, isMyChannelOn, isUpcoming } from '../services/channel-model.js';
-import { allChannelIds, ensureAll, ensureScope, mergeCustomChannels } from '../services/channels.js';
+import { isMyChannelOn, isUpcoming } from '../services/channel-model.js';
+import { allChannelIds, catalogRefreshIds, ensureAll, ensureScope, mergeCustomChannels } from '../services/channels.js';
 import { loadClips } from '../services/clips.js';
 import { driveConnected, drivePullThenPush, syncState } from '../services/drive.js';
 import { saveLedgerView } from '../services/ledger-store.js';
@@ -213,7 +213,7 @@ async function runRefresh(){
       try {
         const man = await fetchJSON('data/manifest.json').catch(() => null);
         if (man) S.manifest = man;
-        const ids = Array.from(S.loadedCh).filter(id => CATALOG_LIVER_IDS.has(id) && isChannelOn(id));
+        const ids = catalogRefreshIds();
         await Promise.all(ids.map(id => fetchJSON(`data/channels/${encodeURIComponent(id)}.json`)
           .then(doc => registerItems(doc.items))
           .catch(() => {})));
@@ -232,7 +232,7 @@ async function runRefresh(){
         const man = await fetchJSON('data/manifest.json').catch(() => null);
         if (man) S.manifest = man;
 
-        const ids = Array.from(S.loadedCh).filter(id => CATALOG_LIVER_IDS.has(id) && isChannelOn(id));
+        const ids = catalogRefreshIds();
         await Promise.all(ids.map(id => fetchJSON(`data/channels/${encodeURIComponent(id)}.json`)
           .then(doc => registerItems(doc.items))
           .catch(() => {})));
