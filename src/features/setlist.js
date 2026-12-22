@@ -398,7 +398,7 @@ function slgPerfSingers(p, ctx){
     if (names.length || curOn) return [];
     /* 가창자 정보가 없는 곡(내 구간·저장한 곡 등)은 방송 채널명으로 대신한다 */
     const ch = p.ch && S.chMap[p.ch];
-    const label = ch ? (shortName(ch) || tabName(ch) || ch.name || '') : '';
+    const label = ch ? (tabName(ch) || shortName(ch) || ch.name || '') : '';
     return label ? [{label: label, color: ch.color || '', rank: 1000, i: 0}] : [];
   }
 
