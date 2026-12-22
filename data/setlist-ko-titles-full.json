@@ -5,8 +5,8 @@
  "unique_setlist_titles": 3402,
  "existing_included": 572,
  "extra_existing_not_in_setlist": 231,
- "count": 3633,
- "kanji_count": 1700,
+ "count": 3632,
+ "kanji_count": 1699,
  "missing": [],
  "songs": [
   {
@@ -40925,20 +40925,6 @@
    "aliases": [
     "불꽃의운명",
     "불꽃 운명"
-   ],
-   "count": 1,
-   "has_kanji": true,
-   "source": "setlist"
-  },
-  {
-   "ja": "点猫の唄",
-   "ko": "점고양이의 노래",
-   "artist": "Mrs. GREEN APPLE",
-   "aliases": [
-    "점 고양이의 노래",
-    "점고양이 노래",
-    "텐네코의 노래",
-    "점고양이의노래"
    ],
    "count": 1,
    "has_kanji": true,
