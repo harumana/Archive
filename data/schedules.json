@@ -541,8 +541,9 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true,
-    "isLive": true,
-    "videoId": "lW-NJl2AYPQ"
+    "isLive": false,
+    "videoId": "lW-NJl2AYPQ",
+    "durationSec": 5086
   },
   {
     "id": "sched_20261221_2300_reo_stream",
