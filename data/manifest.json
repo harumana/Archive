@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-22T19:11:01+09:00",
- "generated": "2026-12-22T19:11:01+09:00",
- "total": 23137,
+ "updated": "2026-12-22T19:21:01+09:00",
+ "generated": "2026-12-22T19:21:01+09:00",
+ "total": 23139,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -25,7 +25,7 @@
   },
   "kanato": {
    "name": "후우라 카나토",
-   "count": 1253
+   "count": 1254
   },
   "seraph": {
    "name": "세라프 다즐가든",
@@ -101,7 +101,7 @@
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
-   "count": 42
+   "count": 43
   },
   "nagisatrout": {
    "name": "渚トラウト / Nagisa Trout【にじさんじ】",
