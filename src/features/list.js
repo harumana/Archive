@@ -4,6 +4,7 @@
 
 import { KIND_LABEL } from '../core/constants.js';
 import { epListEl, listCountEl, listTitleEl } from '../core/dom.js';
+import { isItemLive } from '../core/live-now.js';
 import { BM_SVG, PLACEHOLDER } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
@@ -36,7 +37,7 @@ export function epCardHtml(it, opt){
     const priv = isPrivateItem(it);
     const tStr = fmtTime(it.time);
     const dStr = fmtDur(it.duration);
-    const tagHtml = it.isLive
+    const tagHtml = isItemLive(it)
       ? `<span class="tag live">LIVE</span>`
       : it.isCustom
       ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`

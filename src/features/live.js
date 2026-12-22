@@ -6,15 +6,17 @@ import { SHORT_NAMES, TAB_NAMES } from '../core/constants.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
 import { GEAR_SVG, GLOBE_SVG, PLACEHOLDER, STAR_SVG } from '../core/icons.js';
 import { normalizeBlocked, toggleLiveBlock, visibleLiveStreams } from '../core/live-block.js';
+import { setLiveNowIds } from '../core/live-now.js';
 import { isMineStation, stationYtIds } from '../core/live-station.js';
+import { requestRender } from '../core/bus.js';
 import { capGuestLive, liveGuestLabel, liveNameList } from '../core/live-title.js';
 import { scheduleInDateWindow, scheduleIsMine, scheduleLiveInfo, scheduleVideoId } from '../core/schedule-live.js';
 import { S } from '../core/store.js';
-import { TODAY, esc, pad2 } from '../core/utils/format.js';
+import { TODAY, esc, isExternalManual, isYtUrl, pad2 } from '../core/utils/format.js';
 import { safeImgUrl, safeUrl } from '../core/utils/url.js';
 import { closeSheet } from './sheet.js';
 import { proxyBase } from '../services/custom-videos.js';
-import { isChannelOn } from '../services/channel-model.js';
+import { catalogAliasesOf, isChannelOn } from '../services/channel-model.js';
 import { catalogIdForYt } from '../services/channels.js';
 import { isUnitChannel, liveMineChannels, liveSourceTag, matchLiveChannel, matchLiveChannels } from '../services/live-match.js';
 import { LIVER_DICT, dictSearch } from '../services/liver-dict.js';
@@ -37,6 +39,7 @@ function liveMyMap(){
 
 function liveChName(item, map){
     if (item && item.schedName) return String(item.schedName).trim();
+    if (item && item.liveLabel) return String(item.liveLabel).trim();
     const c = map && map.get(item.chId);
     if (c) return String(c.alias || SHORT_NAMES[c.id] || c.name || '').trim();
     const gs = matchLiveChannels(item);
@@ -219,6 +222,59 @@ function scheduleActiveRailIds(nowMs){
     return out;
   }
 
+/* ── 외부 생방 항목(트위캐스 등) ──────────────────────────────────
+   data/channels/<id>.json 에는 유튜브 밖에서 지금 생방 중인 항목이 `isLive: true`
+   로 들어온다(트위캐스 등). 카탈로그 id(isumi)와 이 기기의 커스텀 미러 채널(yt_…)을
+   모두 이어, Holodex 유튜브 생방과 같은 상단 LIVE 바·왼쪽 레일 빨간 점에 올린다.
+   `isLive` 가 false 로 바뀌면(방송 종료 뒤 수집기 반영) 다음 렌더에서 바로 빠진다. */
+
+function liveChLabelOf(c){
+    if (!c) return '';
+    const cat = catalogIdForYt(c.channelId || c.ytChannelId || '') || c.id;
+    const nm = c.alias || TAB_NAMES[cat] || TAB_NAMES[c.id] || SHORT_NAMES[cat] || SHORT_NAMES[c.id] || c.name || '';
+    return String(nm).trim();
+  }
+
+/* 이 항목이 내 어느 채널 것인가 — 항목의 ch 와 targets 를 채널의 별칭
+   (커스텀 미러면 카탈로그 id 포함)과 맞춰 본다. */
+function externalLiveChannel(item, chans){
+    const keys = [item.ch].concat(Array.isArray(item.targets) ? item.targets : []).filter(Boolean);
+    if (!keys.length) return null;
+    for (let i = 0; i < chans.length; i++) {
+      const c = chans[i];
+      const aliases = catalogAliasesOf(c.id);
+      for (let j = 0; j < keys.length; j++) {
+        if (aliases.includes(keys[j])) return c;
+      }
+    }
+    return null;
+  }
+
+/* 지금 생방 중인 외부 항목들. `skipIds` 와 d.live·d.upcoming 에 같은 id 가 있으면
+   유튜브 생방으로 이미 올라온 것으로 보고 건너뛴다(중복 방지). */
+export function externalLiveItems(d, skipIds){
+    const skip = new Set(skipIds || []);
+    ((d && d.live) || []).forEach(x => { if (x && x.id) skip.add(x.id); });
+    ((d && d.upcoming) || []).forEach(x => { if (x && x.id) skip.add(x.id); });
+    const chans = liveMineChannels();
+    const out = [];
+    if (!chans.length || !S.items || typeof S.items.forEach !== 'function') return out;
+    S.items.forEach(it => {
+      if (!it || it.isLive !== true || !it.id || skip.has(it.id)) return;
+      const c = externalLiveChannel(it, chans);
+      if (!c) return;
+      out.push(Object.assign({}, it, {
+        chId: c.id,
+        liveLabel: liveChLabelOf(c),
+        extChannelId: c.id,
+        status: 'live',
+        views: Number(it.views) || 0
+      }));
+    });
+    const rank = id => { const i = (S.fav || []).indexOf(id); return i < 0 ? 999 : i; };
+    return out.sort((a, b) => rank(a.extChannelId) - rank(b.extChannelId) || String(a.id).localeCompare(String(b.id)));
+  }
+
 /* When the next schedule window opens or closes (epoch ms), for the timer. */
 function nextScheduleBoundary(nowMs){
     let next = Infinity;
@@ -253,8 +309,9 @@ function armLiveTimer(nowMs){
   }
 
 /* 방송 탭 레일의 라이브 빨간 점 — 지금 생방 중인 내 채널 id 들을 DOM 이벤트로 알려 준다.
-   상시(Station·24h) 스트림은 점을 계속 켜 두지 않는다. 일정에 걸린 외부 영상도 포함. */
-function publishRailLive(d, map, ids, schedRailIds){
+   상시(Station·24h) 스트림은 점을 계속 켜 두지 않는다. 일정에 걸린 외부 영상과
+   `isLive: true` 외부 생방(트위캐스 등)도 포함. */
+function publishRailLive(d, map, ids, schedRailIds, extLive){
     const out = [];
     const add = id => { if (id && out.indexOf(id) < 0) out.push(id); };
     (d.live || []).forEach(x => {
@@ -263,6 +320,7 @@ function publishRailLive(d, map, ids, schedRailIds){
       if (c && c.id) add(c.id);
     });
     (schedRailIds || []).forEach(add);
+    (extLive || []).forEach(x => add(x.extChannelId));
     try { document.dispatchEvent(new CustomEvent('archive:live', {detail: out})); } catch (e) {}
   }
 
@@ -308,6 +366,25 @@ function liveViews(n){ return Number(n) > 0 ? Number(n).toLocaleString('ko-KR') 
 function liveThumb(id){ return `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`; }
 
 function liveWatchUrl(id){ return `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`; }
+
+/* 유튜브 영상이 아닌 외부 생방(트위캐스 등) — manualUrl 로 나간다. */
+function liveIsExternal(item){
+    if (!item) return false;
+    if (isExternalManual(item)) return true;
+    if (item.manualUrl && !isYtUrl(item.manualUrl)) return true;
+    return !/^[A-Za-z0-9_-]{11}$/.test(String(item.id || ''));
+  }
+
+function liveHref(item){
+    if (liveIsExternal(item)) return item.manualUrl || item.url || '';
+    return liveWatchUrl(item.id);
+  }
+
+function liveImg(item){
+    if (item && item.thumb) return item.thumb;
+    if (liveIsExternal(item)) return '';
+    return liveThumb(item && item.id);
+  }
 
 async function loadLive(force){
     if (LIVE.loading) return;
@@ -404,7 +481,7 @@ export function renderLiveStrip(){
     const nowMs = Date.now();
     const d0 = LIVE.data;
     const schedReady = !!(LIVE.sched && LIVE.sched.at);
-    if (!d0 && !schedReady) {
+    if (!d0 && !schedReady && !externalLiveItems(null, []).length) {
       clearLiveTimer();
       const sig0 = LIVE.err ? 'fail' : 'loading';
       if (el.dataset.sig === sig0 && el.childElementCount) return;
@@ -420,7 +497,8 @@ export function renderLiveStrip(){
     const map = liveMyMap();
     const ids = liveMineIds(d, map);
     const schedLive = scheduleLiveItems(d, map, nowMs, ids);
-    if (!d0 && LIVE.err && !schedLive.length) {
+    const extLive = externalLiveItems(d, schedLive.map(x => x.id));
+    if (!d0 && LIVE.err && !schedLive.length && !extLive.length) {
       clearLiveTimer();
       if (el.dataset.sig === 'fail' && el.childElementCount) return;
       el.dataset.sig = 'fail';
@@ -430,11 +508,17 @@ export function renderLiveStrip(){
       if (b) b.onclick = () => loadLive(true);
       return;
     }
-    publishRailLive(d, map, ids, scheduleActiveRailIds(nowMs));
+    publishRailLive(d, map, ids, scheduleActiveRailIds(nowMs), extLive);
     const mineLiveAll = sortMineLive(d.live.filter(x => ids.has(x.id)), map);
-    const mineLive = schedLive.concat(mineLiveAll.filter(x => !isAlwaysOnLive(x)));
+    const mineLive = schedLive.concat(mineLiveAll.filter(x => !isAlwaysOnLive(x)), extLive);
     const mineStations = mineLiveAll.filter(x => isAlwaysOnLive(x));
     const mineUp = sortMineUp(d.upcoming.filter(x => ids.has(x.id)), map);
+    /* 달력·목록 카드의 빨간 LIVE — LIVE 바 알약과 같은 생방 id 들(숨긴 라이버 제외,
+       상시 Station 제외)을 한 곳에 최신으로 둔다. 바뀌면 달력·목록을 다시 그린다. */
+    const othersLive = visibleLiveStreams(
+      d.live.filter(x => x && !ids.has(x.id) && (!x.org || x.org === 'Nijisanji') && !isAlwaysOnLive(x)),
+      liveBlockedList(), x => ids.has(x.id));
+    if (setLiveNowIds(mineLive.concat(othersLive).map(x => x.id))) setTimeout(requestRender, 0);
     armLiveTimer(nowMs);
     const lead = mineLive.length
       ? `<span class="ls-lead"><i class="ls-dot"></i>LIVE</span>`
@@ -478,7 +562,12 @@ function allLiveItems(){
     const map = liveMyMap();
     const ids = liveMineIds(d, map);
     const sched = scheduleLiveItems(d, map, Date.now(), ids);
-    return sched.concat(d.live, d.upcoming);
+    return sched.concat(externalLiveItems(d, sched.map(x => x.id)), d.live, d.upcoming);
+  }
+
+function liveOpenLabel(item){
+    if (!liveIsExternal(item)) return '▶ 유튜브에서 보기';
+    return item.src === 'twitcasting' ? '▶ 트위캐스에서 보기' : '▶ 외부 링크에서 보기';
   }
 
 function openLivePreview(item){
@@ -486,13 +575,15 @@ function openLivePreview(item){
     const isLive = item.status === 'live';
     const nm = liveChName(item, liveMyMap());
     const v = liveViews(item.views);
+    const href = safeUrl(liveHref(item));
+    const img = liveImg(item) || PLACEHOLDER;
     sheetBody.innerHTML =
       `<div class="sheet-head"><h3 class="lv-h"><i class="ls-dot${isLive ? '' : ' up'}"></i>${isLive ? '생방 중' : '예정'}</h3><button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
-      `<a class="lp-thumb" href="${esc(safeUrl(liveWatchUrl(item.id)))}" target="_blank" rel="noopener">` +
-        `<img src="${esc(safeImgUrl(liveThumb(item.id)))}" data-fallback="${PLACEHOLDER}" alt=""></a>` +
+      `<a class="lp-thumb" href="${esc(href)}" target="_blank" rel="noopener">` +
+        `<img src="${esc(safeImgUrl(img))}" data-fallback="${PLACEHOLDER}" alt=""></a>` +
       `<div class="lp-title">${esc(item.title || '제목 없음')}</div>` +
       `<div class="lp-sub">${esc(nm)} · ${esc(liveWhen(item))}${v ? ` · <b class="v">${esc(v)}명</b> 시청` : ''}</div>` +
-      `<a class="lp-open" href="${esc(safeUrl(liveWatchUrl(item.id)))}" target="_blank" rel="noopener">▶ 유튜브에서 보기</a>` +
+      `<a class="lp-open" href="${esc(href)}" target="_blank" rel="noopener">${esc(liveOpenLabel(item))}</a>` +
       `<button type="button" class="lp-all" id="lpAll">생방 전체 보기</button>`;
     sheetBack.classList.add('open');
     $('closeSheet').onclick = closeSheet;
@@ -514,8 +605,8 @@ function liveCard(item, map){
     const isLive = item.status === 'live';
     const v = liveViews(item.views);
     const when = isLive ? 'LIVE' : (liveWhen(item) || '예정');
-    return `<a class="lv-card" href="${esc(safeUrl(liveWatchUrl(item.id)))}" target="_blank" rel="noopener">` +
-      `<span class="lv-thumb"><img src="${esc(safeImgUrl(liveThumb(item.id)))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
+    return `<a class="lv-card" href="${esc(safeUrl(liveHref(item)))}" target="_blank" rel="noopener">` +
+      `<span class="lv-thumb"><img src="${esc(safeImgUrl(liveImg(item) || PLACEHOLDER))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
         `<b class="lv-badge${isLive ? '' : ' up'}">${esc(when)}</b>` +
         (v ? `<span class="lv-views">${esc(v)}명</span>` : '') +
       `</span>` +
@@ -544,8 +635,9 @@ function renderLiveSheet(){
     const map = liveMyMap();
     const ids = liveMineIds(d, map);
     const schedLive = scheduleLiveItems(d, map, Date.now(), ids);
+    const extLive = externalLiveItems(d, schedLive.map(x => x.id));
     const mineLiveAll = sortMineLive(d.live.filter(x => ids.has(x.id)), map);
-    const mineLive = schedLive.concat(mineLiveAll.filter(x => !isAlwaysOnLive(x)));
+    const mineLive = schedLive.concat(mineLiveAll.filter(x => !isAlwaysOnLive(x)), extLive);
     const mineStations = mineLiveAll.filter(x => isAlwaysOnLive(x));
     const mineUp = sortMineUp(d.upcoming.filter(x => ids.has(x.id)), map);
     const blocked = liveBlockedList();

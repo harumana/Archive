@@ -3,6 +3,7 @@
  */
 
 import { CATALOG_LIVER_IDS, PRESET_CATALOG_IDS } from '../core/constants.js';
+import { requestRender } from '../core/bus.js';
 import { builtinEnabled } from '../core/presets.js';
 import { S } from '../core/store.js';
 import { catalogIdForYt } from './channels.js';
@@ -37,11 +38,16 @@ function mergeItem(prev, it){
   }
 
 export function registerItems(items){
+    let liveFlag = false;
     (items || []).forEach(it => {
       if (!it || !it.id) return;
+      /* `isLive: true` 외부 생방(트위캐스 등)이 들어오거나 false 로 내려가면
+         부팅 뒤 상단 LIVE 바·레일 점을 다시 그린다. */
+      if ('isLive' in it) liveFlag = true;
       const prev = S.items.get(it.id);
       S.items.set(it.id, prev ? mergeItem(prev, it) : it);
     });
+    if (liveFlag && S.subsBooted) requestRender();
   }
 
 /* 카탈로그 채널 문서(data/channels/<id>.json) 읽기 — 같은 채널을 이미 읽었거나
