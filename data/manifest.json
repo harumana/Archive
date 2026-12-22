@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-22T15:31:03+09:00",
- "generated": "2026-12-22T15:31:03+09:00",
- "total": 23124,
+ "updated": "2026-12-22T15:51:09+09:00",
+ "generated": "2026-12-22T15:51:09+09:00",
+ "total": 23125,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -77,7 +77,7 @@
   },
   "collab": {
    "name": "공식·타 채널 콜라보",
-   "count": 2535
+   "count": 2536
   },
   "isumi": {
    "name": "시로세 이스미",
@@ -159,7 +159,7 @@
   "yuno": 40,
   "kuzuha": 1339,
   "tsubasa": 23,
-  "nagisatrout": 241,
+  "nagisatrout": 242,
   "skiphix": 0,
   "usamirito": 31,
   "saikiittetsu": 22,
