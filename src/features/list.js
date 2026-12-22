@@ -11,19 +11,20 @@ import { TODAY, esc, fmtDur, fmtTime } from '../core/utils/format.js';
 import { safeImgUrl } from '../core/utils/url.js';
 import { openDetail } from './detail.js';
 import { chLabel, isUpcoming } from '../services/channel-model.js';
-import { extractHashtags, findItemById, getMemo, isPrivateItem, isStar, isTodo, isWatched, privateBadgeHtml, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
+import { extractHashtags, findItemById, getMemo, isPrivateItem, isStar, isTodo, isWatched, privateBadgeHtml, scrapColorOf, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
 import { ensurePublicSummary, hasPublicSummary, hasSummary, itemTitle, summaryText } from '../services/summaries.js';
 import { getTags, tagBadgesHtml } from '../services/tags.js';
 import { isTweetImg, tweetFirstLine } from '../services/x-post.js';
 import { requestRender } from '../core/bus.js';
-import { FAC2RS_CH_ID, FAC2RS_MEMBERS, fac2rsBadgeHtml, fac2rsFilterHtml, fac2rsMembersIn, fac2rsMembersOfItem, stripFac2rsPrefix } from '../core/fac2rs.js';
+import { FAC2RS_CH_ID, FAC2RS_MEMBERS, fac2rsBadgeHtml, fac2rsFilterHtml, fac2rsMembersIn, fac2rsMembersOfItem } from '../core/fac2rs.js';
+import { isFac2rsChannel, stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { getFac2rsPick, setFac2rsPick } from './scrap.js';
 
 export function epCardHtml(it, opt){
     const o = opt || {};
     const rawTitle = itemTitle(it);
     const facMems = fac2rsMembersOfItem(it, rawTitle);
-    const title = facMems.length ? stripFac2rsPrefix(rawTitle) : rawTitle;
+    const title = stripScrapTitlePrefix(rawTitle, it);
     const watched = isWatched(it.id);
     const todo = isTodo(it.id);
     const star = isStar(it.id);
@@ -179,8 +180,9 @@ export function renderMemoList(entries, opt){
         head += `<div class="memo-day">${esc(e.date.replace(/-/g, '.'))}${dow}</div>`;
       }
       const ch = e.ch ? (S.chMap[e.ch] ? chLabel({ch: e.ch}) : e.ch) : '';
-      const facMems = e.ch === FAC2RS_CH_ID ? fac2rsMembersIn(e.title, e.note) : [];
-      const titleShown = facMems.length ? stripFac2rsPrefix(e.title) : e.title;
+      const facMems = isFac2rsChannel(e.ch, e.item) ? fac2rsMembersIn(e.title, e.note) : [];
+      const titleShown = stripScrapTitlePrefix(e.title, e.item || {ch: e.ch});
+      const scrapCol = scrapColorOf(e.item || {ch: e.ch}, facMems);
       const kindTag = e.custom
         ? `<span class="tag custom">${esc(KIND_LABEL.memo)}</span>`
         : '<span class="tag cat">한줄 후기</span>';
@@ -211,7 +213,7 @@ export function renderMemoList(entries, opt){
         ? `<div class="mc-grid n${Math.min(4, e.imgs.length)}">` + e.imgs.slice(0, 4).map((src, i) =>
             `<img src="${esc(safeImgUrl(src))}" alt="" loading="lazy" referrerpolicy="no-referrer"${fulls[i] ? ` data-full="${esc(safeImgUrl(fulls[i]))}"` : ''}>`).join('') + `</div>`
         : '';
-      return head + `<div class="memo-card${tw ? ' tw-card' : ''}" data-mid="${esc(e.id)}"><div style="min-width:0">${body}${grid}</div>${shots}</div>`;
+      return head + `<div class="memo-card${tw ? ' tw-card' : ''}" data-mid="${esc(e.id)}" style="--scrap-col:${esc(scrapCol)}"><div style="min-width:0">${body}${grid}</div>${shots}</div>`;
     }).join('');
     bindFacBar();
     epListEl.querySelectorAll('.memo-card').forEach(card => {

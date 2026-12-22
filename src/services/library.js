@@ -28,6 +28,16 @@ export function schedColorOf(it){
     return normHex(ch && ch.color) || '';
   }
 
+/** 스크랩 카드 왼쪽 3px 세로 바 색 — 채널 공식 컬러, FAC2RS 는 멤버 컬러(둘이면 반반). */
+export function scrapColorOf(it, facMems){
+    const mems = Array.isArray(facMems) ? facMems : [];
+    if (mems.length >= 2) {
+      return `linear-gradient(180deg, ${mems[0].color} 0 50%, ${mems[1].color} 50% 100%)`;
+    }
+    if (mems.length === 1) return mems[0].color;
+    return schedColorOf(it) || 'var(--line)';
+  }
+
 /** 사진이 없어 흰 카드로 대신 그리는 항목인가 (예고 · 사진 없는 일정). */
 export function isSchedFallbackThumb(it){
     if (!it) return false;
@@ -216,7 +226,14 @@ export function toggleFavSeries(key){
   }
 
 export function extractHashtags(str){
-    return (str || '').match(/#[0-9A-Za-z가-힣ぁ-んァ-ヶ一-龥_]+/g) || [];
+    const raw = (str || '').match(/#[0-9A-Za-z가-힣ぁ-んァ-ヶ一-龥_]+/g) || [];
+    const seen = new Set();
+    return raw.filter(t => {
+      const k = t.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
   }
 
 export function memoShotsOf(it){

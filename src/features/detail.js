@@ -22,7 +22,8 @@ import { deleteCustomVideo } from '../services/custom-videos.js';
 import { scheduleSync } from '../services/drive.js';
 import { getMemo, getTs, isPrivateItem, isStar, isTodo, isWatched, memoShotsOf, privateBadgeHtml, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
 import { parseScheduleLink, scheduleFormPayload, scheduleLinkHint, scheduleLinkOf, SCHED_SUMMARY_MAX, SCHED_TITLE_MAX } from '../core/schedule-edit.js';
-import { fac2rsBadgeHtml, fac2rsMembersOfItem, stripFac2rsPrefix } from '../core/fac2rs.js';
+import { fac2rsBadgeHtml, fac2rsMembersOfItem } from '../core/fac2rs.js';
+import { stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { applyScheduleDeleteLocal, applyScheduleUpdateLocal, deleteSharedSchedule, scheduleApiErrorText, updateSharedSchedule } from '../services/shared-schedules.js';
 import { forgetPhotos } from '../services/photos.js';
 import { saveUserSeg } from '../services/setlists.js';
@@ -266,7 +267,7 @@ export function openDetail(it){
     const ytUrl = ytUrlOf(it);
     const mainTitle = itemTitle(it);
     const facMems = fac2rsMembersOfItem(it, mainTitle);
-    const titleShown = facMems.length ? stripFac2rsPrefix(mainTitle) : mainTitle;
+    const titleShown = stripScrapTitlePrefix(mainTitle, it);
     const tStr = fmtTime(it.time);
     const dStr = fmtDur(it.duration);
     const isMemo = it.isCustom && it.kind === 'memo';

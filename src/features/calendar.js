@@ -14,10 +14,11 @@ import { openAddForm } from './forms.js';
 import { gotoTodayInCalendar } from './layout.js';
 import { dayHasMemo, isMemoMode, layoutScrapMasonry, memoEntriesViewed } from './scrap.js';
 import { chLabel, coverOf, isChannelOn, tabName, watchUnitIds } from '../services/channel-model.js';
-import { allItems, findItemById, getMemo, hasRealThumb, isPrivateItem, isSchedFallbackThumb, isStar, isWatched, memoShotsOf, privateBadgeHtml, schedColorOf, thumbSrc, toggleWatched } from '../services/library.js';
+import { allItems, findItemById, getMemo, hasRealThumb, isPrivateItem, isSchedFallbackThumb, isStar, isWatched, memoShotsOf, privateBadgeHtml, schedColorOf, scrapColorOf, thumbSrc, toggleWatched } from '../services/library.js';
 import { hasSummary, itemTitle } from '../services/summaries.js';
 import { requestRender, requestZoom } from '../core/bus.js';
-import { FAC2RS_CH_ID, fac2rsBadgeHtml, fac2rsMembersIn, fac2rsMembersOfItem, stripFac2rsPrefix } from '../core/fac2rs.js';
+import { FAC2RS_CH_ID, fac2rsBadgeHtml, fac2rsMembersIn, fac2rsMembersOfItem } from '../core/fac2rs.js';
+import { isFac2rsChannel, stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { store } from '../core/storage.js';
 
 export function renderAnni(){
@@ -83,14 +84,15 @@ function renderDayLives(sourceItems, forceDate){
           const shot = shots[0] || '';
           const more = shots.length > 1 ? `<span class="dl-memo-more">＋${shots.length - 1}</span>` : '';
           const noteTxt = (note || '').replace(/[ \t]+$/gm, '').trim();
-          const facMems = r.ch === FAC2RS_CH_ID ? fac2rsMembersIn(title, noteTxt) : [];
-          const titleShown = facMems.length ? stripFac2rsPrefix(title) : title;
+          const facMems = isFac2rsChannel(r.ch, r) ? fac2rsMembersIn(title, noteTxt) : [];
+          const titleShown = stripScrapTitlePrefix(title, r);
+          const scrapCol = scrapColorOf(r, facMems);
           const metaBits = [];
           if (r.ch && S.chMap[r.ch]) metaBits.push(tabName(S.chMap[r.ch]));
           else if (r.chName) metaBits.push(r.chName);
           if (r.time) metaBits.push(fmtTime(r.time) || r.time);
           const meta = metaBits.length ? `<em class="dl-memo-meta">${esc(metaBits.join(' · '))}</em>` : '';
-          return `<div class="dl-memo${shot ? ' has-shot' : ''}" data-mid="${esc(r.id)}">` +
+          return `<div class="dl-memo${shot ? ' has-shot' : ''}" data-mid="${esc(r.id)}" style="--scrap-col:${esc(scrapCol)}">` +
             (shot ? `<div class="dl-memo-shot"><img src="${esc(safeImgUrl(shot))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">${more}</div>` : '') +
             `<div class="dl-memo-body">${meta}${facMems.length ? `<div class="fac-line">${fac2rsBadgeHtml(facMems)}</div>` : ''}<b>${esc(titleShown)}</b>` +
             `<span>${esc(noteTxt || '사진만 있는 메모')}</span></div></div>`;
@@ -124,7 +126,7 @@ function renderDayLives(sourceItems, forceDate){
       const tStr = fmtTime(it.time);
       const ttl = itemTitle(it);
       const facMems = fac2rsMembersOfItem(it, ttl);
-      const ttlShown = facMems.length ? stripFac2rsPrefix(ttl) : ttl;
+      const ttlShown = stripScrapTitlePrefix(ttl, it);
       html += `<div class="dl-card" data-id="${esc(it.id)}">`;
       html += `<div class="dl-thumb${priv ? ' is-private' : ''}"><img src="${esc(safeImgUrl(thumbSrc(it)))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
       if (priv) html += privateBadgeHtml();
