@@ -5,15 +5,15 @@
 import { $, seriesBox, sheetEl } from '../core/dom.js';
 import { LIKE_ON_SVG, LIKE_SVG, PLAY_SVG, SEARCH_SVG, SHUF_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
-import { esc, fmtClock, playableVideoId } from '../core/utils/format.js';
+import { esc, playableVideoId } from '../core/utils/format.js';
 import { kanaToHangul, ytVideoIdOf } from '../core/utils/text.js';
 import { openDetail } from './detail.js';
 import { isLikedSong, loadLikedSongs, mountSegPlayer, openSegPanel, segItemsFor, segState, syncSegDockPos, toggleLikedSong, updateSegUI } from './player.js';
 import { MECHA_CH, MECHA_KO, MECHA_KO_FULL } from './series.js';
-import { isShortOrClip } from '../services/channel-model.js';
-import { isPersonal } from '../services/custom-videos.js';
+import { isMyChannelOn, isShortOrClip, shortName, tabName } from '../services/channel-model.js';
 import { findItemById } from '../services/library.js';
-import { LIVER_DICT } from '../services/liver-dict.js';
+import { LIVER_DICT, dictLiverFor } from '../services/liver-dict.js';
+import { officialColorFor } from '../services/liver-colors.js';
 import { hitSearch, searchTermsCached, songTitlesMatching } from '../services/search.js';
 import { SEG_PREFIX, mechaMembers, segRecOf, setlistsOf } from '../services/setlists.js';
 import { itemTitle } from '../services/summaries.js';
@@ -69,14 +69,46 @@ function slgPerfIsShortOrClip(p){
     return false;
   }
 
+/* 내 채널(왼쪽 레일) 순서 — 유튜브 채널 ID → 레일 위치.
+   커스텀 채널은 channelId 가 라이버 본인의 유튜브 채널 ID 라 그대로 맞는다. */
+let slgMineYtCache = null;
+
+function slgMineYtOrder(){
+    const key = (S.fav || []).join(',') + '::' + (S.channels || []).length;
+    if (slgMineYtCache && slgMineYtCache.key === key) return slgMineYtCache.map;
+    const map = new Map();
+    (S.fav || []).forEach((id, idx) => {
+      const c = S.chMap[id];
+      if (!c) return;
+      const yt = c.channelId || c.ytChannelId || '';
+      if (yt && !map.has(yt)) map.set(yt, idx);
+    });
+    slgMineYtCache = {key: key, map: map};
+    return map;
+  }
+
+/* 이름이 내 채널 목록의 라이버인지 — 레일에서의 위치(없으면 -1). */
+function slgSingerRank(name, order){
+    const lv = dictLiverFor(name);
+    const yt = lv && lv.yt;
+    if (yt && order && order.has(yt)) return order.get(yt);
+    return -1;
+  }
+
+function slgMemberIsMine(name, order){
+    if (slgSingerRank(name, order) >= 0) return true;
+    const c = MECHA_CH[name];
+    return !!(c && isMyChannelOn(c));
+  }
+
+/* 노래 탭 `전체`의 기준 — 방송이 내 채널이면 그 방송 곡 전부,
+   다른 채널이면 내 라이버가 실제로 부른 곡만. S.chMap 은 프리셋 전체라 쓰지 않는다. */
 function setlistPerfIsMine(p){
     if (p.user) return true;
     const it = S.items.get(p.vid);
-    if (it && it.ch && S.chMap[it.ch]) return true;
-    return p.members.some(n => {
-      const c = MECHA_CH[n];
-      return !!(c && S.chMap[c] && isPersonal(c));
-    });
+    if (it && it.ch && isMyChannelOn(it.ch)) return true;
+    const order = slgMineYtOrder();
+    return (p.members || []).some(n => slgMemberIsMine(n, order));
   }
 
 function perfMatchesLiver(p, liver){
@@ -223,9 +255,11 @@ function renderSlgList(){
     const hasTopCh = !!(S.curCh && S.curCh !== 'all');
     const tJas = topChJaList();
     const qVidScoped = ytVideoIdOf((S.slq || '').trim());
-    const scoped = (hasTopCh && !qVidScoped)
-      ? all.filter(p => p.ch === S.curCh || (tJas.length && tJas.some(j => p.members.indexOf(j) >= 0)))
-      : all;
+    const scoped = qVidScoped
+      ? all
+      : hasTopCh
+        ? all.filter(p => p.ch === S.curCh || (tJas.length && tJas.some(j => p.members.indexOf(j) >= 0)))
+        : all.filter(setlistPerfIsMine);
 
     const likedList = loadLikedSongs();
     const likedOn = S.slLiver === 'liked';
@@ -289,7 +323,8 @@ function renderSlgList(){
     const flatQueue = [];
     shown.forEach(g => g.perfs.slice().sort((a, b) => (String(b.date).localeCompare(String(a.date))) || (a.start - b.start)).forEach(p => flatQueue.push(p)));
     setSlgHeaderQueue(flatQueue);
-    listEl.innerHTML = shown.map(g => slgCardHtml(g)).join('') +
+    const ctx = {tJas: tJas, order: slgMineYtOrder()};
+    listEl.innerHTML = shown.map(g => slgCardHtml(g, ctx)).join('') +
       (groups.length > MAX ? `<div class="slg-more">${groups.length - MAX}곡 더 있어요 · 검색으로 좁혀 보세요</div>` : '');
     listEl.querySelectorAll('[data-g]').forEach(b => {
       b.onclick = () => {
@@ -323,7 +358,73 @@ function renderSlgList(){
     });
   }
 
-function slgCardHtml(g){
+function slgSingerLabel(name, lv){
+    if (MECHA_KO[name]) return MECHA_KO[name];
+    const l = lv || dictLiverFor(name);
+    if (!l) return name;
+    if (l.ja && MECHA_KO[l.ja]) return MECHA_KO[l.ja];
+    return l.ko || l.en || l.ja || name;
+  }
+
+/* 공연 행 가창자 — 레일 순서(내 라이버 먼저, 외부 게스트는 뒤)로 정렬.
+   특정 채널을 보고 있으면 이미 아는 현재 라이버는 빼고 같이 부른 사람만 남긴다. */
+function slgPerfSingers(p, ctx){
+    const tJas = (ctx && ctx.tJas) || [];
+    const order = (ctx && ctx.order) || slgMineYtOrder();
+    const curOn = !!(S.curCh && S.curCh !== 'all');
+    const curCh = curOn ? S.chMap[S.curCh] : null;
+    const curYts = curCh ? [curCh.channelId, curCh.ytChannelId].filter(Boolean) : [];
+    let names = Array.isArray(p.members) ? p.members.filter(Boolean) : [];
+    if (!names.length && p.singers) {
+      names = String(p.singers).split(/\s*[,、]\s*|\s+&\s+/).map(s => s.trim()).filter(Boolean);
+    }
+    const rows = [];
+    const seen = new Set();
+    names.forEach((n, i) => {
+      if (seen.has(n)) return;
+      seen.add(n);
+      const lv = dictLiverFor(n);
+      if (curOn && ((lv && lv.yt && curYts.indexOf(lv.yt) >= 0) || tJas.indexOf(n) >= 0)) return;
+      const rank = slgSingerRank(n, order);
+      rows.push({
+        label: slgSingerLabel(n, lv),
+        color: (lv && /^#[0-9a-f]{6}$/i.test(lv.color || '') && lv.color) || officialColorFor(n) || '',
+        rank: rank >= 0 ? rank : 1000 + i,
+        i: i
+      });
+    });
+    rows.sort((a, b) => (a.rank - b.rank) || (a.i - b.i));
+    if (rows.length) return rows;
+    if (names.length || curOn) return [];
+    /* 가창자 정보가 없는 곡(내 구간·저장한 곡 등)은 방송 채널명으로 대신한다 */
+    const ch = p.ch && S.chMap[p.ch];
+    const label = ch ? (shortName(ch) || tabName(ch) || ch.name || '') : '';
+    return label ? [{label: label, color: ch.color || '', rank: 1000, i: 0}] : [];
+  }
+
+function slgPerfRowHtml(p, ctx){
+    const d = p.date ? p.date.slice(2).replace(/-/g, '') : '';
+    const bt = p.bt || (p.user ? '내 구간' : '유튜브');
+    const liked = isLikedSong(p.vid, p.start);
+    const singers = slgPerfSingers(p, ctx);
+    const shown = singers.slice(0, 2);
+    const more = singers.length - shown.length;
+    const singHtml = shown.map(s =>
+        `<span class="slg-sg"><i class="slg-dot" style="--c:${esc(s.color || '')}" aria-hidden="true"></i><span class="slg-sgn">${esc(s.label)}</span></span>`
+      ).join('') + (more > 0 ? `<span class="slg-sgm">외 ${more}</span>` : '');
+    return `<div class="slg-perf-wrap">` +
+      `<button type="button" class="slg-perf" data-perf="1" data-vid="${esc(p.vid)}" data-start="${p.start}" data-end="${p.end == null ? '' : p.end}" data-title="${esc(p.title)}" title="${esc(bt)}">` +
+        `<span class="slg-pd">${esc(d)}</span>` +
+        `<span class="slg-pm">` +
+          (singHtml ? `<span class="slg-singers">${singHtml}</span>` : '') +
+          `<span class="slg-pb">${esc(bt)}</span>` +
+        `</span>` +
+      `</button>` +
+      `<button type="button" class="sl-like-btn${liked ? ' on' : ''}" data-like-perf="1" data-vid="${esc(p.vid)}" data-start="${p.start}" data-end="${p.end == null ? '' : p.end}" data-title="${esc(p.title)}" data-orig="${esc(p.orig || '')}" data-bt="${esc(bt)}" data-date="${esc(p.date || '')}" aria-label="저장한 곡">${liked ? '♥' : '♡'}</button>` +
+    `</div>`;
+  }
+
+function slgCardHtml(g, ctx){
     const open = !!(S.slgOpen && S.slgOpen[g.key]);
     const perfs = g.perfs.slice().sort((a, b) => (String(b.date).localeCompare(String(a.date))) || (a.start - b.start));
     const memAll = Array.from(g.members).map(slgLiverLabel);
@@ -335,19 +436,7 @@ function slgCardHtml(g){
         `<span class="slg-c">${perfs.length}회</span>` +
       `</button>`;
     if (open) {
-      h += `<div class="slg-perfs">` + perfs.map(p => {
-        const d = p.date ? p.date.slice(2).replace(/-/g, '') : '';
-        const bt = p.bt || (p.user ? '내 구간' : '유튜브');
-        const liked = isLikedSong(p.vid, p.start);
-        return `<div class="slg-perf-wrap">` +
-          `<button type="button" class="slg-perf" data-perf="1" data-vid="${esc(p.vid)}" data-start="${p.start}" data-end="${p.end == null ? '' : p.end}" data-title="${esc(p.title)}" title="${esc(bt)}">` +
-            `<span class="slg-pd">${esc(d)}</span>` +
-            `<span class="slg-pb">${esc(bt)}</span>` +
-            `<span class="slg-pt">${esc(fmtClock(p.start))}</span>` +
-          `</button>` +
-          `<button type="button" class="sl-like-btn${liked ? ' on' : ''}" data-like-perf="1" data-vid="${esc(p.vid)}" data-start="${p.start}" data-end="${p.end == null ? '' : p.end}" data-title="${esc(p.title)}" data-orig="${esc(p.orig || '')}" data-bt="${esc(bt)}" data-date="${esc(p.date || '')}" aria-label="저장한 곡">${liked ? '♥' : '♡'}</button>` +
-        `</div>`;
-      }).join('') + `</div>`;
+      h += `<div class="slg-perfs">` + perfs.map(p => slgPerfRowHtml(p, ctx)).join('') + `</div>`;
     }
     return h + `</div>`;
   }

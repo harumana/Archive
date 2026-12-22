@@ -69,11 +69,16 @@ font-variant-numeric:tabular-nums;
 }
 .slg-card.open .slg-c{background:var(--ink);color:var(--bg)}
 .slg-perfs{border-top:1px solid var(--line);padding:4px 6px 6px}
-.slg-perf{width:100%;display:flex;align-items:center;gap:8px;padding:7px 6px;border-radius:8px;text-align:left}
+.slg-perf{width:100%;display:flex;align-items:flex-start;gap:8px;padding:7px 6px;border-radius:8px;text-align:left}
 .slg-perf:active{background:color-mix(in srgb,var(--ink) 7%,transparent)}
-.slg-pd{flex:none;font-size:10.5px;font-weight:800;color:var(--ink3);font-variant-numeric:tabular-nums;letter-spacing:.01em}
-.slg-pb{flex:1;min-width:0;font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.slg-pt{flex:none;font-size:10.5px;font-weight:700;color:color-mix(in srgb,var(--accent) 78%,var(--ink));font-variant-numeric:tabular-nums}
+.slg-pd{flex:none;font-size:10.5px;font-weight:800;color:var(--ink3);font-variant-numeric:tabular-nums;letter-spacing:.01em;line-height:1.45;padding-top:1px}
+.slg-pm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.slg-singers{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;white-space:nowrap;font-size:11.5px;font-weight:700;color:var(--ink);line-height:1.45}
+.slg-sg{display:inline-flex;align-items:center;gap:3px;flex:0 1 auto;min-width:0}
+.slg-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c,var(--ink3));box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent)}
+.slg-sgn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slg-sgm{flex:none;font-size:10.5px;font-weight:700;color:var(--ink3)}
+.slg-pb{font-size:11px;font-weight:600;color:var(--ink3);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .slg-more{padding:12px 4px;text-align:center;font-size:11px;color:var(--ink3)}
 
 .ui-ic{width:14px;height:14px;display:block;flex:none}
