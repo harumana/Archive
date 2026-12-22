@@ -1,0 +1,58 @@
+name: 공용 예정 일정 수정·삭제
+
+# 웹앱의 `수정`·`삭제` 버튼이 Cloudflare Pages Function(/api/schedules)을 거쳐 부르는 워크플로.
+# Pages 쪽 토큰은 Actions: write 만 있어 워크플로를 깨우는 데 쓰고,
+# 실제 data/schedules.json 커밋은 이 실행의 GITHUB_TOKEN(contents: write)이 한다.
+on:
+  workflow_dispatch:
+    inputs:
+      payload:
+        description: '공용 일정 수정·삭제 payload (base64 JSON)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archive-data          # sync-archive.yml 과 같은 그룹 — 동시에 푸시해 부딪히지 않게
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 체크아웃
+        uses: actions/checkout@v4
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 일정 수정·삭제 반영
+        env:
+          SCHED_PAYLOAD_B64: ${{ inputs.payload }}
+        run: python3 scripts/apply_schedule_edit.py
+
+      - name: 변경분 커밋 · 푸시
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          MSG_FILE=/tmp/sched-commit-msg.txt
+          for i in 1 2 3; do
+            git add data/schedules.json
+            if git diff --cached --quiet; then
+              echo "변경 없음 — 커밋하지 않습니다."
+              exit 0
+            fi
+            MSG="$(cat "$MSG_FILE" 2>/dev/null || echo 'fix(schedules): 공용 일정 수정')"
+            git commit -m "$MSG"
+            if git push; then exit 0; fi
+            echo "푸시 거절 — 원격을 받아 다시 시도합니다 ($i/3)"
+            git fetch origin main
+            git reset --hard origin/main
+            python3 scripts/apply_schedule_edit.py || true
+          done
+          echo "푸시에 실패했습니다."
+          exit 1
