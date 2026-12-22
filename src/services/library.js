@@ -182,7 +182,7 @@ export function getTs(id){ return store.getItem('ts_' + id) || ''; }
 
 export function toggleWatched(id){
     if (isWatched(id)) store.removeItem('watched_' + id);
-    else { store.setItem('watched_' + id, '1'); store.removeItem('todo_' + id); }
+    else store.setItem('watched_' + id, '1');
     scheduleSync();
   }
 
