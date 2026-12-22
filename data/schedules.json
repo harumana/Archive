@@ -770,7 +770,8 @@
     "videoId": "zRYd6zZxiDI",
     "kind": "etc",
     "isCustom": true,
-    "isSchedule": true
+    "isSchedule": true,
+    "isLive": false
   },
   {
     "id": "sched_20261224_taiga_night",
