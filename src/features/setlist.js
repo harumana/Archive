@@ -5,7 +5,7 @@
 import { $, seriesBox, sheetEl } from '../core/dom.js';
 import { LIKE_ON_SVG, LIKE_SVG, PLAY_SVG, SEARCH_SVG, SHUF_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
-import { esc, playableVideoId } from '../core/utils/format.js';
+import { esc, fmtClock, playableVideoId } from '../core/utils/format.js';
 import { kanaToHangul, ytVideoIdOf } from '../core/utils/text.js';
 import { openDetail } from './detail.js';
 import { isLikedSong, loadLikedSongs, mountSegPlayer, openSegPanel, segItemsFor, segState, syncSegDockPos, toggleLikedSong, updateSegUI } from './player.js';
@@ -101,14 +101,16 @@ function slgMemberIsMine(name, order){
     return !!(c && isMyChannelOn(c));
   }
 
-/* 노래 탭 `전체`의 기준 — 방송이 내 채널이면 그 방송 곡 전부,
-   다른 채널이면 내 라이버가 실제로 부른 곡만. S.chMap 은 프리셋 전체라 쓰지 않는다. */
+/* 노래 탭 `전체`의 기준 — 내 라이버가 실제로 부른 곡만. 가창자(p.members)가 있으면 방송 채널과 무관하게 내 레일 라이버가 한 명 이상 있어야 하고, 가창자 정보가 비어 있을 때만 방송 채널(isMyChannelOn)로 폴백한다. S.chMap 은 프리셋 전체라 쓰지 않는다. */
 function setlistPerfIsMine(p){
     if (p.user) return true;
+    const members = Array.isArray(p.members) ? p.members.filter(Boolean) : [];
+    if (members.length) {
+      const order = slgMineYtOrder();
+      return members.some(n => slgMemberIsMine(n, order));
+    }
     const it = S.items.get(p.vid);
-    if (it && it.ch && isMyChannelOn(it.ch)) return true;
-    const order = slgMineYtOrder();
-    return (p.members || []).some(n => slgMemberIsMine(n, order));
+    return !!(it && it.ch && isMyChannelOn(it.ch));
   }
 
 function perfMatchesLiver(p, liver){
@@ -412,11 +414,12 @@ function slgPerfRowHtml(p, ctx){
     const singHtml = shown.map(s =>
         `<span class="slg-sg"><i class="slg-dot" style="--c:${esc(s.color || '')}" aria-hidden="true"></i><span class="slg-sgn">${esc(s.label)}</span></span>`
       ).join('') + (more > 0 ? `<span class="slg-sgm">외 ${more}</span>` : '');
+    const timeHtml = `<span class="slg-pt">${esc(fmtClock(p.start))}</span>`;
     return `<div class="slg-perf-wrap">` +
       `<button type="button" class="slg-perf" data-perf="1" data-vid="${esc(p.vid)}" data-start="${p.start}" data-end="${p.end == null ? '' : p.end}" data-title="${esc(p.title)}" title="${esc(bt)}">` +
         `<span class="slg-pd">${esc(d)}</span>` +
         `<span class="slg-pm">` +
-          (singHtml ? `<span class="slg-singers">${singHtml}</span>` : '') +
+          `<span class="slg-singers">${singHtml}${timeHtml}</span>` +
           `<span class="slg-pb">${esc(bt)}</span>` +
         `</span>` +
       `</button>` +
