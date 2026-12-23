@@ -167,7 +167,10 @@ body.rail-on main.wrap{padding-left:calc(52px + 12px); padding-right:12px}
     border-left-width:3px;
     border-radius:7px;
   }
+  body.rail-on .day-num{gap:1px}
   body.rail-on .day-cell.sched .day-num{font-size:9.5px; gap:1px}
+  body.rail-on .day-cell.today .day-num .d{padding:1px 3.5px; font-size:9.5px}
+  body.rail-on .cnt-badge.live{font-size:6.6px; padding:1px 2.5px; letter-spacing:-.02em; white-space:nowrap; flex:none}
   body.rail-on .sched-tag{
     font-size:6.6px; padding:1px 2px; letter-spacing:-.03em;
   }
@@ -180,4 +183,5 @@ body.rail-on main.wrap{padding-left:calc(52px + 12px); padding-right:12px}
 @media (max-width:350px){
   body.rail-on .day-cell.sched{padding:3px 1px 3px 4px}
   body.rail-on .sched-tag{font-size:6px; padding:1px 1.5px; letter-spacing:-.04em}
+  body.rail-on .cnt-badge.live{font-size:6px; padding:1px 2px; letter-spacing:-.02em}
 }

@@ -54,7 +54,7 @@ function ok(cond, name, extra) {
 /* ── 12/27 라디오 릴레이 예고 ── */
 const radio = SCHEDULES.filter(s => s && String(s.id || '').includes('20261227'));
 ok(radio.length >= 3, '12/27 라디오 일정 존재', String(radio.length));
-radio.forEach(sc => {
+radio.filter(sc => !sc.isCustom).forEach(sc => {
   const tags = getTags(sc);
   ok(tags.includes('잡담'), `${sc.id} → 잡담`, JSON.stringify(tags));
   ok(!tags.includes('게임'), `${sc.id} → 게임 아님`, JSON.stringify(tags));
@@ -78,6 +78,24 @@ VARIANTS.forEach(([title, label]) => {
 ok(getTags({ id: 't_game', title: 'APEX 스크림', date: '2026-12-18', ch: 'mana' }).includes('게임'), 'APEX → 게임 유지');
 ok(getTags({ id: 't_song', title: '노래방 [호바세]', date: '2026-12-30', ch: 'mana' }).includes('노래'), '노래방 → 노래 유지');
 ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga' }).includes('잡담'), '雑談 → 잡담 유지');
+
+/* ── 커스텀·공용 일정: kind에 맞는 태그만, etc는 태그 없음 ── */
+{
+  const etcItem = SCHEDULES.find(s => s && s.isCustom && s.kind === 'etc');
+  ok(!!etcItem, '공용 etc 일정 존재');
+  if (etcItem) {
+    const tags = getTags(etcItem);
+    ok(Array.isArray(tags) && tags.length === 0, `${etcItem.id} → etc 태그 없음`, JSON.stringify(tags));
+    ok(!tags.includes('잡담'), `${etcItem.id} → 잡담 아님`, JSON.stringify(tags));
+  }
+  const custom = (kind) => ({ id: 'custom_' + kind, isCustom: true, kind, title: '테스트', date: '2026-12-31', ch: 'kanae' });
+  ok(getTags(custom('etc')).length === 0, 'isCustom etc → []', JSON.stringify(getTags(custom('etc'))));
+  ok(getTags(custom(undefined)).length === 0, 'isCustom kind 없음 → []', JSON.stringify(getTags(custom(undefined))));
+  ok(JSON.stringify(getTags(custom('mengen'))) === JSON.stringify(['멘겐']), 'isCustom mengen → 멘겐');
+  ok(JSON.stringify(getTags(custom('talk'))) === JSON.stringify(['잡담']), 'isCustom talk → 잡담');
+  ok(JSON.stringify(getTags(custom('collab'))) === JSON.stringify(['콜라보']), 'isCustom collab → 콜라보');
+  ok(getTags(custom('memo')).length === 0, 'isCustom memo → []', JSON.stringify(getTags(custom('memo'))));
+}
 
 if (fail.length) {
   console.error(`태그 테스트 실패 ${fail.length}건`);

@@ -202,7 +202,10 @@ function seriesTagOf(it){
   }
 
 function autoTags(it){
-    if (it.isCustom) return [CAT_LABEL[it.kind === 'mengen' ? 'mengen' : 'talk']];
+    if (it.isCustom) {
+      const k = it.kind;
+      return (k && Object.prototype.hasOwnProperty.call(CAT_LABEL, k)) ? [CAT_LABEL[k]] : [];
+    }
     const key = it.id + '|' + (it.title || '') + '|' + (it.koTitle || '');
     let base = autoTagCache.get(key);
     if (!base) {
