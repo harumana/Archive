@@ -14,7 +14,7 @@
 import { SHORT_NAMES } from '../core/constants.js';
 import { buildLiveTitleTokens, dictChannelNames, matchLiveGuests } from '../core/live-title.js';
 import { S } from '../core/store.js';
-import { isChannelOn, isSubChannel } from './channel-model.js';
+import { channelTextName, isChannelOn, isSubChannel } from './channel-model.js';
 import { LIVER_DICT } from './liver-dict.js';
 import { normName } from './x-post.js';
 
@@ -105,5 +105,5 @@ export function liveSourceTag(item){
   if (OFFICIAL_CHANNEL_IDS.has(item.chId)) return '니지산지 공식';
   const lv = LIVER_DICT.liverByYt && LIVER_DICT.liverByYt.get(item.chId);
   const nm = lv ? String(lv.ko || lv.en || lv.ja || '').trim() : '';
-  return nm || String(item.chName || '').split('/')[0].trim();
+  return nm || channelTextName(String(item.chName || '').split('/')[0].trim());
 }

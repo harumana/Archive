@@ -14,7 +14,7 @@ import { passCommonFilter } from './filters.js';
 import { openAddForm } from './forms.js';
 import { gotoTodayInCalendar } from './layout.js';
 import { dayHasMemo, isMemoMode, layoutScrapMasonry, memoEntriesViewed } from './scrap.js';
-import { chLabel, coverOf, isChannelOn, tabName, watchUnitIds } from '../services/channel-model.js';
+import { chLabel, channelTextName, coverOf, isChannelOn, tabName, watchUnitIds } from '../services/channel-model.js';
 import { allItems, findItemById, getMemo, hasRealThumb, isPrivateItem, isSchedFallbackThumb, isStar, isWatched, memoShotsOf, privateBadgeHtml, schedColorOf, scrapColorOf, thumbSrc, toggleWatched } from '../services/library.js';
 import { hasSummary, itemTitle } from '../services/summaries.js';
 import { requestRender, requestZoom } from '../core/bus.js';
@@ -90,7 +90,7 @@ function renderDayLives(sourceItems, forceDate){
           const scrapCol = scrapColorOf(r, facMems);
           const metaBits = [];
           if (r.ch && S.chMap[r.ch]) metaBits.push(tabName(S.chMap[r.ch]));
-          else if (r.chName) metaBits.push(r.chName);
+          else if (r.chName) metaBits.push(channelTextName(r.chName));
           if (r.time) metaBits.push(fmtTime(r.time) || r.time);
           const meta = metaBits.length ? `<em class="dl-memo-meta">${esc(metaBits.join(' · '))}</em>` : '';
           return `<div class="dl-memo${shot ? ' has-shot' : ''}" data-mid="${esc(r.id)}" style="--scrap-col:${esc(scrapCol)}">` +

@@ -332,7 +332,9 @@ def main():
             if it.get('id'):
                 existing_by_id[it['id']] = it
     known_ids = set(existing_by_id.keys())
-    today_str = now_kst().strftime('%Y-%m-%d')
+    # 공개 예정 대기소로 먼저 잡혀 duration 이 빈칸인 항목은 날짜가 지나도 최근 14일 안이면
+    # 다음 RSS 실행에서 watch 페이지를 다시 읽어 실제 duration·date·time 을 채운다.
+    dur_window_from = (now_kst() - timedelta(days=14)).strftime('%Y-%m-%d')
 
     targets = []
     for c in channels:
@@ -369,7 +371,7 @@ def main():
         for ent in entries:
             if ent['id'] in known_ids:
                 old = existing_by_id.get(ent['id'])
-                if old and not old.get('duration') and (old.get('date') or '') >= today_str:
+                if old and not old.get('duration') and (old.get('date') or '') >= dur_window_from:
                     changed = False
                     if ent['title'] and old.get('title') != ent['title']:
                         old['title'] = ent['title']

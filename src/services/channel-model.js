@@ -8,15 +8,64 @@ import { S } from '../core/store.js';
 import { TODAY } from '../core/utils/format.js';
 import { catalogChannelById, catalogIdForYt, chOvr } from './channels.js';
 import { isPersonal } from './custom-videos.js';
-import { LIVER_DICT, dictLiverFor } from './liver-dict.js';
+import { LIVER_DICT, dictLiverExact, dictLiverFor } from './liver-dict.js';
 
-export function shortName(c){
+/* 라이버·채널 표시 이름의 한 규칙 — 사용자 별칭(c.alias) → 한국어 이름(TAB_NAMES → 라이버
+   사전 ko → 채널 이름 c.name) → 공식 유닛·영문 표기(SHORT_NAMES: FAC2RS·VOLTACTION·ChroNoiR·
+   ROF-MAO·Oriens·RhyZyGy·VΔLZ·Speciale·3SKM) → id.
+   개인 라이버 이름이 葛葉·叶 같은 일본어 원문이나 kuzuha 같은 영문 id 로 떨어지지 않게
+   카드·상세·헤더·생방 라벨이 모두 이 함수 하나를 쓴다. 유닛은 공식 원문 그대로다. */
+export function channelDisplayName(c){
     if (!c) return '';
-    if (isSubChannel(c)) return unitLabel(c);
-    return (c.alias || SHORT_NAMES[c.id] || c.name) || '';
+    const id = c.id || '';
+    const alias = String(c.alias || '').trim();
+    if (alias) return alias;
+    if (TAB_NAMES[id]) return TAB_NAMES[id];
+    if (SHORT_NAMES[id]) return SHORT_NAMES[id];
+    const nm = String(c.name || '').trim();
+    if (c.custom) return nm || id;
+    const lv = LIVER_DICT.loaded
+      ? (LIVER_DICT.liverByKey.get(id)
+        || LIVER_DICT.liverByKey.get(LIVER_DICT.chToKey && LIVER_DICT.chToKey.get(id))
+        || dictLiverExact(c.ja, nm))
+      : null;
+    if (lv && lv.ko) return lv.ko;
+    return nm || id;
   }
 
-export function tabName(c){ return (c && (c.alias || TAB_NAMES[c.id] || c.name)) || ''; }
+export function shortName(c){ return channelDisplayName(c); }
+
+export function tabName(c){ return channelDisplayName(c); }
+
+/* 이 기기의 채널(커스텀 미러 yt_… 포함) 이름 — channelDisplayName 과 같은 규칙에,
+   커스텀 미러가 카탈로그 기본 라이버면 그 이름표를 빌린다. */
+export function myChannelLabel(c){
+    if (!c) return '';
+    const alias = String(c.alias || '').trim();
+    if (alias) return alias;
+    const id = c.id || '';
+    if (TAB_NAMES[id]) return TAB_NAMES[id];
+    if (SHORT_NAMES[id]) return SHORT_NAMES[id];
+    const cat = c.custom ? catalogIdForYt(c.channelId || c.ytChannelId || '') : '';
+    if (cat && TAB_NAMES[cat]) return TAB_NAMES[cat];
+    if (cat && SHORT_NAMES[cat]) return SHORT_NAMES[cat];
+    return channelDisplayName(c);
+  }
+
+/* YouTube 채널 원문(it.chName — `夜見れな`·`本間ひまわり - Himawari Honma`)이 라이버
+   사전의 라이버면 한국어 이름으로, 사전에 없는 외부 채널(`にじさんじ`·`ミューコミVR`)은
+   원문 그대로. 앞머리 이름(`夜見れな / ...`·`- 영문명`)까지 정확히 같을 때만 바꾼다. */
+export function channelTextName(raw){
+    const s = String(raw == null ? '' : raw).trim();
+    if (!s) return '';
+    if (LIVER_DICT.loaded) {
+      const hit = dictLiverExact(s)
+        || dictLiverExact(s.split(/\s*[/／]\s*/)[0])
+        || dictLiverExact(s.split(/\s*[-–—‐‑‒]\s*/)[0]);
+      if (hit && hit.ko) return hit.ko;
+    }
+    return s;
+  }
 
 export function isChannelOn(id){ return (S.fav || []).includes(id); }
 
@@ -225,7 +274,7 @@ export function guestDisplayName(g){
     if (ch) {
       /* 커스텀 채널(yt_…)이 카탈로그 라이버를 다시 추가한 채널이면 카탈로그 id 로 라벨을 찾는다 */
       const cat = catalogIdForYt(ch.channelId || ch.ytChannelId || '');
-      if (!cat || cat === cid || S.chMap[cat]) return tabName(ch);
+      if (!cat || cat === cid || S.chMap[cat]) return channelDisplayName(ch);
       cid = cat;
     }
     if (TAB_NAMES[cid]) return TAB_NAMES[cid];
@@ -281,15 +330,16 @@ function collabLiversOf(it){
     return out;
   }
 
-/* 화면에 띄운 내 채널의 짧은 이름 — 커스텀 채널(`yt_UC…`)은 카탈로그 기본 id의
-   이름표(TAB_NAMES·SHORT_NAMES)를 빌리고, 없으면 채널 이름을 쓴다. */
+/* 화면에 띄운 내 채널의 이름 — S.chMap 의 채널이면 myChannelLabel (별칭 → 한국어 이름 →
+   커스텀 미러의 카탈로그 이름표), 채널이 없으면 카탈로그 이름표·라이버 사전 이름. */
 function myChannelTabName(id){
     if (!id) return '';
-    if (TAB_NAMES[id] || SHORT_NAMES[id]) return TAB_NAMES[id] || SHORT_NAMES[id];
     const c = S.chMap[id];
-    const cat = c && catalogIdForYt(c.channelId || c.ytChannelId || '');
-    if (cat && (TAB_NAMES[cat] || SHORT_NAMES[cat])) return TAB_NAMES[cat] || SHORT_NAMES[cat];
-    return (c && (c.alias || c.name)) || id;
+    if (c) return myChannelLabel(c) || id;
+    if (TAB_NAMES[id]) return TAB_NAMES[id];
+    if (SHORT_NAMES[id]) return SHORT_NAMES[id];
+    const cat = catalogChannelById(id);
+    return (cat && channelDisplayName(cat)) || id;
   }
 
 export function chLabel(it){
@@ -303,7 +353,7 @@ export function chLabel(it){
       const cols = collabLiversOf(it);
       if (cols.length) return '콜라보 · ' + cols.slice(0, searching ? 3 : 2).join(', ') + (searching && cols.length > 3 ? ` 외 ${cols.length - 3}` : '');
     }
-    const base = it.chName || shortName(chObj(it)) || TAB_NAMES[it.ch] || SHORT_NAMES[it.ch] || it.ch;
+    const base = channelTextName(it.chName) || channelDisplayName(chObj(it)) || it.ch;
     if (S.curCh && S.curCh !== 'all' && it.ch !== S.curCh && Array.isArray(it.guests) && it.guests.some(g => catalogAliasesOf(S.curCh).includes(g))) {
       const gn = myChannelTabName(S.curCh);
       return `${base} · ${gn} 출연`;

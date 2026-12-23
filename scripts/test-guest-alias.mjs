@@ -34,7 +34,7 @@ globalThis.fetch = () => Promise.resolve({ ok: false, json: () => Promise.resolv
 
 const { S } = await import('../src/core/store.js');
 const { setCatalogLivers } = await import('../src/services/channels.js');
-const { catalogAliasesOf, isMyChannelOn, matchItem, chLabel, chObj, guestDisplayName } = await import('../src/services/channel-model.js');
+const { catalogAliasesOf, isMyChannelOn, matchItem, chLabel, chObj, guestDisplayName, shortName, tabName, myChannelLabel, channelTextName } = await import('../src/services/channel-model.js');
 const { allItems } = await import('../src/services/library.js');
 
 let pass = 0;
@@ -214,7 +214,43 @@ try {
   };
   const ch = chObj(cross);
   ok(ch.name === '쿠즈하' && ch.color === '#C95A6B', '8-1 다른 프리셋 라이버 chObj → 카탈로그 이름·색', JSON.stringify({name: ch.name, color: ch.color}));
-  ok(chLabel(cross) === '葛葉 · 카나에 출연', '8-2 다른 프리셋 라이버 chLabel → 葛葉 · 카나에 출연', chLabel(cross));
+  ok(chLabel(cross) === '쿠즈하 · 카나에 출연', '8-2 다른 프리셋 라이버 chLabel → 쿠즈하 · 카나에 출연', chLabel(cross));
+
+  /* 8-3 단일 채널 카드 — 개인 라이버는 전부 한국어, 유닛은 공식 원문 */
+  S.curCh = 'all';
+  const card = ch => chLabel({ id: 'card01', ch, date: '2026-12-23', title: 't' });
+  ok(card('kuzuha') === '쿠즈하', '8-3a 다른 프리셋 라이버 카드 → 쿠즈하', card('kuzuha'));
+  ok(card('mana') === '마나', '8-3b 카드 mana → 마나 (창에 緋八マナ가 있어도)', card('mana'));
+  ok(card('kanae') === '카나에', '8-3c 카드 kanae → 카나에 (창에 叶이 있어도)', card('kanae'));
+  ok(card('ryuichiro') === '야마다', '8-3d 카드 ryuichiro → 야마다', card('ryuichiro'));
+  ok(card('taiga') === '타이가', '8-3e 카드 taiga → 타이가', card('taiga'));
+  ok(card('isumi') === '이스미', '8-3f 카드 isumi → 이스미', card('isumi'));
+  ok(card('facs') === 'FAC2RS' && card('voltaction') === 'VOLTACTION' && card('chronoir') === 'ChroNoiR'
+    && card('rofmao') === 'ROF-MAO' && card('oriens') === 'Oriens' && card('rhyzygy') === 'RhyZyGy'
+    && card('vdlz') === 'VΔLZ' && card('speciale') === 'Speciale' && card('skm') === '3SKM',
+    '8-3g 유닛 카드는 공식 원문 그대로', JSON.stringify(['facs','voltaction','chronoir','rofmao','oriens','rhyzygy','vdlz','speciale','skm'].map(card)));
+  ok(shortName({ id: 'mana', name: '緋八マナ' }) === '마나' && tabName({ id: 'kanae', name: '叶' }) === '카나에'
+    && shortName({ id: 'kuzuha', name: '쿠즈하', ja: '葛葉' }) === '쿠즈하',
+    '8-3h shortName/tabName 도 같은 규칙 → 마나·카나에·쿠즈하', JSON.stringify([shortName({ id: 'mana', name: '緋八マナ' }), tabName({ id: 'kanae', name: '叶' })]));
+  ok(myChannelLabel({ id: 'yt_X', custom: true, channelId: chDoc.channels.find(c => c.id === 'mana').ytChannelId, name: '히바치 마나' }) === '마나',
+    '8-3i 커스텀 미러 채널 라벨도 카탈로그 한국어 이름표', myChannelLabel({ id: 'yt_X', custom: true, channelId: chDoc.channels.find(c => c.id === 'mana').ytChannelId, name: '히바치 마나' }));
+
+  /* 8-4 사용자 별칭이 모든 규칙보다 먼저 */
+  S.chMap.kanae.alias = '내 카나에';
+  ok(card('kanae') === '내 카나에', '8-4a 사용자 별칭 우선 (카드)', card('kanae'));
+  S.curCh = 'kanae';
+  ok(chLabel(cross) === '쿠즈하 · 내 카나에 출연', '8-4b 사용자 별칭이 출연 배지에도 적용', chLabel(cross));
+  S.curCh = 'all';
+  delete S.chMap.kanae.alias;
+
+  /* 8-5 외부 YouTube 채널 원문(it.chName) — 사전에 있는 라이버는 한국어, 없는 채널은 원문 */
+  ok(channelTextName('夜見れな') === '요루미 레나', '8-5a chName 夜見れな → 요루미 레나', channelTextName('夜見れな'));
+  ok(channelTextName('本間ひまわり - Himawari Honma') === '혼마 히마와리', '8-5b 영문 병기 chName → 혼마 히마와리', channelTextName('本間ひまわり - Himawari Honma'));
+  ok(channelTextName('戌亥とこ -Inui Toko') === '이누이 토코', '8-5c 戌亥とこ → 이누이 토코 (엉뚱한 퍼지 매치 없음)', channelTextName('戌亥とこ -Inui Toko'));
+  ok(channelTextName('にじさんじ') === 'にじさんじ' && channelTextName('ミューコミVR') === 'ミューコミVR',
+    '8-5d 사전에 없는 외부 채널은 원문 그대로', channelTextName('にじさんじ'));
+  ok(chLabel({ id: 'c9', ch: 'collab', chName: '夜見れな', date: '2026-12-23', title: 't', guests: [] }) === '요루미 레나',
+    '8-5e 콜라보 항목 chName → 한국어 라벨', chLabel({ id: 'c9', ch: 'collab', chName: '夜見れな', date: '2026-12-23', title: 't', guests: [] }));
 } catch (e) {
   fail.push('8-x 다른 프리셋 라이버 라벨 검증 — ' + e.message);
 }

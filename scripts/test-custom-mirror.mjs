@@ -233,7 +233,7 @@ const ryuDoc = readData('channels/ryuichiro.json');
 const ryuItem = (ryuDoc.items || []).find(it => it.ch === 'ryuichiro') || (ryuDoc.items || [])[0];
 ok(!!ryuItem && !!S.items.get(ryuItem.id), '10-2 야마다 카탈로그 항목 등록');
 ok(matchItem(S.items.get(ryuItem.id)) === true, '10-3 커스텀 야마다(yt_…) 화면에 야마다 항목 표시');
-ok(chLabel(S.items.get(ryuItem.id)) === '류이치로', '10-4 커스텀 야마다 화면 라벨은 류이치로', chLabel(S.items.get(ryuItem.id)));
+ok(chLabel(S.items.get(ryuItem.id)) === '야마다', '10-4 커스텀 야마다 화면 라벨은 야마다', chLabel(S.items.get(ryuItem.id)));
 S.curCh = 'all';
 ok(matchItem(S.items.get(ryuItem.id)) === true, '10-5 전체 화면(즐겨찾기 포함)에도 표시');
 S.curCh = CUSTOM_RYU;

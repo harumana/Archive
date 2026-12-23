@@ -16,8 +16,7 @@ import { TODAY, esc, isExternalManual, isYtUrl, pad2 } from '../core/utils/forma
 import { safeImgUrl, safeUrl } from '../core/utils/url.js';
 import { closeSheet } from './sheet.js';
 import { proxyBase } from '../services/custom-videos.js';
-import { catalogAliasesOf, isChannelOn } from '../services/channel-model.js';
-import { catalogIdForYt } from '../services/channels.js';
+import { catalogAliasesOf, channelTextName, isChannelOn, myChannelLabel } from '../services/channel-model.js';
 import { isUnitChannel, liveMineChannels, liveSourceTag, matchLiveChannel, matchLiveChannels } from '../services/live-match.js';
 import { LIVER_DICT, dictSearch } from '../services/liver-dict.js';
 import { store } from '../core/storage.js';
@@ -41,22 +40,14 @@ function liveChName(item, map){
     if (item && item.schedName) return String(item.schedName).trim();
     if (item && item.liveLabel) return String(item.liveLabel).trim();
     const c = map && map.get(item.chId);
-    if (c) return String(c.alias || SHORT_NAMES[c.id] || c.name || '').trim();
+    if (c) return myChannelLabel(c);
     const gs = matchLiveChannels(item);
     if (gs.length) {
-      const nm = liveNameList(gs.map(liveMineName), 2);
+      const nm = liveNameList(gs.map(myChannelLabel), 2);
       const src = liveSourceTag(item);
       return src ? liveGuestLabel(src, nm) : nm;
     }
-    return String(item.chName || '').split('/')[0].trim();
-  }
-
-/* A channel of mine inside a guest label: the name the user set, else the Korean
-   tab name, so `카이다 하루(마나)` rather than `甲斐田晴(緋八マナ)`. A unit keeps
-   its own name (FAC2RS, VΔLZ). */
-function liveMineName(c){
-    if (!c) return '';
-    return String(c.alias || TAB_NAMES[c.id] || SHORT_NAMES[c.id] || c.name || '').trim();
+    return channelTextName(String(item.chName || '').split('/')[0].trim());
   }
 
 /* The channel of mine a broadcast belongs to: the one that started it, or the
@@ -145,10 +136,8 @@ function scheduleMyChannels(sc){
 function scheduleChLabel(sc){
     const list = scheduleMyChannels(sc);
     for (let i = 0; i < list.length; i++) {
-      const c = list[i];
-      const cat = catalogIdForYt(c.channelId || c.ytChannelId || '') || c.id;
-      const nm = c.alias || TAB_NAMES[cat] || TAB_NAMES[c.id] || SHORT_NAMES[cat] || SHORT_NAMES[c.id] || c.name;
-      if (nm) return String(nm).trim();
+      const nm = myChannelLabel(list[i]);
+      if (nm) return nm.trim();
     }
     const ids = [sc.ch].concat(Array.isArray(sc.targets) ? sc.targets : []).filter(Boolean);
     for (let i = 0; i < ids.length; i++) {
@@ -230,9 +219,7 @@ function scheduleActiveRailIds(nowMs){
 
 function liveChLabelOf(c){
     if (!c) return '';
-    const cat = catalogIdForYt(c.channelId || c.ytChannelId || '') || c.id;
-    const nm = c.alias || TAB_NAMES[cat] || TAB_NAMES[c.id] || SHORT_NAMES[cat] || SHORT_NAMES[c.id] || c.name || '';
-    return String(nm).trim();
+    return myChannelLabel(c).trim();
   }
 
 /* 이 항목이 내 어느 채널 것인가 — 항목의 ch 와 targets 를 채널의 별칭

@@ -110,6 +110,20 @@ export function dictLiverFor(...names){
     return null;
   }
 
+/* 여러 표기 중 라이버 사전에 정확히 있는 것 하나 — 표시 이름 변환 전용(부분 일치 없음).
+   자유 문장처럼 생긴 채널 원문(`戌亥とこ -Inui Toko`·`린도 미코토`)이 엉뚱한 라이버로
+   넘어가지 않게 전체 이름이 정확히 같을 때만 찾는다. */
+export function dictLiverExact(...names){
+    if (!LIVER_DICT.loaded) return null;
+    for (const raw of names) {
+      const n = normName(raw);
+      if (!n) continue;
+      const hit = LIVER_DICT.liverByName.get(n);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
 export function dictUnitFor(...names){
     if (!LIVER_DICT.loaded) return null;
     const flat = names.filter(Boolean).map(normName).filter(Boolean);

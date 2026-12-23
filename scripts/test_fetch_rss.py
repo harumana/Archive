@@ -7,6 +7,7 @@ import json
 import sys
 import tempfile
 import unittest
+from datetime import timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -188,6 +189,58 @@ class IsShortFieldTest(unittest.TestCase):
             self.assertEqual(by_id['oldshort01']['duration'], '0:31')
             self.assertNotIn('isShort', by_id['normalvid1'])
             self.assertEqual(by_id['normalvid1']['duration'], '12:34')
+
+
+class DurationRefillWindowTest(unittest.TestCase):
+    """공개 예정 대기소에서 duration 이 빈칸으로 잡힌 항목은 날짜가 지나도 최근 14일 안이면
+    다음 RSS 실행 때 watch 페이지를 다시 읽어 duration·date·time 을 채운다.
+    14일이 지난 항목은 매번 다시 긁지 않는다."""
+
+    def test_refills_within_14_days_only(self):
+        now = fetch_rss.now_kst()
+        d3 = (now - timedelta(days=3)).strftime('%Y-%m-%d')
+        d20 = (now - timedelta(days=20)).strftime('%Y-%m-%d')
+        feed = ('''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>recentvid1</yt:videoId><title>지난 대기소</title><published>2026-12-21T01:00:00+00:00</published></entry>
+  <entry><yt:videoId>stalevid01</yt:videoId><title>오래된 대기소</title><published>2026-12-01T01:00:00+00:00</published></entry>
+</feed>''').encode('utf-8')
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'data'
+            (data / 'channels').mkdir(parents=True)
+            (data / 'channels.json').write_text(json.dumps({
+                'updated': '2026-12-21T00:00:00+09:00',
+                'channels': [{'id': 'mana', 'name': '마나', 'ytChannelId': 'UCmana'}],
+            }, ensure_ascii=False), encoding='utf-8')
+            (data / 'channels' / 'mana.json').write_text(json.dumps({
+                'id': 'mana',
+                'items': [
+                    {'id': 'recentvid1', 'ch': 'mana', 'date': d3, 'time': '19:00', 'pub': '',
+                     'title': '지난 대기소', 'duration': '', 'status': 'raw', 'src': 'rss'},
+                    {'id': 'stalevid01', 'ch': 'mana', 'date': d20, 'time': '19:00', 'pub': '',
+                     'title': '오래된 대기소', 'duration': '', 'status': 'raw', 'src': 'rss'},
+                ],
+            }, ensure_ascii=False), encoding='utf-8')
+
+            def fake_meta(vid):
+                return {
+                    'recentvid1': (d3, '20:05', '1:23:45', False),
+                    'stalevid01': (d20, '20:05', '0:30:00', False),
+                }[vid]
+
+            with mock.patch.object(fetch_rss, 'DATA', data), \
+                 mock.patch.object(fetch_rss, 'fetch_feed', return_value=feed), \
+                 mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=EMPTY_FEED), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_meta_ex', side_effect=fake_meta), \
+                 mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
+                self.assertEqual(fetch_rss.main(), 0)
+
+            doc = json.loads((data / 'channels' / 'mana.json').read_text(encoding='utf-8'))
+            by_id = {it['id']: it for it in doc['items']}
+            self.assertEqual(by_id['recentvid1']['duration'], '1:23:45')
+            self.assertEqual(by_id['recentvid1']['time'], '20:05')
+            self.assertEqual(by_id['stalevid01']['duration'], '')
+            self.assertEqual(by_id['stalevid01']['time'], '19:00')
 
 
 if __name__ == '__main__':

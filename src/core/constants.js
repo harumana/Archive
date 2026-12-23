@@ -3,7 +3,7 @@
  * Nothing in here reads or writes runtime state.
  */
 
-export const APP_VERSION = 'v2.2.77';
+export const APP_VERSION = 'v2.2.78';
 
 export const APP_VER = appVerNumOf(APP_VERSION);
 
@@ -79,7 +79,7 @@ export const SHORT_NAMES = {
 export const TAB_NAMES = {
     mana:'마나', haru:'하루', taiga:'타이가', sunny:'써니',
     kanae:'카나에', kanato:'카나토', seraph:'세라프', facs:'FAC2RS',
-    isumi:'이스미', ryuichiro:'류이치로', reo:'레오', yuno:'유노', kuzuha:'쿠즈하',
+    isumi:'이스미', ryuichiro:'야마다', reo:'레오', yuno:'유노', kuzuha:'쿠즈하',
     sakakiness:'네스'
   };
 
