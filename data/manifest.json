@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-23T18:31:03+09:00",
- "generated": "2026-12-23T18:31:03+09:00",
- "total": 23164,
+ "updated": "2026-12-23T18:51:45+09:00",
+ "generated": "2026-12-23T18:51:45+09:00",
+ "total": 23166,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -77,7 +77,7 @@
   },
   "collab": {
    "name": "공식·타 채널 콜라보",
-   "count": 2538
+   "count": 2539
   },
   "isumi": {
    "name": "시로세 이스미",
@@ -105,7 +105,7 @@
   },
   "nagisatrout": {
    "name": "渚トラウト / Nagisa Trout【にじさんじ】",
-   "count": 36
+   "count": 37
   },
   "skiphix": {
    "name": "스키픽스",
@@ -150,7 +150,7 @@
   "taiga": 36,
   "sunny": 278,
   "kanae": 423,
-  "kanato": 192,
+  "kanato": 193,
   "seraph": 231,
   "facs": 3,
   "isumi": 42,
@@ -166,7 +166,7 @@
   "akagiwen": 14,
   "cc_test": 0,
   "lucakaneshiro": 16,
-  "sakakiness": 117,
+  "sakakiness": 118,
   "tsukaharadaichi_y4t4": 1,
   "rayon_y4t4": 4
  }
