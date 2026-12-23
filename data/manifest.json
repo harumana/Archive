@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-23T23:12:21+09:00",
- "generated": "2026-12-23T23:12:21+09:00",
- "total": 23180,
+ "updated": "2026-12-23T23:22:04+09:00",
+ "generated": "2026-12-23T23:22:04+09:00",
+ "total": 23182,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -21,7 +21,7 @@
   },
   "kanae": {
    "name": "카나에",
-   "count": 5273
+   "count": 5274
   },
   "kanato": {
    "name": "후우라 카나토",
@@ -105,7 +105,7 @@
   },
   "nagisatrout": {
    "name": "渚トラウト / Nagisa Trout【にじさんじ】",
-   "count": 37
+   "count": 38
   },
   "skiphix": {
    "name": "스키픽스",
