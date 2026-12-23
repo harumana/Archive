@@ -34,7 +34,7 @@ globalThis.fetch = () => Promise.resolve({ ok: false, json: () => Promise.resolv
 
 const { S } = await import('../src/core/store.js');
 const { setCatalogLivers } = await import('../src/services/channels.js');
-const { catalogAliasesOf, isMyChannelOn, matchItem, chLabel, guestDisplayName } = await import('../src/services/channel-model.js');
+const { catalogAliasesOf, isMyChannelOn, matchItem, chLabel, chObj, guestDisplayName } = await import('../src/services/channel-model.js');
 const { allItems } = await import('../src/services/library.js');
 
 let pass = 0;
@@ -191,6 +191,32 @@ try {
   ok(guestDisplayName('tsubasa') === '하나카고 츠바사', '7-5 guestDisplayName tsubasa', guestDisplayName('tsubasa'));
 } catch (e) {
   fail.push('7-x 카탈로그 게스트 라벨 검증 — ' + e.message);
+}
+
+/* ── 8. 다른 프리셋 라이버 항목 — 카탈로그 이름·색, 유닛 오판 금지 ── */
+try {
+  const fs = await import('node:fs');
+  const chDoc = JSON.parse(fs.readFileSync(new URL('../data/channels.json', import.meta.url), 'utf8'));
+  setCatalogLivers(chDoc.channels);
+  LS.set('bg_preset', 'jjoo');
+  S.items.clear(); S.schedules = [];
+  S.curCh = 'kanae';
+  S.fav = ['mana', 'haru', 'taiga', 'sunny', 'kanae'];
+  S.chMap = {
+    mana: { id: 'mana', name: '緋八マナ' },
+    kanae: { id: 'kanae', name: '叶' }
+  };
+  S.channels = Object.values(S.chMap);
+  /* 실제 jjoo 프리셋에는 없는 ogu 기본 라이버 kuzuha 항목 (ti1VjMP9i1Q) */
+  const cross = {
+    id: 'ti1VjMP9i1Q', ch: 'kuzuha', date: '2026-12-23', time: '21:00',
+    title: '【#にじZIPPO】ZIPPOとコラボしちゃいます【叶と】', guests: ['kanae']
+  };
+  const ch = chObj(cross);
+  ok(ch.name === '쿠즈하' && ch.color === '#C95A6B', '8-1 다른 프리셋 라이버 chObj → 카탈로그 이름·색', JSON.stringify({name: ch.name, color: ch.color}));
+  ok(chLabel(cross) === '葛葉 · 카나에 출연', '8-2 다른 프리셋 라이버 chLabel → 葛葉 · 카나에 출연', chLabel(cross));
+} catch (e) {
+  fail.push('8-x 다른 프리셋 라이버 라벨 검증 — ' + e.message);
 }
 
 if (fail.length) {

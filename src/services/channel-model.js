@@ -103,6 +103,9 @@ export function subChannels(){
 export function isSubChannel(c){
     if (!c) return false;
     if (c.custom) return !!c.isUnit;
+    /* 다른 프리셋의 기본 라이버(예: ?preset=jjoo 의 kuzuha)도 유닛이 아니라 개인 라이버다 —
+       chObj 가 카탈로그에서 빌려 온 메타를 유닛 이름표(ChroNoiR 등)로 오판하지 않게. */
+    if (CATALOG_LIVER_IDS.has(c.id)) return false;
     return c.id !== 'collab' && !isPersonal(c.id);
   }
 
@@ -192,6 +195,9 @@ export function chObj(it){
       const tid = it.targets.find(id => S.chMap[id]);
       if (tid) meta = S.chMap[tid];
     }
+    /* 다른 프리셋의 기본 채널(예: ?preset=jjoo 의 kuzuha)은 S.chMap 에 없다 —
+       카탈로그에서 실제 이름·색을 빌려 와 영문 id·하늘색 폴백으로 떨어지지 않게. */
+    if (!meta && it) meta = catalogChannelById(it.ch);
     return meta || {id: it.ch, name: it.ch, color: '#64C8F0', emoji: ''};
   }
 
