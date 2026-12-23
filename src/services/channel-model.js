@@ -3,12 +3,12 @@
  * guest/collab resolution used when rendering cards.
  */
 
-import { CATALOG_LIVER_IDS, SHORT_NAMES, TAB_NAMES, UNIT_MEMBERS } from '../core/constants.js';
+import { CATALOG_LIVER_IDS, MECHA_KO, SHORT_NAMES, TAB_NAMES, UNIT_MEMBERS } from '../core/constants.js';
 import { S } from '../core/store.js';
 import { TODAY } from '../core/utils/format.js';
 import { catalogChannelById, catalogIdForYt, chOvr } from './channels.js';
 import { isPersonal } from './custom-videos.js';
-import { LIVER_DICT, dictLiverExact, dictLiverFor } from './liver-dict.js';
+import { LIVER_DICT, dictLiverExact, dictLiverFor, dictShortKo } from './liver-dict.js';
 
 /* 라이버·채널 표시 이름의 한 규칙 — 사용자 별칭(c.alias) → 한국어 이름(TAB_NAMES → 라이버
    사전 ko → 채널 이름 c.name) → 공식 유닛·영문 표기(SHORT_NAMES: FAC2RS·VOLTACTION·ChroNoiR·
@@ -295,6 +295,44 @@ export function guestDisplayName(g){
     return SHORT_NAMES[cid] || SHORT_NAMES[g] || g;
   }
 
+/* 콜라보 출연 배지처럼 여러 이름이 한 줄에 늘어설 때 쓰는 짧은 게스트 이름 —
+   사용자 별칭 → TAB_NAMES/SHORT_NAMES(채널 이름표) → 라이버 사전의 짧은 이름
+   (dictShortKo: koShort → MECHA_KO → 서양권 EN 첫 토큰) 순으로 고른다. */
+export function guestShortName(g){
+    if (!g) return '';
+    let cid = (LIVER_DICT.keyToCh && LIVER_DICT.keyToCh.get(g)) || g;
+    /* 커스텀 미러 채널 id(`yt_<채널ID>`)가 게스트로 적힌 항목은 카탈로그 라이버로 푼다 */
+    if (!S.chMap[cid] && /^yt_/.test(g)) {
+      const catId = catalogIdForYt(g.slice(3));
+      if (catId) cid = catId;
+    }
+    const ch = S.chMap[cid] || S.chMap[g];
+    if (ch) {
+      const alias = String(ch.alias || '').trim();
+      if (alias) return alias;
+      if (TAB_NAMES[cid]) return TAB_NAMES[cid];
+      if (SHORT_NAMES[cid]) return SHORT_NAMES[cid];
+      const cat = catalogIdForYt(ch.channelId || ch.ytChannelId || '');
+      if (cat && cat !== cid) cid = cat;
+    }
+    if (TAB_NAMES[cid]) return TAB_NAMES[cid];
+    const full = guestDisplayName(g);
+    if (LIVER_DICT.loaded) {
+      const lv = LIVER_DICT.liverByKey.get(cid)
+        || LIVER_DICT.liverByKey.get(LIVER_DICT.chToKey && LIVER_DICT.chToKey.get(cid))
+        || dictLiverExact(cid, full, g);
+      if (lv) return dictShortKo(lv) || lv.ko || full;
+    }
+    const catCh = catalogChannelById(cid) || catalogChannelById(g);
+    if (catCh) {
+      const ja = String(catCh.ja || '').trim();
+      if (ja && MECHA_KO[ja]) return MECHA_KO[ja];
+      if (catCh.id && TAB_NAMES[catCh.id]) return TAB_NAMES[catCh.id];
+      if (catCh.alias) return String(catCh.alias).trim();
+    }
+    return full;
+  }
+
 function collabLiversOf(it){
     if (!it) return [];
     const seen = new Set();
@@ -306,7 +344,7 @@ function collabLiversOf(it){
       if (seen.has(cid) || seen.has(lkey)) return;
       seen.add(cid);
       seen.add(lkey);
-      const name = guestDisplayName(raw);
+      const name = guestShortName(raw);
       if (name && !out.includes(name)) out.push(name);
     };
     if (it.ch && it.ch !== 'collab') {
@@ -351,7 +389,7 @@ export function chLabel(it){
     }
     if (it.ch === 'collab') {
       const cols = collabLiversOf(it);
-      if (cols.length) return '콜라보 · ' + cols.slice(0, searching ? 3 : 2).join(', ') + (searching && cols.length > 3 ? ` 외 ${cols.length - 3}` : '');
+      if (cols.length) return '콜라보 · ' + cols.slice(0, 3).join(', ') + (cols.length > 3 ? ` 외 ${cols.length - 3}` : '');
     }
     const base = channelTextName(it.chName) || channelDisplayName(chObj(it)) || it.ch;
     if (S.curCh && S.curCh !== 'all' && it.ch !== S.curCh && Array.isArray(it.guests) && it.guests.some(g => catalogAliasesOf(S.curCh).includes(g))) {

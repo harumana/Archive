@@ -1,13 +1,13 @@
 {
- "updated": "2026-12-19",
- "note": "니지산지 JP/EN/ID/KR/IN 라이버 269명 + 공식 유닛 25개의 한글 통용 표기·공식 컬러·유튜브 채널 프사 사전. livers.color는 archive-web/app.js OFFICIAL_COLORS(공식 이미지 컬러 표) 값, units.color는 아카이브 앱 channels.json에 이미 쓰이는 유닛 대표색(공식 공표 색이 아님). avatar는 실제 유튜브 채널 페이지에서 확인한 yt3 프사(s176)이며, 유닛 전용 채널이 없는 유닛은 빈 문자열. | 졸업·계약해지·활동종료·탈퇴 라이버 67명은 graduated:true(및 grad 날짜)로 표시 — 니지산지 공식 TALENTS 페이지(2026-12-10 확인, JP 174·EN 28)에 없는 사람만 넣었고, 검색·추가 후보에서만 빼고 이미 저장된 기록 표시는 그대로 둔다. 현역 판정 근거: 공식 https://www.nijisanji.jp/talents (JP/EN 탭) + ja.wikipedia にじさんじ(2026-12-03) 과거 소속 표 + wikiwiki.jp/nijisanji NIJISANJI KR 元メンバー. 유즈키 로아·안쥬 카트리나·스즈하라 루루·켄모치 토우야는 공식 명단에 있어 현역으로 둠. | FAC2RS 뤼에르·로봇스트는 유튜브 채널을 공유해 yt 프사가 같으므로 두 사람의 avatar만 nijisanji.jp 공식 프로필 이미지(liver-face)로 따로 넣었다. 색은 공식 라이버 페이지 배경색 기준(뤼에르 #FFBDC2 · 로봇스트 #AED8F9).",
+ "updated": "2026-12-23",
+ "note": "니지산지 JP/EN/ID/KR/IN 라이버 268명 + 공식 유닛 25개의 한글 통용 표기·공식 컬러·유튜브 채널 프사 사전. livers.color는 archive-web/app.js OFFICIAL_COLORS(공식 이미지 컬러 표) 값, units.color는 아카이브 앱 channels.json에 이미 쓰이는 유닛 대표색(공식 공표 색이 아님). avatar는 실제 유튜브 채널 페이지에서 확인한 yt3 프사(s176)이며, 유닛 전용 채널이 없는 유닛은 빈 문자열. | 졸업·계약해지·활동종료·탈퇴 라이버 67명은 graduated:true(및 grad 날짜)로 표시 — 니지산지 공식 TALENTS 페이지(2026-12-10 확인, JP 174·EN 28)에 없는 사람만 넣었고, 검색·추가 후보에서만 빼고 이미 저장된 기록 표시는 그대로 둔다. 현역 판정 근거: 공식 https://www.nijisanji.jp/talents (JP/EN 탭) + ja.wikipedia にじさんじ(2026-12-03) 과거 소속 표 + wikiwiki.jp/nijisanji NIJISANJI KR 元メンバー. 유즈키 로아·안쥬 카트리나·스즈하라 루루·켄모치 토우야는 공식 명단에 있어 현역으로 둠. | FAC2RS 뤼에르·로봇스트는 유튜브 채널을 공유해 yt 프사가 같으므로 두 사람의 avatar만 nijisanji.jp 공식 프로필 이미지(liver-face)로 따로 넣었다. 색은 공식 라이버 페이지 배경색 기준(뤼에르 #FFBDC2 · 로봇스트 #AED8F9).",
  "count": {
-  "livers": 269,
+  "livers": 268,
   "units": 25,
-  "livers_with_avatar": 269,
+  "livers_with_avatar": 268,
   "units_with_avatar": 17,
   "graduated": 67,
-  "active": 202
+  "active": 201
  },
  "livers": [
   {
@@ -378,6 +378,7 @@
    "ja": "Luca Kaneshiro",
    "ko": "루카 카네시로",
    "en": "Luca Kaneshiro",
+   "koShort": "루카",
    "aliases": [
     "루카 카네시로",
     "Luca Kaneshiro",
@@ -700,6 +701,7 @@
    "ja": "Shu Yamino",
    "ko": "슈 야미노",
    "en": "Shu Yamino",
+   "koShort": "슈",
    "aliases": [
     "슈 야미노",
     "Shu Yamino",
@@ -857,6 +859,7 @@
    "ja": "Vox Akuma",
    "ko": "복스 아쿠마",
    "en": "Vox Akuma",
+   "koShort": "복스",
    "aliases": [
     "복스 아쿠마",
     "Vox Akuma",
@@ -1784,27 +1787,6 @@
    "units": []
   },
   {
-   "key": "nagisa_arcinia",
-   "ja": "ナギサ アルシニア",
-   "ko": "나기사 아르시니아",
-   "en": "Nagisa Arcinia",
-   "aliases": [
-    "나기사 아르시니아",
-    "ナギサ アルシニア",
-    "Nagisa Arcinia",
-    "나기사",
-    "아르시니아",
-    "알시니아",
-    "Nagisa",
-    "Arcinia"
-   ],
-   "color": "#CC338B",
-   "yt": "UCijNnZ-6m8g85UGaRAWuw7g",
-   "avatar": "https://yt3.googleusercontent.com/KNNmM2Ru0OQ6gxgDMlCuwV23GuxMd3f-artGWl_0FhYV_9p_qtrsHPBt_CSZBNhz3LyqNjRc=s176-c-k-c0x00ffffff-no-rj",
-   "group": "Ex-ID 53Renade",
-   "units": []
-  },
-  {
    "key": "nara_haramaung",
    "ja": "ナラ ハラマウン",
    "ko": "나라 하라마웅",
@@ -2535,6 +2517,7 @@
    "ja": "ローレン・イロアス",
    "ko": "로렌 이로아스",
    "en": "Lauren Iroas",
+   "koShort": "로렌",
    "aliases": [
     "로렌 이로아스",
     "ローレン・イロアス",
@@ -2635,6 +2618,7 @@
    "ja": "不破湊",
    "ko": "후와 미나토",
    "en": "Fuwa Minato",
+   "koShort": "후와",
    "aliases": [
     "후와 미나토",
     "不破湊",
@@ -2779,6 +2763,7 @@
    "ja": "佐伯イッテツ",
    "ko": "사이키 잇테츠",
    "en": "Saiki Ittetsu",
+   "koShort": "잇테츠",
    "aliases": [
     "사이키 잇테츠",
     "사에키 잇테츠",
@@ -2928,6 +2913,7 @@
    "ja": "加賀美ハヤト",
    "ko": "카가미 하야토",
    "en": "Kagami Hayato",
+   "koShort": "카가미",
    "aliases": [
     "카가미 하야토",
     "加賀美ハヤト",
@@ -3302,6 +3288,7 @@
    "ja": "夜見れな",
    "ko": "요루미 레나",
    "en": "Yorumi Rena",
+   "koShort": "레나",
    "aliases": [
     "요루미 레나",
     "夜見れな",
@@ -3419,6 +3406,7 @@
    "ja": "宇佐美リト",
    "ko": "우사미 리토",
    "en": "Usami Rito",
+   "koShort": "리토",
    "aliases": [
     "우사미 리토",
     "宇佐美リト",
@@ -3586,6 +3574,7 @@
    "ja": "山田龍一郎",
    "ko": "야마다 류이치로",
    "en": "Yamada Ryuichiro",
+   "koShort": "야마다",
    "aliases": [
     "야마다 류이치로",
     "山田龍一郎",
@@ -3954,6 +3943,7 @@
    "ja": "本間ひまわり",
    "ko": "혼마 히마와리",
    "en": "Honma Himawari",
+   "koShort": "히마와리",
    "aliases": [
     "혼마 히마와리",
     "本間ひまわり",
@@ -4115,6 +4105,7 @@
    "ja": "榊ネス",
    "ko": "사카키 네스",
    "en": "Sakaki Ness",
+   "koShort": "네스",
    "aliases": [
     "사카키 네스",
     "榊ネス",
@@ -4236,6 +4227,7 @@
    "ja": "渚トラウト",
    "ko": "나기사 트라우트",
    "en": "Nagisa Trout",
+   "koShort": "나기사",
    "aliases": [
     "나기사 트라우트",
     "渚トラウト",
@@ -4979,6 +4971,7 @@
    "ja": "赤城ウェン",
    "ko": "아카기 웬",
    "en": "Akagi Wen",
+   "koShort": "웬",
    "aliases": [
     "아카기 웬",
     "赤城ウェン",

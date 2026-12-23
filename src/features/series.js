@@ -15,6 +15,7 @@ import { itemTitle } from '../services/summaries.js';
 import { extractSeriesKey } from '../services/tags.js';
 import { requestRender } from '../core/bus.js';
 import { store } from '../core/storage.js';
+export { MECHA_KO } from '../core/constants.js';
 
 function renderSeries(){
     const pool = allItems().filter(it => {
@@ -187,20 +188,6 @@ export const MECHA_CH = {
     'すぷれあ': 'splare',
     'リュール・ファクトゥール': 'facs', 'ロビュスト・ファクトゥール': 'facs',
     '叶': 'kanae', '葛葉': 'chronoir'
-  };
-
-export const MECHA_KO = {
-    '緋八マナ': '마나', '星導ショウ': '쇼', '伊波ライ': '라이', '佐伯イッテツ': '잇테츠',
-    '赤城ウェン': '웬', '宇佐美リト': '리토', '叢雲カゲツ': '카게츠', '小柳ロウ': '로우',
-    '甲斐田晴': '하루', '神永タイガ': '타이가', '山田龍一郎': '야마다', 'Sonny Brisko': '써니',
-    '風楽奏斗': '카나토', 'セラフ・ダズルガーデン': '세라프', '渡会雲雀': '히바리', '四季凪アキラ': '아키라',
-    '不破湊': '후와', '加賀美ハヤト': '하야토', '剣持刀也': '켄모치', '弦月藤士郎': '토지로', '長尾景': '나가오',
-    '北見遊征': '키타미', '魁星': '카이세이', '榊ネス': '사카키',
-    '七瀬すず菜': '스즈나', '早乙女ベリー': '베리', '雲母たまこ': '타마코', '酒寄颯馬': '사쿠라이',
-    '渚トラウト': '나기사', '城瀬いすみ': '이스미', '皇れお': '레오', '篠宮ゆの': '유노',
-    '花籠つばさ': '츠바사', 'すぷれあ': '스프레아',
-    'リュール・ファクトゥール': '뤼에르', 'ロビュスト・ファクトゥール': '로뷔스트',
-    '叶': '카나에', '葛葉': '쿠즈하'
   };
 
 export const MECHA_KO_FULL = {

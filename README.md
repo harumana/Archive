@@ -39,7 +39,7 @@ src/
 │   ├── channels.js         custom channels, overrides, scope loading
 │   ├── custom-videos.js    manually added videos
 │   ├── live-cache.js       live/upcoming cache per channel
-│   ├── liver-dict.js       official names, colours, units (269 members)
+│   ├── liver-dict.js       official names, colours, units (268 members)
 │   ├── drive.js            OAuth session + archive-backup.json upload/merge
 │   ├── photos.js           IndexedDB photo store + image downscaling
 │   ├── backup.js           backup payload + delete tombstones

@@ -34,7 +34,7 @@ globalThis.fetch = () => Promise.resolve({ ok: false, json: () => Promise.resolv
 
 const { S } = await import('../src/core/store.js');
 const { setCatalogLivers } = await import('../src/services/channels.js');
-const { catalogAliasesOf, isMyChannelOn, matchItem, chLabel, chObj, guestDisplayName, shortName, tabName, myChannelLabel, channelTextName } = await import('../src/services/channel-model.js');
+const { catalogAliasesOf, isMyChannelOn, matchItem, chLabel, chObj, guestDisplayName, guestShortName, shortName, tabName, myChannelLabel, channelTextName } = await import('../src/services/channel-model.js');
 const { allItems } = await import('../src/services/library.js');
 
 let pass = 0;
@@ -184,7 +184,7 @@ try {
     date: '2026-02-23', title: '✯┊3D弾き語り凸待ち┊にじさんじのみんなと ゆったり弾き語り。'
   };
   const label = chLabel(item);
-  ok(label === '콜라보 · 마나, 나기사 트라우트', '7-1 nagisatrout → 나기사 트라우트', label);
+  ok(label === '콜라보 · 마나, 나기사', '7-1 nagisatrout → 나기사 (짧은 이름)', label);
   ok(guestDisplayName('nagisatrout') === '나기사 트라우트', '7-2 guestDisplayName nagisatrout', guestDisplayName('nagisatrout'));
   ok(guestDisplayName('usamirito') === '우사미 리토', '7-3 guestDisplayName usamirito', guestDisplayName('usamirito'));
   ok(guestDisplayName('saikiittetsu') === '사이키 잇테츠', '7-4 guestDisplayName saikiittetsu', guestDisplayName('saikiittetsu'));
@@ -253,6 +253,64 @@ try {
     '8-5e 콜라보 항목 chName → 한국어 라벨', chLabel({ id: 'c9', ch: 'collab', chName: '夜見れな', date: '2026-12-23', title: 't', guests: [] }));
 } catch (e) {
   fail.push('8-x 다른 프리셋 라이버 라벨 검증 — ' + e.message);
+}
+
+/* ── 9. 콜라보 출연 배지 3명 + 짧은 이름 (v2.2.79) ──────────────── */
+try {
+  const fs = await import('node:fs');
+  const chDoc = JSON.parse(fs.readFileSync(new URL('../data/channels.json', import.meta.url), 'utf8'));
+  const liverDoc = JSON.parse(fs.readFileSync(new URL('../data/nijisanji-livers.json', import.meta.url), 'utf8'));
+  const collabDoc = JSON.parse(fs.readFileSync(new URL('../data/channels/collab.json', import.meta.url), 'utf8'));
+  setCatalogLivers(chDoc.channels);
+  S.items.clear(); S.schedules = []; S.curCh = 'all'; S.query = '';
+  S.fav = ['mana'];
+  S.chMap = { mana: { id: 'mana', name: '마나' }, kanae: { id: 'kanae', name: '카나에' } };
+  S.channels = Object.values(S.chMap);
+
+  const mi = (guests, extra) => Object.assign({ id: 'c9', ch: 'collab', chName: 'テスト', date: '2026-12-23', title: 't', guests }, extra || {});
+  ok(chLabel(mi(['mana', 'kanae', 'taiga'])) === '콜라보 · 마나, 카나에, 타이가',
+    '9-1 평소에도 3명까지 표시', chLabel(mi(['mana', 'kanae', 'taiga'])));
+  ok(chLabel(mi(['mana', 'kanae', 'taiga', 'haru'])) === '콜라보 · 마나, 카나에, 타이가 외 1',
+    '9-2 4명 이상이면 외 N', chLabel(mi(['mana', 'kanae', 'taiga', 'haru'])));
+
+  const shortCases = [
+    ['lucakaneshiro', '루카'], ['luca_kaneshiro', '루카'], ['vox_akuma', '복스'], ['shu_yamino', '슈'],
+    ['ryuichiro', '야마다'], ['yamada_ryuichiro', '야마다'], ['kagami_hayato', '카가미'], ['fuwa_minato', '후와'],
+    ['usamirito', '리토'], ['usami_rito', '리토'], ['saikiittetsu', '잇테츠'], ['saiki_ittetsu', '잇테츠'],
+    ['akagiwen', '웬'], ['akagi_wen', '웬'], ['sakakiness', '네스'], ['sakaki_ness', '네스'],
+    ['nagisatrout', '나기사'], ['nagisa_trout', '나기사'], ['lauren_iroas', '로렌'],
+    ['yorumi_rena', '레나'], ['honma_himawari', '히마와리']
+  ];
+  const badShort = shortCases.filter(([g, want]) => guestShortName(g) !== want)
+    .map(([g, want]) => `${g}: ${guestShortName(g)} (기대 ${want})`);
+  ok(!badShort.length, '9-3 확정 짧은 이름 매핑', badShort.join(' / '));
+
+  /* 사전에 짧은 이름이 없는 일본어 이름·1자 토큰은 풀네임 그대로 (무리한 일괄 절단 금지) */
+  ok(guestShortName('shiina_yuika') === '시이나 유이카', '9-4a 일본어 이름은 풀네임 유지', guestShortName('shiina_yuika'));
+  ok(guestShortName('yu_q_wilson') === '유 Q. 윌슨', '9-4b 1자 토큰 유 Q. 윌슨은 풀네임 유지', guestShortName('yu_q_wilson'));
+  ok(guestDisplayName('lucakaneshiro') === '루카 카네시로' && guestShortName('lucakaneshiro') === '루카',
+    '9-4c guestDisplayName 은 기존 풀네임 유지 · 짧은 이름은 guestShortName');
+
+  /* 사용자 별칭 우선 */
+  S.chMap.mana.alias = '내 마나';
+  ok(chLabel(mi(['mana', 'kanae'])) === '콜라보 · 내 마나, 카나에', '9-5a 사용자 별칭이 짧은 이름보다 먼저', chLabel(mi(['mana', 'kanae'])));
+  delete S.chMap.mana.alias;
+
+  /* 367g3VsoGWg — 슈 추가 + 실제 데이터 라벨 */
+  const lux = (collabDoc.items || []).find(x => x.id === '367g3VsoGWg');
+  ok(!!lux && Array.isArray(lux.guests) && lux.guests.includes('lucakaneshiro') && lux.guests.includes('shu_yamino'),
+    '9-6a 367g3VsoGWg guests 에 lucakaneshiro·shu_yamino', JSON.stringify(lux && lux.guests));
+  ok(!!lux && chLabel(lux) === '콜라보 · 루카, 슈, 복스', '9-6b 367g3VsoGWg 라벨 = 콜라보 · 루카, 슈, 복스', lux && chLabel(lux));
+
+  /* 라이버 사전: nagisa_arcinia 삭제(268명) · 나기사 충돌 없음 */
+  ok((liverDoc.livers || []).length === 268 && liverDoc.count && liverDoc.count.livers === 268,
+    '9-7a 라이버 사전 268명', String((liverDoc.livers || []).length));
+  ok(!(liverDoc.livers || []).some(l => l.key === 'nagisa_arcinia'), '9-7b nagisa_arcinia 삭제');
+  ok((liverDoc.livers || []).some(l => l.key === 'nagisa_trout' && l.koShort === '나기사'), '9-7c nagisa_trout koShort 나기사');
+  const { LIVER_DICT } = await import('../src/services/liver-dict.js');
+  ok(LIVER_DICT.koHeadAmbiguous.size === 0, '9-7d 나기사 동명이인 충돌 없음', JSON.stringify([...LIVER_DICT.koHeadAmbiguous]));
+} catch (e) {
+  fail.push('9-x 콜라보 배지 짧은 이름 검증 — ' + e.message);
 }
 
 if (fail.length) {

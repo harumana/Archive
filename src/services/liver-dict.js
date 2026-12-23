@@ -1,10 +1,10 @@
 /**
  * Liver dictionary: official names, colours, avatars, units, and search across
- * the full catalog of 269 Nijisanji members.
+ * the full catalog of 268 Nijisanji members.
  */
 
 import { resetSearchTermsCache } from './search.js';
-import { APP_VERSION, SHORT_NAMES } from '../core/constants.js';
+import { APP_VERSION, MECHA_KO, SHORT_NAMES } from '../core/constants.js';
 import { S } from '../core/store.js';
 import { fetchJSON } from './api.js';
 import { normName } from './x-post.js';
@@ -14,7 +14,8 @@ export const LIVER_DICT = {
     livers: [], units: [],
     retired: new Set(),
     liverByKey: new Map(), liverByName: new Map(),
-    unitByKey: new Map(), unitByName: new Map()
+    unitByKey: new Map(), unitByName: new Map(),
+    koHeadAmbiguous: new Set()
   };
 
 function dictRowNames(it){
@@ -43,6 +44,18 @@ function setLiverDict(doc){
     livers.forEach(it => { if (it.yt) ytCount.set(it.yt, (ytCount.get(it.yt) || 0) + 1); });
     const unitYts = new Set(units.map(u => u && u.yt).filter(Boolean));
     const ownLiverYt = it => !!it.yt && ytCount.get(it.yt) === 1 && !unitYts.has(it.yt);
+    /* 짧은 이름으로 쓸 때 겹치는 이름(예: 나기사)은 잘라 쓰지 않는다 — ko 첫 토큰이
+       두 명 이상에게 같은 라이버가 있으면 그 토큰을 모호한 이름으로 표시한다. */
+    const koHeadCounts = new Map();
+    livers.forEach(it => {
+      const ko = String(it.ko || '').trim();
+      if (!ko || ko.indexOf(' ') < 0) return;
+      const head = ko.split(/\s+/)[0];
+      koHeadCounts.set(head, (koHeadCounts.get(head) || 0) + 1);
+    });
+    LIVER_DICT.koHeadAmbiguous = new Set(
+      Array.from(koHeadCounts.entries()).filter(([, n]) => n > 1).map(([head]) => head)
+    );
     livers.forEach(it => {
       it._names = dictRowNames(it);
       const jaBase = String(it.ja || '').replace(/[（(][^）)]*[）)]\s*$/, '').trim();
@@ -122,6 +135,26 @@ export function dictLiverExact(...names){
       if (hit) return hit;
     }
     return null;
+  }
+
+/* 라이버의 짧은 콜라보·게스트 표시 이름 — 1) 사전에 확정한 koShort 를 최우선으로,
+   2) 기존 메카 이름표(MECHA_KO: 山田龍一郎→야마다, 不破湊→후와 …), 3) 서양권 EN 이름
+   (ja 가 라틴 문자)만 공백 앞 첫 토큰을 쓴다 — aliases 에 독립 별칭으로 등록돼 있고
+   2자 이상이며 다른 라이버와 겹치지 않을 때만. 일본어 이름(かな·한자)은 성이 앞이라
+   첫 토큰을 떼지 않고 koShort/MECHA_KO 가 없으면 ko 풀네임 그대로 둔다. */
+export function dictShortKo(lv){
+    if (!lv) return '';
+    if (lv.koShort) return String(lv.koShort).trim();
+    const ko = String(lv.ko || '').trim();
+    if (!ko) return lv.ja || lv.en || lv.key || '';
+    if (lv.ja && MECHA_KO[lv.ja]) return MECHA_KO[lv.ja];
+    if (ko.indexOf(' ') < 0) return ko;
+    const ja = String(lv.ja || '');
+    if (!ja || /[^\x00-\x7f]/.test(ja)) return ko;
+    const head = ko.split(/\s+/)[0];
+    const aliases = Array.isArray(lv.aliases) ? lv.aliases : [];
+    if (head.length >= 2 && aliases.includes(head) && !LIVER_DICT.koHeadAmbiguous.has(head)) return head;
+    return ko;
   }
 
 export function dictUnitFor(...names){
