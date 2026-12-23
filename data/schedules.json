@@ -80,27 +80,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261223_asakatsu_taiga",
-    "ch": "taiga",
-    "targets": [
-      "taiga"
-    ],
-    "date": "2026-12-23",
-    "time": "07:10",
-    "title": "아사카츠",
-    "summary": "12/18 아사카츠 #48에서 12/22(화)~12/25(금) 연속 아침방송 중 사흘째예요. 다음 주부터는 팬이 그려 준 크리스마스 팬아트·썸네일을 방송에 쓸 예정이고, AI로 만든 그림은 쓰지 않겠다고 부탁했어요.",
-    "matchKeywords": [
-      "朝活",
-      "アサカツ",
-      "あさかつ",
-      "아사카츠"
-    ],
-    "url": "",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20261224_asakatsu_taiga",
     "ch": "taiga",
     "targets": [
@@ -285,25 +264,6 @@
       "あさかつ",
       "アサカツ",
       "아침방송"
-    ],
-    "url": "https://x.com/Lueur_Facteur/status/2134234186827636827",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261223_1900_facs_zettai_junshu",
-    "ch": "facs",
-    "targets": [
-      "facs"
-    ],
-    "date": "2026-12-23",
-    "time": "19:00",
-    "title": "絶対遵守 (탈출 데스게임)",
-    "summary": "12/19 뤼에르·로뷔스트가 함께 올린 주간 캘린더(12/20~26) 기준 — 12/23(수) 19:00~ 「絶対遵守」.",
-    "matchKeywords": [
-      "絶対遵守",
-      "절대준수"
     ],
     "url": "https://x.com/Lueur_Facteur/status/2134234186827636827",
     "kind": "etc",
@@ -668,29 +628,6 @@
     "durationSec": 3785
   },
   {
-    "id": "sched_20261223_2000_taiga_sf6",
-    "ch": "taiga",
-    "targets": [
-      "taiga"
-    ],
-    "date": "2026-12-23",
-    "time": "20:00",
-    "title": "제6회 밀리시라 스파6 챌린지 (나가오 케이 주최)",
-    "summary": "12/22 나가오 케이 X 공지 기준 — 12/23(수) 20:00~ 제6회 밀리시라 스파6 챌린지. 출연: 나가오 케이·소라호시 키라메·와타라이 히바리·오토라·벨몬드 반데라스·사오토메 베리·미나모 마도카·카미나가 타이가.",
-    "matchKeywords": [
-      "ミリしら",
-      "スト6",
-      "スト６",
-      "SF6",
-      "스파6",
-      "밀리시라"
-    ],
-    "url": "https://x.com/kei_nagao2434/status/2135324097924206605",
-    "kind": "collab",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20261224_mana_stream",
     "ch": "mana",
     "targets": [
@@ -816,26 +753,6 @@
       "크리스마스"
     ],
     "url": "https://www.youtube.com/watch?v=URNSl1G6qSY",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261223_sunny_maybe",
-    "ch": "sunny",
-    "targets": [
-      "sunny"
-    ],
-    "date": "2026-12-23",
-    "time": "미정",
-    "title": "방송 가능성 (확정 아님, 비슷한 시간대)",
-    "summary": "12/22 VSF 백룸 방송 말미에 내일(12/23) 비슷한 시간대에 뭔가 끼워 넣으려 해 보겠다고 했어요. 확정은 아니고, 크리스마스에도 뭔가 하고 싶지만 내용은 아직 정하지 못해 정해지는 대로 알리겠다고 했어요.",
-    "matchKeywords": [
-      "雑談",
-      "配信",
-      "방송"
-    ],
-    "url": "https://www.youtube.com/watch?v=cmmDPnUCjgo",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
