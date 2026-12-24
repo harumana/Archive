@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-24T20:11:19+09:00",
- "generated": "2026-12-24T20:11:19+09:00",
- "total": 23211,
+ "updated": "2026-12-24T20:21:45+09:00",
+ "generated": "2026-12-24T20:21:45+09:00",
+ "total": 23213,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -9,7 +9,7 @@
   },
   "haru": {
    "name": "카이다 하루",
-   "count": 2536
+   "count": 2537
   },
   "taiga": {
    "name": "카미나가 타이가",
@@ -121,7 +121,7 @@
   },
   "akagiwen": {
    "name": "아카기 웬",
-   "count": 36
+   "count": 37
   },
   "cc_test": {
    "name": "커스텀 채널",
@@ -161,7 +161,7 @@
   "tsubasa": 23,
   "nagisatrout": 242,
   "skiphix": 0,
-  "usamirito": 32,
+  "usamirito": 33,
   "saikiittetsu": 23,
   "akagiwen": 15,
   "cc_test": 0,
