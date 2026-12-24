@@ -733,5 +733,24 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261224_night_sunny_xmas",
+    "ch": "sunny",
+    "targets": [
+      "sunny"
+    ],
+    "date": "2026-12-24",
+    "time": "밤",
+    "title": "크리스마스 방송 (내용 미정)",
+    "summary": "12/23 밤 방송에서 내일 밤쯤 크리스마스 방송으로 무언가 하겠다고 했어요. 내용은 아직 정하지 못했고 방송 시간 전까지 정하겠다고 했어요.",
+    "matchKeywords": [
+      "Christmas",
+      "크리스마스"
+    ],
+    "url": "https://www.youtube.com/watch?v=BF2xcQZq6p0",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
