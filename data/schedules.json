@@ -749,5 +749,48 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261225_kanae_vcr_full",
+    "ch": "kanae",
+    "targets": [
+      "kanae"
+    ],
+    "date": "2026-12-25",
+    "time": "미정",
+    "title": "크리스마스 풀타임 방송 (VCR STORY)",
+    "summary": "12/24 VCR STORY #10 마무리에서 크리스마스인 12/25도 풀타임으로 방송할 수 있을 것 같다고 예고했어요. 시작 시간은 정해지지 않았어요.",
+    "matchKeywords": [
+      "VCR",
+      "クリスマス",
+      "크리스마스"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261225_voltaction_night",
+    "ch": "kanato",
+    "targets": [
+      "kanato",
+      "seraph"
+    ],
+    "date": "2026-12-25",
+    "time": "미정",
+    "title": "볼타액션 멤버들과 크리스마스 밤 방송",
+    "summary": "12/24 카나토 데드락 방송 마무리에서 12/25 밤에 볼타액션 멤버들과 놀 예정이며 정확한 시간은 모르겠다고 예고했어요. 세세라기조 마리오 파티 방송에서도 세라프 쪽 12/25 볼타액션 콜라보가 언급됐어요.",
+    "matchKeywords": [
+      "ヴォルタクション",
+      "VOLTACTION",
+      "クリスマス",
+      "볼타액션",
+      "크리스마스"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
