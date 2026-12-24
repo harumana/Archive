@@ -815,8 +815,8 @@ function lgMonthHtml(){
       if (val) cls.push('has');
       return `<button type="button" class="${cls.join(' ')}" data-lgdate="${ds}" aria-label="${ds}">
         <span class="d">${Number(ds.slice(8, 10))}</span>
+        ${dots ? `<span class="faces">${dots}</span>` : ''}
         ${val ? `<span class="amt${val < 0 ? ' neg' : ''}">${esc(LC.shortAmount(val, lgCur()))}</span>` : ''}
-        ${dots ? `<span class="dots">${dots}</span>` : ''}
       </button>`;
     }).join('');
 
@@ -870,17 +870,20 @@ function lgDayHtml(){
     const L = S.ledger;
     const ym = L.calMonth;
     const day = L.day && L.day.slice(0, 7) === ym ? L.day : '';
-    if (!day) return '<div class="lg-day-hint">날짜를 누르면 그날 내역이 열려요</div>';
-    const dm = LC.dayMap(lgCalEntries(), lgValue);
-    const dayEntries = dm[day] ? dm[day].entries.slice().sort((a, b) => String(b.createdAt || b.id).localeCompare(String(a.createdAt || a.id))) : [];
+    const entries = lgCalEntries()
+      .filter(e => e.date && String(e.date).slice(0, 7) === ym && (!day || e.date === day))
+      .slice()
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt || b.id).localeCompare(String(a.createdAt || a.id)));
     const dow = ['일', '월', '화', '수', '목', '금', '토'];
-    const dayLabel = `${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일 (${dow[new Date(day + 'T00:00:00').getDay()]})`;
-    const cards = dayEntries.length ? dayEntries.map(e => lgEntryCardHtml(e)).join('') : '<div class="lg-empty-row">이 날은 기록이 없어요</div>';
-    const sum = dayEntries.reduce((s, e) => s + (e.kind === 'sale' ? -1 : 1) * lgValue(e), 0);
+    const label = day
+      ? `${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일 (${dow[new Date(day + 'T00:00:00').getDay()]}) 내역`
+      : `${Number(ym.slice(5, 7))}월 내역`;
+    const cards = entries.length ? entries.map(e => lgEntryCardHtml(e)).join('') : `<div class="lg-empty-row">${day ? '이 날은 기록이 없어요' : '이 달은 기록이 없어요'}</div>`;
+    const sum = entries.reduce((s, e) => s + (e.kind === 'sale' ? -1 : 1) * lgValue(e), 0);
     return `<div class="lg-day">
-        <div class="lg-day-head"><b>${esc(dayLabel)} 내역</b><span>${dayEntries.length}건 · ${esc(lgMoney(sum))}</span></div>
+        <div class="lg-day-head"><b>${esc(label)}</b><span>${entries.length}건 · ${esc(lgMoney(sum))}</span></div>
         ${cards}
-        <button type="button" class="lg-add-date" data-lgadd="${esc(day)}">＋ 이 날짜에 지출 추가</button>
+        ${day ? `<button type="button" class="lg-add-date" data-lgadd="${esc(day)}">＋ 이 날짜에 지출 추가</button>` : ''}
       </div>`;
   }
 
@@ -899,11 +902,18 @@ function lgDayDots(entries){
     if (entries.some(e => e.unassignedCommon)) seen.push('');
     entries.forEach(e => {
       (e.livers.length ? e.livers : ['']).forEach(k => {
-        if (seen.length >= 4 || seen.includes(k)) return;
+        if (seen.includes(k)) return;
         seen.push(k);
       });
     });
-    return seen.map(k => `<i style="background:${esc(lgLiverInfo(k).color)}"></i>`).join('');
+    const shown = seen.slice(0, 3);
+    const extra = seen.length - shown.length;
+    return shown.map(k => {
+      const info = lgLiverInfo(k);
+      return info.avatar
+        ? `<img src="${esc(safeImgUrl(info.avatar))}" alt="" referrerpolicy="no-referrer" data-imgerr="retry">`
+        : `<i style="background:${esc(info.color)}"></i>`;
+    }).join('') + (extra > 0 ? `<b>+${extra}</b>` : '');
   }
 
 function lgEntryCardHtml(e){
