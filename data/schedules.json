@@ -714,25 +714,5 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
-  },
-  {
-    "id": "sched_20261225_haru_xmas",
-    "ch": "haru",
-    "targets": [
-      "haru"
-    ],
-    "date": "2026-12-25",
-    "time": "미정",
-    "title": "크리스마스 방송 (시간 미정)",
-    "summary": "12/22 원신 방송 말미에 12/24 크리스마스이브에 이어 12/25 크리스마스에도 방송하겠다고 예고했어요. 시작 시간과 내용은 정해지지 않았고, 연말 12/31까지 방송할 가능성도 있다고 했어요.",
-    "matchKeywords": [
-      "クリスマス",
-      "雑談",
-      "크리스마스"
-    ],
-    "url": "https://www.youtube.com/watch?v=URNSl1G6qSY",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
   }
 ]
