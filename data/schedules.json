@@ -726,5 +726,28 @@
     "isCustom": true,
     "isSchedule": true,
     "isLive": false
+  },
+  {
+    "id": "sched_20261231_2030_skiphix_radio",
+    "ch": "skiphix",
+    "targets": [
+      "skiphix"
+    ],
+    "date": "2026-12-31",
+    "time": "20:30",
+    "title": "TBS 라디오 특별 프로그램 퍼스널리티 (2026년 트렌드)",
+    "summary": "12/24 크리스마스 파티 방송에서 공지 — 12/31(목) 20:30 TBS 라디오에서 스키픽스(SKI:PHIX)가 퍼스널리티를 맡는 특별 프로그램 「スキフィックスになるには訳がある 2026年のトレンド」가 방송된다고 알렸어요. (원문: 「12月31日の20時30分、TBSラジオにて放送」)",
+    "matchKeywords": [
+      "ラジオ",
+      "TBS",
+      "スキフィックス",
+      "SKI:PHIX",
+      "스키픽스",
+      "2026年のトレンド"
+    ],
+    "url": "https://www.youtube.com/watch?v=wh3hVSeKON0",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
