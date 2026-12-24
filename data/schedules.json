@@ -627,7 +627,8 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true,
-    "videoId": "zcm7k2BbRos"
+    "videoId": "zcm7k2BbRos",
+    "isLive": true
   },
   {
     "id": "sched_20261225_mana_xmas",
