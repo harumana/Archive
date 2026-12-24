@@ -721,5 +721,29 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261225_2100_haru_xmas_outfit",
+    "ch": "haru",
+    "targets": [
+      "haru"
+    ],
+    "date": "2026-12-25",
+    "time": "21:00",
+    "title": "신의상 공개 방송 (크리스마스 Xmas) — 「新衣装お披露目」",
+    "summary": "12/23 23:18 하루 X 공지(@Kaida_Haru): 12/25(금) 21:00~ 「新衣装お披露目」. YouTube 대기소 https://www.youtube.com/live/XmmJO1lDb30 (#甲斐田晴新衣装Xmas, 영상 제목 「【#甲斐田晴新衣装Xmas】新衣装でシャンメリーを飲む【甲斐田晴/にじさんじ】」).",
+    "matchKeywords": [
+      "新衣装",
+      "衣装",
+      "신의상",
+      "お披露目",
+      "甲斐田晴新衣装Xmas",
+      "シャンメリー"
+    ],
+    "url": "https://www.youtube.com/live/XmmJO1lDb30",
+    "videoId": "XmmJO1lDb30",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
