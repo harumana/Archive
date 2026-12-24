@@ -4,6 +4,7 @@
 
 import { $, sheetBack, sheetBody, sheetEl } from '../core/dom.js';
 import { LC } from '../core/ledger-core.js';
+import { rollNumber } from '../core/roll-number.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { normHex, paletteColor } from '../core/utils/color.js';
@@ -499,6 +500,20 @@ export async function lgFetchRate(date){
     return {rate: cachedJpy || LC.DEFAULT_JPY_KRW, usdRate: cachedUsd || LC.DEFAULT_USD_KRW, err: true};
   }
 
+/* Last shown totals for the rolling number transition (chart hero · calendar header). */
+const lgRoll = { chart: null, cal: null };
+let lgChartShown = null;
+
+function rollChartTotal(root){
+    const el = root && root.querySelector('.lg-total');
+    if (!el || !lgChartShown) return;
+    const prev = lgRoll.chart;
+    const cur = lgChartShown.cur;
+    const from = (prev && prev.cur === cur) ? prev.total : lgChartShown.total;
+    rollNumber(el, from, lgChartShown.total, { format: v => LC.money(v, cur) });
+    lgRoll.chart = { cur, total: lgChartShown.total };
+  }
+
 export function renderLedgerPage(){
     const el = $('ledgerPage');
     if (!el) return;
@@ -512,6 +527,7 @@ export function renderLedgerPage(){
       lgDockHtml(v);
     bindLedgerPage(el);
     if (v === 'calendar') renderLedgerCal();
+    else rollChartTotal(el);
   }
 
 const LG_ICON_CHART =
@@ -579,6 +595,7 @@ function lgChartHtml(){
       ? lgDonutSvg(rows, total, other)
       : `<div class="lg-donut-empty">${S.ledgerEntries.length ? '이 기간에 쓴 기록이 없어요' : '아직 기록이 없어요.<br>＋ 로 첫 지출을 넣어 보세요'}</div>`;
 
+    lgChartShown = { cur: lgCur(), total };
     const head = L.byUnit ? '유닛별 지출' : '라이버별 지출';
     const list = rows.length
       ? rows.map(r => lgRowHtml(r, total, other)).join('')
@@ -770,6 +787,12 @@ export function renderLedgerCal(){
       const scope = lgCalEntries().filter(e => e.date && (yearView ? String(e.date).slice(0, 4) === year : String(e.date).slice(0, 7) === ym));
       const sum = LC.sums(scope, lgValue, 'net').total;
       totalEl.innerHTML = `${yearView ? esc(year + '년') : Number(ym.slice(5, 7)) + '월'} 합계 <b>${esc(lgMoney(sum))}</b>`;
+      const b = totalEl.querySelector('b');
+      const prev = lgRoll.cal;
+      const cur = lgCur();
+      const from = (prev && prev.cur === cur) ? prev.total : sum;
+      if (b) rollNumber(b, from, sum, { format: v => LC.money(v, cur) });
+      lgRoll.cal = { cur, total: sum };
     }
 
     const cPill = $('lgCommonPill');

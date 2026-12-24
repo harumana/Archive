@@ -4,6 +4,7 @@
 
 import { SHORT_NAMES } from '../core/constants.js';
 import { $, sheetBack, sheetBody, sheetEl } from '../core/dom.js';
+import { closeFloating, openFloating } from '../core/floating.js';
 import { LC } from '../core/ledger-core.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
@@ -124,6 +125,7 @@ export function unitPickState(commonUnit){
 
 export function openLedgerSheet(entry, presetDate){
     if (!sheetBody) return;
+    closeFloating($('lgLvList'));
     const nowIso = new Date().toISOString();
     const d = entry ? Object.assign({}, entry) : {
       id: '', date: presetDate || TODAY, title: '', amount: '', cur: lgCur(),
@@ -504,16 +506,24 @@ export function openLedgerSheet(entry, presetDate){
         if (nm) { nm.value = searchIn.value.trim(); nm.focus(); }
       };
     }
+    const showLvList = () => {
+      listBox.hidden = false;
+      openFloating(searchIn, listBox, { align: 'start', offset: 6, matchWidth: true });
+    };
+    const hideLvList = () => {
+      listBox.hidden = true;
+      closeFloating(listBox);
+    };
     renderLvSel();
     renderLvList();
-    listBox.hidden = true;
+    hideLvList();
 
     if (S.lgLvOutside) document.removeEventListener('pointerdown', S.lgLvOutside, true);
     S.lgLvOutside = e => {
       if (!searchIn.isConnected) { document.removeEventListener('pointerdown', S.lgLvOutside, true); return; }
       const t = e.target;
       if (t && t.closest && t.closest('.lg-lv-search')) return;
-      listBox.hidden = true;
+      hideLvList();
     };
     document.addEventListener('pointerdown', S.lgLvOutside, true);
 
@@ -538,7 +548,7 @@ export function openLedgerSheet(entry, presetDate){
            '유닛 공통 분류하기'에서 나중에 멤버에게 나눈다. */
         Object.assign(d, unitPickState(c.commonUnit || ''));
         searchIn.value = '';
-        listBox.hidden = true;
+        hideLvList();
         renderLvSel(); renderLvList();
         return;
       }
@@ -547,7 +557,7 @@ export function openLedgerSheet(entry, presetDate){
       d.livers = adding ? d.livers.concat(k) : d.livers.filter(x => x !== k);
       renderLvSel();
 
-      if (adding) { searchIn.value = ''; listBox.hidden = true; }
+      if (adding) { searchIn.value = ''; hideLvList(); }
       renderLvList();
     }
     listBox.onclick = e => {
@@ -555,8 +565,8 @@ export function openLedgerSheet(entry, presetDate){
       if (!b) return;
       pickLiver({key: b.dataset.lv, commonUnit: b.dataset.cu || ''});
     };
-    searchIn.addEventListener('focus', () => { listBox.hidden = false; });
-    searchIn.addEventListener('input', () => { listBox.hidden = false; renderLvList(); });
+    searchIn.addEventListener('focus', () => { showLvList(); });
+    searchIn.addEventListener('input', () => { renderLvList(); showLvList(); });
     searchIn.addEventListener('keydown', e => {
       if (e.key !== 'Enter') return;
       e.preventDefault();

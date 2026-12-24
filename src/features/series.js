@@ -3,6 +3,7 @@
  */
 
 import { $, seriesBox } from '../core/dom.js';
+import { closeFloating, openFloating } from '../core/floating.js';
 import { S } from '../core/store.js';
 import { esc } from '../core/utils/format.js';
 import { ytVideoIdOf } from '../core/utils/text.js';
@@ -116,6 +117,7 @@ function renderSeries(){
             store.setItem('bg_series_sort_dir', S.seriesSortDir);
           } catch (err) {}
           sMenu.hidden = true;
+          closeFloating(sMenu);
           sBtn.setAttribute('aria-expanded', 'false');
           renderSeries();
         };
@@ -125,11 +127,13 @@ function renderSeries(){
         const next = sMenu.hidden;
         sMenu.hidden = !next;
         sBtn.setAttribute('aria-expanded', next ? 'true' : 'false');
+        if (next) openFloating(sBtn, sMenu, { align: 'end', offset: 6 });
+        else closeFloating(sMenu);
       };
       if (!sMenu.dataset.boundDoc) {
         sMenu.dataset.boundDoc = '1';
         document.addEventListener('click', () => {
-          if (!sMenu.hidden) { sMenu.hidden = true; sBtn.setAttribute('aria-expanded', 'false'); }
+          if (!sMenu.hidden) { sMenu.hidden = true; sBtn.setAttribute('aria-expanded', 'false'); closeFloating(sMenu); }
         });
       }
     }

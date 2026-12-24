@@ -78,7 +78,7 @@ background:var(--bg2);border:1px solid var(--line);border-radius:18px;
 .lg-cur{display:inline-flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
 .lg-cur button{font-size:11px;font-weight:800;color:var(--ink3);padding:2px 6px;border-radius:999px;line-height:1.2}
 .lg-cur button.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
-.lg-total{font-size:32px;font-weight:800;letter-spacing:-.035em;line-height:1.15;margin-top:4px}
+.lg-total{font-size:32px;font-weight:800;letter-spacing:-.035em;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums}
 .lg-total-sub{font-size:11.5px;color:var(--ink3);font-weight:600;margin-top:1px}
 .lg-donut{position:relative;width:170px;height:170px;margin:12px auto 2px}
 .lg-donut svg{width:100%;height:100%;overflow:visible;display:block}
@@ -121,7 +121,7 @@ background:var(--bg2);border:1px solid var(--line);border-radius:18px;
 .lg-mnav{display:flex;align-items:center;gap:2px;margin-right:auto}
 .lg-ym{font-size:19px;font-weight:800;letter-spacing:-.03em;padding:0 4px}
 .lg-cal-total{font-size:11.5px;font-weight:700;color:var(--ink2);white-space:nowrap}
-.lg-cal-total b{color:var(--ink);font-weight:800}
+.lg-cal-total b{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
 .lg-ship{
 display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:6px 12px;
 background:var(--bg2);border:1px solid var(--line);border-radius:999px;

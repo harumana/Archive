@@ -3,6 +3,7 @@
  */
 
 import { $, seriesBox, sheetEl } from '../core/dom.js';
+import { closeFloating, openFloating } from '../core/floating.js';
 import { LIKE_ON_SVG, LIKE_SVG, PLAY_SVG, SEARCH_SVG, SHUF_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
@@ -141,6 +142,7 @@ function slgLatest(g){ return g.perfs.reduce((m, p) => ((p.date || '') > m ? (p.
 export function renderSetlistBrowse(){
     const box = seriesBox;
     if (!box) return;
+    closeFloating($('slgSortMenu'));
     /* 곡 목록에 들어오면 YouTube IFrame API 를 미리 로드해 둔다 — 외부 ▶ 를 누를 때
        탭 제스처 안에서 바로 플레이어를 만들 수 있어야 iOS 자동재생이 막히지 않는다. */
     if (!ytIfReady()) loadYT().catch(() => {});
@@ -195,12 +197,15 @@ export function renderSetlistBrowse(){
         const open = sMenu.hidden;
         sMenu.hidden = !open;
         sBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) openFloating(sBtn, sMenu, { align: 'end', offset: 6 });
+        else closeFloating(sMenu);
       };
       document.addEventListener('click', function closeSlgSort(ev){
         if (!sMenu.isConnected) { document.removeEventListener('click', closeSlgSort); return; }
         if (!sMenu.hidden && !sMenu.contains(ev.target) && ev.target !== sBtn) {
           sMenu.hidden = true;
           sBtn.setAttribute('aria-expanded', 'false');
+          closeFloating(sMenu);
         }
       });
     }

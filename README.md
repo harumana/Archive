@@ -30,6 +30,8 @@ src/
 │   ├── store.js            `S` — the single mutable application state
 │   ├── bus.js              render/tab/zoom/refresh events (keeps layers one-way)
 │   ├── dom.js              cached DOM handles for the static shell
+│   ├── floating.js         small-popover placement: flip + shift inside the viewport (8px padding)
+│   ├── roll-number.js      rolling number transition for ledger totals (reduced-motion aware)
 │   ├── ui.js               loading bar, toast
 │   ├── presets.js          `?preset=jjoo` / `?preset=ogu` scope rules
 │   ├── ledger-core.js      pure ledger math (unit tested in Node)
