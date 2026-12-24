@@ -744,6 +744,7 @@
     "videoId": "XmmJO1lDb30",
     "kind": "etc",
     "isCustom": true,
-    "isSchedule": true
+    "isSchedule": true,
+    "isLive": false
   }
 ]
