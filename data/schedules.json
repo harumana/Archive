@@ -612,17 +612,22 @@
     ],
     "date": "2026-12-24",
     "time": "20:30",
-    "title": "크리스마스이브 방송 (20:30 시작)",
-    "summary": "12/24 저녁 마나 X 공지: 20:30~ 방송 시작 예정.",
+    "title": "사에키 잇테츠 콜라보 대담 【추워추워 세켄테이】",
+    "summary": "12/24 20:30 사에키 잇테츠 채널에서 마나와 크리스마스이브 대담 콜라보 라이브예요. 제목은 【대담 콜라보】추워추워 세켄테이【니지산지/사에키 잇테츠/히바치 마나】예요.",
     "matchKeywords": [
+      "対談コラボ",
+      "さみぃさみぃセケンテイ",
+      "佐伯イッテツ",
+      "緋八マナ",
       "クリスマス",
-      "雑談",
-      "크리스마스"
+      "대담",
+      "사에키"
     ],
-    "url": "",
+    "url": "https://www.youtube.com/watch?v=zcm7k2BbRos",
     "kind": "etc",
     "isCustom": true,
-    "isSchedule": true
+    "isSchedule": true,
+    "videoId": "zcm7k2BbRos"
   },
   {
     "id": "sched_20261225_mana_xmas",
