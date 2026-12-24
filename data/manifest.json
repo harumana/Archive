@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-24T21:02:25+09:00",
- "generated": "2026-12-24T21:02:25+09:00",
- "total": 23215,
+ "updated": "2026-12-24T21:11:28+09:00",
+ "generated": "2026-12-24T21:11:28+09:00",
+ "total": 23216,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -101,7 +101,7 @@
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
-   "count": 44
+   "count": 45
   },
   "nagisatrout": {
    "name": "渚トラウト / Nagisa Trout【にじさんじ】",
