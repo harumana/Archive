@@ -628,7 +628,8 @@
     "isCustom": true,
     "isSchedule": true,
     "videoId": "zcm7k2BbRos",
-    "isLive": true
+    "isLive": false,
+    "durationSec": 4953
   },
   {
     "id": "sched_20261225_mana_xmas",
