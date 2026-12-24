@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-24T15:31:04+09:00",
- "generated": "2026-12-24T15:31:04+09:00",
- "total": 23194,
+ "updated": "2026-12-24T17:21:06+09:00",
+ "generated": "2026-12-24T17:21:06+09:00",
+ "total": 23199,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -21,7 +21,7 @@
   },
   "kanae": {
    "name": "카나에",
-   "count": 5274
+   "count": 5276
   },
   "kanato": {
    "name": "후우라 카나토",
@@ -97,7 +97,7 @@
   },
   "kuzuha": {
    "name": "쿠즈하",
-   "count": 969
+   "count": 971
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
@@ -129,7 +129,7 @@
   },
   "lucakaneshiro": {
    "name": "루카 카네시로",
-   "count": 29
+   "count": 30
   },
   "sakakiness": {
    "name": "사카키 네스",
