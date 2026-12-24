@@ -57,6 +57,8 @@ function lgPeriodLabel(){
 export function lgFullName(c){
     if (!c) return '';
     if (isSubChannel(c)) return unitLabel(c);
+    const alias = String(c.alias || '').trim();
+    if (alias) return alias;
     /* A unit's own channel (FAC2RS) reads as the unit, not as its first member. */
     const unitName = ledgerUnitName(c);
     if (unitName) return unitName;

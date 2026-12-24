@@ -272,6 +272,8 @@ export function guestDisplayName(g){
     let cid = (LIVER_DICT.keyToCh && LIVER_DICT.keyToCh.get(g)) || g;
     const ch = S.chMap[cid] || S.chMap[g];
     if (ch) {
+      const alias = String(ch.alias || '').trim();
+      if (alias) return alias;
       /* 커스텀 채널(yt_…)이 카탈로그 라이버를 다시 추가한 채널이면 카탈로그 id 로 라벨을 찾는다 */
       const cat = catalogIdForYt(ch.channelId || ch.ytChannelId || '');
       if (!cat || cat === cid || S.chMap[cat]) return channelDisplayName(ch);
@@ -285,9 +287,9 @@ export function guestDisplayName(g){
     if (lvName) return lvName.ko || lvName.ja || g;
     const catCh = catalogChannelById(cid) || catalogChannelById(g);
     if (catCh) {
+      if (catCh.alias) return catCh.alias;
       const lvCat = dictLiverFor(catCh.ja, catCh.name);
       if (lvCat) return lvCat.ko || lvCat.ja || g;
-      if (catCh.alias) return catCh.alias;
       const catJa = String(catCh.ja || '').trim();
       if (catJa && /[가-힣]/.test(catJa)) return catJa;
       return SHORT_NAMES[cid] || catJa || catCh.name || g;
@@ -325,10 +327,10 @@ export function guestShortName(g){
     }
     const catCh = catalogChannelById(cid) || catalogChannelById(g);
     if (catCh) {
+      if (catCh.alias) return String(catCh.alias).trim();
       const ja = String(catCh.ja || '').trim();
       if (ja && MECHA_KO[ja]) return MECHA_KO[ja];
       if (catCh.id && TAB_NAMES[catCh.id]) return TAB_NAMES[catCh.id];
-      if (catCh.alias) return String(catCh.alias).trim();
     }
     return full;
   }
