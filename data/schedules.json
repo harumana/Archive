@@ -268,7 +268,8 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true,
-    "isLive": true
+    "isLive": false,
+    "durationSec": 5384
   },
   {
     "id": "sched_20261231_2030_skiphix_radio",
