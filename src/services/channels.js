@@ -3,9 +3,9 @@
  * favourites, and per-channel scope loading.
  */
 
-import { CATALOG_LIVER_IDS, JJOO_CHANNEL_IDS, OGU_CHANNEL_IDS, PRESET_CATALOG_IDS, PRESET_KEY } from '../core/constants.js';
+import { CATALOG_LIVER_IDS, CATALOG_UNIT_IDS, JJOO_CHANNEL_IDS, OGU_CHANNEL_IDS, PRESET_CATALOG_IDS, PRESET_KEY, SHORT_NAMES } from '../core/constants.js';
 import { sheetBack } from '../core/dom.js';
-import { builtinEnabled, presetDefaultFav } from '../core/presets.js';
+import { activePreset, builtinEnabled, presetChannelIds, presetDefaultFav } from '../core/presets.js';
 import { S } from '../core/store.js';
 import { loadChannel, loadGuest, registerItems } from './api.js';
 import { isChannelOn, isSubChannel, watchUnitIds } from './channel-model.js';
@@ -144,6 +144,9 @@ export function setCatalogLivers(list){
       CATALOG_CHANNEL_BY_ID.set(c.id, c);
       const yid = c.ytChannelId || c.channelId;
       if (yid) CATALOG_LIVER_BY_YT.set(yid, c.id);
+      /* data/channels.json 에는 두 프리셋 밖의 라이버(츠바사·루카·나기사 …)도 있다 —
+         유닛·콜라보가 아니면 카탈로그 라이버로 인정해 게스트 색인·커스텀 미러 판정이 같게 동작한다. */
+      if (!CATALOG_UNIT_IDS.has(c.id)) CATALOG_LIVER_IDS.add(c.id);
     });
   }
 
@@ -157,6 +160,145 @@ export function catalogChannelById(id){
    커스텀 레오 채널(yt_UCcYrL_…)을 기본 `reo` 로 이어 표기·이름을 맞출 때 쓴다. */
 export function catalogIdForYt(yt){
     return (yt && CATALOG_LIVER_BY_YT.get(String(yt))) || '';
+  }
+
+/* data/channels.json 의 카탈로그 채널과 같은 유튜브 채널이면 그 공식 슬러그
+   (`reo`·`ryuichiro`·`tsubasa`·`isumi` …), 아니면 빈 문자열. */
+export function officialCatalogIdForYt(yt){
+    const cat = catalogIdForYt(yt);
+    return (cat && CATALOG_CHANNEL_BY_ID.has(cat)) ? cat : '';
+  }
+
+/* 채널 id 하나를 정식 id 로 — 커스텀 채널 `yt_<유튜브 채널ID>` 가 카탈로그 채널과 같은
+   채널이면 공식 슬러그로, 매핑에 없는 진짜 외부 채널이면 그대로 둔다. */
+export function canonicalChannelId(id){
+    const s = String(id == null ? '' : id);
+    if (!s.startsWith('yt_')) return s;
+    const cat = CATALOG_LIVER_BY_YT.get(s.slice(3)) || '';
+    return (cat && CATALOG_CHANNEL_BY_ID.has(cat)) ? cat : s;
+  }
+
+/* 채널 id 배열을 정식 id 로 바꾸고 중복(공식 슬러그 + 옛 커스텀 미러)을 처음 위치
+   기준으로 하나만 남긴다. */
+export function canonicalChannelList(list){
+    const out = [];
+    const seen = new Set();
+    (Array.isArray(list) ? list : []).forEach(x => {
+      if (typeof x !== 'string' || !x) return;
+      const id = canonicalChannelId(x);
+      if (seen.has(id)) return;
+      seen.add(id);
+      out.push(id);
+    });
+    return out;
+  }
+
+export function sameIdList(a, b){
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+
+/* 항목의 채널 참조(ch · targets · guests)를 정식 id 로 바꾼다(제자리 수정). */
+export function canonicalizeItemRefs(it){
+    if (!it || typeof it !== 'object') return false;
+    let changed = false;
+    if (typeof it.ch === 'string') {
+      const c = canonicalChannelId(it.ch);
+      if (c !== it.ch) { it.ch = c; changed = true; }
+    }
+    ['targets', 'guests'].forEach(k => {
+      if (!Array.isArray(it[k])) return;
+      const next = canonicalChannelList(it[k]);
+      if (!sameIdList(it[k], next)) { it[k] = next; changed = true; }
+    });
+    return changed;
+  }
+
+/* 공용 일정(data/schedules.json)은 파일을 고치지 않고 읽을 때만 id 를 정식 슬러그로
+   맞춘다 — 옛 커스텀 레오(`yt_UCcYrL…`) 타깃도 공식 `reo` 로 이어진다. */
+export function canonicalizeScheduleItem(sc){
+    if (!sc || typeof sc !== 'object') return sc;
+    const copy = Object.assign({}, sc);
+    return canonicalizeItemRefs(copy) ? copy : sc;
+  }
+
+export function canonicalizeScheduleList(list){
+    if (!Array.isArray(list)) return list;
+    let any = false;
+    const out = list.map(sc => { const next = canonicalizeScheduleItem(sc); if (next !== sc) any = true; return next; });
+    return any ? out : list;
+  }
+
+/* 이 기기 화면에 있는 카탈로그 라이버인가 — 유닛·콜라보는 빼고, 같은 유튜브 채널의
+   커스텀 채널은 이미 슬러그로 합쳐졌으므로 제외한다. */
+export function isCatalogLiverId(id){
+    const s = String(id || '');
+    if (!s) return false;
+    const c = S.chMap[s];
+    if (!c || c.custom) return false;
+    return CATALOG_LIVER_IDS.has(s) || (CATALOG_CHANNEL_BY_ID.has(s) && !CATALOG_UNIT_IDS.has(s));
+  }
+
+/* 프리셋 밖의 공식 채널(예: ?preset=jjoo 의 isumi·tsubasa·ryuichiro)을 이 기기 채널
+   목록에 더한 기록 — 채널 id 목록으로 프리셋별로 저장한다. */
+export function catalogExtraKey(){
+    return 'bg_catalog_ch_' + (activePreset() || 'none');
+  }
+
+export function readCatalogExtras(){
+    try {
+      const a = JSON.parse(store.getItem(catalogExtraKey()) || '[]');
+      return Array.isArray(a) ? a.filter(x => typeof x === 'string' && x) : [];
+    } catch (e) { return []; }
+  }
+
+function addCatalogExtra(id){
+    if (!id || presetChannelIds().includes(id)) return false;
+    const cur = readCatalogExtras();
+    if (cur.includes(id)) return false;
+    try { store.setItem(catalogExtraKey(), JSON.stringify(cur.concat([id]))); return true; }
+    catch (e) { return false; }
+  }
+
+/* 공식 카탈로그 채널을 이 기기 채널 목록(S.channels·S.chMap)에 올린다. 이미 있으면 그대로
+   돌려주고, 프리셋 밖이면 bg_catalog_ch_<preset> 에 남겨 다음 부팅에도 남게 한다. */
+export function ensureCatalogChannel(id){
+    const cat = catalogChannelById(id);
+    if (!cat) return null;
+    let c = S.chMap[id];
+    if (!c) {
+      if (SHORT_NAMES[id]) cat.name = SHORT_NAMES[id];
+      c = cat;
+      S.channels.push(c);
+      S.chMap[id] = c;
+    }
+    applyChannelOverride(id);
+    if (builtinEnabled()) addCatalogExtra(id);
+    return c;
+  }
+
+/* 부팅 때 프리셋 id 말고도 이 기기에 있어야 할 카탈로그 id — 저장된 추가 목록,
+   곧 공식 채널로 옮겨질 커스텀 미러 기록, 즐겨찾기에 이미 적힌 카탈로그 id. */
+export function catalogExtraIds(){
+    const out = new Set();
+    readCatalogExtras().forEach(id => out.add(id));
+    try {
+      const raw = JSON.parse(store.getItem('bg_custom_ch') || '[]');
+      (Array.isArray(raw) ? raw : []).forEach(c => {
+        const cat = c && c.channelId ? officialCatalogIdForYt(c.channelId) : '';
+        if (cat) out.add(cat);
+      });
+    } catch (e) {}
+    try {
+      const fav = JSON.parse(store.getItem('bg_fav_ch') || 'null');
+      (Array.isArray(fav) ? fav : []).forEach(id => {
+        const c = canonicalChannelId(id);
+        if (c !== id) out.add(c);
+        else if (CATALOG_CHANNEL_BY_ID.has(c)) out.add(c);
+      });
+    } catch (e) {}
+    return out;
   }
 
 export function normalizeCustomChannels(){
@@ -249,7 +391,7 @@ function guestCatalogIdsFor(cid){
 export function catalogRefreshIds(){
     if (!builtinEnabled()) return [];
     const ids = new Set();
-    Array.from(S.loadedCh).forEach(id => { if (CATALOG_LIVER_IDS.has(id) && isChannelOn(id)) ids.add(id); });
+    Array.from(S.loadedCh).forEach(id => { if ((CATALOG_LIVER_IDS.has(id) || CATALOG_CHANNEL_BY_ID.has(id)) && isChannelOn(id)) ids.add(id); });
     const seen = new Set();
     (S.fav || []).concat(Array.from(S.loadedCh)).forEach(cid => {
       if (!cid || seen.has(cid)) return;

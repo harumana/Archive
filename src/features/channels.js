@@ -13,9 +13,9 @@ import { openSettingsSheet } from './settings.js';
 import { closeSheet } from './sheet.js';
 import { registerItems } from '../services/api.js';
 import { channelByToken, inUnitCalOn, isSubChannel, normKey, relatedSubChannels, shortName, subChannels, tabName, unitLabel, unitOf, unitScopeOn, unitTokensOf } from '../services/channel-model.js';
-import { customChannels, deleteCustomChannel, ensureScope, mergeCustomChannels, refreshCustomChannel, resetChannelOverride, saveChannelOverride, saveCustomChannels, saveFav, storeCustomChannel } from '../services/channels.js';
+import { customChannels, deleteCustomChannel, ensureCatalogChannel, ensureScope, mergeCustomChannels, officialCatalogIdForYt, refreshCustomChannel, resetChannelOverride, saveChannelOverride, saveCustomChannels, saveFav, storeCustomChannel } from '../services/channels.js';
 import { dictUnitForChannel } from '../services/ledger-livers.js';
-import { customCache, fetchAllCustom, isPersonal } from '../services/custom-videos.js';
+import { customCache, fetchAllCustom, fetchCustomChannel, isPersonal } from '../services/custom-videos.js';
 import { officialColorFor, pickChannelColor } from '../services/liver-colors.js';
 import { LIVER_DICT, dictLabel, dictSearch, dictUnitFor, isRetiredLiver } from '../services/liver-dict.js';
 import { normName } from '../services/x-post.js';
@@ -821,6 +821,23 @@ function renderChannelPicker(){
     if (pickSheetEl) pickSheetEl.scrollTop = prevScroll;
   }
 
+/* 카탈로그 공식 채널을 재사용한다 — 같은 유튜브 채널을 커스텀(yt_…)으로 새로 만들지 않고
+   공식 슬러그 채널을 이 기기 채널 목록에 올려 즐겨찾기에 넣고 그 채널로 바꾼다. */
+async function useOfficialChannel(catId){
+    const c = ensureCatalogChannel(catId);
+    if (!c) return false;
+    const name = shortName(c) || catId;
+    const already = S.fav.includes(catId);
+    if (!already) { S.fav = S.fav.concat([catId]); saveFav(); }
+    renderChips();
+    requestRender();
+    toast(already ? `${name} 채널로 열었어요` : `${name} 추가 완료 · 공식 채널로 켰어요`);
+    closeChannelPicker();
+    closeSheet();
+    await switchChannel(catId);
+    return true;
+  }
+
 function bindChannelAdd(root, after){
     const ccInput = root.querySelector('#ccInput');
     const ccMsg = root.querySelector('#ccMsg');
@@ -843,12 +860,18 @@ function bindChannelAdd(root, after){
       if (addBtn) addBtn.disabled = true;
       setCcMsg('유튜브에서 채널을 찾는 중…');
       try {
-        const got = await fetchAllCustom({handle: raw}, d => {
+        /* 먼저 채널만 찾아본다 — 공식 카탈로그 채널이면 전체 기간을 받아 오지 않고 그
+           공식 슬러그를 그대로 재사용한다. */
+        const first = await fetchCustomChannel({handle: raw}, '', null, { days: 3650, maxPages: 1 });
+        const chId = first.channel && first.channel.id;
+        if (!chId) throw new Error('채널 정보를 받지 못했어요.');
+        const catId = officialCatalogIdForYt(chId);
+        if (catId) { await useOfficialChannel(catId); return; }
+        setCcMsg(`${(first.channel && first.channel.title) || raw} 전체 기간 불러오는 중…`);
+        const got = await fetchAllCustom({channelId: chId, handle: raw}, d => {
           if (d && d.channel) setCcMsg(`${d.channel.title} 전체 기간 불러오는 중…` + (d.collected ? ` ${d.collected}개` : ''));
           else if (d && d.collected) setCcMsg(`전체 기간 불러오는 중… ${d.collected}개`);
-        });
-        const chId = got.channel && got.channel.id;
-        if (!chId) throw new Error('채널 정보를 받지 못했어요.');
+        }, first);
         if (customChannels().some(c => c.channelId === chId)) {
           setCcMsg('이미 추가된 채널이에요.');
           if (addBtn) addBtn.disabled = false;
@@ -1022,6 +1045,11 @@ function bindChannelAdd(root, after){
       dictList && dictList.classList.add('busy');
       setCcMsg(`${label} 전체 기간 불러오는 중…`);
       try {
+        const catId = officialCatalogIdForYt(it.yt);
+        if (catId) {
+          if (await useOfficialChannel(catId)) ccPushRecent(it.key);
+          return;
+        }
         const got = await fetchAllCustom({channelId: it.yt}, d => {
           if (d && d.collected) setCcMsg(`${label} 전체 기간 불러오는 중… ${d.collected}개`);
         });

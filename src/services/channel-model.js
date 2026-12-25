@@ -6,7 +6,7 @@
 import { CATALOG_LIVER_IDS, MECHA_KO, SHORT_NAMES, TAB_NAMES, UNIT_MEMBERS } from '../core/constants.js';
 import { S } from '../core/store.js';
 import { TODAY } from '../core/utils/format.js';
-import { catalogChannelById, catalogIdForYt, chOvr } from './channels.js';
+import { catalogChannelById, catalogIdForYt, chOvr, isCatalogLiverId } from './channels.js';
 import { isPersonal } from './custom-videos.js';
 import { LIVER_DICT, dictLiverExact, dictLiverFor, dictShortKo } from './liver-dict.js';
 
@@ -154,7 +154,7 @@ export function isSubChannel(c){
     if (c.custom) return !!c.isUnit;
     /* 다른 프리셋의 기본 라이버(예: ?preset=jjoo 의 kuzuha)도 유닛이 아니라 개인 라이버다 —
        chObj 가 카탈로그에서 빌려 온 메타를 유닛 이름표(ChroNoiR 등)로 오판하지 않게. */
-    if (CATALOG_LIVER_IDS.has(c.id)) return false;
+    if (CATALOG_LIVER_IDS.has(c.id) || isCatalogLiverId(c.id)) return false;
     return c.id !== 'collab' && !isPersonal(c.id);
   }
 

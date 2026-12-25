@@ -7,6 +7,7 @@ import { APP_VER, APP_VERSION, PRESET_JJOO, PRESET_KEY, PRESET_OGU, appVerNumOf 
 import { S } from '../core/store.js';
 import { GONE_DONE_KEY, GONE_KEY, goneKeys, loadGone, saveGone, savePayload } from './backup.js';
 import { customChannels, normalizeCustomChannels } from './channels.js';
+import { canonicalizeChannelIds } from './channel-canon.js';
 import { mergeClipsPayload } from './clips.js';
 import { CUSTOM_VID_KEY, mergeCustomVideos } from './custom-videos.js';
 import { LEDGER_KEY, LEDGER_META_KEY, mergeLedgerRemote } from './ledger-store.js';
@@ -298,6 +299,8 @@ function mergeRemote(remote){
 
     if (mergeLedgerRemote(remote)) changed = true;
     normalizeCustomChannels();
+    /* 드라이브 백업에서 온 옛 yt_… 미러·참조도 여기서 전부 공식 슬러그로 합친다 */
+    if (canonicalizeChannelIds()) changed = true;
     if (!store.getItem(PRESET_KEY) && (remote.preset === PRESET_JJOO || remote.preset === PRESET_OGU)) { store.setItem(PRESET_KEY, remote.preset); changed = true; }
     if (changed) { loadSummaries(); loadTags(true); }
     return changed;

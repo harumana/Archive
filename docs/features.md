@@ -467,3 +467,12 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **적용한 작은 팝오버** — ① 리스트(시리즈) 탭 정렬 메뉴 `#seriesSortMenu` ② 歌 탭 정렬 메뉴 `#slgSortMenu` ③ 가계부 입력 시트 라이버 검색 목록 `#lgLvList`(입력칸 폭에 맞춤, 아래가 좁으면 위로 뒤집음). 바텀시트·드로어·토스트 같은 전체 패널은 그대로입니다.
 - **총액 숫자 롤링 (`src/core/roll-number.js`)** — 가계부 차트 상단 `.lg-total` 과 달력 헤더 `#lgCalTotal b` 가 이전 금액에서 새 금액으로 ease-out 곡선으로 굴러갑니다(약 0.56초, 마지막 프레임은 기존 `LC.money` 포맷 그대로). 기간·월 이동·필터·통화·내역 변경 모두 이전 값과 비교해 값이 다를 때만 움직이고, `prefers-reduced-motion: reduce` 면 즉시 최종값을 씁니다. 숫자 폭 흔들림을 막기 위해 두 곳에 `tabular-nums` 를 추가했습니다.
 - **버전** — `v2.2.80`.
+
+## yt_UC… 커스텀 미러 → 공식 슬러그 자동 통일 (v2.2.81)
+
+- **무엇** — 같은 라이버가 `data/channels.json`의 공식 카탈로그 채널(`reo`·`ryuichiro`·`tsubasa`·`lucakaneshiro`·`isumi` …)과 커스텀 유튜브 채널(`yt_<채널ID>`) 두 id로 쪼개져 즐겨찾기·가계부·메모·일정·요약이 따로 놀던 것을 부팅·백업 복원·채널 추가 때 한 id로 합칩니다.
+- **`src/services/channel-canon.js` · `canonicalizeChannelIds()`** — `bg_custom_ch`에서 유튜브 채널 ID가 `data/channels.json`의 `ytChannelId` 매핑에 있는 미러 기록을 걷어내고 공식 카탈로그 채널을 이 기기 채널 목록에 올립니다(프리셋 밖이면 `bg_catalog_ch_<preset>` 에 남김). 즐겨찾기(순서 보존 · 중복 제거), `bg_ch_override`(별칭·색·그룹), `bg_blocked_livers`, `bg_fav_series` 키, `bg_custom_vid` 타깃, `bg_clips` oshi, `custom_ev_*` ch/targets, `summary_*` ch, 가계부 `livers`/`splits`/`ledgerMeta.livers`, `sessionStorage bg_ch` 를 전부 정식 슬러그로 바꿉니다. 매핑에 없는 진짜 외부 커스텀 채널만 `yt_…` 유지.
+- **부팅·복원·추가 경로** — `boot.js`(카탈로그 로드 뒤 `canonicalizeChannelIds()` · `catalogExtraIds()` 로 프리셋 밖 공식 채널 허용), `drive.js` `mergeRemote()`(드라이브 백업에서 온 옛 미러·참조도 합침), `settings.js` 백업 가져오기, `shared-schedules.js`/`events.js`/`boot.js` 의 공용 일정은 메모리에서만 `ch`·`targets`·`guests` 를 정규화(파일은 안 고침). `channels.js` `ensureCatalogChannel()` · `features/channels.js` `useOfficialChannel()` — 유튜브 주소·핸들·사전으로 이미 카탈로그에 있는 채널을 다시 추가해도 `yt_…` 중복을 만들지 않고 공식 슬러그를 켜고 그 채널로 이동합니다(`fetchAllCustom` 은 첫 페이지를 재사용하는 선택 인자 추가).
+- **표시·판정** — `setCatalogLivers()` 가 `data/channels.json` 의 개인 라이버(츠바사·루카·나기사 등)를 `CATALOG_LIVER_IDS` 에 더하고 `CATALOG_UNIT_IDS` 로 유닛·콜라보를 가려 `isPersonal`·`isSubChannel`·게스트 색인 로딩이 프리셋 밖 공식 라이버에도 같게 동작합니다.
+- **검증** — `scripts/test-channel-canon.mjs` 66건(`npm test` 포함), `test-custom-mirror`·`test-live-external` 의 isLive 데이터 시점 의존 고정. Playwright 390×844·1440×900 에서 옛 `yt_UC…` 픽스처(ryuichiro·reo·tsubasa·lucakaneshiro·isumi·sakakiness 미러 + 외부 커스텀 1개) 로드 → 즐겨찾기 14개 공식 슬러그로 1번씩(레일·칩 일치), 달력·채널 전환·가계부 89건(츠바사·레오 행)·백업 JSON 정규화, 공식 채널 재추가(레오 재사용·나기사 공식 추가) 확인, 콘솔 에러 0.
+- **버전** — `v2.2.81`.

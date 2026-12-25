@@ -7,6 +7,7 @@
  */
 
 import { S } from '../core/store.js';
+import { canonicalizeScheduleItem } from './channels.js';
 
 async function postSchedule(body){
   let res;
@@ -43,6 +44,7 @@ export function deleteSharedSchedule(id){
 /** 서버가 돌려준 일정으로 이 화면의 공용 일정 목록을 바로 바꾼다. */
 export function applyScheduleUpdateLocal(item){
   if (!item || !item.id) return;
+  item = canonicalizeScheduleItem(item);
   const list = Array.isArray(S.schedules) ? S.schedules.slice() : [];
   const i = list.findIndex(x => x && x.id === item.id);
   if (i >= 0) list[i] = item;

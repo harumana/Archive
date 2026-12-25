@@ -26,7 +26,7 @@ import { renderSettingsPage } from '../features/settings.js';
 import { closeSheet, closeYearMonthPicker, openYearMonthPicker, ymBack, ymSheetEl } from '../features/sheet.js';
 import { fetchJSON, registerItems } from '../services/api.js';
 import { isMyChannelOn, isUpcoming } from '../services/channel-model.js';
-import { allChannelIds, catalogRefreshIds, ensureAll, ensureScope, mergeCustomChannels } from '../services/channels.js';
+import { allChannelIds, canonicalizeScheduleList, catalogRefreshIds, ensureAll, ensureScope, mergeCustomChannels } from '../services/channels.js';
 import { loadClips } from '../services/clips.js';
 import { driveConnected, drivePullThenPush, syncState } from '../services/drive.js';
 import { saveLedgerView } from '../services/ledger-store.js';
@@ -193,7 +193,7 @@ async function runRefresh(){
      upcoming event in data/schedules.json must appear without a full restart. */
   try {
     const scheds = await fetchJSON('data/schedules.json?v=' + APP_VERSION).catch(() => null);
-    if (Array.isArray(scheds)) S.schedules = scheds;
+    if (Array.isArray(scheds)) S.schedules = canonicalizeScheduleList(scheds);
   } catch (e) { console.warn('schedules refresh fail', e); }
   /* 공용 방송 요약 인덱스도 다시 읽어 초록 점·`요약` 딱지가 새로고침 즉시 반영되게 한다. */
   try { await loadPublicSummaryIndex(true); } catch (e) { console.warn('summary index refresh fail', e); }

@@ -87,7 +87,9 @@ const MANA_YT = channelsDoc.channels.find(c => c.id === 'mana').ytChannelId;
 const YT_LIVE_ID = 'ytLiveMana01';
 const TC_ID = 'tc_844387098';
 const TC_URL = 'https://twitcasting.tv/shiro_isumyan/movie/844387098';
-const TC = isumiDoc.items.find(it => it.id === TC_ID);
+const TC_REAL = isumiDoc.items.find(it => it.id === TC_ID);
+/* 생방 중일 때의 상태로 고정 — 수집기는 방송이 끝나면 실제 데이터의 isLive 를 false 로 내린다. */
+const TC = Object.assign({}, TC_REAL, { isLive: true });
 
 setCatalogLivers(channelsDoc.channels);
 
@@ -137,8 +139,8 @@ function resetOgu() {
 const tick = () => new Promise(r => setTimeout(r, 20));
 
 /* ── 1. 실제 데이터 모양 ─────────────────────────────────────────── */
-ok(!!TC && TC.isLive === true && TC.manual === true && TC.manualUrl === TC_URL && TC.src === 'twitcasting' && !!TC.thumb,
-  '1-1 isumi.json 의 tc_844387098 은 isLive: true · manualUrl · thumb', TC && JSON.stringify({ isLive: TC.isLive, src: TC.src }));
+ok(!!TC_REAL && TC_REAL.manual === true && TC_REAL.manualUrl === TC_URL && TC_REAL.src === 'twitcasting' && !!TC_REAL.thumb && typeof TC_REAL.isLive === 'boolean',
+  '1-1 isumi.json 의 tc_844387098 은 manualUrl · thumb · twitcasting 항목', TC_REAL && JSON.stringify({ isLive: TC_REAL.isLive, src: TC_REAL.src }));
 
 /* ── 2. ?preset=jjoo — 커스텀 미러 채널(yt_…) ───────────────────── */
 resetJjoo();

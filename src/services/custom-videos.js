@@ -5,13 +5,13 @@
 
 import { PROXY_BASE } from '../core/constants.js';
 import { presetPersonalIds } from '../core/presets.js';
-import { customChannels } from './channels.js';
+import { customChannels, isCatalogLiverId } from './channels.js';
 import { scheduleSync } from './drive.js';
 import { store } from '../core/storage.js';
 
 const customIds = () => customChannels().map(c => c.id);
 
-export const isPersonal = id => presetPersonalIds().includes(id) || customIds().includes(id);
+export const isPersonal = id => presetPersonalIds().includes(id) || customIds().includes(id) || isCatalogLiverId(id);
 
 export const CUSTOM_VID_KEY = 'bg_custom_vid';
 
@@ -197,19 +197,29 @@ export async function fetchCustomChannel(c, pageToken, onProgress, opts){
     return data;
   }
 
-export async function fetchAllCustom(c, onProgress){
+export async function fetchAllCustom(c, onProgress, firstPage){
     let token = '';
     let all = [];
     let channel = null;
     let guard = 0;
     let truncated = false;
-    do {
+    const fetchPage = async () => {
       const data = await fetchCustomChannel(c, token, onProgress);
       channel = channel || data.channel || null;
       all = all.concat(data.videos || []);
       token = data.nextPageToken || '';
       truncated = !!data.truncated;
       if (onProgress) onProgress({ collected: all.length, done: !token });
-    } while (token && ++guard < 15);
+    };
+    if (firstPage) {
+      all = Array.isArray(firstPage.videos) ? firstPage.videos.slice() : [];
+      channel = firstPage.channel || null;
+      token = firstPage.nextPageToken || '';
+      truncated = !!firstPage.truncated;
+      if (token && onProgress) onProgress({ collected: all.length, done: false });
+      while (token && guard++ < 14) await fetchPage();
+    } else {
+      do { await fetchPage(); } while (token && ++guard < 15);
+    }
     return { videos: all, channel, truncated };
   }

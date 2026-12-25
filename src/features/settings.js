@@ -13,6 +13,7 @@ import { renderChips, setSec, shareUrl } from './channels.js';
 import { copyText } from './share.js';
 import { closeSheet } from './sheet.js';
 import { applyChannelOverrides, customChannels, disableBuiltin, loadChannelOverrides, loadFav, mergeCustomChannels, refreshStaleCustom, saveFav } from '../services/channels.js';
+import { canonicalizeChannelIds } from '../services/channel-canon.js';
 import { loadClips, mergeClipsPayload, todoIds } from '../services/clips.js';
 import { CUSTOM_VID_KEY, mergeCustomVideos } from '../services/custom-videos.js';
 import { DRIVE_ON_KEY, TOKEN_KEY, driveConnected, drivePullThenPush, requestToken, syncState } from '../services/drive.js';
@@ -266,6 +267,7 @@ function bindSettingsPage(){
           loadTags(true);
           loadClips();
           mergeCustomChannels();
+          canonicalizeChannelIds();
           applyChannelOverrides();
           try {
             const fav = JSON.parse(store.getItem('bg_fav_ch') || 'null');

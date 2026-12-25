@@ -52,6 +52,9 @@ globalThis.fetch = (url) => {
     if (failIds.has(id)) return Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve(null) });
     try {
       const doc = readData('channels/' + id + '.json');
+      /* 트위캐스 생방은 수집기가 끝나면 isLive:false 로 내린다 — LIVE 표시 유지 검사는
+         생방 중 상태를 고정해 데이터 시점에 흔들리지 않게 한다. */
+      if (id === 'isumi') (doc.items || []).forEach(it => { if (it && it.id === 'tc_844387098') it.isLive = true; });
       return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(doc) });
     } catch (e) {
       return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve(null) });
@@ -201,8 +204,8 @@ LS.set('bg_preset', 'jjoo');
 
 /* ── 8. 실제 데이터 확인 — data/channels/isumi.json 의 tc_844387098 ─────── */
 const real = (isumiDoc.items || []).find(it => it.id === TC_ID);
-ok(!!real && real.ch === 'isumi' && real.thumb === TC_THUMB && real.isLive === true,
-  '8-1 실제 isumi.json 항목 모양', real && JSON.stringify({ ch: real.ch, thumb: real.thumb, isLive: real.isLive }));
+ok(!!real && real.ch === 'isumi' && real.thumb === TC_THUMB && real.src === 'twitcasting' && typeof real.isLive === 'boolean',
+  '8-1 실제 isumi.json 항목 모양', real && JSON.stringify({ ch: real.ch, thumb: real.thumb, src: real.src, isLive: real.isLive }));
 ok(fs.existsSync(new URL('assets/thumbs/tc_844387098.jpg', DATA_DIR)), '8-2 썸네일 파일 존재');
 
 /* ── 9. 두 프리셋 모든 라이버의 YouTube 채널 id ↔ 카탈로그 id 매핑 ────── */

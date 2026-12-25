@@ -15,7 +15,8 @@ import { initSortGuards, renderChips } from '../features/channels.js';
 import { wireSegMini } from '../features/player.js';
 import { renderSettingsPage } from '../features/settings.js';
 import { fetchJSON } from '../services/api.js';
-import { applyChannelOverrides, customChannels, ensureScope, loadChannelOverrides, loadFav, mergeCustomChannels, prefetchRest, refreshStaleCustom, saveFav, setCatalogLivers } from '../services/channels.js';
+import { applyChannelOverrides, catalogChannelById, catalogExtraIds, canonicalizeScheduleList, customChannels, ensureScope, loadChannelOverrides, loadFav, mergeCustomChannels, prefetchRest, readCatalogExtras, refreshStaleCustom, saveFav, setCatalogLivers } from '../services/channels.js';
+import { canonicalizeChannelIds } from '../services/channel-canon.js';
 import { loadClips } from '../services/clips.js';
 import { isPersonal, loadCustomVideos } from '../services/custom-videos.js';
 import { driveConnected, drivePullThenPush, requestToken, restoreSyncSession } from '../services/drive.js';
@@ -123,6 +124,7 @@ export async function boot(){
       enableBuiltin(true, PRESET_OGU);
       try {
         const allowSet = new Set(OGU_CHANNEL_IDS);
+        readCatalogExtras().forEach(id => allowSet.add(id));
         const rawFav = JSON.parse(store.getItem('bg_fav_ch') || 'null');
         if (Array.isArray(rawFav)) {
           const cleaned = rawFav.filter(id => allowSet.has(id) || String(id).startsWith('yt_'));
@@ -138,17 +140,20 @@ export async function boot(){
           fetchJSON('data/manifest.json?v=' + APP_VERSION).catch(() => null),
           fetchJSON('data/schedules.json?v=' + APP_VERSION).catch(() => [])
         ]);
-        const allow = new Set(presetChannelIds());
-        S.channels = (chDoc.channels || []).filter(c => allow.has(c.id));
         setCatalogLivers(chDoc.channels || []);
+        const allow = new Set(presetChannelIds());
+        /* 프리셋 밖의 공식 채널이라도 이 기기가 켜 둔 채널(옛 yt_… 미러 포함)이면 채워 넣는다 */
+        catalogExtraIds().forEach(id => { if (catalogChannelById(id)) allow.add(id); });
+        S.channels = (chDoc.channels || []).filter(c => allow.has(c.id));
         S.manifest = man;
-        S.schedules = Array.isArray(scheds) ? scheds : [];
+        S.schedules = canonicalizeScheduleList(Array.isArray(scheds) ? scheds : []);
         S.channels.forEach(c => { if (SHORT_NAMES[c.id]) c.name = SHORT_NAMES[c.id]; S.chMap[c.id] = c; });
       } else {
         S.channels = [];
         S.manifest = null;
-        S.schedules = await fetchJSON('data/schedules.json?v=' + APP_VERSION).catch(() => []);
+        S.schedules = canonicalizeScheduleList(await fetchJSON('data/schedules.json?v=' + APP_VERSION).catch(() => []));
       }
+      canonicalizeChannelIds();
       mergeCustomChannels();
       applyChannelOverrides();
     } catch (e) {
