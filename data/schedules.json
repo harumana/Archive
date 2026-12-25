@@ -292,5 +292,149 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261227_2000_facs_it_takes_two",
+    "ch": "facs",
+    "targets": [
+      "facs"
+    ],
+    "date": "2026-12-27",
+    "time": "20:00",
+    "title": "It Takes Two",
+    "summary": "공식 주간 편성표(12/27~1/2, @poyo_4_23 이미지) 기준 — 12/27(일) 20:00~ 「It Takes Two」.",
+    "matchKeywords": [
+      "It Takes Two",
+      "잇 테이크 투"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261228_facs_stream",
+    "ch": "facs",
+    "targets": [
+      "facs"
+    ],
+    "date": "2026-12-28",
+    "time": "미정",
+    "title": "방송 있음 (시간 미정)",
+    "summary": "공식 주간 편성표(12/27~1/2, @poyo_4_23 이미지) 기준 — 12/28(월)은 방송이 있지만 시작 시간은 미정이에요.",
+    "matchKeywords": [
+      "팍투르즈",
+      "팩투르즈"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261229_1500_facs_zelda",
+    "ch": "facs",
+    "targets": [
+      "facs"
+    ],
+    "date": "2026-12-29",
+    "time": "15:00",
+    "title": "젤다의 전설 시간의 오카리나",
+    "summary": "공식 주간 편성표(12/27~1/2, @poyo_4_23 이미지) 기준 — 12/29(화) 15:00~ 「젤다의 전설 시간의 오카리나」.",
+    "matchKeywords": [
+      "ゼルダ",
+      "젤다",
+      "時のオカリナ",
+      "오카리나"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261230_2100_facs_yearend_talk",
+    "ch": "facs",
+    "targets": [
+      "facs"
+    ],
+    "date": "2026-12-30",
+    "time": "21:00",
+    "title": "연말 회고 잡담",
+    "summary": "공식 주간 편성표(12/27~1/2, @poyo_4_23 이미지) 기준 — 12/30(수) 21:00~ 연말 회고 잡담.",
+    "matchKeywords": [
+      "연말",
+      "회고",
+      "잡담",
+      "振り返り"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261231_1930_facs_niji_yearend",
+    "ch": "facs",
+    "targets": [
+      "facs"
+    ],
+    "date": "2026-12-31",
+    "time": "19:30",
+    "title": "니지산지 연말 특방 동시시청",
+    "summary": "공식 주간 편성표(12/27~1/2, @poyo_4_23 이미지) 기준 — 12/31(목) 19:30~ 니지산지 연말 특방 동시시청.",
+    "matchKeywords": [
+      "동시시청",
+      "同時視聴",
+      "연말",
+      "니지산지"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20270101_0700_facs_newyear_asakatsu",
+    "ch": "facs",
+    "targets": [
+      "facs"
+    ],
+    "date": "2027-01-01",
+    "time": "07:00",
+    "title": "새해 첫 아침 잡담",
+    "summary": "공식 주간 편성표(12/27~1/2, @poyo_4_23 이미지) 기준 — 1/1(금) 07:00~ 새해 첫 아침 잡담.",
+    "matchKeywords": [
+      "새해",
+      "아침",
+      "잡담",
+      "朝活",
+      "아사카츠"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20270102_1500_facs_zelda",
+    "ch": "facs",
+    "targets": [
+      "facs"
+    ],
+    "date": "2027-01-02",
+    "time": "15:00",
+    "title": "젤다의 전설 시간의 오카리나",
+    "summary": "공식 주간 편성표(12/27~1/2, @poyo_4_23 이미지) 기준 — 1/2(토) 15:00~ 「젤다의 전설 시간의 오카리나」.",
+    "matchKeywords": [
+      "ゼルダ",
+      "젤다",
+      "時のオカリナ",
+      "오카리나"
+    ],
+    "url": "",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
