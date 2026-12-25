@@ -268,7 +268,7 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true,
-    "isLive": false
+    "isLive": true
   },
   {
     "id": "sched_20261231_2030_skiphix_radio",
