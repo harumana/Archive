@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-25T20:01:39+09:00",
- "generated": "2026-12-25T20:01:39+09:00",
- "total": 23259,
+ "updated": "2026-12-25T20:11:39+09:00",
+ "generated": "2026-12-25T20:11:39+09:00",
+ "total": 23261,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -37,7 +37,7 @@
   },
   "voltaction": {
    "name": "볼텍션",
-   "count": 1134
+   "count": 1135
   },
   "chronoir": {
    "name": "ChroNoiR",
@@ -133,7 +133,7 @@
   },
   "sakakiness": {
    "name": "사카키 네스",
-   "count": 754
+   "count": 755
   },
   "tsukaharadaichi_y4t4": {
    "name": "츠카하라 다이치",
