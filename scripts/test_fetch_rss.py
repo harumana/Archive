@@ -42,6 +42,31 @@ class ParseWatchMetaTest(unittest.TestCase):
         self.assertEqual((nd, nt), ('2026-12-17', '18:40'))
         self.assertEqual(dur, '1:00')
 
+    def test_ended_broadcast_start_timestamp(self):
+        html = ('<script>{"liveBroadcastDetails":{"isLiveNow":false,'
+                '"startTimestamp":"2026-12-24T22:10:12+00:00",'
+                '"endTimestamp":"2026-12-24T23:52:42+00:00"},"lengthSeconds":"6157"}</script>')
+        nd, nt, dur = fetch_rss.parse_watch_meta(html)
+        self.assertEqual((nd, nt), ('2026-12-25', '07:10'))
+        self.assertEqual(dur, '1:42:37')
+
+    def test_escaped_start_timestamp(self):
+        html = ('<script>var x = "{\\"liveBroadcastDetails\\":{\\"isLiveNow\\":false,'
+                '\\"startTimestamp\\":\\"2026-12-23T14:04:31+00:00\\"}}";</script>')
+        nd, nt, dur = fetch_rss.parse_watch_meta(html)
+        self.assertEqual((nd, nt), ('2026-12-23', '23:04'))
+
+    def test_meta_start_date(self):
+        html = '<meta itemprop="startDate" content="2026-12-24T22:10:12+00:00">'
+        self.assertEqual(fetch_rss.parse_watch_meta(html)[:2], ('2026-12-25', '07:10'))
+
+    def test_publish_and_upload_date_are_not_start_time(self):
+        # 생방 다시보기의 uploadDate 는 끝나고 올라온 시각, 일반 영상은 방송이 아니다 → time 을 비운다
+        html = ('<script>{"publishDate":"2026-12-24T15:57:44-08:00",'
+                '"uploadDate":"2026-12-24T15:57:44-08:00","lengthSeconds":"173"}</script>')
+        nd, nt, dur = fetch_rss.parse_watch_meta(html)
+        self.assertEqual((nd, nt, dur), ('', '', '2:53'))
+
     def test_missing(self):
         self.assertEqual(fetch_rss.parse_watch_meta('<html></html>'), ('', '', ''))
 
@@ -241,6 +266,56 @@ class DurationRefillWindowTest(unittest.TestCase):
             self.assertEqual(by_id['recentvid1']['time'], '20:05')
             self.assertEqual(by_id['stalevid01']['duration'], '')
             self.assertEqual(by_id['stalevid01']['time'], '19:00')
+
+    def test_refills_empty_time_when_duration_present(self):
+        """duration 은 있지만 time 만 빈칸인 최근 항목(생방 다시보기 시작 시각 누락)도 다시 읽어 채운다.
+        단 pub 이 하루 넘은 항목은 매 실행마다 다시 긁지 않는다."""
+        now = fetch_rss.now_kst()
+        d2 = (now - timedelta(days=2)).strftime('%Y-%m-%d')
+        recent_pub = (now - timedelta(hours=3)).replace(microsecond=0).isoformat()
+        old_pub = (now - timedelta(days=3)).replace(microsecond=0).isoformat()
+        feed = ('''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>notimevid1</yt:videoId><title>시각 누락 생방</title><published>2026-12-21T01:00:00+00:00</published></entry>
+  <entry><yt:videoId>oldnovid01</yt:videoId><title>오래된 일반 영상</title><published>2026-12-01T01:00:00+00:00</published></entry>
+</feed>''').encode('utf-8')
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'data'
+            (data / 'channels').mkdir(parents=True)
+            (data / 'channels.json').write_text(json.dumps({
+                'updated': '2026-12-21T00:00:00+09:00',
+                'channels': [{'id': 'mana', 'name': '마나', 'ytChannelId': 'UCmana'}],
+            }, ensure_ascii=False), encoding='utf-8')
+            (data / 'channels' / 'mana.json').write_text(json.dumps({
+                'id': 'mana',
+                'items': [
+                    {'id': 'notimevid1', 'ch': 'mana', 'date': d2, 'time': '', 'pub': recent_pub,
+                     'title': '시각 누락 생방', 'duration': '1:42:36', 'status': 'raw', 'src': 'rss'},
+                    {'id': 'oldnovid01', 'ch': 'mana', 'date': d2, 'time': '', 'pub': old_pub,
+                     'title': '오래된 일반 영상', 'duration': '2:53', 'status': 'raw', 'src': 'rss'},
+                ],
+            }, ensure_ascii=False), encoding='utf-8')
+
+            calls = []
+
+            def fake_meta(vid):
+                calls.append(vid)
+                return {'notimevid1': (d2, '07:10', '1:42:36', False),
+                        'oldnovid01': (d2, '20:00', '2:53', False)}[vid]
+
+            with mock.patch.object(fetch_rss, 'DATA', data), \
+                 mock.patch.object(fetch_rss, 'fetch_feed', return_value=feed), \
+                 mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=EMPTY_FEED), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_meta_ex', side_effect=fake_meta), \
+                 mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
+                self.assertEqual(fetch_rss.main(), 0)
+
+            doc = json.loads((data / 'channels' / 'mana.json').read_text(encoding='utf-8'))
+            by_id = {it['id']: it for it in doc['items']}
+            self.assertEqual(by_id['notimevid1']['time'], '07:10')
+            self.assertEqual(by_id['notimevid1']['duration'], '1:42:36')
+            self.assertEqual(calls, ['notimevid1'])
+            self.assertEqual(by_id['oldnovid01']['time'], '')
 
 
 if __name__ == '__main__':

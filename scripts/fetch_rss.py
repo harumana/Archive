@@ -4,8 +4,11 @@
 - data/channels.json 의 모든 채널 ytChannelId 를 읽는다 (채널을 추가하면 자동 포함).
   · 니지산지 공식 채널(UCX7YkU9nEeaoZbkVLVajcMg)은 '최애 키워드'에 걸린 영상만 data/channels/collab.json 에 넣는다.
 - 날짜는 KST(+09:00) 기준. RSS의 published 시각은 편성 시각과 어긋나는 경우가 많아(방송 종료 후 공개 등)
-  time 은 비워 두고 pub 에 원본 시각을 남긴다. duration 은 RSS 에 없어 watch 페이지의
-  lengthSeconds 로 채우고, 비어 있으면 /shorts/{id}(200 이면 쇼츠)로 판별해 채운다.
+  pub 에 원본 시각만 남기고, 표시용 time 은 watch 페이지의 방송 시작 시각(예정 대기소의
+  scheduledStartTime · 끝난 생방의 liveBroadcastDetails.startTimestamp)으로 채운다.
+  생방이 아닌 쇼츠·커버·클립은 시작 시각이 없으므로 time 을 빈칸으로 둔다(pub 의 시각을 쓰지 않는다).
+  duration 은 RSS 에 없어 watch 페이지의 lengthSeconds 로 채우고, 비어 있으면
+  /shorts/{id}(200 이면 쇼츠)로 판별해 채운다.
   쇼츠로 판별된 항목에는 `"isShort": True` 를 남긴다(일반 영상·생방에는 키를 넣지 않는다).
 - 새 영상이 있으면 data/manifest.json 의 updated 를 갱신하고, 게스트 인덱스(data/guests/*.json)와
   채널별 건수도 다시 계산한다.
@@ -202,22 +205,46 @@ def _fetch_page(url, timeout=8):
         return r.geturl(), r.read().decode('utf-8', 'replace')
 
 
+def _kst_of_epoch(sec):
+    dt = datetime.fromtimestamp(int(sec), tz=timezone.utc).astimezone(KST)
+    return dt.strftime('%Y-%m-%d'), dt.strftime('%H:%M')
+
+
+def _kst_of_iso(value):
+    try:
+        dt = datetime.fromisoformat(str(value).strip().replace('Z', '+00:00'))
+    except ValueError:
+        return '', ''
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    dt = dt.astimezone(KST)
+    return dt.strftime('%Y-%m-%d'), dt.strftime('%H:%M')
+
+
 def parse_watch_meta(html):
-    """watch 페이지 HTML 에서 예정 시작 시각(KST)과 영상 길이를 읽는다."""
+    """watch 페이지 HTML 에서 방송 시작 시각(KST)과 영상 길이를 읽는다.
+
+    시작 시각은 ① 예정 대기소의 `"scheduledStartTime":"<유닉스 초>"` ② 끝난 생방의
+    `liveBroadcastDetails.startTimestamp`(JSON 이스케이프 `\"…\"` 포함) ③ `<meta itemprop="startDate">`
+    · JSON-LD `"startDate"` 순서로 찾는다. `publishDate`·`uploadDate` 는 쓰지 않는다 — 생방
+    다시보기는 끝나고 올라온 시각이고, 쇼츠·커버·클립은 방송 자체가 아니어서 방송 시작 시각이 아니다.
+    (그런 영상은 time 을 빈칸으로 둔다.)
+    """
+    src = html or ''
     nd = nt = dur = ''
-    m = re.search(r'"scheduledStartTime"\s*:\s*"(\d+)"', html or '')
+    m = re.search(r'"scheduledStartTime"\s*:\s*"(\d+)"', src)
     if m:
-        dt = datetime.fromtimestamp(int(m.group(1)), tz=timezone.utc).astimezone(KST)
-        nd, nt = dt.strftime('%Y-%m-%d'), dt.strftime('%H:%M')
-    else:
-        m2 = re.search(r'"startDate"\s*:\s*"([^"]+)"', html or '')
-        if m2:
-            try:
-                dt = datetime.fromisoformat(m2.group(1).replace('Z', '+00:00')).astimezone(KST)
-                nd, nt = dt.strftime('%Y-%m-%d'), dt.strftime('%H:%M')
-            except ValueError:
-                pass
-    m3 = LENGTH_RE.search(html or '')
+        nd, nt = _kst_of_epoch(m.group(1))
+    if not nt:
+        m = re.search(r'startTimestamp\\?"\s*:\s*\\?"([^"\\]+)', src)
+        if m:
+            nd, nt = _kst_of_iso(m.group(1))
+    if not nt:
+        m = (re.search(r'"startDate"\s*:\s*\\?"([^"\\]+)', src)
+             or re.search(r'itemprop=["\']startDate["\'][^>]*?content=["\']([^"\']+)["\']', src))
+        if m:
+            nd, nt = _kst_of_iso(m.group(1))
+    m3 = LENGTH_RE.search(src)
     if m3 and int(m3.group(1)) > 0:
         dur = fmt_duration(int(m3.group(1)))
     return nd, nt, dur
@@ -335,6 +362,10 @@ def main():
     # 공개 예정 대기소로 먼저 잡혀 duration 이 빈칸인 항목은 날짜가 지나도 최근 14일 안이면
     # 다음 RSS 실행에서 watch 페이지를 다시 읽어 실제 duration·date·time 을 채운다.
     dur_window_from = (now_kst() - timedelta(days=14)).strftime('%Y-%m-%d')
+    # duration 은 이미 있는데 time 만 빈칸으로 남은 항목(생방 다시보기인데 시작 시각을 못 읽었던 등)도
+    # 다시 읽는다. 다만 시작 시각이 아예 없는 일반 영상·쇼츠가 대부분이라 pub 이 하루 안인 것만
+    # 다시 읽어, 영원히 빈칸인 항목을 매 실행마다 긁지 않는다.
+    time_retry_from = (now_kst() - timedelta(days=1)).strftime('%Y-%m-%d')
 
     targets = []
     for c in channels:
@@ -371,7 +402,11 @@ def main():
         for ent in entries:
             if ent['id'] in known_ids:
                 old = existing_by_id.get(ent['id'])
-                if old and not old.get('duration') and (old.get('date') or '') >= dur_window_from:
+                recent = bool(old) and (old.get('date') or '') >= dur_window_from
+                wants_duration = recent and not old.get('duration')
+                wants_time = (recent and not old.get('time') and not old.get('isShort')
+                              and (old.get('pub') or '')[:10] >= time_retry_from)
+                if wants_duration or wants_time:
                     changed = False
                     if ent['title'] and old.get('title') != ent['title']:
                         old['title'] = ent['title']
