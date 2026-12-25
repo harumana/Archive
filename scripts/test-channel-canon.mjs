@@ -136,7 +136,12 @@ const allow = new Set(JU.JJOO_CHANNEL_IDS);
 channels.catalogExtraIds().forEach(id => { if (channels.catalogChannelById(id)) allow.add(id); });
 S.channels = channelsDoc.channels.filter(c => allow.has(c.id));
 S.channels.forEach(c => { if (JU.SHORT_NAMES[c.id]) c.name = JU.SHORT_NAMES[c.id]; S.chMap[c.id] = c; });
-S.schedules = channels.canonicalizeScheduleList(schedulesDoc);
+S.schedules = channels.canonicalizeScheduleList(schedulesDoc.concat([
+  /* 7-2 픽스처: 공용 일정 파일의 reo·isumi 항목은 실제 방송 일정이 바뀔 때마다
+     지워지므로(예: PR #44의 아카이브 정리), 미러 id 중복 타깃 정리는 테스트가
+     직접 넣은 일정으로 검증한다. 실데이터 확인은 7-2b에서 따로 본다. */
+  { id: 'sched_fixture_reo_isumi', ch: YT(REO_YT), targets: [YT(REO_YT), 'isumi', YT(ISU_YT)], date: '2026-12-20' }
+]));
 channels.loadChannelOverrides();
 loadLedger(); loadLedgerMeta(); loadClips(); loadCustomVideos(); loadSummaries();
 
@@ -211,8 +216,12 @@ ok(channels.readCatalogExtras().includes('tsubasa'), '6-6 다음 부팅에서도
 /* ── 7. 공용 일정 타깃 정규화(파일은 안 고침) ───────────────────────── */
 const tsuSched = S.schedules.find(x => x.id === 'sched_20261227_0430_tsubasa');
 ok(tsuSched && tsuSched.ch === 'tsubasa' && eq(tsuSched.targets, ['tsubasa', 'yuno']), '7-1 일정 ch·targets 정규화', tsuSched && JSON.stringify([tsuSched.ch, tsuSched.targets]));
-const reoSched = S.schedules.find(x => x.id === 'sched_20261220_2230_reo_mc1242');
-ok(reoSched && eq(reoSched.targets, ['reo', 'isumi']), '7-2 reo·isumi 중복 타깃 정리', reoSched && JSON.stringify(reoSched.targets));
+const reoSched = S.schedules.find(x => x.id === 'sched_fixture_reo_isumi');
+ok(reoSched && reoSched.ch === 'reo' && eq(reoSched.targets, ['reo', 'isumi']), '7-2 reo·isumi 중복 타깃 정리', reoSched && JSON.stringify([reoSched.ch, reoSched.targets]));
+/* 실제 공용 일정 파일에도 같은 정규화가 걸린다 — 현재 남아 있는 reo 항목의 미러 타깃이
+   공식 슬러그 하나로 접히는지 확인한다(항목이 없는 시기에는 건너뜀). */
+const reoLive = S.schedules.find(x => x.ch === 'reo' && Array.isArray(x.targets) && x.targets.includes('reo'));
+ok(!reoLive || (reoLive.targets.filter(t => t === 'reo').length === 1 && !JSON.stringify(reoLive.targets).includes('yt_UC')), '7-2b 실제 공용 일정의 미러 타깃 중복 제거', reoLive && JSON.stringify(reoLive.targets));
 ok(!JSON.stringify(S.schedules).includes('yt_UC'), '7-3 메모리 일정에 yt_UC 없음');
 
 /* ── 8. 멱등성 ──────────────────────────────────────────────────────── */

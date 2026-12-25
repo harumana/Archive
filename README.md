@@ -32,6 +32,7 @@ src/
 │   ├── dom.js              cached DOM handles for the static shell
 │   ├── floating.js         small-popover placement: flip + shift inside the viewport (8px padding)
 │   ├── roll-number.js      rolling number transition for ledger totals (reduced-motion aware)
+│   ├── roll-digits.js      odometer-style digit rolling for short count labels (no dependency, reduced-motion aware)
 │   ├── ui.js               loading bar, toast
 │   ├── presets.js          `?preset=jjoo` / `?preset=ogu` scope rules
 │   ├── ledger-core.js      pure ledger math (unit tested in Node)

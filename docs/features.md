@@ -476,3 +476,15 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **표시·판정** — `setCatalogLivers()` 가 `data/channels.json` 의 개인 라이버(츠바사·루카·나기사 등)를 `CATALOG_LIVER_IDS` 에 더하고 `CATALOG_UNIT_IDS` 로 유닛·콜라보를 가려 `isPersonal`·`isSubChannel`·게스트 색인 로딩이 프리셋 밖 공식 라이버에도 같게 동작합니다.
 - **검증** — `scripts/test-channel-canon.mjs` 66건(`npm test` 포함), `test-custom-mirror`·`test-live-external` 의 isLive 데이터 시점 의존 고정. Playwright 390×844·1440×900 에서 옛 `yt_UC…` 픽스처(ryuichiro·reo·tsubasa·lucakaneshiro·isumi·sakakiness 미러 + 외부 커스텀 1개) 로드 → 즐겨찾기 14개 공식 슬러그로 1번씩(레일·칩 일치), 달력·채널 전환·가계부 89건(츠바사·레오 행)·백업 JSON 정규화, 공식 채널 재추가(레오 재사용·나기사 공식 추가) 확인, 콘솔 에러 0.
 - **버전** — `v2.2.81`.
+
+## 歌 탭 컬러 원 잘림 수정 · 숫자 롤링 · 하트 팝/아코디언 모션 (v2.2.82)
+
+- **원인** — 공연 행 가창자 줄(`.slg-singers`)이 `overflow:hidden` 인데 컬러 도트 `.slg-dot` 은 7×7 상자 바깥으로 `box-shadow:0 0 0 1px` 고리를 그려서, 줄 왼쪽 끝에 놓인 카나토(흰색 `#F0F0F5`) 도트의 왼쪽 고리 1px 이 잘렸습니다.
+- **수정** — `.slg-dot` 을 `box-sizing:border-box` 9×9 에 1px `border`(같은 `color-mix(in srgb,var(--ink) 24%,transparent)`) + `background-clip:padding-box` 로 바꿔 고리를 상자 안쪽에 그립니다(색 채움 7px 유지, `.slg-sg` gap 3→2px 로 보이는 간격 유지). 어떤 `overflow:hidden` 안에서도 고리가 잘리지 않습니다.
+- **숫자 롤링 (`src/core/roll-digits.js`)** — `歌` 상단 카운트 `#slgCount`(`2965종 · 4235곡`)가 채널·검색·저장한 곡 필터로 바뀔 때 자릿수마다 0~9 세로 기둥(`.rd-col`, `--d`)을 굴려 새 숫자로 넘어갑니다(약 0.56초, 자리마다 34ms 시차, number-flow 스타일). 외부 패키지·CDN 없이 로컬 모듈로 동작하고, 첫 렌더·빈 값·`prefers-reduced-motion` 에서는 기존처럼 `textContent` 평문으로 즉시 표시합니다(예외 시에도 평문 폴백). 화면 낭독용 `.rd-sr`·`aria-label` 에 최종 문구를 둡니다. 페이지를 다시 그려 `#slgCount` 가 새로 만들어져도 `slgCountShown` 으로 직전 숫자에서 굴립니다.
+- **하트 팝** — 곡별 ♡ 버튼(`.sl-like-btn`)을 탭하면 같은 버튼에서 `is-pop`(담기, 1.45배 튀었다 돌아오는 스프링, 0.5s) / `is-unpop`(빼기, 작게 눌렸다 복귀, 0.34s) 키프레임이 돌고 `animationend` 뒤 클래스를 걷습니다. 저장한 곡만 보기 하트(`#toggleLikeSongsBtn`)도 같은 팝을 씁니다. 토스트는 기존 `toggleLikedSong()` 의 `♥ 저장한 곡에 담았어요` / `저장한 곡에서 뺐어요` 를 그대로 재사용합니다(새 토스트 없음). 좋아요는 전체 목록에서 버튼만 제자리 갱신(재렌더 없음), 저장한 곡만 보기 중에는 행이 빠지도록 목록을 다시 그립니다.
+- **아코디언 모션** — 곡 카드 펼침/접힘을 전체 재렌더 대신 카드 안에서 `.slg-perfs-wrap` 의 `grid-template-rows: 0fr↔1fr`(0.3s) 로 여닫습니다. 새로 붙인 공연 행에 `bindSlgRows()` 로 재생·하트 핸들러를 다시 연결하고, 접힘은 `transitionend`(폴백 480ms) 뒤 DOM 에서 제거합니다. `prefers-reduced-motion` 이면 종전처럼 즉시 전환합니다.
+- **정렬 팝오버** — `#slgSortMenu`(많이 부른 순 등)는 v2.2.80의 공용 `floating.js`(offset→flip→shift, 뷰포트 8px 패딩) 위치 고정을 그대로 쓰며, 390px에서 화면 오른쪽·하단 끝에 고정한 스트레스에서도 위로 뒤집히고 좌우를 8px 안으로 밀어 들어가는 것을 확인했습니다(코드 변경 없음, 회귀 검증).
+- **테스트** — `scripts/test-channel-canon.mjs` 7-2 가 PR #44 로 공용 일정 `sched_20261220_2230_reo_mc1242` 가 삭제되며 깨졌습니다. reo 미러 타깃 중복 정리는 테스트가 직접 넣는 픽스처 `sched_fixture_reo_isumi` 로 고정하고(7-2), 현재 남은 실데이터 일정에도 미러 타깃이 접히는지 따로 확인(7-2b, 항목이 없으면 건너뜀) → `npm test` 전 스위트 통과, 채널 id 정식화 67건.
+- **검증** — Playwright 390×844(DSF 3) `리스트 > 歌 > Pretender` 캡처 `downloads/archive_dot_fix.png`·`archive_dot_fix_zoom.png`, 픽셀 검사(도트 고리 4방향 모두 rgb(191,193,195), 안쪽 rgb(240,240,245)), 숫자 롤링(중간 프레임 → 정착 자릿값 29654235, 복귀), 하트 팝·토스트·IndexedDB(`archive-kv`) 저장, 아코디언 높이 0→528px 전환·닫힘 제거, 정렬 팝오버 우하단 스트레스(side=top), `prefers-reduced-motion` 즉시 표시, 콘솔 에러 0, QA 36/36 통과.
+- **버전** — `v2.2.82`.

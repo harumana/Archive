@@ -5,6 +5,7 @@
 import { $, seriesBox, sheetEl } from '../core/dom.js';
 import { closeFloating, openFloating } from '../core/floating.js';
 import { LIKE_ON_SVG, LIKE_SVG, PLAY_SVG, SEARCH_SVG, SHUF_SVG } from '../core/icons.js';
+import { rollDigits } from '../core/roll-digits.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { esc, fmtClock, playableVideoId } from '../core/utils/format.js';
@@ -72,6 +73,10 @@ function slgPerfIsShortOrClip(p){
     if (/切り抜き|きりぬき|切りぬき/i.test(t) && !/演奏切り抜き/.test(t)) return true;
     return false;
   }
+
+/* 歌 상단 카운트의 마지막 문구 — 페이지를 다시 그려 #slgCount 가 새로 만들어져도
+   이전 숫자에서 새 숫자로 굴러가게 한다. */
+let slgCountShown = '';
 
 /* 내 채널(왼쪽 레일) 순서 — 유튜브 채널 ID → 레일 위치.
    커스텀 채널은 channelId 가 라이버 본인의 유튜브 채널 ID 라 그대로 맞는다. */
@@ -282,7 +287,14 @@ function renderSlgList(){
       likeBtn.classList.toggle('on', likedOn);
       likeBtn.setAttribute('aria-pressed', likedOn ? 'true' : 'false');
       likeBtn.setAttribute('aria-label', likedOn ? '전체 곡 보기' : '저장한 곡만 보기');
-      likeBtn.onclick = () => { S.slLiver = likedOn ? 'all' : 'liked'; renderSlgList(); };
+      likeBtn.onclick = () => {
+        S.slLiver = likedOn ? 'all' : 'liked';
+        likeBtn.classList.remove('is-pop', 'is-unpop');
+        void likeBtn.offsetWidth;
+        likeBtn.classList.add(S.slLiver === 'liked' ? 'is-pop' : 'is-unpop');
+        likeBtn.addEventListener('animationend', () => likeBtn.classList.remove('is-pop', 'is-unpop'), { once: true });
+        renderSlgList();
+      };
     }
     const basePerfs0 = likedOn
       ? (hasTopCh ? likedList.filter(p => p.ch === S.curCh || (tJas.length && tJas.some(j => (p.members || []).indexOf(j) >= 0))) : likedList)
@@ -322,7 +334,8 @@ function renderSlgList(){
       return slgLatest(b).localeCompare(slgLatest(a)) || a.title.localeCompare(b.title, 'ja');
     });
     if (!groups.length) {
-      if (cntEl) cntEl.textContent = '';
+      slgCountShown = '';
+      if (cntEl) rollDigits(cntEl, '');
       listEl.innerHTML = `<div class="empty-state">${q || likedOn
         ? '이 조건에 맞는 곡이 없어요.'
         : (S.setlistMap ? 'Setlist 곡이 아직 없어요.' : 'Setlist 를 불러오는 중…')}</div>`;
@@ -332,7 +345,9 @@ function renderSlgList(){
     const MAX = 500;
     const shown = groups.slice(0, MAX);
     const perfCnt = groups.reduce((n, g) => n + g.perfs.length, 0);
-    if (cntEl) cntEl.textContent = `${groups.length}종 · ${perfCnt}곡`;
+    const cntText = `${groups.length}종 · ${perfCnt}곡`;
+    if (cntEl) rollDigits(cntEl, cntText, slgCountShown);
+    slgCountShown = cntText;
     const flatQueue = [];
     shown.forEach(g => g.perfs.slice().sort((a, b) => (String(b.date).localeCompare(String(a.date))) || (a.start - b.start)).forEach(p => flatQueue.push(p)));
     /* 연속 재생·셔플 큐에는 재생 불가 영상을 넣지 않는다. */
@@ -344,8 +359,13 @@ function renderSlgList(){
       b.onclick = () => {
         const k = b.dataset.g;
         S.slgOpen = S.slgOpen || {};
-        S.slgOpen[k] = !S.slgOpen[k];
-        renderSlgList();
+        const open = !S.slgOpen[k];
+        S.slgOpen[k] = open;
+        const card = b.closest('.slg-card');
+        const g = groups.find(x => x.key === k);
+        if (!card || !g || slgPrefersReducedMotion()) { renderSlgList(); return; }
+        const wrap = slgToggleCardMotion(card, g, ctx, open, b);
+        if (wrap) bindSlgRows(wrap);
       };
     });
     listEl.querySelectorAll('[data-gplay]').forEach(b => {
@@ -358,30 +378,41 @@ function renderSlgList(){
         playQueueFromList(q, 0, false);
       };
     });
-    listEl.querySelectorAll('[data-perf]').forEach(b => {
-      b.onclick = () => {
-        const vid = b.dataset.vid, start = Number(b.dataset.start) || 0;
-        const idx = flatQueue.findIndex(x => x.vid === vid && Math.floor(x.start) === Math.floor(start));
-        if (isVideoUnplayable(vid)) toast('재생 불가 영상이에요');
-        openSetlistPerf({
-          vid: vid,
-          start: start,
-          end: b.dataset.end === '' ? null : Number(b.dataset.end),
-          title: b.dataset.title || ''
-        }, flatQueue, idx >= 0 ? idx : 0);
-      };
-    });
-    listEl.querySelectorAll('[data-like-perf]').forEach(b => {
-      b.onclick = ev => {
-        ev.stopPropagation();
-        const vid = b.dataset.vid, start = Number(b.dataset.start) || 0;
-        const found = flatQueue.find(x => x.vid === vid && Math.floor(x.start) === Math.floor(start)) || {
-          vid, start, end: b.dataset.end === '' ? null : Number(b.dataset.end), title: b.dataset.title || '', orig: b.dataset.orig || '', bt: b.dataset.bt || '', date: b.dataset.date || ''
+    /* 펼친 카드의 공연 행에도 같은 핸들러를 붙인다(카드를 새로 열 때마다 재사용) */
+    const bindSlgRows = root => {
+      root.querySelectorAll('[data-perf]').forEach(b => {
+        b.onclick = () => {
+          const vid = b.dataset.vid, start = Number(b.dataset.start) || 0;
+          const idx = flatQueue.findIndex(x => x.vid === vid && Math.floor(x.start) === Math.floor(start));
+          if (isVideoUnplayable(vid)) toast('재생 불가 영상이에요');
+          openSetlistPerf({
+            vid: vid,
+            start: start,
+            end: b.dataset.end === '' ? null : Number(b.dataset.end),
+            title: b.dataset.title || ''
+          }, flatQueue, idx >= 0 ? idx : 0);
         };
-        toggleLikedSong(found);
-        renderSlgList();
-      };
-    });
+      });
+      root.querySelectorAll('[data-like-perf]').forEach(b => {
+        b.onclick = ev => {
+          ev.stopPropagation();
+          const vid = b.dataset.vid, start = Number(b.dataset.start) || 0;
+          const found = flatQueue.find(x => x.vid === vid && Math.floor(x.start) === Math.floor(start)) || {
+            vid, start, end: b.dataset.end === '' ? null : Number(b.dataset.end), title: b.dataset.title || '', orig: b.dataset.orig || '', bt: b.dataset.bt || '', date: b.dataset.date || ''
+          };
+          const likedNow = toggleLikedSong(found);
+          /* 저장한 곡만 보기 중이면 고른 곡이 목록에서 빠지므로 다시 그린다 */
+          if (likedOn) { renderSlgList(); return; }
+          b.classList.toggle('on', likedNow);
+          b.textContent = likedNow ? '♥' : '♡';
+          b.classList.remove('is-pop', 'is-unpop');
+          void b.offsetWidth;
+          b.classList.add(likedNow ? 'is-pop' : 'is-unpop');
+          b.addEventListener('animationend', () => b.classList.remove('is-pop', 'is-unpop'), { once: true });
+        };
+      });
+    };
+    bindSlgRows(listEl);
   }
 
 function slgSingerLabel(name, lv){
@@ -472,9 +503,50 @@ function slgCardHtml(g, ctx){
         `<button type="button" class="slg-gplay${canPlay ? '' : ' is-off'}" data-gplay="${esc(g.key)}" aria-label="${esc(g.title)} 전체 재생" title="${canPlay ? '이 곡 전체 재생' : '재생 가능한 공연이 없어요'}"${canPlay ? '' : ' disabled'}>${PLAY_SVG}</button>` +
       `</div>`;
     if (open) {
-      h += `<div class="slg-perfs">` + perfs.map(p => slgPerfRowHtml(p, ctx)).join('') + `</div>`;
+      h += `<div class="slg-perfs-wrap"><div class="slg-perfs-in"><div class="slg-perfs">` + perfs.map(p => slgPerfRowHtml(p, ctx)).join('') + `</div></div></div>`;
     }
     return h + `</div>`;
+  }
+
+function slgPrefersReducedMotion(){
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+    catch (e) { return false; }
+  }
+
+/* 곡 카드 펼침·접힘을 카드 안에서 .slg-perfs-wrap 의 grid-template-rows(0fr→1fr)
+   로 여닫는다. 펼칠 때는 새로 붙인 공연 행을 caller 가 이벤트 연결하고, 접힐 때는
+   transition 이 끝난 뒤 DOM 에서 걷어 낸다. */
+function slgToggleCardMotion(card, g, ctx, open, btn){
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    let wrap = null;
+    Array.prototype.forEach.call(card.children, ch => {
+      if (ch.classList && ch.classList.contains('slg-perfs-wrap')) wrap = ch;
+    });
+    if (open) {
+      if (wrap) {
+        if (wrap._closeTimer) { clearTimeout(wrap._closeTimer); wrap._closeTimer = 0; }
+        card.classList.add('open');
+        return null;
+      }
+      const perfs = g.perfs.slice().sort((a, b) => (String(b.date).localeCompare(String(a.date))) || (a.start - b.start));
+      wrap = document.createElement('div');
+      wrap.className = 'slg-perfs-wrap';
+      wrap.innerHTML = `<div class="slg-perfs-in"><div class="slg-perfs">${perfs.map(p => slgPerfRowHtml(p, ctx)).join('')}</div></div>`;
+      card.appendChild(wrap);
+      /* 0fr 시작 상태를 먼저 그린 뒤 다음 프레임에 연다 */
+      void wrap.offsetHeight;
+      requestAnimationFrame(() => { if (S.slgOpen && S.slgOpen[g.key]) card.classList.add('open'); });
+      return wrap;
+    }
+    card.classList.remove('open');
+    if (!wrap) return null;
+    const finish = () => {
+      if (card.classList.contains('open')) return;
+      if (wrap.parentNode) wrap.remove();
+    };
+    wrap.addEventListener('transitionend', finish, {once: true});
+    wrap._closeTimer = setTimeout(finish, 480);
+    return null;
   }
 
 export function setlistSyntheticItem(vid){
