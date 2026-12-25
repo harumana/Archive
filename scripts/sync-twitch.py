@@ -264,6 +264,7 @@ def _match_live_vod(stream, vods):
 def build_items(parsed):
     """파싱 결과 → 수집 항목 목록(아직 isumi.json 모양은 아님)."""
     login = parsed.get('login') or TWITCH_LOGIN
+    channel_url = f'https://www.twitch.tv/{login}'
     stream = parsed.get('stream')
     vods = list(parsed.get('vods') or [])
     matched = _match_live_vod(stream, vods) if stream else None
@@ -281,7 +282,8 @@ def build_items(parsed):
             'title': title,
             'created_at': v['created_at'],
             'duration': '' if live else format_duration(v.get('length_seconds')),
-            'url': f"https://www.twitch.tv/videos/{v['video_id']}",
+            # 방송 중에는 채널 페이지로, 끝나면 VOD 페이지로 간다.
+            'url': channel_url if live else f"https://www.twitch.tv/videos/{v['video_id']}",
             'isLive': live,
             'thumb': thumb,
         })
@@ -292,7 +294,7 @@ def build_items(parsed):
             'title': stream['title'],
             'created_at': stream['created_at'],
             'duration': '',
-            'url': f'https://www.twitch.tv/{login}',
+            'url': channel_url,
             'isLive': True,
             'thumb': stream.get('preview_url') or '',
         })

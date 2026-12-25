@@ -72,7 +72,8 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(e['title'], LIVE_TITLE)
         self.assertEqual(e['thumb'], LIVE_PREVIEW)
         self.assertEqual(e['duration'], '')
-        self.assertEqual(e['url'], 'https://www.twitch.tv/videos/2968356574')
+        # 방송 중에는 채널 페이지로 간다.
+        self.assertEqual(e['url'], f'https://www.twitch.tv/{LOGIN}')
 
     def test_created_at_is_converted_to_kst(self):
         parsed = tw.parse_gql(gql_payload(stream_node(), [vod_node()]))
@@ -94,6 +95,7 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(e['duration'], '2:25:18')
         self.assertEqual(e['thumb'], VOD_THUMB)
         self.assertEqual(e['title'], VOD_TITLE)
+        self.assertEqual(e['url'], 'https://www.twitch.tv/videos/2968356574')
 
     def test_processing_thumbnail_is_not_used(self):
         parsed = tw.parse_gql(gql_payload(None, [vod_node(thumb=PROCESSING)]))
@@ -155,7 +157,7 @@ class ItemSchemaTest(unittest.TestCase):
         self.assertEqual(it['date'], '2026-12-25')
         self.assertEqual(it['time'], '19:41')
         self.assertEqual(it['pub'], '2026-12-25T19:41:47+09:00')
-        self.assertEqual(it['url'], 'https://www.twitch.tv/videos/2968356574')
+        self.assertEqual(it['url'], f'https://www.twitch.tv/{LOGIN}')
         self.assertEqual(it['manualUrl'], it['url'])
         self.assertTrue(it['manual'])
         self.assertEqual(it['kind'], 'stream')
@@ -348,6 +350,8 @@ class MainSafetyTest(unittest.TestCase):
         self.assertFalse(twitch['isLive'])
         self.assertEqual(twitch['duration'], '2:30:00')
         self.assertEqual(twitch['thumb'], VOD_THUMB)
+        self.assertEqual(twitch['url'], 'https://www.twitch.tv/videos/2968356574')
+        self.assertEqual(twitch['manualUrl'], 'https://www.twitch.tv/videos/2968356574')
 
     def test_dry_run_writes_nothing(self):
         before = self.snapshot()
