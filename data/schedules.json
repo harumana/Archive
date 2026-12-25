@@ -59,69 +59,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261222_asakatsu_taiga",
-    "ch": "taiga",
-    "targets": [
-      "taiga"
-    ],
-    "date": "2026-12-22",
-    "time": "07:10",
-    "title": "아사카츠",
-    "summary": "12/18 아사카츠 #48에서 12/22(화)~12/25(금) 아침 아사카츠를 연속으로 한다고 예고했어요. 12/19(토)은 방송할 수 있었으면 하는 정도로 미정, 12/21(월)은 아침이 너무 빨라 아사카츠가 어려울 수도 있다고 했어요.",
-    "matchKeywords": [
-      "朝活",
-      "アサカツ",
-      "あさかつ",
-      "아사카츠"
-    ],
-    "url": "",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261224_asakatsu_taiga",
-    "ch": "taiga",
-    "targets": [
-      "taiga"
-    ],
-    "date": "2026-12-24",
-    "time": "07:10",
-    "title": "아사카츠",
-    "summary": "12/18 아사카츠 #48에서 12/22(화)~12/25(금) 연속 아침방송 중 나흘째예요. 편지만 잔뜩 읽는 아침방송도 다음 주에 한 번 만들겠다고 했어요. 12/22 아사카츠 #50에서도 이어 간다고 다시 알렸어요.",
-    "matchKeywords": [
-      "朝活",
-      "アサカツ",
-      "あさかつ",
-      "아사카츠"
-    ],
-    "url": "",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261225_asakatsu_taiga",
-    "ch": "taiga",
-    "targets": [
-      "taiga"
-    ],
-    "date": "2026-12-25",
-    "time": "07:10",
-    "title": "크리스마스 아사카츠",
-    "summary": "12/25(금·크리스마스)도 아침방송 하러 간다고 했어요. 당일엔 치킨·닭고기가 슈퍼에서 품절되고 예약도 어려우니 미리 알려 준다며 메뉴를 스포했어요 — 치킨은 소금·후추 간으로 소스 없이 껍질 바삭·속 촉촉하게 굽고 닭뼈 육수까지 내고, 로스트비프는 따로 제대로, 샐러드는 이틀 정도 유지, 케이크는 비밀. 사진은 안 올릴 예정이래요. 12/22 아사카츠 #50에서도 이어 간다고 다시 알렸어요.",
-    "matchKeywords": [
-      "朝活",
-      "アサカツ",
-      "あさかつ",
-      "아사카츠"
-    ],
-    "url": "",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20261230_karaoke_mana",
     "ch": "mana",
     "targets": [
@@ -159,153 +96,6 @@
       "雑談"
     ],
     "url": "https://www.youtube.com/watch?v=IZicbqra1Sc",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261224_letter_radio_facs",
-    "ch": "facs",
-    "targets": [
-      "facs"
-    ],
-    "date": "2026-12-24",
-    "time": "19:00",
-    "title": "편지 라디오 (크리스마스 추억)",
-    "summary": "12/18 뤼에르와 로뷔스트가 둘 다 12/24(목) 편지 라디오를 예고했어요. 편지 주제는 「크리스마스 추억」이고 두 사람이 같은 구글 폼을 함께 안내해서 같이 진행할 가능성이 커 보여요(추정). 12/19 두 사람이 함께 올린 주간 캘린더(12/20~26)에 12/24 19:00~ 「お便りラジオ クリスマスの思い出」로 표기돼 있어 시간을 19:00로 채웠어요(하루 앞인 12/19 편지 라디오는 20:00로 변경됐어요).",
-    "matchKeywords": [
-      "お便りラジオ",
-      "편지 라디오",
-      "ラジオ"
-    ],
-    "url": "https://x.com/Lueur_Facteur/status/2133809456148574696",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261224_unknown_reo_stream",
-    "ch": "reo",
-    "targets": [
-      "reo",
-      "yt_UCcYrL_GQe8X8K2ARhw_Syww"
-    ],
-    "date": "2026-12-24",
-    "time": "21:00",
-    "title": "크리스마스 이브 통상 방송 (21시쯤)",
-    "summary": "12/19 동물의 숲 방송에서는 12/24 통상 방송, 12/25 휴방 예정이라고 했지만, 12/21 마인크래프트 방송에서 24일·25일 모두 21시쯤 방송한다고 다시 알려 줬어요. 24일은 통상 방송, 25일은 회원 한정(멘한) 크리스마스 파티 예정. 세부는 X 공지 예정.",
-    "matchKeywords": [
-      "あつまれどうぶつの森",
-      "どうぶつの森",
-      "동물의 숲",
-      "雑談",
-      "クリスマス",
-      "にじ鯖",
-      "マイクラ",
-      "マインクラフト"
-    ],
-    "url": "https://www.youtube.com/watch?v=iqh0_9-mOdc",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261220_1900_facs_zelda",
-    "ch": "facs",
-    "targets": [
-      "facs"
-    ],
-    "date": "2026-12-20",
-    "time": "19:00",
-    "title": "젤다의 전설 시간의 오카리나",
-    "summary": "12/19 뤼에르·로뷔스트가 함께 올린 주간 캘린더(12/20~26) 기준 — 12/20(일) 19:00~ 「젤다의 전설 시간의 오카리나」.",
-    "matchKeywords": [
-      "ゼルダ",
-      "젤다",
-      "時のオカリナ",
-      "オカリナ"
-    ],
-    "url": "https://x.com/Lueur_Facteur/status/2134234186827636827",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261221_1900_facs_chigau_fuyu",
-    "ch": "facs",
-    "targets": [
-      "facs"
-    ],
-    "date": "2026-12-21",
-    "time": "19:00",
-    "title": "違う冬のぼくら (2인 퍼즐 어드벤처)",
-    "summary": "12/19 뤼에르·로뷔스트가 함께 올린 주간 캘린더(12/20~26) 기준 — 12/21(월) 19:00~ 「違う冬のぼくら」.",
-    "matchKeywords": [
-      "違う冬のぼくら",
-      "ちがうふゆのぼくら"
-    ],
-    "url": "https://x.com/Lueur_Facteur/status/2134234186827636827",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261222_0700_facs_asakatsu",
-    "ch": "facs",
-    "targets": [
-      "facs"
-    ],
-    "date": "2026-12-22",
-    "time": "07:00",
-    "title": "아침방송 (朝活)",
-    "summary": "12/19 뤼에르·로뷔스트가 함께 올린 주간 캘린더(12/20~26) 기준 — 12/22(화) 07:00~ 「朝活」.",
-    "matchKeywords": [
-      "朝活",
-      "あさかつ",
-      "アサカツ",
-      "아침방송"
-    ],
-    "url": "https://x.com/Lueur_Facteur/status/2134234186827636827",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261225_1900_facs_xmas",
-    "ch": "facs",
-    "targets": [
-      "facs"
-    ],
-    "date": "2026-12-25",
-    "time": "19:00",
-    "title": "크리스마스 파티 & 크리스마스 노래방 (멘한정)",
-    "summary": "12/19 뤼에르·로뷔스트가 함께 올린 주간 캘린더(12/20~26) 기준 — 12/25(금) 19:00~ 「クリスマスパーティー & クリスマス歌枠(メン限)」.",
-    "matchKeywords": [
-      "クリスマス",
-      "歌枠",
-      "크리스마스"
-    ],
-    "url": "https://x.com/Lueur_Facteur/status/2134234186827636827",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261220_kanae_stream",
-    "ch": "kanae",
-    "targets": [
-      "kanae"
-    ],
-    "date": "2026-12-20",
-    "time": "미정",
-    "title": "VCRSTORY 접속 (오늘 늦게, 10시 무렵 예고)",
-    "summary": "12/19 #7 利益確定 방송 마무리에서 “내일도 접속이 늦을 것 같다, 10시쯤일지도(ワンチャン)”라고 예고했어요. 오전 10시인지 오후 10시인지는 말하지 않았어요.",
-    "matchKeywords": [
-      "VCR",
-      "VCRSTORY",
-      "雑談"
-    ],
-    "url": "https://www.youtube.com/watch?v=lAwzNYq4T9w",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
@@ -357,77 +147,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261224_ryuichiro_stream",
-    "ch": "yt_UCzHiiP2r1zyTr8A1-6HtQtw",
-    "targets": [
-      "yt_UCzHiiP2r1zyTr8A1-6HtQtw"
-    ],
-    "date": "2026-12-24",
-    "time": "미정",
-    "title": "방송 예고 (24일 2시 언급)",
-    "summary": "12/20 피아노 귀카피 방송 말미에 “24일은 특히 2시 방송이 있으니 기대해 달라”고 예고했어요. 오전 2시인지 오후 2시인지 불명확해 시간은 미정으로 둡니다.",
-    "matchKeywords": [
-      "ピアノ",
-      "耳コピ",
-      "雑談",
-      "配信",
-      "방송"
-    ],
-    "url": "https://www.youtube.com/watch?v=yg5zuLMDBUI",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261222_ryuichiro_maybe",
-    "ch": "yt_UCzHiiP2r1zyTr8A1-6HtQtw",
-    "targets": [
-      "yt_UCzHiiP2r1zyTr8A1-6HtQtw"
-    ],
-    "date": "2026-12-22",
-    "time": "미정",
-    "title": "방송 가능성 (22일쯤)",
-    "summary": "12/20 방송에서 12/21은 방송이 없을 것 같고 12/22쯤 방송할지도 모른다고 언급했어요(확정 아님).",
-    "matchKeywords": [
-      "ピアノ",
-      "耳コピ",
-      "雑談",
-      "配信",
-      "방송"
-    ],
-    "url": "https://www.youtube.com/watch?v=yg5zuLMDBUI",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261220_2230_reo_mc1242",
-    "ch": "yt_UCcYrL_GQe8X8K2ARhw_Syww",
-    "targets": [
-      "reo",
-      "yt_UCcYrL_GQe8X8K2ARhw_Syww",
-      "isumi"
-    ],
-    "date": "2026-12-20",
-    "time": "22:30",
-    "title": "ミューコミVR 게스트 출연 (스메라기 레오 · 시로세 이스미)",
-    "summary": "12/20(일) 22:30~ YouTube 사전 배포(youtube.com/live/VMwvWlmcRKY), 23:30~ 지상파 방송(radiko). ミューコミVR(@mc1242) 공식 12/17 공지와 레오 12/20 19:01 트윗 기준 — 니지산지 「すぷれあ」의 皇れお·城瀬いすみ가 게스트 출연해요.",
-    "matchKeywords": [
-      "ミューコミVR",
-      "ミューコミ",
-      "ラジオ",
-      "라디오"
-    ],
-    "url": "https://www.youtube.com/watch?v=VMwvWlmcRKY",
-    "sourceUrl": "https://x.com/sumeragi_0o/status/2134589970002457005",
-    "videoId": "VMwvWlmcRKY",
-    "durationSec": 7579,
-    "isLive": false,
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20261231_2000_nijigaku24",
     "ch": "kanae",
     "targets": [
@@ -458,55 +177,6 @@
     "isLive": false
   },
   {
-    "id": "sched_20261222_2200_kanae_gbfes",
-    "ch": "kanae",
-    "targets": [
-      "kanae"
-    ],
-    "date": "2026-12-22",
-    "time": "22:00",
-    "title": "그래블 페스 2026 소개 방송 (グラブルフェス2026)",
-    "summary": "12/22(화) 22:00~ 「그래블 페스 2026」 소개. 12/21 18:30 카나에 X 공지 (@Kanae_2434), YouTube 대기소 https://www.youtube.com/live/lW-NJl2AYPQ (#PR #グラフェス2026 #にじグラブル #グラブル)",
-    "matchKeywords": [
-      "グラブルフェス",
-      "グラフェス",
-      "グラブル",
-      "グランブルーファンタジー",
-      "그래블",
-      "그라블",
-      "그랜블"
-    ],
-    "url": "https://www.youtube.com/live/lW-NJl2AYPQ",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true,
-    "isLive": false,
-    "videoId": "lW-NJl2AYPQ",
-    "durationSec": 5086
-  },
-  {
-    "id": "sched_20261221_2300_reo_stream",
-    "ch": "yt_UCcYrL_GQe8X8K2ARhw_Syww",
-    "targets": [
-      "yt_UCcYrL_GQe8X8K2ARhw_Syww"
-    ],
-    "date": "2026-12-21",
-    "time": "23:00",
-    "title": "밤 방송 (23시쯤, 내용 미정)",
-    "summary": "12/21 17:43 레오(@sumeragi_0o)가 「오늘은 23시쯤 방송 뭐 좀 하자z!!」라고 알렸어요. 내용 미정, 22:26 기준 대기소 아직 없음.",
-    "matchKeywords": [
-      "雑談",
-      "配信",
-      "방송",
-      "歌枠",
-      "朝活"
-    ],
-    "url": "https://x.com/sumeragi_0o/status/2134932754651607240",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20261225_2100_reo_xmas_party",
     "ch": "reo",
     "targets": [
@@ -525,28 +195,6 @@
       "にじ鯖"
     ],
     "url": "https://www.youtube.com/watch?v=0k-_rWrNy8Y",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261222_kanato_maybe",
-    "ch": "kanato",
-    "targets": [
-      "kanato"
-    ],
-    "date": "2026-12-22",
-    "time": "미정",
-    "title": "방송 가능성 (확정 아님)",
-    "summary": "12/21 Reshine 방송 말미에 '내일은 몇 번 할까, 아마도(ワンチャン)'라고 언급했어요. 확정은 아니고 자세한 건 X에서 알린다고 했어요.",
-    "matchKeywords": [
-      "雑談",
-      "リシャイン",
-      "Reshine",
-      "奏斗",
-      "カナト"
-    ],
-    "url": "https://www.youtube.com/watch?v=VsEzljLB63s",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
@@ -578,60 +226,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261222_taiga_night",
-    "ch": "taiga",
-    "targets": [
-      "taiga"
-    ],
-    "date": "2026-12-22",
-    "time": "미정",
-    "title": "밤 방송 (가능성)",
-    "summary": "12/22 아사카츠 #50에서 오늘(22일) 밤에 '혹시 방송할 수 있을지도 모르겠다'고 가능성만 언급했어요. 확정은 아니에요.",
-    "matchKeywords": [
-      "雑談",
-      "配信",
-      "夜",
-      "밤",
-      "朝活",
-      "アサカツ",
-      "あさかつ",
-      "아사카츠"
-    ],
-    "url": "https://www.youtube.com/watch?v=s_CNQWin2C0",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true,
-    "isLive": false,
-    "durationSec": 3785
-  },
-  {
-    "id": "sched_20261224_mana_stream",
-    "ch": "mana",
-    "targets": [
-      "mana"
-    ],
-    "date": "2026-12-24",
-    "time": "20:30",
-    "title": "사에키 잇테츠 콜라보 대담 【추워추워 세켄테이】",
-    "summary": "12/24 20:30 사에키 잇테츠 채널에서 마나와 크리스마스이브 대담 콜라보 라이브예요. 제목은 【대담 콜라보】추워추워 세켄테이【니지산지/사에키 잇테츠/히바치 마나】예요.",
-    "matchKeywords": [
-      "対談コラボ",
-      "さみぃさみぃセケンテイ",
-      "佐伯イッテツ",
-      "緋八マナ",
-      "クリスマス",
-      "대담",
-      "사에키"
-    ],
-    "url": "https://www.youtube.com/watch?v=zcm7k2BbRos",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true,
-    "videoId": "zcm7k2BbRos",
-    "isLive": false,
-    "durationSec": 4953
-  },
-  {
     "id": "sched_20261225_mana_xmas",
     "ch": "mana",
     "targets": [
@@ -647,57 +241,6 @@
       "크리스마스"
     ],
     "url": "",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261224_1800_lain_perfume_3",
-    "ch": "taiga",
-    "targets": [
-      "taiga",
-      "isumi",
-      "ryuichiro"
-    ],
-    "date": "2026-12-24",
-    "time": "18:00",
-    "title": "레인 패터슨 애용 향수 조사 3탄 (설문 참여)",
-    "summary": "레인 패터슨 채널에서 총 19명의 니지산지 라이버 애용 향수 설문 결과를 공개하는 방송이에요. 카미나가 타이가·시로세 이스미·야마다 류이치로가 설문에 참여했어요.",
-    "matchKeywords": [
-      "香水調査",
-      "レインと美活",
-      "향수"
-    ],
-    "url": "https://www.youtube.com/live/zRYd6zZxiDI",
-    "videoId": "zRYd6zZxiDI",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true,
-    "isLive": false,
-    "durationSec": 3634
-  },
-  {
-    "id": "sched_20261224_taiga_night",
-    "ch": "taiga",
-    "targets": [
-      "taiga"
-    ],
-    "date": "2026-12-24",
-    "time": "미정",
-    "title": "저녁 작업 방송 (미정)",
-    "summary": "12/23 아사카츠 #51에서 24일(목) 낮에 학교 갔다가 조금 일찍 돌아와 저녁에 잠깐 방송할 수 있으면 하겠지만, 아마 작업 방송이 될 것 같다고 했어요.",
-    "matchKeywords": [
-      "雑談",
-      "配信",
-      "夜",
-      "밤",
-      "クリスマス",
-      "朝活",
-      "アサカツ",
-      "あさかつ",
-      "아사카츠"
-    ],
-    "url": "https://www.youtube.com/watch?v=s_CNQWin2C0",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
@@ -746,49 +289,6 @@
       "2026年のトレンド"
     ],
     "url": "https://www.youtube.com/watch?v=wh3hVSeKON0",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261225_kanae_vcr_full",
-    "ch": "kanae",
-    "targets": [
-      "kanae"
-    ],
-    "date": "2026-12-25",
-    "time": "미정",
-    "title": "크리스마스 풀타임 방송 (VCR STORY)",
-    "summary": "12/24 VCR STORY #10 마무리에서 크리스마스인 12/25도 풀타임으로 방송할 수 있을 것 같다고 예고했어요. 시작 시간은 정해지지 않았어요.",
-    "matchKeywords": [
-      "VCR",
-      "クリスマス",
-      "크리스마스"
-    ],
-    "url": "",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261225_voltaction_night",
-    "ch": "kanato",
-    "targets": [
-      "kanato",
-      "seraph"
-    ],
-    "date": "2026-12-25",
-    "time": "미정",
-    "title": "볼타액션 멤버들과 크리스마스 밤 방송",
-    "summary": "12/24 카나토 데드락 방송 마무리에서 12/25 밤에 볼타액션 멤버들과 놀 예정이며 정확한 시간은 모르겠다고 예고했어요. 세세라기조 마리오 파티 방송에서도 세라프 쪽 12/25 볼타액션 콜라보가 언급됐어요.",
-    "matchKeywords": [
-      "ヴォルタクション",
-      "VOLTACTION",
-      "クリスマス",
-      "볼타액션",
-      "크리스마스"
-    ],
-    "url": "",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
