@@ -504,6 +504,10 @@ def main():
         picked = sort_items([it for it in all_items
                              if it.get('ch') != pid
                              and isinstance(it.get('guests'), list) and pid in it['guests']])
+        # 수동 게스트 항목의 참여 시작 지점 링크(guestUrls)는 사람마다 다르다
+        picked = [{**it, 'url': it['guestUrls'][pid]}
+                  if isinstance(it.get('guestUrls'), dict) and it['guestUrls'].get(pid) else it
+                  for it in picked]
         save_json(DATA / 'guests' / (pid + '.json'), {'id': pid, 'items': picked}, compact=True)
         guest_counts[pid] = len(picked)
 
