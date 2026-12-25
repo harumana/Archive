@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-25T19:41:15+09:00",
- "generated": "2026-12-25T19:41:15+09:00",
- "total": 23255,
+ "updated": "2026-12-25T19:51:26+09:00",
+ "generated": "2026-12-25T19:51:26+09:00",
+ "total": 23258,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -81,7 +81,7 @@
   },
   "isumi": {
    "name": "시로세 이스미",
-   "count": 373
+   "count": 374
   },
   "ryuichiro": {
    "name": "야마다 류이치로",
@@ -89,7 +89,7 @@
   },
   "reo": {
    "name": "스메라기 레오",
-   "count": 604
+   "count": 605
   },
   "yuno": {
    "name": "시노미야 유노",
@@ -101,7 +101,7 @@
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
-   "count": 45
+   "count": 46
   },
   "nagisatrout": {
    "name": "渚トラウト / Nagisa Trout【にじさんじ】",
