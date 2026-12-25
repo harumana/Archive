@@ -5,6 +5,8 @@
   - channels: 앱 기본 채널 id 목록(mana·taiga …) — 이미 channels.json 에 있으므로 참고만 한다.
   - customChannels: {id, channelId, name, handle, color, isUnit} — 사용자가 직접 추가한 채널.
 · 새로 넣는 대상: customChannels 중 isUnit 이 아니고, 그 ytChannelId 가 아직 channels.json 에 없는 것.
+· data/nijisanji-livers.json 에 같은 ytChannelId 의 라이버가 있으면 공식 값(`avatar`·`ja`, 한국어 `name`)을
+  함께 채운다(유닛이 함께 쓰는 유튜브 채널처럼 한 라이버로 특정되지 않으면 시트 값 그대로).
 · 기존 항목은 절대 고치지 않는다(이름·색·core 값 그대로). 새 항목만 뒤에 붙인다.
 · 시트를 못 읽으면 아무것도 바꾸지 않고 0 으로 끝난다(자동수집 워크플로가 멈추지 않게).
 
@@ -21,6 +23,7 @@ from datetime import datetime, timezone, timedelta
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHANNELS_JSON = os.path.join(BASE, 'data', 'channels.json')
+LIVERS_JSON = os.path.join(BASE, 'data', 'nijisanji-livers.json')
 SUBS_URL = ('https://script.google.com/macros/s/'
             'AKfycbz7O2IU-3v-fSvmzrHx7Tq9nNaBNDNmHxIDOLUmsR7tc6l6wfR7b9GgGfkYdeTw-p8/'
             'exec?action=subs')
@@ -71,6 +74,55 @@ def short_name(name):
     return s.strip() or str(name or '').strip()
 
 
+def load_liver_index(path=LIVERS_JSON):
+    """유튜브 채널 ID → 라이버 사전 항목. 유닛과 함께 쓰거나 두 라이버가 함께 쓰는
+    채널 ID 는 한 사람으로 특정되지 않으므로 넣지 않는다."""
+    try:
+        with open(path, encoding='utf-8') as f:
+            doc = json.load(f)
+    except Exception as e:
+        print(f'[sync_subs] 라이버 사전을 읽지 못했습니다 (avatar·ja 는 건너뜁니다): {e}', file=sys.stderr)
+        return {}
+    livers = doc.get('livers') or []
+    unit_yt = {str(u.get('yt') or '').strip() for u in (doc.get('units') or []) if u.get('yt')}
+    counts = {}
+    for lv in livers:
+        yt = str(lv.get('yt') or '').strip()
+        if yt:
+            counts[yt] = counts.get(yt, 0) + 1
+    idx = {}
+    for lv in livers:
+        yt = str(lv.get('yt') or '').strip()
+        if yt and counts.get(yt) == 1 and yt not in unit_yt:
+            idx[yt] = lv
+    return idx
+
+
+def make_channel_item(new_id, c, yt, who, liver=None):
+    """Subs 시트의 커스텀 채널 → channels.json 항목. 라이버 사전이 있으면 avatar·ja 와
+    한국어 표시 이름(ko)을 채운다 — 표시 이름은 한국어 우선 규칙이다."""
+    ja = short_name(c.get('name'))
+    name = str(c.get('name') or ja).strip()
+    avatar = ''
+    if liver:
+        ja = str(liver.get('ja') or '').strip() or ja
+        name = str(liver.get('ko') or '').strip() or name
+        avatar = str(liver.get('avatar') or '').strip()
+    item = {
+        'id': new_id,
+        'name': name,
+        'ja': ja,
+        'emoji': '📺',
+        'color': str(c.get('color') or '').strip() or None,
+        'unit': '',
+        'ytChannelId': yt,
+        'core': False,
+        'avatar': avatar,
+        'from': f'subs:{who}',
+    }
+    return {k: v for k, v in item.items() if v is not None}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dry-run', action='store_true')
@@ -95,6 +147,7 @@ def main():
     channels = meta.get('channels') or []
     known_yt = {c.get('ytChannelId') for c in channels if c.get('ytChannelId')}
     taken_ids = {c.get('id') for c in channels if c.get('id')}
+    liver_by_yt = load_liver_index()
 
     wanted = []        # 시트에 있는 커스텀 채널 (사람별)
     for row in rows:
@@ -117,25 +170,13 @@ def main():
         if yt in known_yt:
             continue                      # 이미 등록된 채널
         new_id = make_id(c, taken_ids)
-        ja = short_name(c.get('name'))
-        item = {
-            'id': new_id,
-            'name': str(c.get('name') or ja).strip(),
-            'ja': ja,
-            'emoji': '📺',
-            'color': str(c.get('color') or '').strip() or None,
-            'unit': '',
-            'ytChannelId': yt,
-            'core': False,
-            'avatar': '',
-            'from': f'subs:{who}',
-        }
-        item = {k: v for k, v in item.items() if v is not None}
+        liver = liver_by_yt.get(yt)
+        item = make_channel_item(new_id, c, yt, who, liver)
         channels.append(item)
         taken_ids.add(new_id)
         known_yt.add(yt)
         added.append(item)
-        print(f'  + {new_id} ({ja}) ← {who} {yt}')
+        print(f"  + {new_id} ({item.get('name')}) ← {who} {yt}" + (' [사전 avatar·ja]' if liver else ''))
 
     if not added:
         print('[sync_subs] 새로 등록할 개인 라이버가 없습니다.')

@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-25T20:21:32+09:00",
+ "updated": "2026-12-25T20:36:17+09:00",
  "channels": [
   {
    "id": "mana",
@@ -278,14 +278,14 @@
   },
   {
    "id": "nagisatrout",
-   "name": "渚トラウト / Nagisa Trout【にじさんじ】",
+   "name": "나기사 트라우트",
    "ja": "渚トラウト",
    "emoji": "📺",
    "color": "#77B6C2",
    "unit": "",
    "ytChannelId": "UCpjypWF_wNRs9_TrjjWngpQ",
    "core": false,
-   "avatar": "",
+   "avatar": "https://yt3.googleusercontent.com/ZEQZZ0I8GBiRdc8R1mu_TuLPSleVvIJoNZE_3ZdYZpvZwUbRRug1MU2i-puzaor8dPUSD4Njng=s176-c-k-c0x00ffffff-no-rj",
    "from": "subs:ogu"
   },
   {
@@ -373,25 +373,25 @@
   {
    "id": "tsukaharadaichi_y4t4",
    "name": "츠카하라 다이치",
-   "ja": "츠카하라 다이치",
+   "ja": "塚原大地",
    "emoji": "📺",
    "color": "#4A4A5C",
    "unit": "",
    "ytChannelId": "UC9HYkiQZ1_b3J_F8gc12eaA",
    "core": false,
-   "avatar": "",
+   "avatar": "https://yt3.googleusercontent.com/DvTK1Q2UCj13j3ydL0W5DiWovreA16coHUiaoPzLGkplj-Je3XJuL6tYhLnzc8bhv9RaikJfrA=s176-c-k-c0x00ffffff-no-rj",
    "from": "subs:ogu"
   },
   {
    "id": "rayon_y4t4",
    "name": "레용",
-   "ja": "레용",
+   "ja": "レヨン",
    "emoji": "📺",
    "color": "#558E8D",
    "unit": "",
    "ytChannelId": "UCsxs_R8xnsQN4t-F_3qQ8PQ",
    "core": false,
-   "avatar": "",
+   "avatar": "https://yt3.googleusercontent.com/RTelgPrL0yq5SC7dLu1998L2Uxw6MGVRmuobBWnlvt_eDUMaJ97FDhYpsAA2HVGXNA4dxLYTgw=s176-c-k-c0x00ffffff-no-rj",
    "from": "subs:ogu"
   }
  ]
