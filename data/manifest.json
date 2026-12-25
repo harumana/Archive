@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-25T14:30:56+09:00",
- "generated": "2026-12-25T14:30:56+09:00",
- "total": 23236,
+ "updated": "2026-12-25T15:21:10+09:00",
+ "generated": "2026-12-25T15:21:10+09:00",
+ "total": 23237,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -121,7 +121,7 @@
   },
   "akagiwen": {
    "name": "아카기 웬",
-   "count": 37
+   "count": 38
   },
   "cc_test": {
    "name": "커스텀 채널",
@@ -161,7 +161,7 @@
   "tsubasa": 23,
   "nagisatrout": 242,
   "skiphix": 0,
-  "usamirito": 34,
+  "usamirito": 35,
   "saikiittetsu": 23,
   "akagiwen": 16,
   "cc_test": 0,
