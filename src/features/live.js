@@ -554,7 +554,9 @@ function allLiveItems(){
 
 function liveOpenLabel(item){
     if (!liveIsExternal(item)) return '▶ 유튜브에서 보기';
-    return item.src === 'twitcasting' ? '▶ 트위캐스에서 보기' : '▶ 외부 링크에서 보기';
+    if (item.src === 'twitcasting') return '▶ 트위캐스에서 보기';
+    if (item.src === 'twitch') return '▶ 트위치에서 보기';
+    return '▶ 외부 링크에서 보기';
   }
 
 function openLivePreview(item){
