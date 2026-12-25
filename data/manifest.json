@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-25T16:21:14+09:00",
- "generated": "2026-12-25T16:21:14+09:00",
- "total": 23240,
+ "updated": "2026-12-25T16:31:26+09:00",
+ "generated": "2026-12-25T16:31:26+09:00",
+ "total": 23241,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -113,7 +113,7 @@
   },
   "usamirito": {
    "name": "우사미 리토",
-   "count": 35
+   "count": 36
   },
   "saikiittetsu": {
    "name": "사이키 잇테츠",
@@ -145,7 +145,7 @@
   }
  },
  "guests": {
-  "mana": 133,
+  "mana": 134,
   "haru": 153,
   "taiga": 36,
   "sunny": 278,
