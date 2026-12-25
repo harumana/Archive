@@ -37,7 +37,9 @@ jobs:
       - name: TwitCasting (isumi)
         continue-on-error: true
         run: python3 scripts/sync-twitcasting.py --verbose
-
+      - name: Twitch (isumi)
+        continue-on-error: true
+        run: python3 scripts/sync-twitch.py --verbose
       - name: Holodex 게스트·합방 수집
         env:
           HOLODEX_API_KEY: ${{ secrets.HOLODEX_API_KEY }}
