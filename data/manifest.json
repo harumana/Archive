@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-26T00:31:41+09:00",
- "generated": "2026-12-26T00:31:41+09:00",
- "total": 23269,
+ "updated": "2026-12-26T01:11:20+09:00",
+ "generated": "2026-12-26T01:11:20+09:00",
+ "total": 23271,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -77,7 +77,7 @@
   },
   "collab": {
    "name": "공식·타 채널 콜라보",
-   "count": 2546
+   "count": 2547
   },
   "isumi": {
    "name": "시로세 이스미",
@@ -93,7 +93,7 @@
   },
   "yuno": {
    "name": "시노미야 유노",
-   "count": 355
+   "count": 356
   },
   "kuzuha": {
    "name": "쿠즈하",
@@ -147,7 +147,7 @@
  "guests": {
   "mana": 134,
   "haru": 153,
-  "taiga": 36,
+  "taiga": 37,
   "sunny": 278,
   "kanae": 424,
   "kanato": 194,
@@ -156,7 +156,7 @@
   "isumi": 42,
   "ryuichiro": 7,
   "reo": 29,
-  "yuno": 40,
+  "yuno": 41,
   "kuzuha": 1339,
   "tsubasa": 25,
   "nagisatrout": 243,
