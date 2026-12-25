@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-25T15:21:10+09:00",
- "generated": "2026-12-25T15:21:10+09:00",
- "total": 23237,
+ "updated": "2026-12-25T16:01:20+09:00",
+ "generated": "2026-12-25T16:01:20+09:00",
+ "total": 23238,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -41,7 +41,7 @@
   },
   "chronoir": {
    "name": "ChroNoiR",
-   "count": 1253
+   "count": 1254
   },
   "rofmao": {
    "name": "로후마오",
