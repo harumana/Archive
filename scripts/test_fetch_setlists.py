@@ -265,5 +265,80 @@ class ChapterNoiseAndMergeGuardTest(unittest.TestCase):
         self.assertEqual([r['title'] for r in out], ['晩餐歌', '花に亡霊'])
 
 
+class KaidaMusicSourceTest(unittest.TestCase):
+    """kaida-music(かいだのおんがくしつ) 교차검증 병합 — 누락 곡 추가·빈 end 보완만."""
+
+    def _sl(self):
+        return {
+            'members': ['緋八マナ', '甲斐田晴'],
+            'videos': {
+                'AAAAAAAAAAA': [
+                    {'title': 'Mela!', 'orig': '緑黄色社会', 'start': 550, 'end': None,
+                     'singers': '甲斐田晴', 'm': [1]},
+                    {'title': 'Pretender', 'orig': 'Official髭男dism', 'start': 1119, 'end': 1618,
+                     'singers': '甲斐田晴', 'm': [1]},
+                ],
+            },
+            'meta': {'AAAAAAAAAAA': {'d': '2026-12-12', 't': 'test'}},
+        }
+
+    def test_priority_and_sync_interval(self):
+        self.assertEqual(fetch_setlists.source_rank('kaida-music'),
+                         fetch_setlists.source_rank('かいだのおんがくしつ'))
+        self.assertLess(fetch_setlists.source_rank('kaida-music'), fetch_setlists.source_rank('holodex'))
+        self.assertTrue(fetch_setlists.kaida_sync_due({}))
+        sl = {'kaidaSyncedAt': '2026-12-27T00:00:00+09:00'}
+        from datetime import datetime, timezone, timedelta
+        kst = timezone(timedelta(hours=9))
+        self.assertFalse(fetch_setlists.kaida_sync_due(sl, datetime(2026, 12, 27, 6, 0, tzinfo=kst)))
+        self.assertTrue(fetch_setlists.kaida_sync_due(sl, datetime(2026, 12, 27, 13, 0, tzinfo=kst)))
+
+    def test_merge_adds_missing_and_fills_empty_end_only(self):
+        sl = self._sl()
+        data = {'tracks': [
+            {'videoId': 'AAAAAAAAAAA', 'title': 'Mela!', 'artist': '緑黄色社会',
+             'startSeconds': 552, 'endSeconds': 846, 'isValidTrack': True},
+            {'videoId': 'AAAAAAAAAAA', 'title': 'ぼくのヒーロー', 'artist': '甲斐田晴',
+             'startSeconds': 1621, 'endSeconds': 1885, 'isValidTrack': True},
+            {'videoId': 'AAAAAAAAAAA', 'title': 'Pretender', 'artist': 'Official髭男dism',
+             'startSeconds': 1119, 'endSeconds': 1428, 'isValidTrack': True},
+        ], 'videos': {}}
+        added, filled, skipped, touched = fetch_setlists.merge_kaida_source(sl, data)
+        self.assertEqual(added, 1)
+        self.assertEqual(filled, 1)
+        rows = sl['videos']['AAAAAAAAAAA']
+        self.assertEqual([r['title'] for r in rows], ['Mela!', 'Pretender', 'ぼくのヒーロー'])
+        self.assertEqual(rows[0]['end'], 846)          # 빈 end 보완
+        self.assertEqual(rows[1]['end'], 1618)         # 기존 end 는 덮어쓰지 않는다
+        self.assertEqual(rows[2]['orig'], '甲斐田晴')
+
+    def test_merge_skips_far_start_and_tiny_fragment(self):
+        sl = self._sl()
+        data = {'tracks': [
+            # 같은 제목인데 시작이 500초 어긋남 — 교차 병합 의심, 추가하지 않음
+            {'videoId': 'AAAAAAAAAAA', 'title': 'Mela!', 'artist': '緑黄色社会',
+             'startSeconds': 1050, 'endSeconds': 1200, 'isValidTrack': True},
+            # 15초 미만 조각은 버린다
+            {'videoId': 'AAAAAAAAAAA', 'title': 'ひとりごつ', 'artist': 'ハチワレ',
+             'startSeconds': 205, 'endSeconds': 216, 'isValidTrack': True},
+        ], 'videos': {}}
+        added, filled, skipped, touched = fetch_setlists.merge_kaida_source(sl, data)
+        self.assertEqual(added, 0)
+        self.assertEqual(skipped, 1)
+        self.assertEqual(len(sl['videos']['AAAAAAAAAAA']), 2)
+
+    def test_merge_keeps_existing_on_ambiguous_duplicate_title(self):
+        sl = self._sl()
+        data = {'tracks': [
+            {'videoId': 'AAAAAAAAAAA', 'title': 'Mela!', 'artist': '緑黄色社会',
+             'startSeconds': 552, 'endSeconds': 846, 'isValidTrack': True},
+            {'videoId': 'AAAAAAAAAAA', 'title': 'Mela!', 'artist': '緑黄色社会',
+             'startSeconds': 900, 'endSeconds': 1000, 'isValidTrack': True},
+        ], 'videos': {}}
+        added, filled, skipped, touched = fetch_setlists.merge_kaida_source(sl, data)
+        self.assertEqual(added, 0)
+        self.assertIsNone(sl['videos']['AAAAAAAAAAA'][0]['end'])   # 모호한 중복이면 보완 안 함
+
+
 if __name__ == '__main__':
     unittest.main()

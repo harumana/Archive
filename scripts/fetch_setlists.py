@@ -106,6 +106,7 @@ MANUAL_FIX_VIDS = {'I8WpTr4ic-Q'}
 # 범용 소스는 빠진 곡·빈 필드 보완에만 쓴다.
 SOURCE_PRIORITY = {'mechatu-ne-archive': 0,
  'かいだのおんがくしつ': 1,
+ 'kaida-music': 1,
  'すぺしゃーれ みゅーじっく': 2,
  'vcolle': 3,
  'holodex': 4,
@@ -697,6 +698,161 @@ def merge_external_source_rows(primary_rows, secondary_rows, orig_vote=None):
     out = guard_rows(out)
     out.sort(key=lambda x: (int(x.get('start') or 0), display_title(x.get('title') or '')))
     return out
+
+
+# ── かいだのおんがくしつ(kaida-music) 자동 연동 (v2.2.92) ────────────────────
+# 甲斐田晴 전용 팬 사이트가 Google Apps Script JSON 으로 공개하는 곡·타임스탬프 DB.
+# 구조: {tracks:[{videoId,title,artist,startSeconds,endSeconds,duration,isValidTrack}],
+#        videos:{videoId:{title,postDate}}}
+# 12시간에 한 번만 호출하고, ├기존 행은 건드리지 않고 ├누락 곡 추가·빈 end 보완만 한다.
+# 교차검증: kaida 의 end 도 다음 곡 start 와 겹치면 채택하지 않는다(guard_rows 가 절단).
+KAIDA_API_URL = ('https://script.google.com/macros/s/'
+                 'AKfycbxBaNKBWpnANnqyuziky0ZfCnldoOUf2cEAP9_o7LbiJ3Zr-Mj4_uIszmWEDOGCus8/exec')
+KAIDA_MIN_INTERVAL_HOURS = 12
+KAIDA_MIN_SEG_SEC = 15
+
+
+def fetch_kaida_source(url=KAIDA_API_URL, timeout=30):
+    """kaida-music GAS JSON 을 읽는다 (API 키 불필요·공개 엔드포인트). 실패 시 None."""
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (niji-archive)'})
+        raw = urllib.request.urlopen(req, timeout=timeout).read().decode('utf-8', 'replace')
+        data = json.loads(raw)
+        if isinstance(data, dict) and isinstance(data.get('tracks'), list):
+            return data
+    except Exception as e:
+        print(f'  [kaida] 불러오기 실패: {e}')
+    return None
+
+
+def _kaida_int(v):
+    try:
+        s = str(v).strip()
+        if s in ('', 'None'):
+            return None
+        return int(float(s))
+    except (TypeError, ValueError):
+        return None
+
+
+def merge_kaida_source(sl, data):
+    """kaida-music 트랙을 안전 병합 — 누락 곡 추가와 빈 end 보완만.
+
+    · 같은 제목 행이 이미 있으면(±15초) 빈 orig·빈 end 만 채운다 (기존 값 불변).
+    · 제목은 있지만 시작이 크게 다르면(>15초) 교차 병합 의심으로 건너뛴다.
+    · 새 곡은 15초 이상 구간이고 영상 길이를 넘지 않을 때만 더한다 (guard_rows 통과 후).
+    반환: (추가 곡 수, end 보완 수, 건너뜀 수, 손댄 영상 목록)
+    """
+    from difflib import SequenceMatcher
+    tracks = data.get('tracks') if isinstance(data, dict) else None
+    if not tracks:
+        return 0, 0, 0, []
+    if '甲斐田晴' in sl.get('members', []):
+        haru_idx = sl['members'].index('甲斐田晴')
+    else:
+        sl['members'].append('甲斐田晴')
+        haru_idx = len(sl['members']) - 1
+    by_vid = {}
+    for t in tracks:
+        if t.get('isValidTrack') is False:
+            continue
+        st = _kaida_int(t.get('startSeconds'))
+        if st is None or st <= 0:
+            continue
+        en = _kaida_int(t.get('endSeconds'))
+        if en is not None and en <= st:
+            en = None
+        if en is not None and en - st < KAIDA_MIN_SEG_SEC:
+            continue
+        title = strip_ctrl(t.get('title') or '').strip()
+        if not title:
+            continue
+        by_vid.setdefault(t.get('videoId'), []).append({
+            'title': display_title(title), 'orig': str(t.get('artist') or '').strip(),
+            'start': st, 'end': en, 'singers': '甲斐田晴', 'm': [haru_idx],
+        })
+    added = filled = skipped = 0
+    touched = set()
+
+    def _kkey(t):
+        return title_norm_key(str(t or '').split(' / ')[0])
+    for vid, krows in by_vid.items():
+        if not re.fullmatch(r'[A-Za-z0-9_-]{11}', str(vid or '')):
+            continue
+        if vid not in sl['videos']:
+            if len(krows) < 3:      # 곡 1~2개짜리(歌ってみた 등)는 세트리스트가 아니다
+                continue
+            sl['videos'][vid] = []
+            meta = (data.get('videos') or {}).get(vid) or {}
+            d = str(meta.get('postDate') or '')[:10].replace('/', '-')
+            if re.fullmatch(r'\d{4}-\d{2}-\d{2}', d):
+                sl.setdefault('meta', {})[vid] = {'d': d, 't': meta.get('title') or ''}
+        rows = sl['videos'][vid]
+        changed = False
+        keycount = {}
+        for kr in krows:
+            keycount.setdefault(_kkey(kr['title']), set()).add(kr['start'])
+        for kr in krows:
+            kt = _kkey(kr['title'])
+            if len(keycount.get(kt, ())) > 1:
+                skipped += 1      # 같은 제목이 여러 시작으로 중복 기록 — 교차검증 불가로 건너뜀
+                continue
+            cands = [r for r in rows if _kkey(r.get('title') or '') == kt]
+            if not cands:
+                # 고유사도(≥0.9) + 가까운 시작(±8초) 도 같은 곡으로 본다
+                for r in rows:
+                    try:
+                        if abs(int(r.get('start') or 0) - kr['start']) <= 8 and \
+                                SequenceMatcher(None, _kkey(r.get('title') or ''), kt).ratio() >= 0.9:
+                            cands = [r]
+                            break
+                    except (TypeError, ValueError):
+                        pass
+            if cands:
+                hit = min(cands, key=lambda r: abs(int(r.get('start') or 0) - kr['start']))
+                try:
+                    diff = abs(int(hit.get('start') or 0) - kr['start'])
+                except (TypeError, ValueError):
+                    diff = 999
+                if diff > 15:
+                    skipped += 1
+                    continue
+                if kr.get('end') and hit.get('end') in (None, ''):
+                    hit['end'] = kr['end']
+                    filled += 1
+                    changed = True
+                if not str(hit.get('orig') or '').strip() and kr.get('orig'):
+                    hit['orig'] = kr['orig']
+                if not str(hit.get('singers') or '').strip():
+                    hit['singers'] = kr['singers']
+                if hit.get('m') in (None, []):
+                    hit['m'] = list(kr['m'])
+                    changed = True
+                continue
+            rows.append(dict(kr))
+            added += 1
+            changed = True
+        if changed:
+            rows.sort(key=lambda r: int(r.get('start') or 0))
+            sl['videos'][vid] = guard_rows(rows)
+            touched.add(vid)
+    return added, filled, skipped, sorted(touched)
+
+
+def kaida_sync_due(sl, now=None):
+    """kaida-music 을 부를 시점인가 — 마지막 호출에서 12시간 경과(또는 기록 없음)."""
+    from datetime import timedelta
+    now = now or now_kst()
+    prev = sl.get('kaidaSyncedAt')
+    if not prev:
+        return True
+    try:
+        t = datetime.fromisoformat(str(prev))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=now.tzinfo)
+        return (now - t) >= timedelta(hours=KAIDA_MIN_INTERVAL_HOURS)
+    except Exception:
+        return True
 
 
 def build_orig_votes(sl):
@@ -1504,13 +1660,27 @@ def main():
             print(f'  ~ {vid} 다시 봤지만 새 곡 없음 ({len(rows0)}곡) — {raw_t[:40]}')
         time.sleep(0.4)
 
+    # ── kaida-music(かいだのおんがくしつ) 교차검증 병합 (v2.2.92) ─────────────
+    kaida_touched = []
+    kaida_added = kaida_filled = kaida_skipped = 0
+    kaida_checked = False
+    if '--no-kaida' not in sys.argv and kaida_sync_due(sl):
+        kdata = fetch_kaida_source()
+        if kdata:
+            kaida_checked = True
+            kaida_added, kaida_filled, kaida_skipped, kaida_touched = merge_kaida_source(sl, kdata)
+            sl['kaidaSyncedAt'] = now_kst().isoformat(timespec='seconds')
+            print(f'kaida-music: +{kaida_added}곡 · end 보완 {kaida_filled} · 건너뜀 {kaida_skipped} '
+                  f'· {len(kaida_touched)}영상')
+
     sl['members'] = members
     sl['videoCount'] = len(sl['videos'])
     sl['songCount'] = sum(len(v) for v in sl['videos'].values())
     sl['generatedAt'] = now_kst().isoformat(timespec='seconds')
-    if (added_vids or refetched) and not dry:
+    if (added_vids or refetched or kaida_checked or kaida_touched) and not dry:
         save_setlists(sl)
     print(f'Done: +{added_vids} videos / +{added_songs} songs · 재수집 {refetched}건(+{refetch_added}곡) '
+          f'· kaida +{kaida_added}곡/보완 {kaida_filled} '
           f'(total {sl["songCount"]} songs / {sl["videoCount"]} videos)')
 
 
