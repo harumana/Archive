@@ -4,7 +4,7 @@
 
 import { SHORT_NAMES, TAB_NAMES } from '../core/constants.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
-import { GEAR_SVG, GLOBE_SVG, PLACEHOLDER, STAR_SVG } from '../core/icons.js';
+import { GEAR_SVG, GLOBE_SVG, PLACEHOLDER, STAR_SVG, X_SVG } from '../core/icons.js';
 import { normalizeBlocked, toggleLiveBlock, visibleLiveStreams } from '../core/live-block.js';
 import { setLiveNowIds } from '../core/live-now.js';
 import { isMineStation, stationYtIds } from '../core/live-station.js';
@@ -424,7 +424,7 @@ function isAlwaysOnLive(item){
     return false;
   }
 
-function liveFavRank(item, map){
+export function liveFavRank(item, map){
     const c = liveMineCh(item, map);
     if (!c) return 9;
     const isFav = Array.isArray(S.fav) && S.fav.includes(c.id);
@@ -434,12 +434,24 @@ function liveFavRank(item, map){
     return 3;
   }
 
-function sortMineLive(list, map){
+/* 저장해 둔 즐겨찾기 순서(bg_fav_ch = S.fav 배열 순서). 즐겨찾기가 아니면 -1. */
+function liveFavOrder(item, map){
+    const c = liveMineCh(item, map);
+    if (!c || !Array.isArray(S.fav)) return -1;
+    return S.fav.indexOf(c.id);
+  }
+
+export function sortMineLive(list, map){
     return list.slice().sort((a, b) => {
       const sa = isAlwaysOnLive(a) ? 1 : 0, sb = isAlwaysOnLive(b) ? 1 : 0;
       if (sa !== sb) return sa - sb;
       const ra = liveFavRank(a, map), rb = liveFavRank(b, map);
       if (ra !== rb) return ra - rb;
+      /* 즐겨찾기 그룹은 사용자가 저장한 순서를 먼저 보는다. 순서가 없거나 같을 때만 시청자 수 순. */
+      if (ra === 0 || ra === 1) {
+        const oa = liveFavOrder(a, map), ob = liveFavOrder(b, map);
+        if (oa !== ob) return (oa < 0 ? 1e9 : oa) - (ob < 0 ? 1e9 : ob);
+      }
       return (b.views || 0) - (a.views || 0);
     });
   }
@@ -567,7 +579,7 @@ function openLivePreview(item){
     const href = safeUrl(liveHref(item));
     const img = liveImg(item) || PLACEHOLDER;
     sheetBody.innerHTML =
-      `<div class="sheet-head"><h3 class="lv-h"><i class="ls-dot${isLive ? '' : ' up'}"></i>${isLive ? '생방 중' : '예정'}</h3><button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
+      `<div class="sheet-head"><h3 class="lv-h"><i class="ls-dot${isLive ? '' : ' up'}"></i>${isLive ? '생방 중' : '예정'}</h3><button type="button" class="sheet-close" id="closeSheet">${X_SVG}</button></div>` +
       `<a class="lp-thumb" href="${esc(href)}" target="_blank" rel="noopener">` +
         `<img src="${esc(safeImgUrl(img))}" data-fallback="${PLACEHOLDER}" alt=""></a>` +
       `<div class="lp-title">${esc(item.title || '제목 없음')}</div>` +
@@ -615,7 +627,7 @@ function renderLiveSheet(){
     const d = LIVE.data || ((LIVE.sched && LIVE.sched.at) ? {live: [], upcoming: []} : null);
     if (!d) {
       sheetBody.innerHTML = `<div id="liveSheetRoot"><div class="sheet-head"><h3 class="lv-h"><i class="ls-dot"></i>Live Now</h3>` +
-        `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
+        `<button type="button" class="sheet-close" id="closeSheet">${X_SVG}</button></div>` +
         `<div class="lv-none">${LIVE.err ? '생방 목록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.' : '생방 목록을 불러오는 중…'}</div></div>`;
       const c = $('closeSheet');
       if (c) c.onclick = closeSheet;
@@ -640,7 +652,7 @@ function renderLiveSheet(){
     const shown = others.filter(x => f === 'all' || x.branch === f);
 
     let html = `<div id="liveSheetRoot">` +
-      `<div class="sheet-head"><h3 class="lv-h"><i class="ls-dot"></i>Live Now</h3><button type="button" class="sheet-close" id="closeSheet">✕</button></div>`;
+      `<div class="sheet-head"><h3 class="lv-h"><i class="ls-dot"></i>Live Now</h3><button type="button" class="sheet-close" id="closeSheet">${X_SVG}</button></div>`;
 
     html += `<div class="live-sec"><div class="live-sec-h"><b class="lv-sec-b">${STAR_SVG}Favorites</b>` +
       `<span>생방 ${mineLive.length} · 예정 ${mineUp.length}</span></div>`;
@@ -703,7 +715,7 @@ function renderLiveBlockPanel(){
       return liveBlockRow(lv ? Object.assign({yt: id}, lv) : {yt: id, ko: id}, true);
     }).join('');
     sheetBody.innerHTML = `<div id="liveSheetRoot">` +
-      `<div class="sheet-head"><h3 class="lv-h"><i class="ls-dot"></i>숨긴 라이버</h3><button type="button" class="sheet-close" id="closeSheet">✕</button></div>` +
+      `<div class="sheet-head"><h3 class="lv-h"><i class="ls-dot"></i>숨긴 라이버</h3><button type="button" class="sheet-close" id="closeSheet">${X_SVG}</button></div>` +
       `<div class="lv-block-tip">숨긴 라이버의 방송은 <b>All Streams</b> 에서 빠집니다. 제목에 내 최애·유닛 이름이 있어 <b>Favorites</b> 로 올라온 방송은 숨기지 않아요.</div>` +
       (blocked.length
         ? `<div class="live-sec"><div class="live-sec-h"><b>숨김 ${blocked.length}</b><span>누르면 해제</span></div><div class="lvb-list">${rows}</div></div>`

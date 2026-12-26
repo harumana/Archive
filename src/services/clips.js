@@ -9,6 +9,23 @@ import { store } from '../core/storage.js';
 
 const CLIP_KEY = 'bg_clips';
 
+/**
+ * 재생목록 이전 버전 호환.
+ *
+ * v2.2.82 이전 링크에는 `playlists` 배열이 없다. 그때는 안 본 링크가 `볼 예정`,
+ * 별표한 링크가 `즐겨찾기`에 자동으로 붙어 있었다. 같은 규칙으로 한 번만 채워 넣어
+ * 기존에 담아 둔 링크가 어느 목록에서도 사라지지 않게 한다.
+ */
+export function ensureClipLists(c){
+    if (!c || typeof c !== 'object') return false;
+    if (Array.isArray(c.playlists)) return false;
+    const lists = [];
+    if (!c.watched) lists.push('later');
+    if (c.starred) lists.push('star');
+    c.playlists = lists;
+    return true;
+  }
+
 export function loadClips(){
     let o = null;
     try { o = JSON.parse(store.getItem(CLIP_KEY) || 'null'); } catch (e) { o = null; }
@@ -22,6 +39,9 @@ export function loadClips(){
       S.clipItems = [];
       S.clipGone = [];
     }
+    let migrated = false;
+    S.clipItems.forEach(c => { if (ensureClipLists(c)) migrated = true; });
+    if (migrated) saveClips(true);
     return S.clipItems;
   }
 
@@ -43,6 +63,7 @@ export function mergeClipsPayload(src){
     const byId = new Map(S.clipItems.map(c => [c.id, c]));
     rItems.forEach(c => {
       if (!c || !c.id || goneSet.has(c.id)) return;
+      ensureClipLists(c);
       const mine = byId.get(c.id);
       if (!mine) { byId.set(c.id, c); touched = true; return; }
       if (String(c.updatedAt || '') > String(mine.updatedAt || '')) { byId.set(c.id, c); touched = true; }

@@ -89,11 +89,11 @@ display:inline-flex;align-items:center;justify-content:center;color:var(--ink);
 .seg-mini-btn svg{width:18px;height:18px;display:block;fill:currentColor}
 .seg-mini-btn:active{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 .seg-mini-close{color:var(--ink3);font-size:14px;font-weight:700}
+.seg-mini-close svg{width:12px;height:12px;display:block}
 .seg-yt-dock{position:fixed;overflow:hidden;background:#000}
 .seg-yt-dock[hidden]{display:none}
 .seg-yt-dock .sl-yt,.seg-yt-dock iframe{width:100%;height:100%;border:0;display:block}
 body.has-seg-mini .fab-add{bottom:calc(114px + env(safe-area-inset-bottom))}
-body.has-seg-mini .inbox-quick{bottom:calc(99px + env(safe-area-inset-bottom))}
 body.kb-open .seg-mini{display:none}
 @media (min-width:720px){
 .seg-mini{

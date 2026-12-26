@@ -54,6 +54,7 @@ src/
 │   ├── setlists.js         shared setlist mirror + user segments
 │   ├── youtube.js          IFrame player bootstrap
 │   ├── clips.js / x-post.js saved links and X metadata
+│   ├── playlists.js        보관함 재생목록(기본 2개 + 내 목록) 과 항목 멤버십
 │   └── ledger-store.js     expense persistence and merge
 ├── features/               one module per screen or sheet
 │   ├── calendar.js  live.js  series.js  setlist.js  list.js  detail.js

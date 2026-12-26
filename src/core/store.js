@@ -49,8 +49,9 @@ export const S = {
   tab: 'cal',
   zoom: 'month',
 
-  // inbox ("볼 예정 | 즐겨찾기" segment, loading flags)
-  inboxSeg: store.getItem('bg_inbox_seg') || 'later',
+  // inbox ("보관함" 재생목록: '' = 홈, 'later' | 'star' | 'pl_…' = 목록 안, 종류 필터, 로딩 플래그)
+  inboxList: '',
+  inboxType: 'all',
   inboxLoading: false,
   inboxTried: false,
 
@@ -77,6 +78,7 @@ export const S = {
   clipItems: [],
   clipGone: [],
   clipDelPending: '',
+  playlists: [],
   ledgerEntries: [],
   ledgerMeta: { version: 1, categories: [], places: [], livers: {}, gone: {}, rates: {} },
   lgLvOutside: null,

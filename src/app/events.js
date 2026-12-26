@@ -16,7 +16,7 @@ import { bindChipReorder, bindRailReorder, chSort, closeChannelPicker, closeEdit
 import { openDetail } from '../features/detail.js';
 import { getFiltered } from '../features/filters.js';
 import { openAddForm, openVideoAddForm } from '../features/forms.js';
-import { openClipSheet } from '../features/inbox.js';
+import { openAddLinkSheet } from '../features/inbox.js';
 import { renderActiveFilters, shiftMonth, syncHeaderVar, watchHeaderSize } from '../features/layout.js';
 import { renderLedgerCal } from '../features/ledger.js';
 import { syncSegDockPos } from '../features/player.js';
@@ -610,7 +610,7 @@ export function bindEvents(){
     const pageFab = $('pageFab');
     if (pageFab) pageFab.onclick = () => {
       const day = S.selectedDay || TODAY;
-      if (S.tab === 'inbox') openClipSheet(null);
+      if (S.tab === 'inbox') openAddLinkSheet({listId: S.inboxList || 'later'});
       else if (S.tab === 'scrap') openAddForm(day, null, {kind: 'memo'});
       else openVideoAddForm({date: day, target: S.curCh !== 'all' ? S.curCh : ''});
     };
@@ -716,7 +716,7 @@ export async function setTab(t){
     S.tab = TABS.includes(t) ? t : 'cal';
     sessionStorage.setItem('bg_tab', S.tab);
     try { store.setItem('bg_tab', S.tab); } catch (_) {}
-    if (S.tab === 'inbox') { loadClips(); S.clipDelPending = ''; S.inboxTried = false; }
+    if (S.tab === 'inbox') { loadClips(); S.clipDelPending = ''; S.inboxTried = false; S.inboxList = ''; S.inboxType = 'all'; }
     if (S.tab === 'settings') renderSettingsPage();
     if ((S.tab !== 'cal' || S.zoom === 'year') && S.loadedCh.size < allChannelIds().length) {
       setLoading(true);

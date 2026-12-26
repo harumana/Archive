@@ -4,7 +4,7 @@
 
 import { KIND_LABEL } from '../core/constants.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
-import { PLACEHOLDER } from '../core/icons.js';
+import { PLACEHOLDER, X_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { TODAY, chipDate, esc, externalVideoId, fmtDur, isYtUrl } from '../core/utils/format.js';
@@ -67,7 +67,7 @@ export function openAddForm(defaultDate, editItem, opts){
           ? `<label class="f-date-chip" title="날짜 바꾸기"><span id="fDateTxt">${esc(chipDate(st.date))}</span><i>▾</i>` +
             `<input type="date" id="fDate" value="${esc(st.date)}" aria-label="날짜"></label>`
           : '') +
-        `<button type="button" class="sheet-close" id="closeSheet">✕</button></div>`;
+        `<button type="button" class="sheet-close" id="closeSheet">${X_SVG}</button></div>`;
 
       if (isMemo) {
         sheetBody.innerHTML = head +
@@ -495,7 +495,7 @@ export function openVideoAddForm(opts){
       sheetBody.innerHTML =
         `<div class="sheet-head"><b style="font-size:15.5px">${edit ? '영상 수정' : '영상 링크 추가'}</b>` +
           `<span class="ss-headsub">${edit ? '날짜 · 달력' : '유튜브 · 외부 링크'}</span>` +
-          `<button type="button" class="sheet-close" id="closeSheet" aria-label="닫기">✕</button></div>` +
+          `<button type="button" class="sheet-close" id="closeSheet" aria-label="닫기">${X_SVG}</button></div>` +
         `<div class="form-group"><label for="cvUrl">링크</label>` +
           `<input type="url" id="cvUrl" class="f-in" inputmode="url" autocomplete="off" spellcheck="false" placeholder="youtu.be/… · /watch · twitcasting.tv/…" value="${esc(st.url)}"${edit ? ' readonly' : ''}>` +
         `</div>` +

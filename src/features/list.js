@@ -5,7 +5,7 @@
 import { KIND_LABEL } from '../core/constants.js';
 import { epListEl, listCountEl, listTitleEl } from '../core/dom.js';
 import { isItemLive } from '../core/live-now.js';
-import { BM_SVG, PLACEHOLDER } from '../core/icons.js';
+import { BM_SVG, CK_SVG, PLACEHOLDER, REQ_SVG, STAR_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { TODAY, esc, fmtDur, fmtTime } from '../core/utils/format.js';
@@ -58,12 +58,12 @@ export function epCardHtml(it, opt){
       (todo ? `<span class="tag todo" title="보관함">${BM_SVG}</span>` : '') +
       `</div>` +
       `<div class="ep-title">${esc(title)}</div>` +
-      (memo ? `<div class="ep-memo">💬 ${esc(memo)}</div>` : (sum ? `<div class="ep-sum">${esc(sum)}</div>` : '')) +
+      (memo ? `<div class="ep-memo">${REQ_SVG}${esc(memo)}</div>` : (sum ? `<div class="ep-sum">${esc(sum)}</div>` : '')) +
       `</div>` +
       `<div class="ep-btns">` +
-        `<button type="button" class="mini-act star${star ? ' on' : ''}" data-star="${esc(it.id)}" aria-label="즐겨찾기 별" title="즐겨찾기">★</button>` +
+        `<button type="button" class="mini-act star${star ? ' on' : ''}" data-star="${esc(it.id)}" aria-label="즐겨찾기 별" aria-pressed="${star ? 'true' : 'false'}" title="즐겨찾기">${STAR_SVG}</button>` +
         `<button type="button" class="mini-act bm${todo ? ' on' : ''}" data-todo="${esc(it.id)}" aria-label="보관함 담기" aria-pressed="${todo ? 'true' : 'false'}" title="보관함 담기">${BM_SVG}</button>` +
-        `<button type="button" class="mini-act chk${watched ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="시청 완료" title="시청 완료">完</button>` +
+        `<button type="button" class="mini-act chk${watched ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="시청 완료" aria-pressed="${watched ? 'true' : 'false'}" title="시청 완료">${CK_SVG}</button>` +
       `</div>` +
       `</div>`;
   }

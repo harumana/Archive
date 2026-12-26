@@ -4,7 +4,7 @@
  */
 
 import { $, sheetBack, sheetBody, sheetEl } from '../core/dom.js';
-import { BACK10_SVG, FWD10_SVG, NEXT_SVG, PAUSE_SVG, PLAY_SVG, PREV_SVG, QUEUE_SVG, REPEAT_SVG, SHUF_SVG } from '../core/icons.js';
+import { BACK10_SVG, FWD10_SVG, NEXT_SVG, PAUSE_SVG, PLAY_SVG, PREV_SVG, QUEUE_SVG, REPEAT_SVG, SHUF_SVG, X_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { requestRender } from '../core/bus.js';
@@ -744,7 +744,7 @@ function renderQueueSheet(){
     sheetBody.innerHTML =
       `<div class="sheet-head"><b style="font-size:15.5px">재생 대기열</b>` +
         `<span class="ss-headsub">${rows.length}곡</span>` +
-        `<button type="button" class="sheet-close" id="qsClose" aria-label="닫기">✕</button></div>` +
+        `<button type="button" class="sheet-close" id="qsClose" aria-label="닫기">${X_SVG}</button></div>` +
       `<div class="qs-tools">` +
         `<button type="button" class="qs-tool qs-rep${segState.repeat !== 'off' ? ' on' : ''}" id="qsRepeat" aria-pressed="${segState.repeat !== 'off' ? 'true' : 'false'}">${REPEAT_SVG}<span id="qsRepTxt">반복</span></button>` +
         `<button type="button" class="qs-tool${segState.shuffle ? ' on' : ''}" id="qsShuffle" aria-pressed="${segState.shuffle ? 'true' : 'false'}">${SHUF_SVG}<span>셔플</span></button>` +

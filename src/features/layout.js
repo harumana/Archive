@@ -54,10 +54,10 @@ export function watchHeaderSize(){
 
 export function syncPageFab(tab, hasCh){
     const fab = $('pageFab');
-    const on = !!hasCh && (tab === 'cal' || tab === 'scrap') && S.zoom === 'month';
+    const on = !!hasCh && (tab === 'inbox' || ((tab === 'cal' || tab === 'scrap') && S.zoom === 'month'));
     if (fab) {
       fab.hidden = !on;
-      const label = tab === 'scrap' ? '새 스크랩' : '영상 추가';
+      const label = tab === 'inbox' ? '링크 담기' : (tab === 'scrap' ? '새 스크랩' : '영상 추가');
       fab.setAttribute('aria-label', label);
       fab.title = label;
     }

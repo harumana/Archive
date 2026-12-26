@@ -3,6 +3,7 @@
  */
 
 import { $, chipsEl, editBack, editBody, editSheetEl, pickBack, pickBody, pickSheetEl, sheetBack } from '../core/dom.js';
+import { X_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { setLoading, toast } from '../core/ui.js';
 import { normHex, paletteColor } from '../core/utils/color.js';
@@ -487,7 +488,7 @@ function fac2rsMembersOf(c){
 export function sheetHeadHtml(title, sub){
     return `<div class="sheet-head"><b style="font-size:15.5px">${esc(title)}</b>` +
       (sub ? `<span class="ss-headsub">${esc(sub)}</span>` : '') +
-      `<button type="button" class="sheet-close" data-sheet-close="1" aria-label="닫기">✕</button></div>`;
+      `<button type="button" class="sheet-close" data-sheet-close="1" aria-label="닫기">${X_SVG}</button></div>`;
   }
 
 export function setSec(key, title, sub, body, open){
