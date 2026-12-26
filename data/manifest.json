@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-26T18:31:41+09:00",
- "generated": "2026-12-26T18:31:41+09:00",
- "total": 23290,
+ "updated": "2026-12-26T18:41:23+09:00",
+ "generated": "2026-12-26T18:41:23+09:00",
+ "total": 23292,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -101,11 +101,11 @@
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
-   "count": 47
+   "count": 48
   },
   "nagisatrout": {
    "name": "나기사 트라우트",
-   "count": 38
+   "count": 39
   },
   "skiphix": {
    "name": "스키픽스",
