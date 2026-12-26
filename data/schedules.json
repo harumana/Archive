@@ -382,5 +382,26 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261231_taiga_violin",
+    "ch": "taiga",
+    "targets": [
+      "taiga"
+    ],
+    "date": "2026-12-31",
+    "time": "미정",
+    "title": "연말 바이올린 연주 방송 (예고)",
+    "summary": "12/25 크리스마스 파티 방송에서 12월 들어 朝活·잡담에 언급했던 '연주枠'을 연말에 제대로 하려던 참이라며, 크리스마스 당일 시간이 넘쳐 짧게만 켠 연주도 그 방송에 넣겠다고 말했어요. 정확한 날짜와 시간은 미정이에요.",
+    "matchKeywords": [
+      "演奏",
+      "バイオリン",
+      "연주",
+      "年末"
+    ],
+    "url": "https://www.youtube.com/watch?v=b0Hwk-z8tHA",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
