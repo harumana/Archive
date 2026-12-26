@@ -226,26 +226,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261225_mana_xmas",
-    "ch": "mana",
-    "targets": [
-      "mana"
-    ],
-    "date": "2026-12-25",
-    "time": "미정",
-    "title": "크리스마스 방송 (22~23시쯤 시작 예정)",
-    "summary": "12/22 마나 방송에서 12/25 크리스마스에도 방송한다고 예고했어요. 솔로 방송이 될 것 같고, 22시나 23시쯤 늦게 시작해서 크리스마스가 끝날 때까지 하고 싶다고 했어요. 내용은 아직 미정이에요.",
-    "matchKeywords": [
-      "クリスマス",
-      "雑談",
-      "크리스마스"
-    ],
-    "url": "",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20261225_2100_haru_xmas_outfit",
     "ch": "haru",
     "targets": [

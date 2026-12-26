@@ -16,6 +16,13 @@
 조회 경로: 워커 `/video?ids=…`(YouTube Data API, 1회 1 unit) → 실패하면
 Holodex `/videos/{id}`(HOLODEX_API_KEY 가 있을 때) → 그래도 없으면 watch 페이지.
 
+- 지난 일정 정리: 날짜가 지난(date < 오늘 KST) 일정 중 실제 방송이 이미 올라온 항목은
+  data/schedules.json 에서 지운다 — 일정에 걸린 제목 키워드가
+  실제 제목과 달라 웹앱이 숨기지 못한 예고 카드가 영원히 남지 않게(예: 12/25 마나
+  크리스마스 방송이「クリパ」로 올라온 경우). 같은 날 · 같은 채널에 실제 방송이 있고
+  시각 ±90분 · 영상 ID · 제목 키워드 중 하나면 채워진 것으로 본다. 시간 미정(미정·밤)
+  예고는 지난 날짜면 그날 그 채널 방송이 하나라도 잡혔을 때 실현된 것으로 본다.
+
 사용법
   python3 scripts/fetch_schedule_videos.py [--dry-run] [--verbose]
 """
@@ -34,6 +41,7 @@ KST = timezone(timedelta(hours=9))
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'data'
 SCHEDULES = DATA / 'schedules.json'
+CHANNELS_DIR = DATA / 'channels'
 
 WORKER = 'https://archive-yt-proxy.hrmnt8687.workers.dev'
 HOLODEX = 'https://holodex.net/api/v2'
@@ -313,6 +321,104 @@ def fetchable_video_ids(schedules, now_ms=None):
     return list(dict.fromkeys(ids))
 
 
+def _hhmm_min(t):
+    """'HH:MM' → 자정부터의 분. '미정'·'밤' 같은 글자는 None."""
+    m = TIME_RE.match(str(t or '').strip())
+    if not m:
+        return None
+    h, mi = int(m.group(1)), int(m.group(2))
+    if h > 24 or mi > 59:
+        return None
+    return h * 60 + mi
+
+
+def load_channel_items():
+    """data/channels/*.json → {채널 id: [방송 항목, …]}"""
+    out = {}
+    if not CHANNELS_DIR.exists():
+        return out
+    for p in sorted(CHANNELS_DIR.glob('*.json')):
+        try:
+            doc = json.loads(p.read_text(encoding='utf-8'))
+        except Exception:
+            continue
+        items = doc.get('items') if isinstance(doc, dict) else doc
+        if isinstance(items, list):
+            out[p.stem] = [it for it in items if isinstance(it, dict)]
+    return out
+
+
+def schedule_covered_by_real(sc, date_items, past=False):
+    """일정이 같은 날 실제 방송 항목으로 이미 채워졌는가.
+
+    웹앱의 `scheduleMatchedByReal`(src/services/library.js)과 같은 규칙 —
+    같은 날 · 같은 채널(또는 게스트) · (영상 ID 일치 | 시각 ±90분 | 제목 키워드 일치).
+    past=True(지난 날짜)면 '시간 미정' 예고는 그날 그 채널 방송이 하나라도 잡혔을 때 실현된 것으로 본다.
+    """
+    if not isinstance(sc, dict):
+        return False
+    date = str(sc.get('date') or '')
+    if not DATE_RE.match(date):
+        return False
+    chs = set()
+    for key in ('ch', 'targets'):
+        val = sc.get(key)
+        if isinstance(val, str) and val:
+            chs.add(val)
+        elif isinstance(val, list):
+            chs.update(x for x in val if isinstance(x, str) and x)
+    if not chs:
+        return False
+    vid = schedule_video_id(sc)
+    sc_min = None if sc.get('noTimeMatch') else _hhmm_min(sc.get('time'))
+    kws = [str(k).lower() for k in (sc.get('matchKeywords') or []) if str(k).strip()]
+    for v in date_items:
+        if not isinstance(v, dict) or v.get('isCustom') or v.get('isSchedule'):
+            continue
+        if str(v.get('date') or '') != date:
+            continue
+        if vid and v.get('id') == vid:
+            return True
+        guests = v.get('guests') if isinstance(v.get('guests'), list) else []
+        if v.get('ch') not in chs and not any(g in chs for g in guests if isinstance(g, str)):
+            continue
+        v_min = _hhmm_min(v.get('time'))
+        if sc_min is not None and v_min is not None and abs(v_min - sc_min) <= 90:
+            return True
+        if kws:
+            title = str(v.get('title') or '').lower()
+            if any(k in title for k in kws):
+                return True
+        if past and sc_min is None and not sc.get('noTimeMatch'):
+            return True
+    return False
+
+
+def prune_past_schedules(schedules, channels, today):
+    """지난 날짜(date < today KST) 일정 중 실제 방송이 올라와 채워진 항목을 지운다.
+
+    아직 방송이 안 올라온 진짜 과거 미수집 일정과 오늘·미래 일정은 그대로 둔다.
+    돌려주는 값: (남길 목록, 지운 목록)
+    """
+    if not isinstance(schedules, list):
+        return schedules, []
+    by_date = {}
+    for items in (channels or {}).values():
+        for v in items or []:
+            if isinstance(v, dict):
+                d = str(v.get('date') or '')
+                if d:
+                    by_date.setdefault(d, []).append(v)
+    kept, removed = [], []
+    for sc in schedules:
+        date = str(sc.get('date') or '') if isinstance(sc, dict) else ''
+        if DATE_RE.match(date) and date < today and schedule_covered_by_real(sc, by_date.get(date, []), past=True):
+            removed.append(sc)
+        else:
+            kept.append(sc)
+    return kept, removed
+
+
 def update_file(dry_run=False, verbose=False):
     """data/schedules.json 의 오늘·미래 일정 영상을 갱신한다. fetch_rss.py 에서도 부른다."""
     if not SCHEDULES.exists():
@@ -325,15 +431,24 @@ def update_file(dry_run=False, verbose=False):
         return 1
 
     now_ms = int(now_kst().timestamp() * 1000)
+    now = now_kst()
+    today = now.strftime('%Y-%m-%d')
     ids = fetchable_video_ids(schedules, now_ms)
-    if not ids:
-        print('일정에 걸린 유튜브 영상이 없습니다.')
-        return 0
+    statuses = collect_video_status(ids, verbose=verbose) if ids else {}
+    changed = update_schedules(schedules, statuses, now_ms=now_ms, verbose=verbose) if ids else False
 
-    statuses = collect_video_status(ids, verbose=verbose)
-    changed = update_schedules(schedules, statuses, now_ms=now_ms, verbose=verbose)
+    # 실제 방송이 올라온 지난 예고는 파일에서 정리한다 — 웹앱에서만 숨기던 예고 카드가
+    # 제목 표현이 달라 못 숨겨질 때(12/25 마나 크리스마스 방송) 영원히 남는 것을 막는다.
+    kept, removed = prune_past_schedules(schedules, load_channel_items(), today)
+    if removed:
+        schedules[:] = kept
+        changed = True
+        if verbose:
+            for sc in removed:
+                print(f"  - 지난 일정 정리(실제 방송 확인): {sc.get('date')} {sc.get('ch')} {sc.get('title')}")
+
     if not changed:
-        print('일정 영상 상태 변경 없음.')
+        print('일정 영상 상태 변경 없음.' if ids else '일정에 걸린 유튜브 영상이 없습니다.')
         return 0
     if dry_run:
         print('--dry-run: 파일을 쓰지 않았습니다.')
@@ -341,7 +456,7 @@ def update_file(dry_run=False, verbose=False):
     with open(SCHEDULES, 'w', encoding='utf-8') as f:
         json.dump(schedules, f, ensure_ascii=False, indent=2)
         f.write('\n')
-    print(f'일정 영상 상태 갱신: 영상 {len(statuses)}/{len(ids)}건 조회')
+    print(f'일정 영상 상태 갱신: 영상 {len(statuses)}/{len(ids)}건 조회, 지난 일정 정리 {len(removed)}건')
     return 0
 
 

@@ -163,6 +163,83 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   ok(tagsOf('reg_chill', '夜チルしよー！！', 'taiga').includes('잡담'), '夜チル → 잡담 유지');
 }
 
+/* ── 아사카츠 朝活 태그 (12/26) ── */
+{
+  const rules = JSON.parse(fs.readFileSync(new URL('../data/tag-rules.json', import.meta.url), 'utf8'));
+  ok(!(rules.seriesJunk || []).includes('朝活'), 'seriesJunk 에서 朝活 제거');
+  const T = (id, title, ch, time, extra) => getTags(Object.assign({ id, title, ch, time, date: '2026-12-20' }, extra || {}));
+
+  /* 레오 【 雑談 】おはよ、クリスマスの朝らしいぜ 06:30 — 아침 인사 + 아침 시간대 */
+  const reoOhayo = T('reo_ohayo', '【 雑談 】おはよ、クリスマスの朝らしいぜ【 皇れお  / にじさんじ 】', 'reo', '06:30');
+  ok(reoOhayo.includes('잡담') && reoOhayo.includes('朝活'), '레오 【雑談】おはよ 06:30 → 잡담+朝活', JSON.stringify(reoOhayo));
+  ok(reoOhayo.indexOf('朝活') === reoOhayo.indexOf('잡담') + 1, '朝活 은 잡담 바로 옆', JSON.stringify(reoOhayo));
+
+  /* 타이가 【朝活#５３】、마나 【朝活雑談】…【ニチアサ！緋八マン！】 */
+  const taiga = T('taiga_asakatsu', '【朝活#５３】朝活配信！🎅✉　〜12月25日(金)〜　 【神永タイガ / にじさんじ】', 'taiga', '07:10');
+  ok(taiga.includes('잡담') && taiga.includes('朝活'), '타이가 【朝活#５３】 → 잡담+朝活', JSON.stringify(taiga));
+  const manaAsa = T('mana_asakatsu', '【朝活雑談】ラジオ明けガチ眠雑談「１時間限定」【にじさんじ/緋八マナ】', 'mana', '07:00');
+  ok(manaAsa.includes('잡담') && manaAsa.includes('朝活'), '마나 【朝活雑談】 → 잡담+朝活', JSON.stringify(manaAsa));
+  const manaNichi = T('mana_nichi', '【朝活雑談】あと2か月でクリスマス【ニチアサ！緋八マン！】【にじさんじ/緋八マナ】', 'mana', '06:59');
+  ok(manaNichi.includes('朝活'), '마나 니치아사 → 朝活', JSON.stringify(manaNichi));
+  const manaKo = T('mana_ko', '해피 할로윈 다음 날입니다만.', 'mana', '07:01', { koTitle: '히바치 마나 니치아사 (11/01)' });
+  ok(manaKo.includes('朝活'), '마나 한국어 제목 + koTitle 니치아사 → 朝活', JSON.stringify(manaKo));
+
+  /* 아침 인사가 아예 없는 마나 【朝活】 아침방송 */
+  const asaOnly = T('asa_only', '【朝活】今年最後！！！！！！！【にじさんじ/緋八マナ】', 'mana', '07:00');
+  ok(asaOnly.includes('朝活'), '제목 【朝活】 키워드 → 朝活', JSON.stringify(asaOnly));
+
+  /* 게임·노래만 하는 방송(잡담 없음)은 제외 */
+  const kanaeGame = T('kanae_game', 'グランブルーファンタジー | 土有利古戦場　本戦2日目　しんまいきくうしの朝は早い　【にじさんじ/叶】', 'kanae', '07:46');
+  ok(kanaeGame.includes('게임') && !kanaeGame.includes('朝活'), '게임 전용(아침 朝 단어) → 朝活 아님', JSON.stringify(kanaeGame));
+  const songOnly = T('song_only', '【歌枠】朝から歌うぞー！', 'mana', '09:00');
+  ok(songOnly.includes('노래') && !songOnly.includes('朝活'), '노래 전용 → 朝活 아님', JSON.stringify(songOnly));
+  const evening = T('evening_ohayo', '【雑談】おはようございました！', 'reo', '20:00');
+  ok(!evening.includes('朝活'), '저녁 시간대 おはよう → 朝活 아님', JSON.stringify(evening));
+  const shortAsa = T('short_asa', '【朝活早口言葉】関西弁なら大成功！？　#shorts', 'taiga', '19:20', { isShort: true });
+  ok(!shortAsa.includes('朝活'), '쇼츠 클립 → 朝活 아님', JSON.stringify(shortAsa));
+
+  /* ── 실데이터 검증: 정기 아침방송 라이버(타이가·마나·레오) data/channels 제목 전수 ── */
+  const { S } = await import('../src/core/store.js');
+  const meta = JSON.parse(fs.readFileSync(new URL('../data/channels.json', import.meta.url), 'utf8'));
+  const chArr = meta.channels || meta;
+  S.channels = chArr;
+  for (const c of chArr) S.chMap[c.id] = c;
+  const readItems = (ch) => JSON.parse(fs.readFileSync(new URL(`../data/channels/${ch}.json`, import.meta.url), 'utf8')).items || [];
+  const dataItems = ['taiga', 'mana', 'reo', 'usamirito'].flatMap(readItems);
+  S.items = new Map(dataItems.map(it => [it.id, it]));
+  const ASA_RE = /朝活|朝カツ|朝雑談|朝配信|朝枠|ニチアサ|아사카츠|니치아사|아침\s*방송|아침\s*잡담|아침\s*활동/i;
+  const MW_RE = /おはよ|おはよう|오하요|朝|아침/i;
+  for (const ch of ['taiga', 'mana', 'reo']) {
+    const items = readItems(ch);
+    let want = 0, got = 0;
+    const miss = [];
+    items.forEach(it => {
+      if (it.isShort || it.isCustom) return;
+      const raw = (it.title || '') + ' ' + (it.koTitle || '');
+      const hm = /^(\d{1,2}):\d{2}$/.exec(String(it.time || '').trim());
+      const morning = hm && Number(hm[1]) >= 4 && Number(hm[1]) <= 11;
+      if (!(ASA_RE.test(raw) || (morning && MW_RE.test(raw)))) return;
+      const tags = getTags(it);
+      if (!tags.includes('잡담')) return;   // 게임·노래 전용은 朝活 제외 대상
+      want++;
+      if (tags.includes('朝活')) got++;
+      else miss.push(`${it.date} ${it.time} ${(it.title || '').slice(0, 40)}`);
+    });
+    ok(want > 0 && got === want, `${ch}: 아사카츠 제목 전수 朝活 (${got}/${want})`, miss.slice(0, 5).join(' | '));
+  }
+  /* 게임 전용 아침 시간대 방송은 실제 데이터에서도 朝活 이 안 붙는다 */
+  const reoApex = dataItems.find(it => it.ch === 'reo' && it.date === '2026-09-24' && it.time === '05:04');
+  ok(!!reoApex && !getTags(reoApex).includes('朝活'), '레오 05:04 APEX 합방 → 朝活 아님', reoApex ? JSON.stringify(getTags(reoApex)) : 'item 없음');
+  const manaRing = dataItems.find(it => it.ch === 'mana' && it.date === '2024-10-07' && it.time === '06:01');
+  ok(!!manaRing && !getTags(manaRing).includes('朝活'), '마나 リングフィット 06:01 → 朝活 아님', manaRing ? JSON.stringify(getTags(manaRing)) : 'item 없음');
+  /* 제목에 아침 글자가 없는 정기 아침방송 (레오 【 雑談 】でたな月曜日 06:31) 도 정기 채널 규칙으로 朝活 */
+  const reoMon = dataItems.find(it => it.id === 'pfttFJSeRk0');
+  ok(!!reoMon && getTags(reoMon).includes('朝活'), '레오 【雑談】でたな月曜日 06:31 → 朝活(정기 채널)', reoMon ? JSON.stringify(getTags(reoMon)) : 'item 없음');
+  /* utter 타-channel afternoon game stream still untouched */
+  const kanaeNotLoaded = T('kanae_after', '【APEX】スクリム', 'kanae', '21:00');
+  ok(kanaeNotLoaded.includes('게임') && !kanaeNotLoaded.includes('朝活'), '밤 APEX → 朝活 아님', JSON.stringify(kanaeNotLoaded));
+}
+
 if (fail.length) {
   console.error(`태그 테스트 실패 ${fail.length}건`);
   fail.forEach(f => console.error('  ✗ ' + f));

@@ -81,6 +81,14 @@ export function userTagCount(){ return Object.keys(loadTags()).length; }
 
 const ASAKATSU_RE = /朝活|朝カツ|朝雑談|朝配信|朝枠|ニチアサ|아사카츠|니치아사|아침\s*방송|아침\s*잡담|아침\s*활동/i;
 
+/* 제목에 아침 인사·'朝'가 있는 아침 시간대(04:00~11:59) 방송까지 朝活 로 묶는다 —
+   레오 `【 雑談 】おはよ、クリスマスの朝らしいぜ` 06:30 처럼 제목에 朝活 이라는 말을
+   안 쓴 아침방송까지. 게임·노래만 하는 방송(잡담 없음)은 아사카츠로 보지 않는다. */
+const ASAKATSU_MORNING_RE = /おはよ|おはよう|오하요|朝|아침/i;
+const ASAKATSU_TAG = '朝活';
+const ASAKATSU_REGULAR_DAYS = 90;
+const ASAKATSU_REGULAR_MIN = 3;
+
 let CAT_KW = {mengen: [], song: [], talk: [], game: [], collab: []};
 
 let CAT_RE = {song: [], talk: [], game: [], collab: [], mengen: []};
@@ -110,6 +118,57 @@ export async function loadTagRules(){
   }
 
 const autoTagCache = new Map();
+
+/* KST 날짜 문자열(offsetDays 만큼 이동) */
+function kstDateStr(offsetDays){
+    const k = new Date(Date.now() + 9 * 3600 * 1000 + (offsetDays || 0) * 86400 * 1000);
+    const p = n => String(n).padStart(2, '0');
+    return `${k.getUTCFullYear()}-${p(k.getUTCMonth() + 1)}-${p(k.getUTCDate())}`;
+  }
+
+function hhmmHourOf(t){
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim());
+    if (!m) return null;
+    const h = Number(m[1]);
+    return h <= 24 ? h : null;
+  }
+
+function asakatsuRaw(it){ return ((it && it.title) || '') + ' ' + ((it && it.koTitle) || ''); }
+
+/* 정기 아침방송 채널 — 최근 90일 안에 朝活 키워드 방송이 3회 이상인 채널.
+   레오 `【 雑談 】でたな月曜日` 06:31 처럼 제목에 아침 글자가 없는 매일 아침방송도 잡는다. */
+let asakatsuChCache = { n: -1, set: null };
+
+function asakatsuRegularChannels(){
+    const n = S.items.size;
+    if (asakatsuChCache.n === n && asakatsuChCache.set) return asakatsuChCache.set;
+    const today = kstDateStr(0);
+    const from = kstDateStr(-ASAKATSU_REGULAR_DAYS);
+    const counts = new Map();
+    S.items.forEach(it => {
+      if (!it || it.isCustom || it.isShort) return;
+      const d = String(it.date || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > today || d < from) return;
+      if (!ASAKATSU_RE.test(asakatsuRaw(it))) return;
+      counts.set(it.ch, (counts.get(it.ch) || 0) + 1);
+    });
+    const set = new Set();
+    counts.forEach((c, ch) => { if (c >= ASAKATSU_REGULAR_MIN) set.add(ch); });
+    asakatsuChCache = { n, set };
+    return set;
+  }
+
+/* 朝活 태그 — '잡담' 바로 옆에 병기한다. 기존 시리즈 태그 `아사카츠 (아침방송)` 는 그대로 둔다. */
+function isAsakatsu(it, base){
+    if (!it || it.isCustom || it.isShort) return false;
+    if (!base.includes(CAT_LABEL.talk)) return false;
+    const raw = asakatsuRaw(it);
+    if (ASAKATSU_RE.test(raw)) return true;
+    const h = hhmmHourOf(it.time);
+    if (h == null || h < 4 || h > 11) return false;
+    if (ASAKATSU_MORNING_RE.test(raw)) return true;
+    return asakatsuRegularChannels().has(it.ch);
+  }
 
 function baseTagsOf(it){
     const t = ((it.title || '') + ' ' + (it.koTitle || '')).toLowerCase();
@@ -219,7 +278,13 @@ function autoTags(it){
       autoTagCache.set(key, base);
     }
     const s = seriesTagOf(it);
-    return s ? base.concat([s]) : base.slice();
+    const out = base.slice();
+    if (isAsakatsu(it, base)) {
+      const i = out.indexOf(CAT_LABEL.talk);
+      out.splice(i >= 0 ? i + 1 : out.length, 0, ASAKATSU_TAG);
+    }
+    if (s) out.push(s);
+    return out;
   }
 
 export function getTags(it){

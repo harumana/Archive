@@ -134,5 +134,70 @@ class UpdateSchedulesTest(unittest.TestCase):
         self.assertNotIn('isLive', sc[0])
 
 
+class PrunePastSchedulesTest(unittest.TestCase):
+    """지난 예고 정리 — 실제 방송이 올라왔는데 키워드가 달라 못 숨기던 카드 제거."""
+
+    def setUp(self):
+        self.channels = {'mana': [
+            {'id': 'IPewBMjGiK0', 'ch': 'mana', 'date': '2026-12-25', 'time': '22:02',
+             'title': '【クリパ】しようやお前ら集合な🎄🎅🏻【にじさんじ/緋八マナ】'},
+            {'id': 'w--zCML1-8o', 'ch': 'usamirito', 'date': '2026-12-27', 'time': '02:30',
+             'title': '【雑談ラジオ】#にじ24ラジオ でリトとマナはべしゃりたい with 緋八マナ',
+             'guests': ['mana']},
+        ]}
+        self.xmas = {
+            'id': 'sched_20261225_mana_xmas', 'ch': 'mana', 'targets': ['mana'],
+            'date': '2026-12-25', 'time': '미정', 'title': '크리스마스 방송 (22~23시쯤 시작 예정)',
+            'matchKeywords': ['クリスマス', '雑談', '크리스마스'],
+        }
+
+    def test_undated_past_schedule_removed_when_stream_exists(self):
+        kept, removed = fsv.prune_past_schedules([dict(self.xmas)], self.channels, '2026-12-26')
+        self.assertEqual(kept, [])
+        self.assertEqual([r['id'] for r in removed], ['sched_20261225_mana_xmas'])
+
+    def test_undated_past_schedule_kept_without_stream(self):
+        sc = dict(self.xmas, date='2026-12-24')
+        kept, removed = fsv.prune_past_schedules([sc], self.channels, '2026-12-26')
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(removed, [])
+
+    def test_today_and_future_never_pruned(self):
+        today = dict(self.xmas, date='2026-12-27', ch='usamirito', targets=['usamirito'])
+        future = dict(self.xmas, date='2026-12-28')
+        kept, removed = fsv.prune_past_schedules([today, future], self.channels, '2026-12-27')
+        self.assertEqual(len(kept), 2)
+        self.assertEqual(removed, [])
+
+    def test_no_time_match_event_kept(self):
+        sc = dict(self.xmas, noTimeMatch=True)
+        kept, removed = fsv.prune_past_schedules([sc], self.channels, '2026-12-26')
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(removed, [])
+
+    def test_matched_by_time_and_video_id(self):
+        by_time = {'id': 'a', 'ch': 'mana', 'date': '2026-12-25', 'time': '21:30', 'title': '雑談'}
+        by_vid = {'id': 'b', 'ch': 'mana', 'date': '2026-12-25', 'time': '미정',
+                  'title': '예고', 'videoId': 'IPewBMjGiK0'}
+        kept, removed = fsv.prune_past_schedules([by_time, by_vid], self.channels, '2026-12-26')
+        self.assertEqual(removed, [by_time, by_vid])
+        self.assertEqual(kept, [])
+
+    def test_other_channel_does_not_cover(self):
+        sc = dict(self.xmas, ch='taiga', targets=['taiga'])
+        kept, removed = fsv.prune_past_schedules([sc], self.channels, '2026-12-26')
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(removed, [])
+
+    def test_guest_stream_covers_host_schedule(self):
+        # 12/27 02:30 라디오 — 호스트는 우사미 리토 채널에 올라왔고 마나는 게스트
+        sc = {'id': 'sched_20261227_0230_mana', 'ch': 'mana', 'targets': ['mana'],
+              'date': '2026-12-27', 'time': '02:30', 'title': '24시간 라디오 릴레이',
+              'matchKeywords': ['ラジオ']}
+        kept, removed = fsv.prune_past_schedules([sc], self.channels, '2026-12-28')
+        self.assertEqual([r['id'] for r in removed], ['sched_20261227_0230_mana'])
+        self.assertEqual(kept, [])
+
+
 if __name__ == '__main__':
     unittest.main()

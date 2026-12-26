@@ -106,6 +106,13 @@ function hhmmToMin(t){
     return m ? (Number(m[1]) * 60 + Number(m[2])) : null;
   }
 
+/* 오늘(KST) — 지난 예고인지 가르는 데만 쓴다. */
+function kstToday(){
+    const k = new Date(Date.now() + 9 * 3600 * 1000);
+    const p = n => String(n).padStart(2, '0');
+    return `${k.getUTCFullYear()}-${p(k.getUTCMonth() + 1)}-${p(k.getUTCDate())}`;
+  }
+
 function scheduleMatchedByReal(sc, realList){
     if (!sc) return false;
     /* 지금 화면에 보이는 실제 방송만 일정 카드를 대신한다. 다른 채널에만 걸리는 실제 항목으로
@@ -117,6 +124,13 @@ function scheduleMatchedByReal(sc, realList){
     // 외부 대회·스크림처럼 방송이 아닌 예고는 같은 날 다른 방송으로 지우지 않고, 제목 키워드가 맞을 때만 지운다.
     const scMin = sc.noTimeMatch ? null : hhmmToMin(sc.time);
     const kws = Array.isArray(sc.matchKeywords) ? sc.matchKeywords.map(k => String(k).toLowerCase()) : [];
+    /* 날짜가 지난 '시간 미정' 예고(예: 12/25 마나 크리스마스 방송 22~23시쯤 시작 예정 — 실제 방송은
+       22:02 에 「クリパ」로 올라와 제목 키워드 クリスマス 가 안 맞았다)는 시각 비교도 키워드도
+       맞지 않아 예고 카드가 실제 방송 옆에 그대로 남았다. 지난 날짜라면 그날 그 채널 방송이
+       하나라도 잡혔을 때 예고가 실현된 것으로 본다. 오늘·미래 예고에는 쓰지 않는다. */
+    const scDate = String(sc.date || '');
+    const pastDate = /^\d{4}-\d{2}-\d{2}$/.test(scDate) && scDate < kstToday();
+    const timeUnknown = !sc.noTimeMatch && scMin == null;
     return realList.some(v => {
       if (!v || v.isCustom || v.isSchedule) return false;
       if (v.date !== sc.date) return false;
@@ -129,6 +143,7 @@ function scheduleMatchedByReal(sc, realList){
         const ttl = String(v.title || '').toLowerCase();
         if (kws.some(k => ttl.includes(k))) return true;
       }
+      if (pastDate && timeUnknown) return true;
       return false;
     });
   }
