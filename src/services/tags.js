@@ -96,7 +96,11 @@ export async function loadTagRules(){
       if (d.catRe) {
         const nextRe = {};
         Object.keys(d.catRe).forEach(k => {
-          nextRe[k] = (d.catRe[k] || []).map(p => new RegExp(p));
+          nextRe[k] = [];
+          (d.catRe[k] || []).forEach(p => {
+            /* 잘못된 정규식 하나가 catRe 전체와 seriesJunk 적재까지 멈추지 않게 그 패턴만 건너뛴다. */
+            try { nextRe[k].push(new RegExp(p)); } catch (e) { console.warn('tag rule regex skip', k, p, e); }
+          });
         });
         CAT_RE = nextRe;
       }

@@ -97,6 +97,72 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   ok(getTags(custom('memo')).length === 0, 'isCustom memo → []', JSON.stringify(getTags(custom('memo'))));
 }
 
+/* ── 자동 태그 오탐 정리 회귀 (v2.2.87) ── */
+{
+  /* catRe 패턴은 전부 정규식으로 컴파일돼야 한다 — 잘못된 패턴 하나(`\bw\`)가
+     catRe 전체와 seriesJunk 적재를 막던 회귀를 막는다. */
+  const rules = JSON.parse(fs.readFileSync(new URL('../data/tag-rules.json', import.meta.url), 'utf8'));
+  Object.keys(rules.catRe || {}).forEach(cat => {
+    (rules.catRe[cat] || []).forEach(p => {
+      let valid = true;
+      try { new RegExp(p); } catch (e) { valid = false; }
+      ok(valid, `catRe.${cat} 정규식 유효: ${p}`);
+    });
+  });
+  const reOf = (cat, p) => (rules.catRe[cat] || []).some(x => x === p);
+  ok(reOf('collab', '\\bw\\s*\\/'), 'collab w/ 패턴 복원');
+  const tagsOf = (id, title, ch, extra) => getTags(Object.assign({ id, title, date: '2026-12-20', ch }, extra || {}));
+
+  /* 콜라보 오탐 — 솔로·시청자 참여·일상 표현 */
+  const asmr = tagsOf('nDm2bDjXuGs', '【 ASMR 】15万人記念ASMR🌙いすみと一緒におやすみしよっか【 城瀬いすみ / すぷれあ / にじさんじ 】', 'isumi');
+  ok(asmr.includes('잡담'), '이스미 솔로 ASMR → 잡담', JSON.stringify(asmr));
+  ok(!asmr.includes('콜라보'), '이스미 솔로 ASMR → 콜라보 아님(と一緒)', JSON.stringify(asmr));
+
+  const gen = tagsOf('reg_gen', '【原神】リンネアと兹白を完凸するぞ！【甲斐田晴/にじさんじ】', 'haru');
+  ok(gen.includes('게임'), '원신 完凸 → 게임', JSON.stringify(gen));
+  ok(!gen.includes('콜라보'), '원신 完凸 → 콜라보 아님(凸)', JSON.stringify(gen));
+
+  ok(!tagsOf('reg_kanren', '【MV】テスト【フルver.は関連動画から！】', 'mana').includes('콜라보'), '関連動画 → 콜라보 아님(連動)');
+  ok(!tagsOf('reg_sanka', '【マリオカートワールド】参加型でみんなとマリカ！！！＃01【神永タイガ / にじさんじ】', 'taiga').includes('콜라보'), '参加型 → 콜라보 아님');
+  ok(!tagsOf('reg_shugo', '【お悩み相談】悩める子羊は君かな～？#集合放課後いすみゃに相談し隊【城瀬いすみ / にじさんじ】', 'isumi').includes('콜라보'), '#集合… 해시태그 → 콜라보 아님');
+  ok(!tagsOf('reg_uchiage', '【3周年記念】打ち上げ花火を手作りしてみた！', 'mana').includes('콜라보'), '打ち上げ花火 → 콜라보 아님');
+  ok(!tagsOf('reg_comma', "【No, I'm not a Human】バッドエンド以外が見てぇ【甲斐田晴/にじさんじ】", 'haru').includes('콜라보'), '", " 패턴 제거 → 영어 제목 콜라보 아님');
+  ok(!tagsOf('reg_vs_boss', '【マイクラ】甲斐田晴 VS ウィザー【甲斐田晴/にじさんじ】', 'haru').includes('콜라보'), '게임 보스 VS → 콜라보 아님');
+  ok(!tagsOf('reg_vs_ball', '【同時視聴】2026日本シリーズ第2戦 ホークス vs ベイスターズ【榊ネス/にじさんじ】', 'sakakiness').includes('콜라보'), '스포츠 동시시청 vs → 콜라보 아님');
+  ok(!tagsOf('reg_maru', '【Fast Food Simulator】バンズで〇×ゲームを始める', 'mana').includes('콜라보'), '〇×ゲーム → 콜라보 아님');
+  ok(!tagsOf('reg_kakeru', '【before#21】PUBG▶「12キルドン勝×2」', 'kanae').includes('콜라보'), '×2 → 콜라보 아님');
+
+  /* 콜라보 정탐 — w/ · ft. · × */
+  ok(tagsOf('reg_w1', 'グランブルーファンタジー w/夜見れな ルンルン', 'kanae').includes('콜라보'), 'w/게스트 → 콜라보');
+  ok(tagsOf('reg_w2', '【 スプラトゥーン3 】ほのぬりみゃすか～ 　w / 篠宮ゆの【 城瀬いすみ / すぷれあ / にじさんじ 】', 'isumi').includes('콜라보'), 'w / 게스트 → 콜라보');
+  ok(tagsOf('reg_ft', "Official Live Stream Talk Show ft. EN Livers", 'mana').includes('콜라보'), 'ft. 게스트 → 콜라보');
+  const duet = tagsOf('reg_x', '【歌ってみた】8.32 / 伊波ライ × 緋八マナ', 'mana');
+  ok(duet.includes('콜라보') && duet.includes('노래'), '이름 × 이름 듀엣 → 콜라보+노래', JSON.stringify(duet));
+  ok(tagsOf('reg_guestfield', '雑談【にじさんじ】', 'mana', { guests: ['haru'] }).includes('콜라보'), 'guests 필드 → 콜라보');
+
+  /* 노래 오탐·정탐 */
+  ok(!tagsOf('reg_utai', '【APEX】完全な戦犯になりかけるもまさかの大挽回をかまし爆笑する歌衣メイカ【歌衣メイカ/宇佐美リト/一ノ瀬うるは】', 'collab').includes('노래'), '歌衣メイカ → 노래 아님');
+  const spla = tagsOf('reg_feat', '【 スプラトゥーン3 】 ガチユルカワ feat.れお【 篠宮ゆの / 皇れお / すぷれあ / にじさんじ 】', 'yuno');
+  ok(spla.includes('게임') && !spla.includes('노래'), '스플 feat.れお → 게임, 노래 아님', JSON.stringify(spla));
+  ok(!tagsOf('reg_recover', '【ミスの予習】恥ずかしいシチュエーションを全力でリカバーしろ！！', 'mana').includes('노래'), 'リカバー → 노래 아님');
+  ok(!tagsOf('reg_utame', '【 雑談 】世界を救うため戻ってきました【甲斐田晴/にじさんじ】', 'haru').includes('노래'), '구うため → 노래 아님(うた)');
+  ok(tagsOf('reg_uta_ok', 'メン限 | はつうた', 'kanae').includes('노래'), 'はつうた → 노래 유지');
+  ok(tagsOf('reg_cover', '点描の唄 / 戌亥とこ × 甲斐田晴 (cover) 【歌ってみた】', 'haru').includes('노래'), 'cover → 노래');
+  ok(tagsOf('reg_ka', '【歌枠】みゃーみゃーずがいっぱいうたいみゃす', 'isumi').includes('노래'), '歌枠 → 노래 유지');
+
+  /* 게임·잡담·멘겐 정규식 복원 */
+  ok(tagsOf('reg_lol', '【LoL】大会終了直後のLRとのメイヘムカスタム【葛葉/にじさんじ/切り抜き】', 'kuzuha').includes('게임'), 'LoL → 게임');
+  ok(tagsOf('reg_ark', '【ARK】洞窟制覇を目指す！【甲斐田晴/にじさんじ】', 'haru').includes('게임'), 'ARK → 게임');
+  ok(tagsOf('reg_ow', '【OW】まさかのMax違い【葛葉/にじさんじ/切り抜き】', 'kuzuha').includes('게임'), 'OW → 게임');
+  const gmer = tagsOf('reg_gmers', 'EXゲーマーズで本気トーク！？にじさんじの今と昔を語ろう！', 'chronoir');
+  ok(!gmer.includes('게임'), 'EXゲーマーズ(유닛명) → 게임 아님', JSON.stringify(gmer));
+  ok(tagsOf('reg_prog', 'プロゲーマーRuyTVさんと本気のDUO', 'kanae').includes('게임'), '프로게이머 → 게임 유지');
+  ok(tagsOf('reg_members', '(Members) comfy wanwan tries to be productive', 'sunny').includes('멘겐'), '(Members) → 멘겐');
+  const chil = tagsOf('reg_chil', '『チルドレンレコード(Re:boot)』 / 甲斐田晴（Cover）', 'haru');
+  ok(chil.includes('노래') && !chil.includes('잡담'), 'チルドレン → 노래만(チル 오탐 없음)', JSON.stringify(chil));
+  ok(tagsOf('reg_chill', '夜チルしよー！！', 'taiga').includes('잡담'), '夜チル → 잡담 유지');
+}
+
 if (fail.length) {
   console.error(`태그 테스트 실패 ${fail.length}건`);
   fail.forEach(f => console.error('  ✗ ' + f));
