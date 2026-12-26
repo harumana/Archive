@@ -478,5 +478,24 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261227_night_mana",
+    "ch": "mana",
+    "targets": [
+      "mana"
+    ],
+    "date": "2026-12-27",
+    "time": "밤",
+    "title": "밤 방송 (내용·시간 미정)",
+    "summary": "12/25 크리스파 방송에서 12/27 새벽 라디오와 아침 방송에 이어 밤에도 방송하겠다고 예고했어요. 시간과 내용은 말하지 않았어요.",
+    "matchKeywords": [
+      "雑談",
+      "밤 방송"
+    ],
+    "url": "https://www.youtube.com/watch?v=IPewBMjGiK0",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
