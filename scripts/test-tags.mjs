@@ -337,6 +337,23 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   S.items = prevItems;
 }
 
+/* ── 클립(切り抜き) 태그 (12/27, v2.2.91) ── */
+{
+  const T = (id, title, time, extra) => getTags(Object.assign({ id, title, ch: 'kanae', time: time || '21:00', date: '2026-12-20' }, extra || {}));
+  const clip1 = T('clip_1', '【にじさんじ/叶/切り抜き】面白いシーン');
+  ok(clip1.includes('클립'), '제목 /切り抜き → 클립 태그', JSON.stringify(clip1));
+  const clip2 = T('clip_2', '【ChroNoiR公式切り抜き】爆笑シーン');
+  ok(clip2.includes('클립'), '公式切り抜き → 클립 태그', JSON.stringify(clip2));
+  const clip3 = T('clip_3', '【甲斐田晴切抜き】まとめ');
+  ok(clip3.includes('클립'), '切抜き → 클립 태그', JSON.stringify(clip3));
+  const normal = T('clip_4', '【雑談】普通の配信');
+  ok(!normal.includes('클립'), '일반 방송 → 클립 아님', JSON.stringify(normal));
+  const perf = T('clip_5', '【演奏切り抜き】弾き語り Full', '21:00', { duration: '3:20' });
+  ok(!perf.includes('클립'), '演奏切り抜き 65초 초과 → 클립 아님', JSON.stringify(perf));
+  const shortClip = T('clip_6', '【切り抜き】40초 클립', '21:00', { duration: '0:40' });
+  ok(shortClip.includes('클립'), '40초 切り抜き → 클립 태그', JSON.stringify(shortClip));
+}
+
 if (fail.length) {
   console.error(`태그 테스트 실패 ${fail.length}건`);
   fail.forEach(f => console.error('  ✗ ' + f));

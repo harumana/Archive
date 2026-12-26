@@ -8,6 +8,7 @@ import { S } from '../core/store.js';
 import { esc } from '../core/utils/format.js';
 import { scheduleSync } from './drive.js';
 import { allItems, getCustomItems } from './library.js';
+import { isClip } from './channel-model.js';
 import { hasSetlist } from './setlists.js';
 import { store } from '../core/storage.js';
 
@@ -90,6 +91,7 @@ const ASAKATSU_MORNING_RE = /おはよ|おはよう|오하요|朝|아침/i;
 const ASAKATSU_MORNING_FROM = 5 * 60 + 50;   // 05:50 (분 단위)
 const ASAKATSU_MORNING_TO = 8 * 60 + 59;     // 08:59
 const ASAKATSU_TAG = '朝活';
+const CLIP_TAG = '클립';
 const ASAKATSU_REGULAR_DAYS = 90;
 const ASAKATSU_REGULAR_MIN = 3;
 
@@ -306,6 +308,7 @@ function autoTags(it){
       const i = out.indexOf(CAT_LABEL.talk);
       out.splice(i >= 0 ? i + 1 : out.length, 0, ASAKATSU_TAG);
     }
+    if (isClip(it)) out.push(CLIP_TAG);
     if (s) out.push(s);
     return out;
   }

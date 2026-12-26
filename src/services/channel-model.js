@@ -407,29 +407,43 @@ export function chLabel(it){
     return base;
   }
 
+/* 1분 이하 영상의 쇼츠 예외 — 뮤직비디오·커버·PV·티저·공지·예고·시음·XFD 등은
+   60초 이하라도 쇼츠가 아니다. */
+const SHORT_EXCEPT_RE = /(?:^|[^a-z])(?:mv|pv)(?:[^a-z]|$)|music\s*video|ミュージックビデオ|ミュージック・ビデオ|歌ってみた|歌わせていただき|커버|カバー|\bcover\b|티저|ティザー|teaser|告知|予告|試聴|xfd/i;
+
+function shortSecs(d){
+    const p = String(d || '').split(':').map(Number);
+    if (p.length !== 2 || isNaN(p[0]) || isNaN(p[1])) return null;
+    return p[0] * 60 + p[1];
+  }
+
 function isShort(it){
     /* 수집기가 쇼츠로 판별한 영상(`/shorts/{vid}` 200)은 길이와 무관하게 쇼츠다.
-       나머지는 백필 완료 전까지 기존 기준(수동 표시·#short·65초 이하)을 그대로 본다. */
+       나머지는 60초 이하 + 예외 키워드(MV·歌ってみた·PV·티저·告知 등) 없음이면 쇼츠,
+       백필 전 데이터는 기존 표시(수동 표시·#short)를 그대로 본다. */
     if (it.isShort === true) return true;
     if (it.manual && it.manualShort) return true;
-    const t = (it.title || '').toLowerCase();
-    if (t.includes('#short')) return true;
-    const p = (it.duration || '').split(':').map(Number);
-    return p.length === 2 && !isNaN(p[0]) && !isNaN(p[1]) && (p[0] * 60 + p[1]) <= 65;
+    const title = it.title || '';
+    if (title.toLowerCase().includes('#short')) return true;
+    const sec = shortSecs(it.duration);
+    if (sec == null || sec > 60) return false;
+    return !SHORT_EXCEPT_RE.test(title);
   }
 
 function isPerfCover(it){
 
     if (!/演奏切り抜き|演奏切抜き/.test(it.title || '')) return false;
-    const p = (it.duration || '').split(':').map(Number);
-    return p.length === 2 && !isNaN(p[0]) && !isNaN(p[1]) && (p[0] * 60 + p[1]) > 65;
+    const sec = shortSecs(it.duration);
+    return sec != null && sec > 65;
   }
 
 function isClip(it){
     if (it.kind === 'clip' || it.manualClip) return true;
     if (isPerfCover(it)) return false;
-    return /切り抜き|きりぬき|切りぬき/.test(it.title || '');
+    return /切り抜き|切抜き|きりぬき|切りぬき|きり抜き/.test(it.title || '');
   }
+
+export { isShort, isClip };
 
 export function isShortOrClip(it){ return isShort(it) || isClip(it); }
 

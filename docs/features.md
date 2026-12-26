@@ -573,3 +573,11 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **검색 호환 (`data/search-synonyms.json`)** — `에이펙스/apex/エペ`, `lol/league of legends`, `스토6/スト6/ストリートファイター6/street fighter 6/sf6`, `스플래툰/スプラ3/スプラトゥーン3/splatoon3`, `ltk/#ltk`, `vcr rust/vcrrust/#vcrrust` 동의어 묶음 6개 추가 — 짧은 태그로 바뀌어도 예전 단어로 검색·필터가 잡힌다.
 - **검증** — 실데이터 `data/channels` 23,304건 기준 시리즈 태그 1,182→1,180종. `Apex Legends` 1,101→`APEX`, `STREET FIGHTER 6` 443→`스토6`, `Splatoon 3` 342→`スプラ3`, `League of Legends` 291→`LoL`, `👑LTK` 25가 `LTK` 로 합쳐짐. `scripts/test-tags.mjs` alias 회귀 24건 추가(총 146건), `npm run lint`·`npm test`·`npm run build` 통과.
 - **버전** — `v2.2.90`.
+
+## 쇼츠·클립 자동 구분 — 쇼츠 예외 키워드 · 클립 태그 (v2.2.91)
+
+- **쇼츠 판정 보완 (`src/services/channel-model.js` `isShort`)** — 길이 기준을 65초 이하 폴백에서 **60초 이하**로 맞추고, 60초 이하라도 `MV`·`PV`·`Music Video`·`ミュージックビデオ`·`歌ってみた`·`歌わせていただき`·`커버`·`カバー`·`cover`·`ティザー`·`teaser`·`告知`·`予告`·`試聴`·`XFD` 가 제목에 있으면 쇼츠로 보지 않는다(`SHORT_EXCEPT_RE`). 수집기가 `/shorts/{vid}` 로 확인한 `isShort: true`, `manualShort`, `#short` 제목은 그대로 쇼츠. `isShort`·`isClip` export.
+- **실데이터 변화** — `data/channels` 23,305건 중 `isShort` 5,593→5,310건(−283: 告知PV·歌ってみた cover·ティザー·MV·予告編 등 60초 이하 예외 영상이 쇼츠 취급에서 빠짐). 60초 이하 중 예외 키워드 없는 영상은 전부 쇼츠로 인식(0:35 일반 클립·0:42 댄스 등). `isClip` 2,163건.
+- **클립 태그 (`src/services/tags.js`)** — `isClip`(제목 `切り抜き`·`切抜き`·`きりぬき`·`切りぬき`·`きり抜き`, `kind: 'clip'`·`manualClip`, 65초 초과 `演奏切り抜き` 제외) 항목이면 태그 끝(시리즈 태그 앞)에 **`클립`** 태그를 붙인다. `클립` 태그는 자동 태그라 카드·상세 태그 줄에 바로 보이고, 기존 `쇼츠·클립 숨김` 필터(`isShortOrClip`)는 그대로 동작한다. 레이아웃 변경 없음.
+- **테스트** — `scripts/test-short-field.mjs` 31건(60초 정각/초과, 예외 키워드 8종, `isShort:true` 우선, 클립 5종), `scripts/test-tags.mjs` 152건(`클립` 태그 6건 추가). `npm run lint`·`npm test`·`npm run build` 통과.
+- **버전** — `v2.2.91`.
