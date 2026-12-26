@@ -39,7 +39,7 @@ globalThis.fetch = (u) => {
   return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve(null) });
 };
 
-const { loadTagRules, getTags } = await import('../src/services/tags.js');
+const { loadTagRules, getTags, extractSeriesKey } = await import('../src/services/tags.js');
 await loadTagRules();
 
 const SCHEDULES = JSON.parse(fs.readFileSync(new URL('../data/schedules.json', import.meta.url), 'utf8'));
@@ -262,6 +262,79 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   /* 후우라 카나토 ZFpRAyPD0TA 05:59 【朝活】早朝ガチピアノ — 실데이터 포함 */
   const kanatoAsa = readItems('kanato').find(it => it.id === 'ZFpRAyPD0TA');
   ok(!!kanatoAsa && kanatoAsa.time === '05:59' && getTags(kanatoAsa).includes('朝活'), '카나토 ZFpRAyPD0TA 05:59 → 朝活', kanatoAsa ? JSON.stringify(getTags(kanatoAsa)) : 'item 없음');
+}
+
+/* ── 게임·시리즈 태그 alias 통일 (12/27, v2.2.90) ── */
+{
+  /* 시리즈 태그는 2회 이상 나온 시리즈에만 붙으므로, 별칭 변형들을 이 블록 전용 항목으로 채운다. */
+  const FIX = [
+    ['al_mc1', '【MINECRAFT】建築するぞ【にじさんじ】'],
+    ['al_mc2', '【マイクラ】サバイバル【にじさんじ】'],
+    ['al_mc3', '【minecraft】まったり【にじさんじ】'],
+    ['al_ap1', '【APEX】ランク行くぞ【にじさんじ】'],
+    ['al_ap2', '【Apex Legends】4年ぶりのエーペックス【にじさんじ】'],
+    ['al_ap3', '【apex】ソロランク【にじさんじ】'],
+    ['al_ap4', '【エペ】カスタム【にじさんじ】'],
+    ['al_lol1', '【LOL】チーム練習【にじさんじ】'],
+    ['al_lol2', '【lol】ランク【にじさんじ】'],
+    ['al_lol3', '【League of Legends】ランク【にじさんじ】'],
+    ['al_sf1', '【スト6】対戦会【にじさんじ】'],
+    ['al_sf2', '【スト６】ランク【にじさんじ】'],
+    ['al_sf3', '【STREET FIGHTER 6】対戦会【にじさんじ】'],
+    ['al_sf4', '【SF6】ランク【にじさんじ】'],
+    ['al_sp1', '【スプラトゥーン3】ガチマッチ【にじさんじ】'],
+    ['al_sp2', '【スプラ3】ナワバリ【にじさんじ】'],
+    ['al_sp3', '【Splatoon 3】ランク【にじさんじ】'],
+    ['al_ltk1', '【#LTK】2v2スクリム【にじさんじ】'],
+    ['al_ltk2', '【👑LTK】優勝【にじさんじ】'],
+    ['al_rust1', '【#VCRRUST】 Day3【にじさんじ】'],
+    ['al_rust2', '【VCR Rust】Day4【にじさんじ】'],
+    ['al_k4sen1', '【👑The k4sen】大会【にじさんじ】'],
+    ['al_k4sen2', '【The k4sen】練習【にじさんじ】'],
+  ];
+  const { S } = await import('../src/core/store.js');
+  const prevItems = S.items;
+  S.items = new Map(FIX.map(([id, title]) => [id, { id, title, ch: 'kanae', time: '21:00', date: '2026-12-20' }]));
+  const T = id => getTags(S.items.get(id));
+  const SER = tags => tags.filter(t => !['노래', '잡담', '게임', '콜라보', '멘겐', '朝活'].includes(t));
+  const has = (id, name) => SER(T(id)).includes(name);
+
+  /* Apex Legends / APEX / apex / エペ → APEX */
+  ok(has('al_ap1', 'APEX'), '【APEX】 → APEX', JSON.stringify(T('al_ap1')));
+  ok(has('al_ap2', 'APEX') && !has('al_ap2', 'Apex Legends'), '【Apex Legends】 → APEX (장문 표기 없음)', JSON.stringify(T('al_ap2')));
+  ok(has('al_ap3', 'APEX'), '【apex】 → APEX', JSON.stringify(T('al_ap3')));
+  ok(has('al_ap4', 'APEX'), '【エペ】 → APEX', JSON.stringify(T('al_ap4')));
+
+  /* Minecraft / MINECRAFT / minecraft / マイクラ → Minecraft */
+  ok(has('al_mc1', 'Minecraft'), '【MINECRAFT】 → Minecraft', JSON.stringify(T('al_mc1')));
+  ok(has('al_mc2', 'Minecraft'), '【マイクラ】 → Minecraft', JSON.stringify(T('al_mc2')));
+  ok(has('al_mc3', 'Minecraft'), '【minecraft】 → Minecraft', JSON.stringify(T('al_mc3')));
+
+  /* LOL / lol / League of Legends → LoL */
+  ok(has('al_lol1', 'LoL'), '【LOL】 → LoL', JSON.stringify(T('al_lol1')));
+  ok(has('al_lol2', 'LoL'), '【lol】 → LoL', JSON.stringify(T('al_lol2')));
+  ok(has('al_lol3', 'LoL') && !has('al_lol3', 'League of Legends'), '【League of Legends】 → LoL', JSON.stringify(T('al_lol3')));
+
+  /* スト6 / スト６ / STREET FIGHTER 6 / SF6 → 스토6 */
+  ok(has('al_sf1', '스토6'), '【スト6】 → 스토6', JSON.stringify(T('al_sf1')));
+  ok(has('al_sf2', '스토6'), '【スト６】 → 스토6', JSON.stringify(T('al_sf2')));
+  ok(has('al_sf3', '스토6') && !has('al_sf3', 'STREET FIGHTER 6'), '【STREET FIGHTER 6】 → 스토6', JSON.stringify(T('al_sf3')));
+  ok(has('al_sf4', '스토6'), '【SF6】 → 스토6', JSON.stringify(T('al_sf4')));
+
+  /* スプラトゥーン3 / スプラ3 / Splatoon 3 → スプラ3 */
+  ok(has('al_sp1', 'スプラ3'), '【スプラトゥーン3】 → スプラ3', JSON.stringify(T('al_sp1')));
+  ok(has('al_sp2', 'スプラ3'), '【スプラ3】 → スプラ3', JSON.stringify(T('al_sp2')));
+  ok(has('al_sp3', 'スプラ3') && !has('al_sp3', 'Splatoon 3'), '【Splatoon 3】 → スプラ3', JSON.stringify(T('al_sp3')));
+
+  /* #LTK / 👑LTK → LTK, #VCRRUST / VCR Rust → VCR RUST, 👑The k4sen → The k4sen */
+  ok(has('al_ltk1', 'LTK'), '【#LTK】 → LTK', JSON.stringify(T('al_ltk1')));
+  ok(has('al_ltk2', 'LTK'), '【👑LTK】 → LTK', JSON.stringify(T('al_ltk2')));
+  ok(has('al_rust1', 'VCR RUST'), '【#VCRRUST】 → VCR RUST', JSON.stringify(T('al_rust1')));
+  ok(has('al_rust2', 'VCR RUST'), '【VCR Rust】 → VCR RUST', JSON.stringify(T('al_rust2')));
+  ok(has('al_k4sen1', 'The k4sen'), '【👑The k4sen】 → The k4sen', JSON.stringify(T('al_k4sen1')));
+  ok(extractSeriesKey(S.items.get('al_sf1')) === '스토6', 'extractSeriesKey スト6 → 스토6');
+  ok(extractSeriesKey(S.items.get('al_k4sen1')) === 'The k4sen', 'extractSeriesKey 👑The k4sen → The k4sen');
+  S.items = prevItems;
 }
 
 if (fail.length) {

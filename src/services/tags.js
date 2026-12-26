@@ -99,6 +99,19 @@ let CAT_RE = {song: [], talk: [], game: [], collab: [], mengen: []};
 
 let SERIES_JUNK_NORM = new Set();
 
+/* 게임·시리즈 표기 통일 — tag-rules.json `seriesAlias`(변형 → 표시 이름).
+   앞 `#`·👑 같은 기호와 전각/반각(NFKC), 영문 대소문자 차이는 같은 키로 본다. */
+let SERIES_ALIAS = new Map();
+
+function seriesAliasKey(s){
+    return String(s || '').normalize('NFKC').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+function applySeriesAlias(k){
+    if (!k || !SERIES_ALIAS.size) return k;
+    return SERIES_ALIAS.get(seriesAliasKey(k)) || k;
+  }
+
 export async function loadTagRules(){
     try {
       const res = await fetch('data/tag-rules.json', {cache: 'no-store'});
@@ -117,6 +130,10 @@ export async function loadTagRules(){
         CAT_RE = nextRe;
       }
       if (Array.isArray(d.seriesJunk)) SERIES_JUNK_NORM = new Set(d.seriesJunk.map(normTagKey));
+      if (d.seriesAlias && typeof d.seriesAlias === 'object') {
+        SERIES_ALIAS = new Map(Object.entries(d.seriesAlias).map(([k, v]) => [seriesAliasKey(k), v]));
+      }
+      if (typeof seriesFreqCache !== 'undefined') seriesFreqCache = { n: -1, map: {} };
       autoTagCache.clear();
     } catch (e) {}
   }
@@ -341,6 +358,10 @@ export function tagEditBoxHtml(it, tags, isMine){
   }
 
 export function extractSeriesKey(it){
+    return applySeriesAlias(extractSeriesKeyRaw(it));
+  }
+
+function extractSeriesKeyRaw(it){
     const raw = (it.title || '').trim();
 
     if (it.mengen === true || it.src === 'mo') return '멘겐';

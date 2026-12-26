@@ -560,3 +560,16 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **테스트** — `scripts/test-tags.mjs` 에 `04:30`(미부여)·`05:59`(부여)·`06:00`(부여)·`08:30`(부여)·`09:57`(미부여)·`11:46`(미부여)·제목 `朝活` 시간 무관 2건·카나토 실데이터 1건 추가(총 122건), 실데이터 전수 루프 시간 조건도 05:50~08:59 로 갱신. `npm run lint`·`npm test`·`npm run build` 통과.
 - **부수 수정 (`scripts/test-live-badge.mjs`)** — 시각 픽스처가 12/26 20:47·21:00 고정이라 자정이 지나자(12/27 00:11) `isUpcoming` 이 실제 현재 시각을 받는 상세 시트·카드 검사 3건이 실패하던 것 → 주입 시각을 `TODAY` 기준으로 만들고, 이미 지난 오늘 방송은 `00:00` 픽스처로 분리. 앱 코드 변경 없음.
 - **버전** — `v2.2.89`.
+
+## 게임·시리즈 태그 표기 통일 — 짧은 별칭(alias) (v2.2.90)
+
+- **`data/tag-rules.json` `seriesAlias`** — 게임·시리즈 태그 변형 43개를 표시 이름 하나로 모은다. `src/services/tags.js` `applySeriesAlias` 가 `extractSeriesKey` 결과에 적용되어 태그(시리즈 꼬리표)와 `리스트` 탭 시리즈 묶음 제목이 한 이름을 쓴다. 조회 키는 NFKC(전각/반각 통일)·앞 `#`·👑 같은 기호 제거·공백 정리·소문자라서 `#LTK`·`👑LTK`·전각/반각 표기 차이도 같은 키로 본다.
+  - `MINECRAFT`·`minecraft`·`マイクラ`·`マインクラフト` → **`Minecraft`**
+  - `Apex Legends`·`APEX LEGENDS`·`apex`·`エペ`·`エーペックス`·`エイペックス` → **`APEX`** (1,101건)
+  - `LOL`·`lol`·`League of Legends`·`リーグオブレジェンド` → **`LoL`** (291건)
+  - `スト6`·`スト６`·`ストリートファイター6`·`STREET FIGHTER 6`·`Street Fighter 6`·`SF6`·`스파6` → **`스토6`** (443건)
+  - `スプラトゥーン3`·`スプラトゥーン３`·`スプラ3`·`Splatoon 3`·`Splatoon3`·`스플래툰3` → **`スプラ3`** (342건)
+  - `#LTK`·`👑LTK` → **`LTK`** (123+25=148건), `#VCRRUST`·`VCRRUST`·`VCR Rust` → **`VCR RUST`** (136건), `👑The k4sen` → **`The k4sen`**
+- **검색 호환 (`data/search-synonyms.json`)** — `에이펙스/apex/エペ`, `lol/league of legends`, `스토6/スト6/ストリートファイター6/street fighter 6/sf6`, `스플래툰/スプラ3/スプラトゥーン3/splatoon3`, `ltk/#ltk`, `vcr rust/vcrrust/#vcrrust` 동의어 묶음 6개 추가 — 짧은 태그로 바뀌어도 예전 단어로 검색·필터가 잡힌다.
+- **검증** — 실데이터 `data/channels` 23,304건 기준 시리즈 태그 1,182→1,180종. `Apex Legends` 1,101→`APEX`, `STREET FIGHTER 6` 443→`스토6`, `Splatoon 3` 342→`スプラ3`, `League of Legends` 291→`LoL`, `👑LTK` 25가 `LTK` 로 합쳐짐. `scripts/test-tags.mjs` alias 회귀 24건 추가(총 146건), `npm run lint`·`npm test`·`npm run build` 통과.
+- **버전** — `v2.2.90`.
