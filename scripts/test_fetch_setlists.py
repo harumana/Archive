@@ -340,5 +340,18 @@ class KaidaMusicSourceTest(unittest.TestCase):
         self.assertIsNone(sl['videos']['AAAAAAAAAAA'][0]['end'])   # 모호한 중복이면 보완 안 함
 
 
+    def test_merge_matches_title_with_artist_slash_suffix(self):
+        sl = self._sl()
+        sl['videos']['AAAAAAAAAAA'][0]['title'] = 'Mela! / 緑黄色社会'
+        data = {'tracks': [
+            {'videoId': 'AAAAAAAAAAA', 'title': 'Mela!', 'artist': '緑黄色社会',
+             'startSeconds': 550, 'endSeconds': 846, 'isValidTrack': True},
+        ], 'videos': {}}
+        added, filled, skipped, touched = fetch_setlists.merge_kaida_source(sl, data)
+        self.assertEqual(added, 0)
+        self.assertEqual(filled, 1)
+        self.assertEqual(len(sl['videos']['AAAAAAAAAAA']), 2)
+
+
 if __name__ == '__main__':
     unittest.main()

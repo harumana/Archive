@@ -775,7 +775,8 @@ def merge_kaida_source(sl, data):
     touched = set()
 
     def _kkey(t):
-        return title_norm_key(str(t or '').split(' / ')[0])
+        base = re.split(r'\s*/\s*', str(t or '').strip())[0]
+        return title_norm_key(base)
     for vid, krows in by_vid.items():
         if not re.fullmatch(r'[A-Za-z0-9_-]{11}', str(vid or '')):
             continue
@@ -799,11 +800,15 @@ def merge_kaida_source(sl, data):
                 continue
             cands = [r for r in rows if _kkey(r.get('title') or '') == kt]
             if not cands:
-                # 고유사도(≥0.9) + 가까운 시작(±8초) 도 같은 곡으로 본다
+                # 가까운 시작(±8초) + 제목 같음·포함·고유사도(≥0.85) 도 같은 곡으로 본다
                 for r in rows:
                     try:
-                        if abs(int(r.get('start') or 0) - kr['start']) <= 8 and \
-                                SequenceMatcher(None, _kkey(r.get('title') or ''), kt).ratio() >= 0.9:
+                        if abs(int(r.get('start') or 0) - kr['start']) > 8:
+                            continue
+                        rk = _kkey(r.get('title') or '')
+                        short, long_ = (rk, kt) if len(rk) <= len(kt) else (kt, rk)
+                        if (len(short) >= 3 and long_.startswith(short)) or \
+                                SequenceMatcher(None, rk, kt).ratio() >= 0.85:
                             cands = [r]
                             break
                     except (TypeError, ValueError):
