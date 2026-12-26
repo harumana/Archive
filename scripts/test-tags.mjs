@@ -216,8 +216,9 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
     items.forEach(it => {
       if (it.isShort || it.isCustom) return;
       const raw = (it.title || '') + ' ' + (it.koTitle || '');
-      const hm = /^(\d{1,2}):\d{2}$/.exec(String(it.time || '').trim());
-      const morning = hm && Number(hm[1]) >= 4 && Number(hm[1]) <= 11;
+      const hm = /^(\d{1,2}):(\d{2})$/.exec(String(it.time || '').trim());
+      const mins = hm ? Number(hm[1]) * 60 + Number(hm[2]) : null;
+      const morning = mins != null && mins >= 350 && mins <= 539;   // 05:50~08:59
       if (!(ASA_RE.test(raw) || (morning && MW_RE.test(raw)))) return;
       const tags = getTags(it);
       if (!tags.includes('잡담')) return;   // 게임·노래 전용은 朝活 제외 대상
@@ -238,6 +239,29 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   /* utter 타-channel afternoon game stream still untouched */
   const kanaeNotLoaded = T('kanae_after', '【APEX】スクリム', 'kanae', '21:00');
   ok(kanaeNotLoaded.includes('게임') && !kanaeNotLoaded.includes('朝活'), '밤 APEX → 朝活 아님', JSON.stringify(kanaeNotLoaded));
+
+  /* ── 朝活 시간대 하한 05:50 · 상한 08:59 (12/27 개정) — 제목에 朝活 없이 아침 인사만 있는 방송 ── */
+  const greet = '【雑談】おはようございます';
+  const t0430 = T('asa_0430', greet, 'kanae', '04:30');
+  ok(t0430.includes('잡담') && !t0430.includes('朝活'), '04:30 아침 인사 → 朝活 아님', JSON.stringify(t0430));
+  const t0559 = T('asa_0559', greet, 'kanae', '05:59');
+  ok(t0559.includes('잡담') && t0559.includes('朝活'), '05:59 아침 인사 → 朝活', JSON.stringify(t0559));
+  const t0600 = T('asa_0600', greet, 'kanae', '06:00');
+  ok(t0600.includes('잡담') && t0600.includes('朝活'), '06:00 아침 인사 → 朝活', JSON.stringify(t0600));
+  const t0830 = T('asa_0830', greet, 'kanae', '08:30');
+  ok(t0830.includes('잡담') && t0830.includes('朝活'), '08:30 아침 인사 → 朝活', JSON.stringify(t0830));
+  const t0957 = T('asa_0957', greet, 'mana', '09:57');
+  ok(t0957.includes('잡담') && !t0957.includes('朝活'), '09:57 정기 채널 아침 인사 → 朝活 아님', JSON.stringify(t0957));
+  const t1146 = T('asa_1146', greet, 'reo', '11:46');
+  ok(t1146.includes('잡담') && !t1146.includes('朝活'), '11:46 정기 채널 아침 인사 → 朝活 아님', JSON.stringify(t1146));
+  /* 제목에 朝活 이 직접 적힌 방송은 시간 무관 유지 */
+  const t0945marked = T('asa_0945_kw', '【朝活】おはよう', 'kanae', '09:45');
+  ok(t0945marked.includes('朝活'), '제목 【朝活】 09:45 → 시간 무관 朝活', JSON.stringify(t0945marked));
+  const t0300marked = T('asa_0300_kw', '【朝活】深夜だけど朝活', 'mana', '03:00');
+  ok(t0300marked.includes('朝活'), '제목 【朝活】 03:00 → 시간 무관 朝活', JSON.stringify(t0300marked));
+  /* 후우라 카나토 ZFpRAyPD0TA 05:59 【朝活】早朝ガチピアノ — 실데이터 포함 */
+  const kanatoAsa = readItems('kanato').find(it => it.id === 'ZFpRAyPD0TA');
+  ok(!!kanatoAsa && kanatoAsa.time === '05:59' && getTags(kanatoAsa).includes('朝活'), '카나토 ZFpRAyPD0TA 05:59 → 朝活', kanatoAsa ? JSON.stringify(getTags(kanatoAsa)) : 'item 없음');
 }
 
 if (fail.length) {

@@ -70,9 +70,13 @@ const dateOffset = days => {
 };
 
 /* ── isUpcoming — 오늘 시작 시각이 지났으면 예정 아님 ─────────── */
-const at = (h, m) => new Date(2026, 11, 26, h, m, 0);
+/* TODAY 기준 날짜로 시각을 만든다 — 12/26 고정이면 자정이 지난 다음 날부터 실패한다. */
+const [ty, tm, td] = TODAY.split('-').map(Number);
+const at = (h, m) => new Date(ty, tm - 1, td, h, m, 0);
 const liveItem = { id: 'DuqU1mcdMdI', ch: 'tsubasa', date: TODAY, time: '20:47', title: '【VCR STORY】#7', duration: '' };
 const isumiItem = { id: 'nDm2bDjXuGs', ch: 'isumi', date: TODAY, time: '21:00', title: '15万人記念ASMR', duration: '' };
+/* 시작 시각이 언제나 이미 지난 오늘 방송(시트·카드가 실제 현재 시각으로 isUpcoming 을 부른다) */
+const pastItem = { ...isumiItem, id: 'past_isumi', time: '00:00' };
 ok(isUpcoming(liveItem, at(20, 0)) === true, '오늘 20:47 방송 — 20:00엔 예정');
 ok(isUpcoming(liveItem, at(20, 47)) === false, '오늘 20:47 방송 — 시작 정각이면 예정 아님');
 ok(isUpcoming(isumiItem, at(23, 11)) === false, '오늘 21:00 방송 — 23:11엔 예정 아님');
@@ -87,6 +91,7 @@ ok(isUpcoming({ ...liveItem, isCustom: true }, at(10, 0)) === false, '커스텀 
 /* ── 상세 시트 태그 줄 ─────────────────────────────────────── */
 S.items.set(liveItem.id, liveItem);
 S.items.set(isumiItem.id, isumiItem);
+S.items.set(pastItem.id, pastItem);
 const sheetHtml = it => { openDetail(it); return els.get('sheetBody').innerHTML; };
 
 setLiveNowIds([liveItem.id]);
@@ -95,7 +100,7 @@ ok(liveSheet.includes('<span class="tag live">LIVE</span>'), '상세 시트: LIV
 ok(!liveSheet.includes('class="tag up">예정<'), '상세 시트: LIVE 면 예정 딱지 숨김');
 
 setLiveNowIds([]);
-const pastSheet = sheetHtml(isumiItem);
+const pastSheet = sheetHtml(pastItem);
 ok(!pastSheet.includes('class="tag up">예정<'), '상세 시트: 시작 시각 지난 당일 방송에 예정 없음');
 ok(!pastSheet.includes('class="tag live">LIVE<'), '상세 시트: 생방 아니면 LIVE 없음');
 
@@ -113,13 +118,13 @@ const extSheet = sheetHtml(extLive);
 ok(extSheet.includes('<span class="tag live">LIVE</span>') && !extSheet.includes('class="tag up">예정<'), '상세 시트: isLive 외부 생방도 LIVE·예정 숨김');
 
 /* ── LIVE → 종료 흐름 ─────────────────────────────────────── */
-setLiveNowIds([isumiItem.id]);
-ok(sheetHtml(isumiItem).includes('<span class="tag live">LIVE</span>'), '흐름 LIVE: liveNowIds 에 들어오면 LIVE');
+setLiveNowIds([pastItem.id]);
+ok(sheetHtml(pastItem).includes('<span class="tag live">LIVE</span>'), '흐름 LIVE: liveNowIds 에 들어오면 LIVE');
 setLiveNowIds([]);
-const ended = sheetHtml(isumiItem);
+const ended = sheetHtml(pastItem);
 ok(!ended.includes('class="tag live">LIVE<') && !ended.includes('class="tag up">예정<'), '흐름 종료: liveNowIds 에서 빠지면 LIVE·예정 모두 없음');
-const endedWithDuration = { ...isumiItem, duration: '1:02:00' };
-S.items.set(isumiItem.id, endedWithDuration);
+const endedWithDuration = { ...pastItem, duration: '1:02:00' };
+S.items.set(pastItem.id, endedWithDuration);
 ok(!sheetHtml(endedWithDuration).includes('class="tag up">예정<'), '흐름 종료: duration 채워지면 예정 없음');
 
 /* ── 목록 카드 ────────────────────────────────────────────── */
@@ -127,7 +132,7 @@ setLiveNowIds([liveItem.id]);
 const liveCard = epCardHtml(liveItem);
 ok(liveCard.includes('<span class="tag live">LIVE</span>') && !liveCard.includes('class="tag up">예정<'), '목록 카드: LIVE 면 LIVE·예정 숨김');
 setLiveNowIds([]);
-const pastCard = epCardHtml(isumiItem);
+const pastCard = epCardHtml(pastItem);
 ok(!pastCard.includes('class="tag up">예정<'), '목록 카드: 시작 지난 당일 방송에 예정 없음');
 const futureCard = epCardHtml(futureItem);
 ok(futureCard.includes('<span class="tag up">예정</span>'), '목록 카드: 내일 방송은 예정');

@@ -81,10 +81,14 @@ export function userTagCount(){ return Object.keys(loadTags()).length; }
 
 const ASAKATSU_RE = /朝活|朝カツ|朝雑談|朝配信|朝枠|ニチアサ|아사카츠|니치아사|아침\s*방송|아침\s*잡담|아침\s*활동/i;
 
-/* 제목에 아침 인사·'朝'가 있는 아침 시간대(04:00~11:59) 방송까지 朝活 로 묶는다 —
+/* 제목에 아침 인사·'朝'가 있는 아침 시간대(05:50~08:59) 방송까지 朝活 로 묶는다 —
    레오 `【 雑談 】おはよ、クリスマスの朝らしいぜ` 06:30 처럼 제목에 朝活 이라는 말을
-   안 쓴 아침방송까지. 게임·노래만 하는 방송(잡담 없음)은 아사카츠로 보지 않는다. */
+   안 쓴 아침방송까지. 게임·노래만 하는 방송(잡담 없음)은 아사카츠로 보지 않는다.
+   04:xx~05:49 새벽 방송과 09:00 이후(09:57 대회·11:46 버거·11:58 점심잡담)는 제외,
+   제목에 朝活 등 ASAKATSU_RE 가 직접 적힌 방송은 시간 무관 유지. */
 const ASAKATSU_MORNING_RE = /おはよ|おはよう|오하요|朝|아침/i;
+const ASAKATSU_MORNING_FROM = 5 * 60 + 50;   // 05:50 (분 단위)
+const ASAKATSU_MORNING_TO = 8 * 60 + 59;     // 08:59
 const ASAKATSU_TAG = '朝活';
 const ASAKATSU_REGULAR_DAYS = 90;
 const ASAKATSU_REGULAR_MIN = 3;
@@ -126,11 +130,13 @@ function kstDateStr(offsetDays){
     return `${k.getUTCFullYear()}-${p(k.getUTCMonth() + 1)}-${p(k.getUTCDate())}`;
   }
 
-function hhmmHourOf(t){
+function hhmmMinutesOf(t){
     const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim());
     if (!m) return null;
     const h = Number(m[1]);
-    return h <= 24 ? h : null;
+    const mm = Number(m[2]);
+    if (h > 24 || mm > 59) return null;
+    return h * 60 + mm;
   }
 
 function asakatsuRaw(it){ return ((it && it.title) || '') + ' ' + ((it && it.koTitle) || ''); }
@@ -164,8 +170,8 @@ function isAsakatsu(it, base){
     if (!base.includes(CAT_LABEL.talk)) return false;
     const raw = asakatsuRaw(it);
     if (ASAKATSU_RE.test(raw)) return true;
-    const h = hhmmHourOf(it.time);
-    if (h == null || h < 4 || h > 11) return false;
+    const mins = hhmmMinutesOf(it.time);
+    if (mins == null || mins < ASAKATSU_MORNING_FROM || mins > ASAKATSU_MORNING_TO) return false;
     if (ASAKATSU_MORNING_RE.test(raw)) return true;
     return asakatsuRegularChannels().has(it.ch);
   }
