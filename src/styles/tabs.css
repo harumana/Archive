@@ -94,10 +94,10 @@ background:color-mix(in srgb,var(--ch-c,var(--accent)) 20%,var(--bg2));color:var
 .mini-act.bm, .btn-watch.state.bm{display:grid;place-items:center}
 
 .btn-watch.state#starBtn{display:grid;place-items:center}
-.act-row.bottom .btn-watch.state#starBtn{padding:0 10px}
+.act-row.bottom .btn-watch.state#starBtn{padding:0}
 .mini-act .bm-svg,
 .btn-watch .bm-svg{width:13px;height:13px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
-.btn-watch .bm-svg{width:15px;height:15px}
+.btn-watch .bm-svg{width:19px;height:19px}
 .mini-act.bm.on .bm-svg, .btn-watch.state.todo-on .bm-svg{fill:currentColor}
 .mini-act.bm{font-size:0}
 .tag.todo{display:inline-flex;align-items:center;padding:1px 4px}
@@ -121,9 +121,9 @@ font-size:12px;font-weight:800;line-height:1.2;white-space:nowrap;
 }
 .toast .toast-act:active{opacity:.7}
 
-.act-row.bottom .btn-watch.todo-on{background:var(--todo);color:#fff;box-shadow:none}
-.act-row.bottom .btn-watch.star-on{background:var(--star);color:#111;box-shadow:none}
-.act-row.bottom .btn-watch.bm{min-width:44px;padding:0 10px}
+.act-row.bottom .btn-watch.todo-on{box-shadow:none}
+.act-row.bottom .btn-watch.star-on{box-shadow:none}
+.act-row.bottom .btn-watch.bm{min-width:40px;padding:0}
 .mini-act.bm.on{
 color:var(--todo);
 background:color-mix(in srgb,var(--todo) 16%,transparent);

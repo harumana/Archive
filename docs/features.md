@@ -511,3 +511,12 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **테스트** — `scripts/test-detail-playlist.mjs`(14건: 칩 순서·멤버십 on/off·새 목록 칩·패널 열림/닫힘·담기/빼기 반영·새 목록 생성·영상 키 `v:<id>`). `npm test` 편입.
 - **검증** — Playwright 390×844(DSF 3) `qa_v2284.py` 26/26 통과: 상세 시트 → 내 목록 패널 열기 → 칩 담기/빼기 → 하단 버튼 동기화 → 새 목록 생성 → Setlist/요약 편집/시청 완료 회귀 → 보관함 반영. 콘솔 에러 0(jjoo·jjoo 다크·ogu). 캡처 `downloads/archive_v2284_detail.png`·`archive_v2284_detail_playlist.png`, 대표 화면 `downloads/v2.2.84-verify/`(light/dark). 실기 아이폰 Safari 확인은 미실시.
 - **버전** — `v2.2.84`.
+
+## 상세 시트 회색 네모 박스 제거 · 담을 목록 내 목록만 (v2.2.85)
+
+- **상세 버튼 줄 (`src/features/detail.js` · `src/styles/detail.css` · `tabs.css` · `player.css` · `setlist.css`)** — 상세 시트 버튼 줄(Setlist, YouTube, 볼 예정 북마크, 즐겨찾기 별, 내 목록, 시청 완료 체크)에 씌워져 있던 회색 둥근 네모 배경(`--bg2`)을 없앴습니다. 비활성 상태는 시트 배경 위에 단색 선 SVG 아이콘만(20~21px, 40×40 원형 터치 영역, `border-radius:999px`) 놓이고, 누를 때만 `:active`에서 `currentColor` 12% 원형 틴트 + `scale(.88)` 스프링 모션. 켜짐 상태도 네모 대신 아이콘 채움·포인트 색 + 아주 가벼운 원형 틴트 — 볼 예정 `--todo` 14%(북마크 채움), 즐겨찾기 `--star` 14%(별 채움), 내 목록 담김 `--ink` 7%, 목록 패널 열림 `--ink` 11%, 시청 완료 `--done` 14%. `Setlist` 버튼은 회색 박스 없이 투명 텍스트 + 아래꺾쇠(`CHEV_D_SVG`, 패널이 열리면 180° 회전) 버튼으로 바꿨습니다.
+- **담을 목록 패널** — 바깥을 감싸던 회색 네모 박스를 없애고 투명 배경 + 위 1px 헤어라인(`--line`)만 둡니다. 칩은 `color-mix(in srgb,var(--ink) 7%,transparent)` 가벼운 알약(켜짐은 `--ink` 반전), `＋ 새 목록`은 박스 없는 텍스트 버튼. **볼 예정·즐겨찾기 칩은 제거** — 바로 위 버튼 줄의 북마크·별 아이콘과 중복이라 `담을 목록`에는 내 목록(`bg_playlists`) 칩과 `＋ 새 목록`만 표시합니다(`detailPlIds()`가 커스텀 목록만 반환).
+- **상세 시트 안 중첩 회색 박스 정리** — `#sheetBody .note-box`(방송 요약·내 기록·요약 편집·메모 상자)를 투명 + 위 헤어라인으로, 요약 도구 알약은 `--ink` 7% 틴트(요약 입력은 `--ink` 반전 유지), `＋ 한줄 후기`·`＋ 하이라이트`는 박스 없는 텍스트 버튼, `Setlist` 패널(`.setlist-panel`)·태그 편집 상자(`.tag-edit-box`)도 투명 + 위 헤어라인. 그 안의 칩·입력·타임스탬프 칩(`ts-chip`)·세트리스트 빈 안내/구간 추가는 `--bg2`/틴트·텍스트 버튼으로 톤 유지. 요약 편집 `저장` 버튼이 `--bg2` 위 흰 글씨로 안 보이던 기존 규칙(`.sum-edit .note-edit-actions .btn-mini`)을 빼고 `--ink` 로 되돌렸습니다.
+- **테스트** — `scripts/test-detail-playlist.mjs` 16건(칩 순서 = 내 목록만, 볼 예정·즐겨찾기 칩/문구 없음, 담기/빼기 반영, 새 목록 생성, `v:<id>` 키)으로 갱신.
+- **검증** — Playwright 390×844(DSF 3) `qa_v2285.py` 64/64 통과: 버튼 줄 transparent·원형(999px)·40px·오른쪽 정렬, 켜짐 상태 소프트 틴트, 담을 목록 칩(내 목록만) 담기/빼기·list-on 동기·새 목록, Setlist 패널·요약 편집/저장·한줄 후기/내 기록·태그 편집·시청 완료 회귀, 보관함 반영. 콘솔 에러 0(jjoo light·jjoo dark·ogu). 캡처 `downloads/archive_v2285_detail.png`·`archive_v2285_detail_playlist.png`·`archive_v2285_detail_dark.png`, 대표 화면 `downloads/v2.2.85-verify/`. 실기 아이폰 Safari 확인은 미실시.
+- **버전** — `v2.2.85`.

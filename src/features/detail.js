@@ -4,7 +4,7 @@
 
 import { CAT_LABEL, KIND_LABEL } from '../core/constants.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
-import { BM_SVG, CK_SVG, ED_SVG, EXT_SVG, LIST_SVG, PLACEHOLDER, PLAY_SVG, PLUS_SVG, QUOTE_SVG, STAR_SVG, YT_SVG, X_SVG } from '../core/icons.js';
+import { BM_SVG, CHEV_D_SVG, CK_SVG, ED_SVG, EXT_SVG, LIST_SVG, PLACEHOLDER, PLAY_SVG, PLUS_SVG, QUOTE_SVG, STAR_SVG, YT_SVG, X_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { esc, fmtClock, fmtDur, fmtTime, isExternalManual, isYtUrl, parseSegTime, parseTsSeconds, playableVideoId, ytUrlOf } from '../core/utils/format.js';
@@ -255,11 +255,12 @@ function isTextMemoScrap(it){
 
 /* ── 상세 시트: 내 목록(재생목록) 담기 패널 ───────────────── */
 
+/** 담을 목록 칩 = 내 목록만. 볼 예정(북마크)·즐겨찾기(별)는 바로 위 버튼 줄에 있어 중복이라 뺀다(v2.2.85). */
 function detailPlIds(){
-    return ['later', 'star'].concat(customLists().map(l => l.id)).filter(playlistExists);
+    return customLists().map(l => l.id).filter(playlistExists);
   }
 
-/** 상세 시트 '담을 목록' 칩 HTML — 기본 목록 2개 + 내 목록 + 새 목록. */
+/** 상세 시트 '담을 목록' 칩 HTML — 내 목록 + 새 목록. */
 export function detailPlaylistChipsHtml(key){
     return detailPlIds().map(id => {
       const on = isInList(id, key);
@@ -413,7 +414,7 @@ export function openDetail(it){
     const segCnt = playId ? segItemsFor(it).length : 0;
     let bottomParts = '';
     if (playId) {
-      bottomParts += `<button type="button" class="setlist-btn" id="setlistBtn" aria-expanded="false" aria-controls="setlistPanel" title="Setlist · 구간 반복">Setlist${segCnt ? ` · ${segCnt}` : ''}</button>`;
+      bottomParts += `<button type="button" class="setlist-btn" id="setlistBtn" aria-expanded="false" aria-controls="setlistPanel" title="Setlist · 구간 반복"><span>Setlist${segCnt ? ` · ${segCnt}` : ''}</span>${CHEV_D_SVG}</button>`;
     }
     bottomParts += `<div class="act-right">`;
 
@@ -460,7 +461,7 @@ export function openDetail(it){
 
     const hasNote = !!(memo || tsVal);
     h += `<div id="noteView" style="${hasNote ? '' : 'display:none'}">` +
-      `<div class="note-box" style="padding:10px 12px">` +
+      `<div class="note-box">` +
       `<h4 style="margin-bottom:4px">내 기록 <button type="button" id="editNoteBtn" style="font-size:11px;color:var(--ink3);font-weight:700">편집</button></h4>` +
       (memo ? `<p style="font-size:12.5px">${esc(memo)}</p>` : '') +
       (tsChips ? `<div class="ts-chips" style="margin-top:${memo ? '6px' : '2px'}">${tsChips}</div>` : '') +

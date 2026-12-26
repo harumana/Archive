@@ -184,12 +184,12 @@ color:var(--ink3);font-size:12px;font-weight:700;
 .qs-x:active{background:color-mix(in srgb,var(--sun) 14%,transparent);color:var(--sun)}
 
 .act-row.bottom .btn-watch.link-orig{
-display:inline-flex;align-items:center;gap:5px;padding:0 11px;
+display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px;
 color:var(--ink2);font-size:12px;font-weight:700;text-decoration:none;
 }
-.act-row.bottom .btn-watch.link-orig .ui-ic{width:14px;height:14px}
+.act-row.bottom .btn-watch.link-orig .ui-ic{width:17px;height:17px}
 
 .act-row.bottom .btn-watch.link-orig#linkYtBtn{
-width:42px;min-width:42px;padding:0;justify-content:center;
+width:40px;min-width:40px;padding:0;
 }
-.act-row.bottom #linkYtBtn .ui-ic{width:17px;height:17px}
+.act-row.bottom #linkYtBtn .ui-ic{width:21px;height:21px}

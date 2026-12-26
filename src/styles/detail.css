@@ -145,7 +145,7 @@ font-size:12.5px;font-weight:800;letter-spacing:.02em;color:var(--ink3);line-hei
 .act-row.bottom #pickleBtn{flex:1 1 auto;min-width:0;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .act-row .btn-watch{white-space:nowrap}
 
-.sum-edit.sum-edit-open{background:var(--bg);border-radius:14px}
+.sum-edit.sum-edit-open{background:transparent;border-radius:0}
 .sum-edit .sum-input{min-height:110px}
 
 .act-row.top .btn-yt,.act-row.top .btn-link{
@@ -162,7 +162,7 @@ border:0;gap:5px;
 .act-row.bottom .watch-seg{height:38px;border-radius:10px;padding:2px}
 .act-row.bottom .ws-btn{height:100%;padding:0 12px;border-radius:8px;font-size:13px}
 .act-row.bottom .btn-watch{
-height:38px;min-width:42px;padding:0 10px;border-radius:10px;
+height:40px;min-width:40px;padding:0 10px;border-radius:999px;
 font-size:13.5px;font-weight:700;
 }
 .act-row.bottom #pickleBtn{
@@ -177,16 +177,17 @@ border:0;border-radius:8px;padding:4px 10px;
 
 .ws-btn.on{background:var(--bg);color:var(--ink)}
 .ws-btn.done.on{background:var(--done);color:#06202a}
-.act-row.bottom .btn-watch{background:var(--bg2)}
-.act-row.bottom .btn-watch.state{display:grid;place-items:center;padding:0 9px;transition:transform 200ms var(--spring-pop),background-color 160ms var(--spring-tight),color 160ms var(--spring-tight)}
-.act-row.bottom .btn-watch.state:active{transform:scale(.9)}
-.act-row.bottom .btn-watch .ui-ic{width:16px;height:16px;display:block}
-.act-row.bottom .btn-watch.pl-list .ui-ic{width:17px;height:17px}
-.act-row.bottom .btn-watch.list-on{background:color-mix(in srgb,var(--ink) 12%,var(--bg2));color:var(--ink)}
-.act-row.bottom .btn-watch.is-on{background:var(--ink);color:var(--bg)}
-.act-row.bottom .btn-watch.todo-on{background:var(--todo);color:#fff}
-.act-row.bottom .btn-watch.star-on{background:var(--star);color:#111}
-.act-row.bottom .btn-watch.done-on{background:color-mix(in srgb,var(--done) 18%,var(--bg2));color:var(--done)}
+/* v2.2.85 — 상세 버튼 줄: 회색 네모 박스 없이 선 아이콘만. 누를 때만(currentColor) 원형 틴트 + 스프링 */
+.act-row.bottom .btn-watch{background:transparent;color:var(--ink2)}
+.act-row.bottom .btn-watch.state{display:grid;place-items:center;padding:0;transition:transform 220ms var(--spring-pop),background-color 160ms var(--spring-tight),color 160ms var(--spring-tight)}
+.act-row.bottom .btn-watch.state:active{transform:scale(.88);background:color-mix(in srgb,currentColor 12%,transparent)}
+.act-row.bottom .btn-watch .ui-ic{width:20px;height:20px;display:block}
+.act-row.bottom .btn-watch.pl-list .ui-ic{width:21px;height:21px}
+.act-row.bottom .btn-watch.list-on{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+.act-row.bottom .btn-watch.is-on{background:color-mix(in srgb,var(--ink) 11%,transparent);color:var(--ink)}
+.act-row.bottom .btn-watch.todo-on{background:color-mix(in srgb,var(--todo) 14%,transparent);color:var(--todo)}
+.act-row.bottom .btn-watch.star-on{background:color-mix(in srgb,var(--star) 14%,transparent);color:var(--star)}
+.act-row.bottom .btn-watch.done-on{background:color-mix(in srgb,var(--done) 14%,transparent);color:var(--done)}
 
 .memo-card .mc-tags .tag{
 background:var(--bg);color:var(--ink2);border-radius:6px;padding:2px 6px;font-size:10px;
@@ -358,26 +359,44 @@ header.top .chips-wrap{margin:0 -16px}
 header.top nav.chips{padding-top:16px;padding-bottom:8px}
 .head-row{display:none}
 
-/* ── 상세 시트: 내 목록 담기 패널 (v2.2.84) ───────────────── */
-.dt-pl{margin:0 0 10px;padding:10px 12px 11px;border-radius:14px;background:var(--bg2)}
+/* ── 상세 시트: 내 목록 담기 패널 (v2.2.84 · v2.2.85 투명 패널) ── */
+.dt-pl{margin:0 0 10px;padding:14px 0 6px;border-radius:0;background:transparent;border-top:1px solid var(--line)}
 .dt-pl[hidden]{display:none}
-.dt-pl-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 1px 7px;font-size:11px;font-weight:700;color:var(--ink3);letter-spacing:.01em}
+.dt-pl-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 1px 10px;font-size:11.5px;font-weight:800;color:var(--ink3);letter-spacing:.01em}
 .dt-pl-head em{font-style:normal;font-weight:600;color:var(--ink3);opacity:.8;font-size:10.5px}
-.dt-pl-chips{display:flex;flex-wrap:wrap;gap:6px}
+.dt-pl-chips{display:flex;flex-wrap:wrap;gap:8px}
 .dt-pl-chip{
-  display:inline-flex;align-items:center;gap:4px;padding:7px 12px 7.5px;border-radius:999px;
-  background:var(--bg);border:0;font-size:12px;font-weight:700;color:var(--ink2);line-height:1;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:4px;padding:8px 13px;border-radius:999px;
+  background:color-mix(in srgb,var(--ink) 7%,transparent);border:0;font-size:12.5px;font-weight:700;color:var(--ink2);line-height:1;white-space:nowrap;
   transition:transform 180ms var(--spring-tight),background-color 160ms var(--spring-tight),color 160ms var(--spring-tight);
 }
 .dt-pl-chip.on{background:var(--ink);color:var(--bg)}
 .dt-pl-chip:active{transform:scale(.94)}
-.dt-pl-chip.is-new{background:transparent;color:var(--ink3)}
+.dt-pl-chip.is-new{background:transparent;color:var(--ink3);padding:8px 4px}
 .dt-pl-chip.is-new .ui-ic{width:12px;height:12px;display:block}
 .dt-pl-new{display:flex;gap:6px;margin-top:8px}
 .dt-pl-new[hidden]{display:none}
-.dt-pl-new input{flex:1;min-width:0;border:0;border-radius:10px;background:var(--bg);color:var(--ink);padding:8px 10px;font-size:16px;font-family:inherit}
+.dt-pl-new input{flex:1;min-width:0;border:0;border-radius:10px;background:var(--bg2);color:var(--ink);padding:8px 10px;font-size:16px;font-family:inherit}
 .dt-pl-new input:focus{outline:none;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 26%,transparent)}
 .dt-pl-new button{flex:none;padding:0 13px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:800}
 .dt-pl-new button:active{transform:scale(.95)}
-.note-quick .tool-btn{gap:4px;background:var(--bg2);height:30px;padding:0 11px;border-radius:999px;font-weight:700}
-.note-quick .tool-btn .ui-ic{width:13px;height:13px;display:block}
+
+/* ── 상세 시트: 회색 네모 박스 걷어내기 (v2.2.85) ─────────────
+   시트 자체가 이미 배경 — 요약·내 기록·태그 편집마다 회색 상자를 다시 씌우지 않는다. */
+#sheetBody .note-box{background:transparent;border-radius:0;padding:14px 0 0;margin:0 0 4px;border-top:1px solid var(--line)}
+#sheetBody .note-box .f-in.sm{background:var(--bg2)}
+#sheetBody .sum-head .sum-tool{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+#sheetBody .sum-head .sum-tool.primary{background:var(--ink);color:var(--bg)}
+#sheetBody .ts-chip{background:var(--bg2)}
+#sheetBody .tag-edit-box{background:transparent;border-radius:0;padding:2px 0 4px;margin:0 0 10px}
+#sheetBody .tag-edit-box .f-in.sm{background:var(--bg2)}
+#sheetBody .tagchip{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+#sheetBody .tagchip.on{background:var(--ink);color:var(--bg)}
+#sheetBody .tagchip.extra{background:color-mix(in srgb,var(--accent) 20%,transparent)}
+#sheetBody .tag-mini{background:var(--bg2)}
+#sheetBody .tag-edit-actions .tag-mini.primary{background:var(--ink);color:var(--bg)}
+
+.note-quick{display:flex;gap:2px;margin:0 0 4px -8px}
+.note-quick .tool-btn{gap:3px;background:transparent;height:34px;padding:0 8px;border-radius:999px;font-weight:700;font-size:12.5px;color:var(--ink2)}
+.note-quick .tool-btn .ui-ic{width:14px;height:14px;display:block}
+.note-quick .tool-btn:active{background:color-mix(in srgb,var(--ink) 8%,transparent);transform:scale(.96)}
