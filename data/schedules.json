@@ -439,26 +439,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261226_haru_tomorrow",
-    "ch": "haru",
-    "targets": [
-      "haru"
-    ],
-    "date": "2026-12-26",
-    "time": "미정",
-    "title": "방송 (내용·시간 미정)",
-    "summary": "12/25 신의상 공개 방송 마지막에 '내일 방송에서 만나자'고 예고했어요. 멤버십 방송은 12/26이나 12/27 중 타이밍을 봐서 하겠다고 했어요.",
-    "matchKeywords": [
-      "雑談",
-      "メン限",
-      "メンバー限定"
-    ],
-    "url": "https://www.youtube.com/watch?v=XmmJO1lDb30",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20261231_haru_year_review",
     "ch": "haru",
     "targets": [
