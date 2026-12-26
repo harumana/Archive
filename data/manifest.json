@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-26T18:02:23+09:00",
- "generated": "2026-12-26T18:02:23+09:00",
- "total": 23287,
+ "updated": "2026-12-26T18:11:40+09:00",
+ "generated": "2026-12-26T18:11:40+09:00",
+ "total": 23288,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -101,7 +101,7 @@
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
-   "count": 46
+   "count": 47
   },
   "nagisatrout": {
    "name": "나기사 트라우트",
@@ -156,7 +156,7 @@
   "isumi": 42,
   "ryuichiro": 7,
   "reo": 29,
-  "yuno": 41,
+  "yuno": 42,
   "kuzuha": 1339,
   "tsubasa": 25,
   "nagisatrout": 243,
