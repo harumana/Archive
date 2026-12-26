@@ -4,7 +4,7 @@
 
 import { KIND_LABEL } from '../core/constants.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
-import { PLACEHOLDER, X_SVG } from '../core/icons.js';
+import { CHEV_D_SVG, PLACEHOLDER, PLUS_SVG, QUOTE_SVG, X_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { TODAY, chipDate, esc, externalVideoId, fmtDur, isYtUrl } from '../core/utils/format.js';
@@ -64,7 +64,7 @@ export function openAddForm(defaultDate, editItem, opts){
       const isMemo = st.kind === 'memo';
       const head = `<div class="sheet-head"><b style="font-size:15.5px" id="fHeadTitle">${isEdit ? '수정' : (isMemo ? '새 스크랩' : '새 일정')}</b>` +
         (isMemo
-          ? `<label class="f-date-chip" title="날짜 바꾸기"><span id="fDateTxt">${esc(chipDate(st.date))}</span><i>▾</i>` +
+          ? `<label class="f-date-chip" title="날짜 바꾸기"><span id="fDateTxt">${esc(chipDate(st.date))}</span><i>${CHEV_D_SVG}</i>` +
             `<input type="date" id="fDate" value="${esc(st.date)}" aria-label="날짜"></label>`
           : '') +
         `<button type="button" class="sheet-close" id="closeSheet">${X_SVG}</button></div>`;
@@ -74,7 +74,7 @@ export function openAddForm(defaultDate, editItem, opts){
           `<div class="mp-photo" id="fPhotoBox">` +
             `<img id="fPhoto" alt="" hidden>` +
             `<div class="mp-ph" id="fPhotoEmpty">달력에 채울 사진<span>X 링크를 넣으면 첫 사진이 자동으로 들어와요</span></div>` +
-            `<label class="mp-ph-btn" for="fImg">+ 사진 바꾸기</label>` +
+            `<label class="mp-ph-btn" for="fImg">${PLUS_SVG}<span>사진 바꾸기</span></label>` +
             `<input type="file" id="fImg" accept="image/*" multiple>` +
           `</div>` +
           `<div class="form-group">` +
@@ -126,7 +126,7 @@ export function openAddForm(defaultDate, editItem, opts){
         if (listEl) {
           listEl.innerHTML = imgs.map((src, i) =>
             `<div class="img-thumb"><img src="${esc(safeImgUrl(src))}" alt=""${isTweetImg(src) ? ' referrerpolicy="no-referrer"' : ''}>` +
-            `<button type="button" class="img-del" data-del="${i}" aria-label="사진 빼기">✕</button></div>`
+            `<button type="button" class="img-del" data-del="${i}" aria-label="사진 빼기">${X_SVG}</button></div>`
           ).join('');
           listEl.querySelectorAll('[data-del]').forEach(b => {
             b.onclick = () => { imgs.splice(Number(b.dataset.del), 1); renderImgs(); };
@@ -341,7 +341,7 @@ export function openAddForm(defaultDate, editItem, opts){
           ? `<div class="twp-imgs">` + t.photos.slice(0, 4).map((u, i) =>
               `<img src="${esc(safeImgUrl(u))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-full="${esc(safeImgUrl((t.photoFull || [])[i] || u))}">`).join('') + `</div>`
           : '') +
-        (t.quote ? `<div class="twp-quote">↪ <b>@${esc(t.quote.handle || '')}</b> ${esc(tweetFirstLine(t.quote.text, 90))}</div>` : '') +
+        (t.quote ? `<div class="twp-quote">${QUOTE_SVG}<b>@${esc(t.quote.handle || '')}</b> ${esc(tweetFirstLine(t.quote.text, 90))}</div>` : '') +
         `<div class="twp-msg${twState === 'fail' ? ' err' : ''}">${esc(msg)}</div>`;
       el.querySelectorAll('img[data-full]').forEach(im => {
         im.onclick = () => { const u = safeImgUrl(im.dataset.full); if (u) window.open(u, '_blank', 'noopener'); };

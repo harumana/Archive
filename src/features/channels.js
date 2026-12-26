@@ -3,7 +3,7 @@
  */
 
 import { $, chipsEl, editBack, editBody, editSheetEl, pickBack, pickBody, pickSheetEl, sheetBack } from '../core/dom.js';
-import { X_SVG } from '../core/icons.js';
+import { CHECK_SVG, CHEV_D_SVG, DOTS_SVG, DRAG_SVG, PENCIL_SVG, PLUS_SVG, REFRESH_SVG, X_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { setLoading, toast } from '../core/ui.js';
 import { normHex, paletteColor } from '../core/utils/color.js';
@@ -60,7 +60,7 @@ export function renderChips(){
       );
     });
     parts.push(`<button type="button" class="avchip av-more" id="chMoreBtn" style="--c:#8b93a3" aria-label="채널 편집 · 켜기·순서·추가">` +
-      `<span class="av">⋯</span><span class="av-nm">편집</span></button>`);
+      `<span class="av">${DOTS_SVG}</span><span class="av-nm">편집</span></button>`);
     chipsEl.innerHTML = parts.join('');
     chipsEl.querySelectorAll('.avchip[data-ch]').forEach(btn => {
       btn.addEventListener('click', () => switchChannel(btn.dataset.ch));
@@ -495,7 +495,7 @@ export function setSec(key, title, sub, body, open){
     return `<details class="set-sec" data-sec="${key}"${open ? ' open' : ''}>` +
       `<summary><span class="ss-t">${esc(title)}</span>` +
         (sub ? `<span class="ss-sub">${esc(sub)}</span>` : '') +
-        `<span class="ss-ar">▾</span></summary>` +
+        `<span class="ss-ar" aria-hidden="true">${CHEV_D_SVG}</span></summary>` +
       `<div class="ss-body">${body}</div></details>`;
   }
 
@@ -532,19 +532,19 @@ function setRowHtml(c, on, opt){
     opt = opt || {};
     const units = unitTagHtml(c.id);
     const ck = on
-      ? `<button type="button" class="ch-ck on" data-off="${esc(c.id)}" aria-label="${esc(shortName(c))} 끄기" title="끄기">✓</button>`
+      ? `<button type="button" class="ch-ck on" data-off="${esc(c.id)}" aria-label="${esc(shortName(c))} 끄기" title="끄기">${CHECK_SVG}</button>`
       : `<button type="button" class="ch-ck" data-on="${esc(c.id)}" aria-label="${esc(shortName(c))} 켜기" title="켜기"></button>`;
     return `<div class="ch-row flat${on ? ' on' : ''}" data-row="${esc(c.id)}" data-onrow="${on ? '1' : '0'}">` +
       (on
-        ? `<button type="button" class="ch-drag" data-drag="${esc(c.id)}" aria-label="순서 변경 · 꾹 눌러 위아래로">≡</button>`
+        ? `<button type="button" class="ch-drag" data-drag="${esc(c.id)}" aria-label="순서 변경 · 꾹 눌러 위아래로">${DRAG_SVG}</button>`
         : `<span class="ch-drag gap" aria-hidden="true"></span>`) +
       `<div class="ch-pick" role="button" tabindex="0" data-fav="${esc(c.id)}" aria-pressed="${on ? 'true' : 'false'}">` +
         `<span class="ch-dot" style="background:${esc(c.color || '#64C8F0')}"></span>` +
         `<span class="ch-nm"><span class="ch-nm-t">${esc(shortName(c))}</span>${units}</span>` +
       `</div>` +
-      (opt.custom ? `<button type="button" class="ch-act" data-cc-refresh="${esc(c.id)}" aria-label="${esc(shortName(c))} 최신 영상 새로고침" title="최신 영상 새로고침">↻</button>` : '') +
-      `<button type="button" class="ch-act" data-ch-edit="${esc(c.id)}" aria-label="${esc(shortName(c))} 편집" title="편집">✎</button>` +
-      (!on && opt.custom ? `<button type="button" class="ch-del" data-ch-del="${esc(c.id)}" aria-label="${esc(shortName(c))} 채널 삭제" title="채널 삭제">×</button>` : '') +
+      (opt.custom ? `<button type="button" class="ch-act" data-cc-refresh="${esc(c.id)}" aria-label="${esc(shortName(c))} 최신 영상 새로고침" title="최신 영상 새로고침">${REFRESH_SVG}</button>` : '') +
+      `<button type="button" class="ch-act" data-ch-edit="${esc(c.id)}" aria-label="${esc(shortName(c))} 편집" title="편집">${PENCIL_SVG}</button>` +
+      (!on && opt.custom ? `<button type="button" class="ch-del" data-ch-del="${esc(c.id)}" aria-label="${esc(shortName(c))} 채널 삭제" title="채널 삭제">${X_SVG}</button>` : '') +
       ck +
     `</div>`;
   }
@@ -560,8 +560,8 @@ function subRowHtml(u){
         `<span class="ch-nm"><span class="ch-nm-t">${esc(unitLabel(u))}</span>${cur ? '<em class="ch-unit-on" style="margin-left:6px;font-style:normal;font-size:11px;color:var(--accent)">보기 중</em>' : ''}</span>` +
         (cnt ? `<span class="ch-cnt">${cnt}개</span>` : '') +
       `</div>` +
-      (u.custom ? `<button type="button" class="ch-act" data-cc-refresh="${esc(u.id)}" aria-label="${esc(unitLabel(u))} 최신 영상 새로고침" title="최신 영상 새로고침">↻</button>` : '') +
-      `<button type="button" class="ch-act" data-ch-edit="${esc(u.id)}" aria-label="${esc(unitLabel(u))} 편집" title="편집">✎</button>` +
+      (u.custom ? `<button type="button" class="ch-act" data-cc-refresh="${esc(u.id)}" aria-label="${esc(unitLabel(u))} 최신 영상 새로고침" title="최신 영상 새로고침">${REFRESH_SVG}</button>` : '') +
+      `<button type="button" class="ch-act" data-ch-edit="${esc(u.id)}" aria-label="${esc(unitLabel(u))} 편집" title="편집">${PENCIL_SVG}</button>` +
       `<button type="button" class="ch-ck" data-fav="${esc(u.id)}" aria-label="${esc(unitLabel(u))} 상단 고정"></button>` +
     `</div>`;
   }
@@ -612,7 +612,7 @@ function bindChRows(root, after){
           b.armTimer = setTimeout(() => {
             if (!b.isConnected) return;
             b.dataset.armed = '';
-            b.textContent = '×';
+            b.innerHTML = X_SVG;
             b.classList.remove('armed');
           }, 3000);
           return;
@@ -793,7 +793,7 @@ function renderChannelPicker(){
       (rest.length ? `<div class="ch-sub">꺼진 채널 <em>${rest.length}개</em></div>` +
         rest.map(c => setRowHtml(c, false, {custom: !!c.custom})).join('') : '');
     pickBody.innerHTML = sheetHeadHtml('편집', `${mine.length}개 켜짐 · 꾹 눌러 순서 변경`) +
-      `<p class="set-desc">켜 둔 채널만 달력에 떠요. <b>≡</b> 손잡이나 행을 꾹 눌러 위아래로 끌면 순서가 바뀌고, <b>✓</b>를 누르면 꺼져요. <b>✎</b>로 이름·색·같이 띄울 달력을 정해요.</p>` +
+      `<p class="set-desc">켜 둔 채널만 달력에 떠요. 손잡이나 행을 꾹 눌러 위아래로 끌면 순서가 바뀌고, 체크 원을 누르면 꺼져요. 연필을 누르면 이름·색·같이 띄울 달력을 바꿔요.</p>` +
       `<div class="ch-list sorted flat">${rowsHtml || '<div class="cc-sub">아직 채널이 없어요. 아래에서 추가해요.</div>'}</div>` +
       (units.length ? `<div class="ch-sub">유닛 채널 <em>탭하면 그 유닛 달력</em></div><div class="ch-list">${units.map(subRowHtml).join('')}</div>` : '') +
       `<div class="ss-div"></div>` +
@@ -810,7 +810,7 @@ function renderChannelPicker(){
       `<div class="cc-msg" id="ccMsg"></div>` +
       `<div class="ss-div"></div>` +
       `<div class="ch-sub">영상 추가 <em>링크 하나만 달력에</em></div>` +
-      `<div class="ed-grp-chips"><button type="button" class="cchip" id="cvOpen">＋ 영상 링크 추가</button></div>`;
+      `<div class="ed-grp-chips"><button type="button" class="cchip" id="cvOpen">${PLUS_SVG}<span>영상 링크 추가</span></button></div>`;
     pickBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeChannelPicker; });
     bindChRows(pickBody, renderChannelPicker);
     bindChannelAdd(pickBody, renderChannelPicker);
@@ -974,7 +974,7 @@ function bindChannelAdd(root, after){
 
       const grpHtml = (label, n, sortable) => `<div class="cc-dict-grp">${esc(label)}${n ? ` <em>${n}</em>` : ''}` +
         (sortable
-          ? `<button type="button" class="cc-dict-sort${dictSortDesc ? ' desc' : ''}" data-dict-sort="1" aria-pressed="${dictSortDesc}" aria-label="가나다 ${dictSortDesc ? '역순(ㅎ→ㄱ) — 정순으로' : '정순(ㄱ→ㅎ) — 역순으로'}" title="가나다 ${dictSortDesc ? '역순 ↑ — 누르면 정순' : '정순 ↓ — 누르면 역순'}">${dictSortDesc ? '↑' : '↓'}</button>`
+          ? `<button type="button" class="cc-dict-sort${dictSortDesc ? ' desc' : ''}" data-dict-sort="1" aria-pressed="${dictSortDesc}" aria-label="가나다 ${dictSortDesc ? '역순(ㅎ→ㄱ) — 정순으로' : '정순(ㄱ→ㅎ) — 역순으로'}" title="가나다 ${dictSortDesc ? '역순 — 누르면 정순' : '정순 — 누르면 역순'}"><i class="sort-ar${dictSortDesc ? ' up' : ''}" aria-hidden="true">${CHEV_D_SVG}</i></button>`
           : '') +
         `</div>`;
       const byAlpha = (a, b) => String(dictLabel(a, isUnit)).localeCompare(String(dictLabel(b, isUnit)), 'ko');
@@ -1237,7 +1237,7 @@ function openChannelEdit(id){
         `<button type="button" class="btn-sec" id="edCancel">취소</button></div>` +
       (isCustomCh
         ? `<div class="ed-manage">` +
-            `<button type="button" class="ed-full" id="edFull">↻ 전체 다시 받기</button>` +
+            `<button type="button" class="ed-full" id="edFull">${REFRESH_SVG}<span>전체 다시 받기</span></button>` +
             `<button type="button" class="ed-del" id="edDel">채널 삭제</button>` +
           `</div>`
         : (S.fav.includes(id) ? `<button type="button" class="ed-del soft" id="edOff">이 채널 끄기 · 목록에서 빼기</button>` : '')) +

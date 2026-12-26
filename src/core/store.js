@@ -64,6 +64,7 @@ export const S = {
 
   // detail / player state shared between the detail, player, and sheet modules
   detailOpenId: '',
+  detailPlOpenId: '',
   detailYtBase: '',
   detailYtId: '',
   sheetMode: '',

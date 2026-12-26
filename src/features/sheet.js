@@ -15,6 +15,7 @@ import { requestLedgerRender, requestRender } from '../core/bus.js';
 
 export function closeSheet(){
     S.tagEditOpenId = '';
+    S.detailPlOpenId = '';
     S.detailOpenId = '';
     S.sheetMode = '';
     if (segState.player && segState.itemId) {

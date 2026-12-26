@@ -71,7 +71,7 @@ nav.chips.reordering{overflow-x:auto}
 .avchip.dragging{z-index:7;opacity:1}
 .avchip.dragging .av{
 transform:scale(1.12) translateY(-2px);
-box-shadow:0 8px 18px rgba(0,0,0,.26), 0 0 0 2px color-mix(in srgb,var(--c) 60%,transparent);
+box-shadow:0 8px 18px rgba(0,0,0,.26);
 }
 .avchip.dragging .av-nm{color:var(--ink);font-weight:800}
 nav.chips.reordering .avchip:not(.dragging){opacity:.5}
@@ -93,15 +93,15 @@ color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 
 .cc-dict-grp{display:flex;align-items:center;gap:5px;padding:4px 8px 4px 9px}
 .cc-dict-sort{
-margin-left:auto;flex:none;width:21px;height:21px;border-radius:6px;
-display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1;
-color:var(--ink2);background:var(--bg);border:1px solid var(--line);
+margin-left:auto;flex:none;width:22px;height:22px;border-radius:50%;
+display:grid;place-items:center;line-height:1;
+color:var(--ink2);background:var(--bg);border:0;
 -webkit-tap-highlight-color:transparent;
+transition:transform 180ms var(--spring-tight),color 150ms var(--spring-tight),background-color 150ms var(--spring-tight);
 }
-.cc-dict-sort.desc{
-color:var(--accent);border-color:color-mix(in srgb,var(--accent) 42%,var(--line));
-background:color-mix(in srgb,var(--accent) 12%,transparent);
-}
+.cc-dict-sort .sort-ar{margin-left:0;vertical-align:0}
+.cc-dict-sort .sort-ar .ui-ic{width:12px;height:12px}
+.cc-dict-sort.desc{color:var(--ink);background:color-mix(in srgb,var(--accent) 22%,var(--bg))}
 .cc-dict-sort:active{transform:scale(.92)}
 
 .grass-head{

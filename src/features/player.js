@@ -4,7 +4,7 @@
  */
 
 import { $, sheetBack, sheetBody, sheetEl } from '../core/dom.js';
-import { BACK10_SVG, FWD10_SVG, NEXT_SVG, PAUSE_SVG, PLAY_SVG, PREV_SVG, QUEUE_SVG, REPEAT_SVG, SHUF_SVG, X_SVG } from '../core/icons.js';
+import { BACK10_SVG, FWD10_SVG, LIKE_ON_SVG, LIKE_SVG, NEXT_SVG, PAUSE_SVG, PLAY_SVG, PLUS_SVG, PREV_SVG, QUEUE_SVG, REPEAT_SVG, SHUF_SVG, X_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { requestRender } from '../core/bus.js';
@@ -119,7 +119,7 @@ export function toggleLikedSong(song){
     });
     try { store.setItem('liked_songs_v1', JSON.stringify(arr)); } catch (e) {}
     scheduleSync();
-    toast(exists ? '저장한 곡에서 뺐어요' : '♥ 저장한 곡에 담았어요');
+    toast(exists ? '저장한 곡에서 뺐어요' : '저장한 곡에 담았어요');
     return !exists;
   }
 
@@ -168,7 +168,7 @@ export function segPanelHtml(){
       `</div>` +
       `<div class="sl-note" id="slNote" hidden></div>` +
       `<div class="sl-list" id="slList"></div>` +
-      `<button type="button" class="sl-add-btn" id="slAddBtn">+ 구간 추가</button>` +
+      `<button type="button" class="sl-add-btn" id="slAddBtn">${PLUS_SVG}<span>구간 추가</span></button>` +
       `<div class="sl-addform" id="slAddForm" hidden>` +
         `<div class="sl-f"><label for="slTitle">이름</label><input type="text" id="slTitle" placeholder="곡·구간 이름" enterkeyhint="done"></div>` +
         `<div class="sl-f"><label for="slStart">시작</label><div class="sl-timerow"><input type="text" id="slStart" placeholder="0:00" inputmode="numeric"><button type="button" class="sl-now-btn" id="slStartNow">지금 위치</button></div></div>` +
@@ -572,7 +572,7 @@ export function renderSegList(){
     const sub = $('slSub');
     if (sub) sub.textContent = segState.items.length ? segState.items.length + '개 구간' : '';
     if (!segState.items.length) {
-      box.innerHTML = `<div class="sl-empty">${S.setlistMap ? '이 방송의 자동 Setlist 가 없어요.' : 'Setlist 를 불러오는 중…'}<br>아래 <b>+ 구간 추가</b>로 직접 만들 수 있어요.</div>`;
+      box.innerHTML = `<div class="sl-empty">${S.setlistMap ? '이 방송의 자동 Setlist 가 없어요.' : 'Setlist 를 불러오는 중…'}<br>아래 <b>구간 추가</b>로 직접 만들 수 있어요.</div>`;
       return;
     }
     const hlJas = topChJaList();
@@ -592,8 +592,8 @@ export function renderSegList(){
           `<span class="sl-meta"><b>${esc(s.title || '구간 ' + (i + 1))}</b>${metaHtml ? `<span>${metaHtml}</span>` : ''}</span>` +
           `<span class="sl-t">${esc(fmtRange(s))}</span>` +
         `</button>` +
-        `<button type="button" class="sl-like-btn${isLikedSong(segState.vid, s.start) ? ' on' : ''}" data-like-seg="${i}" aria-label="저장한 곡">${isLikedSong(segState.vid, s.start) ? '♥' : '♡'}</button>` +
-        (s.user ? `<button type="button" class="sl-row-del" data-del="${esc(s.id || '')}" aria-label="구간 삭제" title="삭제">✕</button>` : '') +
+        `<button type="button" class="sl-like-btn${isLikedSong(segState.vid, s.start) ? ' on' : ''}" data-like-seg="${i}" aria-label="저장한 곡" aria-pressed="${isLikedSong(segState.vid, s.start) ? 'true' : 'false'}">${isLikedSong(segState.vid, s.start) ? LIKE_ON_SVG : LIKE_SVG}</button>` +
+        (s.user ? `<button type="button" class="sl-row-del" data-del="${esc(s.id || '')}" aria-label="구간 삭제" title="삭제">${X_SVG}</button>` : '') +
       `</div>`;
     }).join('');
     box.querySelectorAll('.sl-row-main').forEach(b => {
@@ -737,7 +737,7 @@ function renderQueueSheet(){
               `<span class="qs-meta"><b>${esc(segQueueTitle(s, i))}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>` +
               `<span class="qs-t">${esc(fmtClock(s.start || 0))}</span>` +
             `</button>` +
-            `<button type="button" class="qs-x" data-qdel="${i}" aria-label="대기열에서 빼기">✕</button>` +
+            `<button type="button" class="qs-x" data-qdel="${i}" aria-label="대기열에서 빼기">${X_SVG}</button>` +
           `</div>`;
         }).join('') + `</div>`
       : `<div class="page-empty">지금 재생 중인 곡이 대기열에 없어요.</div>`;

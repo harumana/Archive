@@ -5,7 +5,7 @@
 import { KIND_LABEL } from '../core/constants.js';
 import { epListEl, listCountEl, listTitleEl } from '../core/dom.js';
 import { isItemLive } from '../core/live-now.js';
-import { BM_SVG, CK_SVG, PLACEHOLDER, REQ_SVG, STAR_SVG } from '../core/icons.js';
+import { BM_SVG, CK_SVG, PLACEHOLDER, PLUS_SVG, QUOTE_SVG, REQ_SVG, STAR_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { TODAY, esc, fmtDur, fmtTime } from '../core/utils/format.js';
@@ -155,7 +155,7 @@ export function renderMemoList(entries, opt){
     if (!entries.length) {
       epListEl.innerHTML = facBar + (facBar && facPick
         ? `<div class="empty-state">${esc((FAC2RS_MEMBERS.find(m => m.key === facPick) || {}).name || '')} 스크랩이 아직 없어요.</div>`
-        : '<div class="empty-state">아직 모은 스크랩이 없어요.<br>오른쪽 아래 <b>＋</b> 로 트윗 캡처·메모를 남겨 보세요.</div>');
+        : '<div class="empty-state">아직 모은 스크랩이 없어요.<br>오른쪽 아래 <b class="ic-inline">' + PLUS_SVG + '</b>로 트윗 캡처·메모를 남겨 보세요.</div>');
       bindFacBar();
       return;
     }
@@ -201,7 +201,7 @@ export function renderMemoList(entries, opt){
             (e.imgs.length > 2 ? `<span class="more">+${e.imgs.length - 2}</span>` : '') + `</div>`
           : (e.custom ? '' : `<div class="mc-shots"><img src="${esc(safeImgUrl(thumbSrc(e.item)))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy"></div>`));
       const quote = tw && tw.quote
-        ? `<div class="mc-quote">↪ <b>@${esc(tw.quote.handle || '')}</b> ${esc(tweetFirstLine(tw.quote.text, 70))}</div>` : '';
+        ? `<div class="mc-quote">${QUOTE_SVG}<b>@${esc(tw.quote.handle || '')}</b> ${esc(tweetFirstLine(tw.quote.text, 70))}</div>` : '';
       const titleHtml = tw && tw.handle
         ? `${esc(titleShown)} <span class="mc-handle">@${esc(tw.handle)}</span>`
         : esc(titleShown);

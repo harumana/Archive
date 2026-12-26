@@ -5,7 +5,7 @@
 import { ANNIS, KIND_LABEL } from '../core/constants.js';
 import { $, anniStripEl, calGridEl, grassBox, monthLabelEl } from '../core/dom.js';
 import { isItemLive } from '../core/live-now.js';
-import { PLACEHOLDER } from '../core/icons.js';
+import { CAKE_SVG, CHEV_R_SVG, CK_SVG, LIKE_SVG, PARTY_SVG, PLACEHOLDER, PLUS_SVG, REFRESH_SVG, STAR_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { TODAY, esc, fmtTime, pad2 } from '../core/utils/format.js';
 import { safeImgUrl } from '../core/utils/url.js';
@@ -21,6 +21,9 @@ import { requestRender, requestZoom } from '../core/bus.js';
 import { FAC2RS_CH_ID, fac2rsBadgeHtml, fac2rsMembersIn, fac2rsMembersOfItem } from '../core/fac2rs.js';
 import { isFac2rsChannel, stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { store } from '../core/storage.js';
+
+/* 기념일 마크 — 컬러 이모지 대신 단색 선 SVG (생일=케이크, 데뷔=반짝). */
+const anniIconHtml = a => (a && a.isDebut) ? PARTY_SVG : CAKE_SVG;
 
 export function renderAnni(){
     const watch = S.curCh === 'all' ? [] : watchUnitIds(S.curCh);
@@ -44,8 +47,8 @@ export function renderAnni(){
       const dTxt = best.diff === 0 ? '오늘!' : `D-${best.diff}`;
       const title = best.isDebut && best.nth > 0 ? `${best.label} ${best.nth}주년` : best.label;
       anniStripEl.innerHTML =
-        `<span>${best.icon} 다가오는 기념일 · <b>${esc(title)}</b> (${best.md.replace('-', '/')})</span>` +
-        `<b>${dTxt}</b>`;
+        `<span class="anni-lead"><i class="anni-ic" aria-hidden="true">${anniIconHtml(best)}</i>다가오는 기념일 · <b>${esc(title)}</b> (${best.md.replace('-', '/')})</span>` +
+        `<b class="tabular">${dTxt}</b>`;
       return;
     }
 
@@ -56,8 +59,8 @@ export function renderAnni(){
       if (days > 0) {
         anniStripEl.style.display = '';
         anniStripEl.innerHTML =
-          `<span>${debut.icon} <b>${esc(debut.label)}</b> (${debut.year}.${debut.md.replace('-', '.')})</span>` +
-          `<b>D+${days.toLocaleString()}</b>`;
+          `<span class="anni-lead"><i class="anni-ic" aria-hidden="true">${anniIconHtml(debut)}</i><b>${esc(debut.label)}</b> (${debut.year}.${debut.md.replace('-', '.')})</span>` +
+          `<b class="tabular">D+${days.toLocaleString()}</b>`;
         return;
       }
     }
@@ -75,7 +78,7 @@ function renderDayLives(sourceItems, forceDate){
       const mm = Number(ds.slice(5, 7)), dd = Number(ds.slice(8, 10));
       let h = `<div class="dl-head"><b>${mm}/${dd} · 스크랩 ${rows.length}개</b></div>`;
       if (!rows.length) {
-        h += '<div class="dl-empty">이 날 스크랩이 아직 없어요 · 오른쪽 아래 ＋로 바로 남겨요.</div>';
+        h += '<div class="dl-empty">이 날 스크랩이 아직 없어요 · 오른쪽 아래 <b class="ic-inline">' + PLUS_SVG + '</b>로 바로 남겨요.</div>';
       } else {
 
         h += '<div class="dl-list">' + rows.map(r => {
@@ -83,7 +86,7 @@ function renderDayLives(sourceItems, forceDate){
           const title = r.title || r.koTitle || '메모';
           const shots = memoShotsOf(r);
           const shot = shots[0] || '';
-          const more = shots.length > 1 ? `<span class="dl-memo-more">＋${shots.length - 1}</span>` : '';
+          const more = shots.length > 1 ? `<span class="dl-memo-more">${PLUS_SVG}<span>${shots.length - 1}</span></span>` : '';
           const noteTxt = (note || '').replace(/[ \t]+$/gm, '').trim();
           const facMems = isFac2rsChannel(r.ch, r) ? fac2rsMembersIn(title, noteTxt) : [];
           const titleShown = stripScrapTitlePrefix(title, r);
@@ -113,10 +116,10 @@ function renderDayLives(sourceItems, forceDate){
     const mm = Number(ds.slice(5, 7)), dd = Number(ds.slice(8, 10));
     const md = ds.slice(5);
     const dayAnnis = ANNIS.filter(a => a.md === md && (S.curCh === 'all' || a.ch === S.curCh || watchUnitIds(S.curCh).includes(a.ch)));
-    const anniStr = dayAnnis.map(a => ` ${a.icon} ${a.label}`).join('');
+    const anniStr = dayAnnis.map(a => ` <span class="dl-anni-ic" aria-hidden="true">${anniIconHtml(a)}</span>${a.label}`).join('');
     let html = `<div class="dl-head"><b>${mm}/${dd} · ${list.length}개${esc(anniStr)}</b></div>`;
     if (!list.length) {
-      html += '<div class="dl-empty">잡힌 일정이 없어요 · 오른쪽 아래 ＋로 영상을 넣어요.</div>';
+      html += '<div class="dl-empty">잡힌 일정이 없어요 · 오른쪽 아래 <b class="ic-inline">' + PLUS_SVG + '</b>로 영상을 넣어요.</div>';
       el.innerHTML = html;
       return;
     }
@@ -134,7 +137,7 @@ function renderDayLives(sourceItems, forceDate){
       if (isItemLive(it)) html += `<span class="dl-live">LIVE</span>`;
       // 예고 카드에는 시각이 카드 안에 찍혀 있어 어두운 시각 딱지를 겹쳐 두지 않는다.
       if (tStr && !isSchedFallbackThumb(it)) html += `<span class="dl-tm">${esc(tStr)}</span>`;
-      html += `<button type="button" class="dl-chk${w ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="체크">✓</button>`;
+      html += `<button type="button" class="dl-chk${w ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="체크">${CK_SVG}</button>`;
       html += `</div>`;
       if (S.curCh === 'all' || watchUnitIds(S.curCh).length) html += `<div class="dl-name">${esc(chLabel(it))}${fac2rsBadgeHtml(facMems)}</div>`;
       else if (facMems.length) html += `<div class="dl-name">${fac2rsBadgeHtml(facMems)}</div>`;
@@ -224,7 +227,7 @@ export function renderCalendar(items){
       if (schedMode) html += `<span class="sched-tag${schedLbl === 'LIVE' ? ' live' : ''}">${esc(list.length > 1 ? String(list.length) : schedLbl)}</span>`;
       else if (hasLiveSched) html += `<span class="cnt-badge live">LIVE</span>`;
       else if (list.length > 1) html += `<span class="cnt-badge">${list.length}</span>`;
-      else if (dayAnni) html += `<span style="font-size:10px">${dayAnni.icon}</span>`;
+      else if (dayAnni) html += `<span class="day-anni-ic" aria-hidden="true">${anniIconHtml(dayAnni)}</span>`;
       html += `</div>`;
       if (schedMode) {
         const rawT = String(schedTop.time || '').trim();
@@ -234,7 +237,7 @@ export function renderCalendar(items){
           (sTitle ? `<span class="day-title">${esc(sTitle)}</span>` : '') + `</div>`;
       } else if (isScrapCal && list.length && !dayPhotos.length) {
 
-        html += `<div class="day-nophoto" aria-hidden="true">♥</div>`;
+        html += `<div class="day-nophoto" aria-hidden="true">${LIKE_SVG}</div>`;
       } else if (coverSrc || dayPhotos.length) {
         html += `<div class="thumb-stack">`;
         if (isScrapCal && dayPhotos.length >= 2) {
@@ -246,8 +249,8 @@ export function renderCalendar(items){
           html += `<img src="${esc(safeImgUrl(coverSrc))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
         }
         if (hasDone) html += `<span class="done-dot"></span>`;
-        if (hasStar) html += `<span class="star-mark">★</span>`;
-        if (list.every(x => isWatched(x.id))) html += `<span class="w-mark">✓</span>`;
+        if (hasStar) html += `<span class="star-mark">${STAR_SVG}</span>`;
+        if (list.every(x => isWatched(x.id))) html += `<span class="w-mark">${CK_SVG}</span>`;
         html += `</div>`;
       } else if (!isScrapCal && list.length) {
         const shortTitle = String(itemTitle(list[0]) || '').trim();
@@ -304,7 +307,7 @@ export function renderGrass(scrap){
         `<button type="button" class="mode-btn${S.grassMode === 'all' ? ' on' : ''}" id="gmAll" aria-pressed="${S.grassMode !== 'watched'}">전체</button>` +
         `<button type="button" class="mode-btn${S.grassMode === 'watched' ? ' on' : ''}" id="gmWatch" aria-pressed="${S.grassMode === 'watched'}">시청완료</button>` +
         `</div>`) +
-        (backToToday ? `<button type="button" class="lg-today on grass-today" id="grassTodayBtn" aria-label="오늘로 돌아오기" title="오늘로 돌아오기"><span class="lg-today-ico" aria-hidden="true">↺</span>오늘</button>` : '') +
+        (backToToday ? `<button type="button" class="lg-today on grass-today" id="grassTodayBtn" aria-label="오늘로 돌아오기" title="오늘로 돌아오기"><span class="lg-today-ico" aria-hidden="true">${REFRESH_SVG}</span>오늘</button>` : '') +
         `</div>`;
     }
     h += `<div class="grass-months">`;
@@ -328,7 +331,7 @@ export function renderGrass(scrap){
         if (ds === S.selectedDay) cls.push('sel');
         cells += `<div class="${cls.join(' ')}" data-gday="${ds}" style="${bg}" title="${ds} · ${cnt}건"></div>`;
       }
-      h += `<div class="gm-card"><div class="gm-title" data-gm="${m}" role="button" tabindex="0" aria-label="${year}년 ${m}월 달력 열기">${m}월<i class="gm-go" aria-hidden="true">›</i><span>${mCount}</span></div><div class="gm-grid">${cells}</div></div>`;
+      h += `<div class="gm-card"><div class="gm-title" data-gm="${m}" role="button" tabindex="0" aria-label="${year}년 ${m}월 달력 열기">${m}월<i class="gm-go" aria-hidden="true">${CHEV_R_SVG}</i><span>${mCount}</span></div><div class="gm-grid">${cells}</div></div>`;
     }
     h += `</div>`;
     h += `<div class="grass-legend"><span>${scrap ? '칸을 누르면 그날 스크랩 · 빈 칸은 새 스크랩' : '칸을 누르면 그날 방송이 아래에 떠요'}</span>` +

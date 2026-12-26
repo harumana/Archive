@@ -49,10 +49,7 @@
   background:color-mix(in srgb,var(--c) 18%,transparent);}
 .rail-item.dragging:active{transform:scale(1.12)}
 .rail-scroll.reordering .rail-item:not(.dragging):not(.rail-all){opacity:.5}
-.rail-item.on{
-  background:color-mix(in srgb,var(--c) 15%,transparent);
-  box-shadow:inset 0 0 0 1.2px color-mix(in srgb,var(--c) 38%,transparent);
-}
+.rail-item.on{background:color-mix(in srgb,var(--c) 16%,transparent)}
 /* 오른쪽 액센트 바 — 레일의 오른쪽 경계(right: 0)에 붙는 짧은 세로 막대. 아이템(39px)의 오른쪽 끝에서 6.5px 더 가면 레일 52px 경계와 맞는다 */
 .rail-item.on::before{
   content:""; position:absolute; left:auto; right:-6.5px; top:50%; transform:translateY(-50%);
@@ -65,13 +62,11 @@
   font-size:12px; font-weight:800; line-height:1;
   background:color-mix(in srgb,var(--c) 20%,var(--rail-bg));
   color:color-mix(in srgb,var(--c) 70%,var(--ink));
-  /* 1px 레일 배경 틈 + 라이버 고유 컬러 링 */
-  box-shadow:0 0 0 1px var(--rail-bg), 0 0 0 3px var(--c);
-  transition:box-shadow .15s ease, transform .12s ease;
+  /* 컬러 윤곽선 없이 — 고른 채널에만 얇은 고유 컬러 링 */
+  transition:box-shadow 180ms var(--spring-tight), transform 180ms var(--spring-tight);
 }
 .rail-item.on .rail-av{
-  box-shadow:0 0 0 1px var(--rail-bg), 0 0 0 3.6px var(--c),
-    0 0 10px color-mix(in srgb,var(--c) 45%,transparent);
+  box-shadow:0 0 0 1.5px var(--rail-bg), 0 0 0 3px var(--c);
 }
 .rail-av img{
   position:relative; z-index:1; width:100%; height:100%; object-fit:cover; display:block;
@@ -83,9 +78,7 @@
 .rail-av-all{background:var(--rail-btn); color:var(--rail-ic); box-shadow:none}
 .rail-av-all svg{width:15px; height:15px; display:block; fill:currentColor}
 .rail-item.rail-all{--c:var(--accent)}
-.rail-item.rail-all.on .rail-av-all{
-  box-shadow:inset 0 0 0 1.2px color-mix(in srgb,var(--accent) 40%,transparent);
-}
+.rail-item.rail-all.on .rail-av-all{box-shadow:none;color:var(--ink)}
 
 /* 라이브 중 빨간 점 */
 .rail-live{
@@ -119,14 +112,13 @@
   font-size:12px; font-weight:800; line-height:1; --c:#64C8F0;
   background:color-mix(in srgb,var(--c) 20%,var(--bg));
   color:color-mix(in srgb,var(--c) 70%,var(--ink));
-  box-shadow:0 0 0 1px var(--bg), 0 0 0 3px var(--c);
 }
 .brand-rail-av img{
   position:relative; z-index:1; width:100%; height:100%; object-fit:cover; display:block;
   -webkit-user-drag:none; pointer-events:none;
 }
 .brand-rail-av .av-fb{position:absolute; inset:0; display:grid; place-items:center; font-style:normal; font-weight:800; line-height:1}
-.brand-rail-av.all{background:var(--rail-btn); color:var(--rail-ic); box-shadow:0 0 0 1px var(--bg), 0 0 0 3px var(--accent)}
+.brand-rail-av.all{background:var(--rail-btn); color:var(--rail-ic)}
 .brand-rail-av.all svg{width:15px; height:15px; display:block; fill:currentColor}
 .brand-rail-chev{
   width:13px; height:13px; display:block; fill:none; stroke:currentColor;
@@ -162,11 +154,7 @@ body.rail-on main.wrap{padding-left:calc(52px + 12px); padding-right:12px}
 /* 좁은 화면(390px)에서 52px 레일을 빼고도 달력 칸이 찌그러지지 않게 */
 @media (max-width:600px){
   body.rail-on .day-cell{padding:3px; border-radius:7px}
-  body.rail-on .day-cell.sched{
-    padding:3px 2px 3px 4.5px;
-    border-left-width:3px;
-    border-radius:7px;
-  }
+  body.rail-on .day-cell.sched{border-radius:7px}
   body.rail-on .day-num{gap:1px}
   body.rail-on .day-cell.sched .day-num{font-size:9.5px; gap:1px}
   body.rail-on .day-cell.today .day-num .d{padding:1px 3.5px; font-size:9.5px}
@@ -181,7 +169,7 @@ body.rail-on main.wrap{padding-left:calc(52px + 12px); padding-right:12px}
 
 /* 아주 좁은 화면(≤350px)에서는 달력 칸이 더 좁아져 「예정」 알약이 칸 밖으로 튀지 않게 */
 @media (max-width:350px){
-  body.rail-on .day-cell.sched{padding:3px 1px 3px 4px}
+  body.rail-on .day-cell.sched{padding:3px}
   body.rail-on .sched-tag{font-size:6px; padding:1px 1.5px; letter-spacing:-.04em}
   body.rail-on .cnt-badge.live{font-size:6px; padding:1px 2px; letter-spacing:-.02em}
 }

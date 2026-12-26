@@ -4,7 +4,7 @@
 
 import { SHORT_NAMES, TAB_NAMES } from '../core/constants.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
-import { GEAR_SVG, GLOBE_SVG, PLACEHOLDER, STAR_SVG, X_SVG } from '../core/icons.js';
+import { CHEV_R_SVG, EXT_SVG, GEAR_SVG, GLOBE_SVG, PLACEHOLDER, STAR_SVG, X_SVG, YT_SVG } from '../core/icons.js';
 import { normalizeBlocked, toggleLiveBlock, visibleLiveStreams } from '../core/live-block.js';
 import { setLiveNowIds } from '../core/live-now.js';
 import { isMineStation, stationYtIds } from '../core/live-station.js';
@@ -486,7 +486,7 @@ export function renderLiveStrip(){
       if (el.dataset.sig === sig0 && el.childElementCount) return;
       el.dataset.sig = sig0;
       el.innerHTML = `<span class="ls-lead"><i class="ls-dot"></i>LIVE</span>` +
-        `<button type="button" class="ls-pill ls-all" id="liveAllBtn">${LIVE.err ? '다시 시도' : '불러오는 중…'} ›</button>`;
+        `<button type="button" class="ls-pill ls-all" id="liveAllBtn">${LIVE.err ? '다시 시도' : '불러오는 중…'}<i class="ls-ar" aria-hidden="true">${CHEV_R_SVG}</i></button>`;
       const b = $('liveAllBtn');
       if (b) b.onclick = () => (LIVE.err ? loadLive(true) : openLiveSheet());
       return;
@@ -502,7 +502,7 @@ export function renderLiveStrip(){
       if (el.dataset.sig === 'fail' && el.childElementCount) return;
       el.dataset.sig = 'fail';
       el.innerHTML = `<span class="ls-lead"><i class="ls-dot"></i>LIVE</span>` +
-        `<button type="button" class="ls-pill ls-all" id="liveAllBtn">다시 시도 ›</button>`;
+        `<button type="button" class="ls-pill ls-all" id="liveAllBtn">다시 시도<i class="ls-ar" aria-hidden="true">${CHEV_R_SVG}</i></button>`;
       const b = $('liveAllBtn');
       if (b) b.onclick = () => loadLive(true);
       return;
@@ -542,7 +542,7 @@ export function renderLiveStrip(){
     el.dataset.sig = sig;
 
     el.innerHTML = lead + `<div class="ls-scroll">${empty}${pills.join('')}</div>` +
-      `<button type="button" class="ls-pill ls-all" id="liveAllBtn" aria-label="생방 전체 보기">전체 ›</button>`;
+      `<button type="button" class="ls-pill ls-all" id="liveAllBtn" aria-label="생방 전체 보기">전체<i class="ls-ar" aria-hidden="true">${CHEV_R_SVG}</i></button>`;
 
     el.querySelectorAll('.ls-pill[data-lv]').forEach(b => {
       b.onclick = () => {
@@ -565,10 +565,14 @@ function allLiveItems(){
   }
 
 function liveOpenLabel(item){
-    if (!liveIsExternal(item)) return '▶ 유튜브에서 보기';
-    if (item.src === 'twitcasting') return '▶ 트위캐스에서 보기';
-    if (item.src === 'twitch') return '▶ 트위치에서 보기';
-    return '▶ 외부 링크에서 보기';
+    if (!liveIsExternal(item)) return '유튜브에서 보기';
+    if (item.src === 'twitcasting') return '트위캐스에서 보기';
+    if (item.src === 'twitch') return '트위치에서 보기';
+    return '외부 링크에서 보기';
+  }
+
+function liveOpenIcon(item){
+    return liveIsExternal(item) ? EXT_SVG : YT_SVG;
   }
 
 function openLivePreview(item){
@@ -584,7 +588,7 @@ function openLivePreview(item){
         `<img src="${esc(safeImgUrl(img))}" data-fallback="${PLACEHOLDER}" alt=""></a>` +
       `<div class="lp-title">${esc(item.title || '제목 없음')}</div>` +
       `<div class="lp-sub">${esc(nm)} · ${esc(liveWhen(item))}${v ? ` · <b class="v">${esc(v)}명</b> 시청` : ''}</div>` +
-      `<a class="lp-open" href="${esc(href)}" target="_blank" rel="noopener">${esc(liveOpenLabel(item))}</a>` +
+      `<a class="lp-open" href="${esc(href)}" target="_blank" rel="noopener">${liveOpenIcon(item)}<span>${esc(liveOpenLabel(item))}</span></a>` +
       `<button type="button" class="lp-all" id="lpAll">생방 전체 보기</button>`;
     sheetBack.classList.add('open');
     $('closeSheet').onclick = closeSheet;

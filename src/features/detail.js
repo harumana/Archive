@@ -4,7 +4,7 @@
 
 import { CAT_LABEL, KIND_LABEL } from '../core/constants.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
-import { BM_SVG, CK_SVG, ED_SVG, EXT_SVG, PLACEHOLDER, STAR_SVG, YT_SVG, X_SVG } from '../core/icons.js';
+import { BM_SVG, CK_SVG, ED_SVG, EXT_SVG, LIST_SVG, PLACEHOLDER, PLAY_SVG, PLUS_SVG, QUOTE_SVG, STAR_SVG, YT_SVG, X_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { esc, fmtClock, fmtDur, fmtTime, isExternalManual, isYtUrl, parseSegTime, parseTsSeconds, playableVideoId, ytUrlOf } from '../core/utils/format.js';
@@ -21,6 +21,7 @@ import { chLabel, chObj, isUpcoming } from '../services/channel-model.js';
 import { deleteCustomVideo } from '../services/custom-videos.js';
 import { scheduleSync } from '../services/drive.js';
 import { getMemo, getTs, isPrivateItem, isStar, isTodo, isWatched, memoShotsOf, privateBadgeHtml, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
+import { addToList, createPlaylist, customLists, isInList, loadPlaylists, playlistExists, playlistName, removeFromList } from '../services/playlists.js';
 import { parseScheduleLink, scheduleFormPayload, scheduleLinkHint, scheduleLinkOf, SCHED_SUMMARY_MAX, SCHED_TITLE_MAX } from '../core/schedule-edit.js';
 import { fac2rsBadgeHtml, fac2rsMembersOfItem } from '../core/fac2rs.js';
 import { stripScrapTitlePrefix } from '../services/scrap-title.js';
@@ -252,9 +253,103 @@ function isTextMemoScrap(it){
     return true;
   }
 
+/* ── 상세 시트: 내 목록(재생목록) 담기 패널 ───────────────── */
+
+function detailPlIds(){
+    return ['later', 'star'].concat(customLists().map(l => l.id)).filter(playlistExists);
+  }
+
+/** 상세 시트 '담을 목록' 칩 HTML — 기본 목록 2개 + 내 목록 + 새 목록. */
+export function detailPlaylistChipsHtml(key){
+    return detailPlIds().map(id => {
+      const on = isInList(id, key);
+      return `<button type="button" class="dt-pl-chip${on ? ' on' : ''}" data-dpl="${esc(id)}" aria-pressed="${on ? 'true' : 'false'}">${esc(playlistName(id))}</button>`;
+    }).join('') +
+      `<button type="button" class="dt-pl-chip is-new" id="detailPlNewBtn">${PLUS_SVG}<span>새 목록</span></button>`;
+  }
+
+export function detailPlaylistPanelHtml(it, open){
+    return `<div class="dt-pl" id="detailPlPanel"${open ? '' : ' hidden'}>` +
+      `<div class="dt-pl-head"><span>담을 목록</span><em>여러 개 선택</em></div>` +
+      `<div class="dt-pl-chips" id="detailPlChips">${detailPlaylistChipsHtml('v:' + it.id)}</div>` +
+      `<div class="dt-pl-new" id="detailPlNew" hidden>` +
+        `<input type="text" id="detailPlNewIn" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="새 목록 이름">` +
+        `<button type="button" id="detailPlNewOk">만들기</button>` +
+      `</div>` +
+    `</div>`;
+  }
+
+function bindDetailPlaylist(it){
+    const btn = $('plListBtn');
+    const panel = $('detailPlPanel');
+    const chips = $('detailPlChips');
+    if (!btn || !panel || !chips) return;
+    const key = 'v:' + it.id;
+    /* 칩 토글은 상세 시트를 다시 그리지 않는다 — 재생 중인 hero/구간 플레이어를 건드리지 않도록. */
+    const syncRowButtons = () => {
+      const t = $('todoBtn'), st = $('starBtn');
+      if (t) { const on = isInList('later', key); t.classList.toggle('todo-on', on); t.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      if (st) { const on = isInList('star', key); st.classList.toggle('star-on', on); st.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      btn.classList.toggle('list-on', customLists().some(l => isInList(l.id, key)));
+    };
+    const toggleChip = b => {
+      const id = b.dataset.dpl;
+      const name = playlistName(id) || '목록';
+      if (isInList(id, key)) removeFromList(id, key); else addToList(id, key);
+      const now = isInList(id, key);
+      b.classList.toggle('on', now);
+      b.setAttribute('aria-pressed', now ? 'true' : 'false');
+      syncRowButtons();
+      requestRender();
+      toast(now ? `${name}에 담았어요` : `${name}에서 뺐어요`);
+    };
+    const bindChips = () => {
+      chips.querySelectorAll('[data-dpl]').forEach(b => { b.onclick = () => toggleChip(b); });
+      const nb = $('detailPlNewBtn');
+      if (nb) nb.onclick = () => {
+        const box = $('detailPlNew');
+        if (!box) return;
+        box.hidden = false;
+        const inp = $('detailPlNewIn');
+        if (inp) { inp.value = ''; inp.focus(); }
+      };
+    };
+    const repaintChips = () => { chips.innerHTML = detailPlaylistChipsHtml(key); bindChips(); };
+    const createNow = () => {
+      const inp = $('detailPlNewIn');
+      const name = (inp && inp.value.trim()) || '';
+      if (!name) { if (inp) inp.focus(); return; }
+      const l = createPlaylist(name);
+      if (!l) return;
+      addToList(l.id, key);
+      const box = $('detailPlNew');
+      if (box) box.hidden = true;
+      syncRowButtons();
+      repaintChips();
+      requestRender();
+      toast(`${l.name}에 담았어요`);
+    };
+    bindChips();
+    const okBtn = $('detailPlNewOk');
+    if (okBtn) okBtn.onclick = createNow;
+    const newIn = $('detailPlNewIn');
+    if (newIn) newIn.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); createNow(); } });
+
+    btn.onclick = () => {
+      const willOpen = panel.hidden;
+      S.detailPlOpenId = willOpen ? it.id : '';
+      panel.hidden = !willOpen;
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      btn.classList.toggle('is-on', willOpen);
+      if (willOpen) repaintChips();
+    };
+  }
+
 export function openDetail(it){
     if (S.tagEditOpenId && S.tagEditOpenId !== it.id) S.tagEditOpenId = '';
+    if (S.detailPlOpenId && S.detailPlOpenId !== it.id) S.detailPlOpenId = '';
     S.detailOpenId = it.id;
+    loadPlaylists();
 
     const sameSeg = !!(segState.player && segState.itemId === it.id);
     const reopenSeg = sameSeg && segState.open;
@@ -299,7 +394,7 @@ export function openDetail(it){
         `<img src="${esc(safeImgUrl(src))}" alt=""${isTweetImg(src) ? ' referrerpolicy="no-referrer" data-full="' + esc(safeImgUrl(twFull[i + 1] || src)) + '"' : ''}>`).join('') + `</div>`;
     }
     if (it.tweet && it.tweet.quote) {
-      h += `<div class="dt-quote">↪ <b>@${esc(it.tweet.quote.handle || '')}</b> ${esc(tweetFirstLine(it.tweet.quote.text, 120))}</div>`;
+      h += `<div class="dt-quote">${QUOTE_SVG}<b>@${esc(it.tweet.quote.handle || '')}</b> ${esc(tweetFirstLine(it.tweet.quote.text, 120))}</div>`;
     }
     h += `<h3 class="sheet-title">${esc(titleShown)}</h3>`;
     if (it.title && mainTitle && mainTitle !== it.title) h += `<p class="sheet-rawtitle">${esc(it.title)}</p>`;
@@ -340,6 +435,9 @@ export function openDetail(it){
     }
     bottomParts += `<button type="button" class="btn-watch state${star ? ' star-on' : ''}" id="starBtn" title="즐겨찾기" aria-label="즐겨찾기 별" aria-pressed="${star ? 'true' : 'false'}">${STAR_SVG}</button>`;
     if (!isMemo) {
+      const inList = customLists().some(l => isInList(l.id, 'v:' + it.id));
+      const plOpen = S.detailPlOpenId === it.id;
+      bottomParts += `<button type="button" class="btn-watch state pl-list${inList ? ' list-on' : ''}${plOpen ? ' is-on' : ''}" id="plListBtn" title="내 목록에 담기" aria-label="내 목록에 담기" aria-expanded="${plOpen ? 'true' : 'false'}" aria-controls="detailPlPanel">${LIST_SVG}</button>`;
       bottomParts += `<button type="button" class="btn-watch state${watched ? ' done-on' : ''}" id="watchBtn" title="시청 완료" aria-label="시청 완료" aria-pressed="${watched ? 'true' : 'false'}">${CK_SVG}</button>`;
     }
     bottomParts += `</div>`;
@@ -349,6 +447,7 @@ export function openDetail(it){
       `<div class="act-row bottom">${bottomParts}</div>` +
       `</div>`;
 
+    if (!isMemo) h += detailPlaylistPanelHtml(it, S.detailPlOpenId === it.id);
     if (playId) h += segPanelHtml();
     if (!it.isCustom) h += `<div id="sumSection">${summarySectionHtml(it)}</div>`;
 
@@ -356,7 +455,7 @@ export function openDetail(it){
       const sec = parseTsSeconds(tok);
       if (sec == null || !ytUrl || it.isCustom || !isYtUrl(ytUrl)) return `<span class="ts-chip">${esc(tok)}</span>`;
       const sep = ytUrl.includes('?') ? '&' : '?';
-      return `<a class="ts-chip" href="${esc(safeUrl(ytUrl + sep + 't=' + sec))}" target="_blank" rel="noopener"><span>▶</span>${esc(tok)}</a>`;
+      return `<a class="ts-chip" href="${esc(safeUrl(ytUrl + sep + 't=' + sec))}" target="_blank" rel="noopener"><span class="ts-play" aria-hidden="true">${PLAY_SVG}</span>${esc(tok)}</a>`;
     }).join('');
 
     const hasNote = !!(memo || tsVal);
@@ -369,8 +468,8 @@ export function openDetail(it){
 
     const quickStyle = it.isCustom && it.kind === 'memo' ? 'display:none' : (hasNote ? 'display:none' : 'display:flex');
     h += `<div id="noteQuickRow" class="note-quick" style="${quickStyle}">` +
-      `<button type="button" class="tool-btn" id="openMemoBtn">+ 한줄 후기</button>` +
-      `<button type="button" class="tool-btn" id="openTsBtn">+ 하이라이트</button>` +
+      `<button type="button" class="tool-btn" id="openMemoBtn">${PLUS_SVG}<span>한줄 후기</span></button>` +
+      `<button type="button" class="tool-btn" id="openTsBtn">${PLUS_SVG}<span>하이라이트</span></button>` +
       `</div>`;
 
     h += `<div id="noteEditBox" class="note-box" style="display:none">` +
@@ -412,6 +511,7 @@ export function openDetail(it){
     const todoBtnEl = $('todoBtn');
     if (todoBtnEl) todoBtnEl.onclick = () => { toggleTodo(it.id); openDetail(it); requestRender(); };
     $('starBtn').onclick = () => { toggleStar(it.id); openDetail(it); requestRender(); };
+    bindDetailPlaylist(it);
 
     const ytOpenBtn = $('ytOpenBtn');
     if (ytOpenBtn) ytOpenBtn.addEventListener('click', () => {

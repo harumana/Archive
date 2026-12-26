@@ -4,7 +4,7 @@
 
 import { $, seriesBox, sheetEl } from '../core/dom.js';
 import { closeFloating, openFloating } from '../core/floating.js';
-import { LIKE_ON_SVG, LIKE_SVG, PLAY_SVG, SEARCH_SVG, SHUF_SVG } from '../core/icons.js';
+import { CHEV_D_SVG, LIKE_ON_SVG, LIKE_SVG, PLAY_SVG, SEARCH_SVG, SHUF_SVG, X_SVG } from '../core/icons.js';
 import { rollDigits } from '../core/roll-digits.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
@@ -154,7 +154,7 @@ export function renderSetlistBrowse(){
     const sort = S.slSort || (S.slSort = (() => { try { return store.getItem('bg_sl_sort') || 'recent'; } catch (e) { return 'recent'; } })());
     const sortHtml =
           `<span class="slg-sort-wrap" id="slgSortWrap">` +
-            `<button type="button" id="slgSortBtn" class="sr-sort-sel" aria-haspopup="listbox" aria-expanded="false">${sort === 'name' ? '가나다순' : (sort === 'count' ? '많이 부른 순' : '최신순')} ▾</button>` +
+            `<button type="button" id="slgSortBtn" class="sr-sort-sel" aria-haspopup="listbox" aria-expanded="false">${sort === 'name' ? '가나다순' : (sort === 'count' ? '많이 부른 순' : '최신순')}<i class="sort-ar" aria-hidden="true">${CHEV_D_SVG}</i></button>` +
             `<div class="sr-sort-menu" id="slgSortMenu" role="listbox" hidden>` +
               `<button type="button" class="sr-sort-opt${sort === 'recent' ? ' on' : ''}" data-slsort="recent">최신순</button>` +
               `<button type="button" class="sr-sort-opt${sort === 'name' ? ' on' : ''}" data-slsort="name">가나다순</button>` +
@@ -163,7 +163,7 @@ export function renderSetlistBrowse(){
           `</span>`;
     const showSlSearch = !!(S.slSearchOpen || '');
     const qChip = !showSlSearch && (S.slq || '').trim()
-      ? `<button type="button" class="slg-qchip" id="slgQChip" aria-label="검색어 지우기">“${esc((S.slq || '').trim())}”<b aria-hidden="true">×</b></button>`
+      ? `<button type="button" class="slg-qchip" id="slgQChip" aria-label="검색어 지우기">“${esc((S.slq || '').trim())}”<b aria-hidden="true">${X_SVG}</b></button>`
       : '';
     box.innerHTML =
         `<div class="slg-tools" id="slgTools"${showSlSearch ? '' : ' hidden'}>` +
@@ -404,7 +404,8 @@ function renderSlgList(){
           /* 저장한 곡만 보기 중이면 고른 곡이 목록에서 빠지므로 다시 그린다 */
           if (likedOn) { renderSlgList(); return; }
           b.classList.toggle('on', likedNow);
-          b.textContent = likedNow ? '♥' : '♡';
+          b.innerHTML = likedNow ? LIKE_ON_SVG : LIKE_SVG;
+          b.setAttribute('aria-pressed', likedNow ? 'true' : 'false');
           b.classList.remove('is-pop', 'is-unpop');
           void b.offsetWidth;
           b.classList.add(likedNow ? 'is-pop' : 'is-unpop');
@@ -481,7 +482,7 @@ function slgPerfRowHtml(p, ctx){
           `<span class="slg-pb">${esc(bt)}</span>` +
         `</span>` +
       `</button>` +
-      `<button type="button" class="sl-like-btn${liked ? ' on' : ''}" data-like-perf="1" data-vid="${esc(p.vid)}" data-start="${p.start}" data-end="${p.end == null ? '' : p.end}" data-title="${esc(p.title)}" data-orig="${esc(p.orig || '')}" data-bt="${esc(bt)}" data-date="${esc(p.date || '')}" aria-label="저장한 곡">${liked ? '♥' : '♡'}</button>` +
+      `<button type="button" class="sl-like-btn${liked ? ' on' : ''}" data-like-perf="1" data-vid="${esc(p.vid)}" data-start="${p.start}" data-end="${p.end == null ? '' : p.end}" data-title="${esc(p.title)}" data-orig="${esc(p.orig || '')}" data-bt="${esc(bt)}" data-date="${esc(p.date || '')}" aria-label="저장한 곡" aria-pressed="${liked ? 'true' : 'false'}">${liked ? LIKE_ON_SVG : LIKE_SVG}</button>` +
     `</div>`;
   }
 

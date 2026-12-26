@@ -43,7 +43,7 @@ function settingsSectionsHtml(prevOpen){
     const up = (S.manifest && S.manifest.updated) || '';
 
     const presetBody =
-      `<p class="set-desc">니지산지 8명 기본 채널 목록이에요. 숨겨도 켜 둔 채널·시청 기록은 이 기기에 그대로 남아요. 채널을 켜고 끌 때는 라이버 줄 <b>⋯</b>을 눌러요.</p>` +
+      `<p class="set-desc">니지산지 8명 기본 채널 목록이에요. 숨겨도 켜 둔 채널·시청 기록은 이 기기에 그대로 남아요. 채널을 켜고 끌 때는 라이버 줄의 편집 버튼을 눌러요.</p>` +
       (builtinEnabled()
         ? `<button type="button" class="btn-sec set-hide" id="presetOff">기본 채널 화면에서 숨기기</button>`
         : `<button type="button" class="btn-sec" id="presetOn" style="width:100%">기본 채널 다시 보이기</button>`);
@@ -51,7 +51,7 @@ function settingsSectionsHtml(prevOpen){
     const driveBody =
       `<p class="set-desc">내 구글 계정에 채널 목록·별칭·색·순서·시청 체크·한줄 후기·보관함 링크·설정을 자동 저장해요. 다른 기기에서 같은 계정으로 연결하면 그대로 복원되고, <b>이 기기에 있는 기록은 지우지 않고 합칩니다</b>. (영상 목록은 용량이 커서 저장하지 않고 다시 받아요)</p>` +
       (driveConnected()
-        ? `<div class="drive-state"><b>● 연결됨</b><small>${syncState.lastSaved ? esc(fmtUpdated(new Date(syncState.lastSaved).toISOString())) + ' 저장' : '곧 첫 저장'}</small></div>` +
+        ? `<div class="drive-state"><b><i class="drive-dot" aria-hidden="true"></i>연결됨</b><small>${syncState.lastSaved ? esc(fmtUpdated(new Date(syncState.lastSaved).toISOString())) + ' 저장' : '곧 첫 저장'}</small></div>` +
           `<div class="cc-ask" style="margin-top:8px"><button type="button" class="cc-btn yes" id="driveNow">지금 동기화</button><button type="button" class="cc-btn no" id="driveOff">연결 해제</button></div>`
         : `<button type="button" class="btn-primary" id="driveOn" style="display:block;width:100%;text-align:center">구글 계정으로 연결</button>`) +
       `<div class="cc-msg" id="driveMsg">${esc(syncState.err || syncState.note || '')}</div>`;
@@ -67,7 +67,7 @@ function settingsSectionsHtml(prevOpen){
       `<div class="share-row"><input id="shareUrl" readonly value="${esc(shareUrl())}"><button type="button" id="shareCopy">링크 복사</button></div>` +
       `<button type="button" class="btn-sec" id="shareNative" style="display:none">공유하기</button>` +
       `<div class="ss-div"></div>` +
-      `<p class="set-desc">체크·찜·★·한줄 후기·별칭·순서·태그·보관함 링크·직접 추가한 일정을 파일로 내보내거나 다시 불러와요. 기존 미니앱에서 내보낸 archive-backup 파일도 복원돼요.</p>` +
+      `<p class="set-desc">체크·찜·별표·한줄 후기·별칭·순서·태그·보관함 링크·직접 추가한 일정을 파일로 내보내거나 다시 불러와요. 기존 미니앱에서 내보낸 archive-backup 파일도 복원돼요.</p>` +
       `<a class="btn-primary" id="exportBtn" style="display:block;text-align:center" download="archive-backup-${TODAY}.json">JSON 파일로 백업 내보내기</a>` +
       `<label class="btn-sec" for="importFile">백업 파일에서 복원하기</label>` +
       `<input type="file" id="importFile" accept="application/json,.json" style="display:none">` +

@@ -3,6 +3,7 @@
  */
 
 import { $, seriesBox } from '../core/dom.js';
+import { CHECK_SVG, CHEV_D_SVG, STAR_SVG } from '../core/icons.js';
 import { closeFloating, openFloating } from '../core/floating.js';
 import { S } from '../core/store.js';
 import { esc } from '../core/utils/format.js';
@@ -74,8 +75,8 @@ function renderSeries(){
       html += `<div class="sr-head" data-skey="${esc(g.key)}">`;
       html += `<button type="button" class="sr-pin${favs.has(g.key) ? ' on' : ''}" data-sfav="${esc(g.key)}" aria-label="시리즈 고정" aria-pressed="${favs.has(g.key) ? 'true' : 'false'}">${pinIcon(favs.has(g.key))}</button>`;
       html += `<span class="sr-title">${esc(shortName(ch))} · ${esc(g.title)}</span>`;
-      if (starCnt > 0) html += `<span class="sr-star-cnt">★ ${starCnt}</span>`;
-      html += `<span class="sr-meta">${doneCnt}/${eps.length}화 ${isOpen ? '▴' : '▾'}</span>`;
+      if (starCnt > 0) html += `<span class="sr-star-cnt">${STAR_SVG}<span>${starCnt}</span></span>`;
+      html += `<span class="sr-meta tabular">${doneCnt}/${eps.length}화 <i class="sr-chev${isOpen ? ' up' : ''}" aria-hidden="true">${CHEV_D_SVG}</i></span>`;
       html += `</div>`;
       html += `<div class="sr-bar"><div class="sr-fill" style="width:${pct}%"></div></div>`;
       if (isOpen) {
@@ -83,10 +84,10 @@ function renderSeries(){
           const w = isWatched(ep.id);
           const st = isStar(ep.id);
           return `<div class="sr-ep${w ? ' done' : ''}" data-vid="${esc(ep.id)}">` +
-            `<button type="button" class="sr-ep-star${st ? ' on' : ''}" data-srstar="${esc(ep.id)}" aria-label="즐겨찾기 토글" aria-pressed="${st ? 'true' : 'false'}">${st ? '★' : '☆'}</button>` +
+            `<button type="button" class="sr-ep-star${st ? ' on' : ''}" data-srstar="${esc(ep.id)}" aria-label="즐겨찾기 토글" aria-pressed="${st ? 'true' : 'false'}">${STAR_SVG}</button>` +
             `<span class="sr-ep-t">${esc(itemTitle(ep))}</span>` +
-            `<span class="sr-ep-d">${esc((ep.date || '').replace(/-/g, '').slice(2))}</span>` +
-            `<button type="button" class="sr-ep-chk${w ? ' on' : ''}" data-srchk="${esc(ep.id)}" aria-label="시청 완료 토글" aria-pressed="${w ? 'true' : 'false'}">${w ? '✓' : ''}</button>` +
+            `<span class="sr-ep-d tabular">${esc((ep.date || '').replace(/-/g, '').slice(2))}</span>` +
+            `<button type="button" class="sr-ep-chk${w ? ' on' : ''}" data-srchk="${esc(ep.id)}" aria-label="시청 완료 토글" aria-pressed="${w ? 'true' : 'false'}">${CHECK_SVG}</button>` +
             `</div>`;
         }).join('') + `</div>`;
       }
@@ -95,15 +96,15 @@ function renderSeries(){
     }).join('');
 
     const sortLabels = {recent: '최신순', count: '편수 많은 순', remain: '미시청 남은 순', name: '가나다순'};
-    const sortArrows = sortDir === 'asc' ? '↑' : '↓';
+    const sortAr = desc => `<i class="sort-ar${sortDir === 'asc' ? ' up' : ''}" aria-hidden="true">${CHEV_D_SVG}</i>`;
     const sBtn = $('seriesSortBtn'), sMenu = $('seriesSortMenu');
     if (sBtn && sMenu) {
-      sBtn.textContent = `${sortLabels[sortBy] || '최신순'} ${sortArrows}`;
+      sBtn.innerHTML = `${sortLabels[sortBy] || '최신순'}${sortAr()}`;
       sMenu.querySelectorAll('[data-ssort]').forEach(opt => {
         const k = opt.dataset.ssort;
         const active = k === sortBy;
         opt.classList.toggle('on', active);
-        opt.textContent = active ? `${sortLabels[k]} ${sortArrows}` : sortLabels[k];
+        opt.innerHTML = active ? `${sortLabels[k]}${sortAr()}` : sortLabels[k];
         opt.onclick = e => {
           e.stopPropagation();
           if (k === sortBy) {

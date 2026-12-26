@@ -4,6 +4,7 @@
 
 import { CAT_LABEL } from '../core/constants.js';
 import { $, epListEl } from '../core/dom.js';
+import { FOLDER_SVG, PLUS_SVG, REFRESH_SVG, X_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { TODAY, esc, pad2 } from '../core/utils/format.js';
 import { openAddChannelSheet } from './channels.js';
@@ -13,10 +14,10 @@ import { store } from '../core/storage.js';
 export function renderEmptyHome(){
     epListEl.innerHTML =
       `<div class="home-empty">` +
-        `<div class="he-emoji">🗂️</div>` +
+        `<div class="he-emoji">${FOLDER_SVG}</div>` +
         `<b>아직 채널이 없어요</b>` +
         `<p>좋아하는 유튜버의 핸들(@name)이나 채널 주소를 넣으면<br>처음 영상부터 전체 기간이 이 달력에 차곡차곡 쌓여요.<br>추가한 채널은 내 브라우저와 내 구글 드라이브에만 저장돼요.</p>` +
-        `<button type="button" class="btn-primary" id="homeAdd" style="display:inline-flex;padding:10px 18px">＋ 채널 추가</button>` +
+        `<button type="button" class="btn-primary" id="homeAdd" style="display:inline-flex;padding:10px 18px">${PLUS_SVG}<span>채널 추가</span></button>` +
       `</div>`;
     const add = $('homeAdd');
     if (add) add.onclick = openAddChannelSheet;
@@ -77,7 +78,7 @@ export function syncMonthToday(tab){
       : S.curMonth === TODAY.slice(0, 7);
     legend.innerHTML = atNow
       ? `<span class="lg-today-now" aria-hidden="true"><i></i>오늘</span>`
-      : `<button type="button" class="lg-today on" id="monthTodayBtn" aria-label="오늘로 돌아오기" title="오늘로 돌아오기"><span class="lg-today-ico" aria-hidden="true">↺</span>오늘</button>`;
+      : `<button type="button" class="lg-today on" id="monthTodayBtn" aria-label="오늘로 돌아오기" title="오늘로 돌아오기"><span class="lg-today-ico" aria-hidden="true">${REFRESH_SVG}</span>오늘</button>`;
     const b = $('monthTodayBtn');
     if (b) b.onclick = gotoTodayInCalendar;
   }
@@ -98,7 +99,7 @@ export function renderActiveFilters(){
     if (S.curFilter === 'unwatched') chips.push(['未', 'watch']);
     else if (S.curFilter === 'watched') chips.push(['完', 'watch']);
     if (S.fTodo) chips.push(['보관함', 'todo']);
-    if (S.fStar) chips.push(['★', 'star']);
+    if (S.fStar) chips.push(['즐겨찾기', 'star']);
     if (S.doneOnly) chips.push(['요약만', 'done']);
     if (!S.showShorts) chips.push(['쇼츠·클립 숨김', 'shorts']);
     if (S.curCat !== 'all') chips.push([CAT_LABEL[S.curCat] || S.curCat, 'cat']);
@@ -108,7 +109,7 @@ export function renderActiveFilters(){
     if (!chips.length || drawerOpen) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false;
     el.innerHTML = chips.map(([label, key]) =>
-      `<button type="button" class="af-chip${key === 'star' ? ' heart' : ''}" data-af="${key}">${esc(label)}<i aria-hidden="true">×</i></button>`
+      `<button type="button" class="af-chip${key === 'star' ? ' heart' : ''}" data-af="${key}">${esc(label)}<i aria-hidden="true">${X_SVG}</i></button>`
     ).join('');
     el.querySelectorAll('[data-af]').forEach(b => {
       b.onclick = () => {

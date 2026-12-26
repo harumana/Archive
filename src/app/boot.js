@@ -7,6 +7,7 @@ import { bindEvents, initGestures, initSheetGestures } from './events.js';
 import { renderAll } from './render.js';
 import { APP_VERSION, OGU_CHANNEL_IDS, OGU_DEFAULT_FAV, PRESET_JJOO, PRESET_KEY, PRESET_OGU, SHORT_NAMES, TAB_NAMES } from '../core/constants.js';
 import { $, epListEl } from '../core/dom.js';
+import { CAL_SVG } from '../core/icons.js';
 import { builtinEnabled, enableBuiltin, presetChannelIds, presetPersonalIds } from '../core/presets.js';
 import { S } from '../core/store.js';
 import { setLoading, toast } from '../core/ui.js';
@@ -66,7 +67,7 @@ function showAuthGate(){
       gate.style.cssText = 'position:fixed;inset:0;z-index:9999;background:var(--bg,#0e1116);color:var(--ink,#f3f5f8);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;';
       gate.innerHTML =
         `<div style="max-width:340px;width:100%;background:var(--card,#181c24);border:1px solid var(--line,rgba(255,255,255,.08));border-radius:20px;padding:28px 22px;box-shadow:0 18px 44px rgba(0,0,0,.35)">` +
-          `<div style="font-size:28px;margin-bottom:8px">📅</div>` +
+          `<div class="auth-ic">${CAL_SVG}</div>` +
           `<h2 style="margin:0 0 8px;font-size:20px;font-weight:800">아카이브</h2>` +
           `<p style="margin:0 0 20px;font-size:13px;line-height:1.55;color:var(--ink2,#a8b0bd)">내 구글 드라이브에 채널·시청 체크·메모를 자동 저장해요.<br>구글 계정으로 로그인해 주세요.</p>` +
           `<button type="button" id="authGateBtn" class="btn-primary" style="width:100%;padding:13px 16px;font-size:14px;font-weight:700;border-radius:12px">구글 계정으로 시작하기</button>` +

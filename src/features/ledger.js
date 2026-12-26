@@ -3,6 +3,7 @@
  */
 
 import { $, sheetBack, sheetBody, sheetEl } from '../core/dom.js';
+import { CHEV_D_SVG, CHEV_L_SVG, CHEV_R_SVG, PLUS_SVG, REFRESH_SVG } from '../core/icons.js';
 import { LC } from '../core/ledger-core.js';
 import { rollNumber } from '../core/roll-number.js';
 import { S } from '../core/store.js';
@@ -250,7 +251,7 @@ function lgCommonBarHtml(){
     return `<button type="button" class="lg-commonbar${hot ? ' hot' : ''}" id="lgCommonBtn" aria-label="유닛 공통 분류하기">` +
       `<span class="lg-cb-box" aria-hidden="true">${LG_ICON_BOX}</span>` +
       `<span class="lg-cb-t"><b>유닛 공통 분류하기</b>${hot ? `<i class="lg-cb-n">${todo.length}</i>` : ''}<small>${esc(sub)}</small></span>` +
-      `<span class="lg-cb-go">${hot ? '열기' : '보기'} ›</span></button>`;
+      `<span class="lg-cb-go">${hot ? '열기' : '보기'}<i class="ic-ar" aria-hidden="true">${CHEV_R_SVG}</i></span></button>`;
   }
 
 function lgCommonCardHtml(e, done){
@@ -288,7 +289,7 @@ function lgCommonCardHtml(e, done){
         <span class="lg-cc-amt">${esc((e.kind === 'sale' ? '-' : '') + LC.money(amount, lgCur()))}</span>
       </div>
       <div class="lg-cc-title">${esc(e.title || '이름 없는 기록')}</div>
-      <div class="lg-cc-chips">${chips}<button type="button" class="lg-cc-chip more" data-ccmore="${esc(e.id)}">＋ 다른 라이버</button></div>
+      <div class="lg-cc-chips">${chips}<button type="button" class="lg-cc-chip more" data-ccmore="${esc(e.id)}">${PLUS_SVG}<span>다른 라이버</span></button></div>
       ${search}${man}
       <div class="lg-cc-foot">
         <div class="lg-cc-seg" role="group" aria-label="나누는 방법">
@@ -549,7 +550,7 @@ function lgDockHtml(v){
         <button type="button" data-lgview="chart" class="${v === 'chart' ? 'on' : ''}" aria-pressed="${v === 'chart'}" aria-label="통계 차트" title="통계 차트">${LG_ICON_CHART}</button>
         <button type="button" data-lgview="calendar" class="${v === 'calendar' ? 'on' : ''}" aria-pressed="${v === 'calendar'}" aria-label="달력 보기" title="달력 보기">${LG_ICON_CAL}</button>
       </div>
-      <button type="button" class="lg-fab" id="lgAddTop" aria-label="지출 추가" title="지출 추가">＋</button>
+      <button type="button" class="lg-fab" id="lgAddTop" aria-label="지출 추가" title="지출 추가">${PLUS_SVG}</button>
     </div>`;
   }
 
@@ -593,7 +594,7 @@ function lgChartHtml(){
 
     const donut = rows.length && total > 0
       ? lgDonutSvg(rows, total, other)
-      : `<div class="lg-donut-empty">${S.ledgerEntries.length ? '이 기간에 쓴 기록이 없어요' : '아직 기록이 없어요.<br>＋ 로 첫 지출을 넣어 보세요'}</div>`;
+      : `<div class="lg-donut-empty">${S.ledgerEntries.length ? '이 기간에 쓴 기록이 없어요' : '아직 기록이 없어요.<br><b class="ic-inline">' + PLUS_SVG + '</b>로 첫 지출을 넣어 보세요'}</div>`;
 
     lgChartShown = { cur: lgCur(), total };
     const head = L.byUnit ? '유닛별 지출' : '라이버별 지출';
@@ -607,7 +608,7 @@ function lgChartHtml(){
           <button type="button" data-lgperiod="year" class="${L.period === 'year' ? 'on' : ''}">올해</button>
           <button type="button" data-lgperiod="all" class="${L.period === 'all' ? 'on' : ''}">전체</button>
         </div>
-        <button type="button" class="lg-filter-btn${L.filterOpen ? ' on' : ''}" id="lgFilterBtn">필터${activeFilters ? `<i>${activeFilters}</i>` : ''}<span class="lg-far">▾</span></button>
+        <button type="button" class="lg-filter-btn${L.filterOpen ? ' on' : ''}" id="lgFilterBtn">필터${activeFilters ? `<i>${activeFilters}</i>` : ''}<span class="lg-far${L.filterOpen ? ' up' : ''}" aria-hidden="true">${CHEV_D_SVG}</span></button>
       </div>
       ${filterPanel}
       <div class="lg-card">
@@ -728,9 +729,9 @@ function lgRowHtml(r, total, otherTotal){
 function lgCalShellHtml(){
     return `<div class="lg-cal-sticky-scope"><div class="lg-cal-head">
         <div class="lg-mnav">
-          <button type="button" class="ym-btn" id="lgPrevM" aria-label="이전">‹</button>
+          <button type="button" class="ym-btn" id="lgPrevM" aria-label="이전">${CHEV_L_SVG}</button>
           <button type="button" class="lg-ym" id="lgYmBtn" aria-label="연·월 선택"><b id="lgYmLabel"></b></button>
-          <button type="button" class="ym-btn" id="lgNextM" aria-label="다음">›</button>
+          <button type="button" class="ym-btn" id="lgNextM" aria-label="다음">${CHEV_R_SVG}</button>
           <div class="seg zoom-pill lg-zoom" id="lgZoomSeg" role="group" aria-label="월 보기 · 연 보기">
             <button type="button" class="mode-btn" data-lgzoom="month" aria-pressed="true">月</button>
             <button type="button" class="mode-btn" data-lgzoom="year" aria-pressed="false">年</button>
@@ -779,7 +780,7 @@ export function renderLedgerCal(){
       const atNow = yearView ? year === TODAY.slice(0, 4) : ym === TODAY.slice(0, 7);
       todayLegend.innerHTML = atNow
         ? `<span class="lg-today-now" aria-hidden="true"><i></i>오늘</span>`
-        : `<button type="button" class="lg-today on" id="lgTodayBtn" aria-label="오늘로 돌아오기" title="오늘로 돌아오기"><span class="lg-today-ico" aria-hidden="true">↺</span>오늘</button>`;
+        : `<button type="button" class="lg-today on" id="lgTodayBtn" aria-label="오늘로 돌아오기" title="오늘로 돌아오기"><span class="lg-today-ico" aria-hidden="true">${REFRESH_SVG}</span>오늘</button>`;
     }
 
     const totalEl = $('lgCalTotal');
@@ -878,7 +879,7 @@ function lgYearHtml(year){
         const tip = `${Number(m)}월 ${d}일 · ${info ? info.count + '건 ' + LC.money(info.value, lgCur()) : '기록 없음'}`;
         cells += `<div class="${cls.join(' ')}" data-lgyday="${ds}" style="${shade(val)}" title="${esc(tip)}" aria-label="${esc(tip)}"></div>`;
       }
-      h += `<div class="gm-card"><div class="gm-title" data-lgym="${mk}" role="button" tabindex="0" aria-label="${year}년 ${m}월 달력 열기">${m}월<i class="gm-go" aria-hidden="true">›</i><span>${total ? esc(LC.shortAmount(total, lgCur())) : ''}</span></div><div class="gm-grid">${cells}</div></div>`;
+      h += `<div class="gm-card"><div class="gm-title" data-lgym="${mk}" role="button" tabindex="0" aria-label="${year}년 ${m}월 달력 열기">${m}월<i class="gm-go" aria-hidden="true">${CHEV_R_SVG}</i><span>${total ? esc(LC.shortAmount(total, lgCur())) : ''}</span></div><div class="gm-grid">${cells}</div></div>`;
     }
     h += '</div>';
     h += `<div class="grass-legend"><span>칸을 누르면 그날 지출 · 월 이름을 누르면 그 달 달력</span>` +
@@ -906,7 +907,7 @@ function lgDayHtml(){
     return `<div class="lg-day">
         <div class="lg-day-head"><b>${esc(label)}</b><span>${entries.length}건 · ${esc(lgMoney(sum))}</span></div>
         ${cards}
-        ${day ? `<button type="button" class="lg-add-date" data-lgadd="${esc(day)}">＋ 이 날짜에 지출 추가</button>` : ''}
+        ${day ? `<button type="button" class="lg-add-date" data-lgadd="${esc(day)}">${PLUS_SVG}<span>이 날짜에 지출 추가</span></button>` : ''}
       </div>`;
   }
 

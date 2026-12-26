@@ -4,6 +4,7 @@
 
 import { SHORT_NAMES } from '../core/constants.js';
 import { $, sheetBack, sheetBody, sheetEl } from '../core/dom.js';
+import { CHECK_SVG, PLUS_SVG, X_SVG } from '../core/icons.js';
 import { closeFloating, openFloating } from '../core/floating.js';
 import { LC } from '../core/ledger-core.js';
 import { S } from '../core/store.js';
@@ -220,14 +221,14 @@ export function openLedgerSheet(entry, presetDate){
             <input id="lgLvNewName" class="f-in sm" type="text" placeholder="라이버 이름">
             <input id="lgLvNewColor" type="color" value="${esc(paletteColor('new'))}" aria-label="라이버 색">
             <button type="button" id="lgLvNewSave" class="cc-btn yes">추가</button>
-            <button type="button" id="lgLvNewCancel" class="cc-btn">✕</button>
+            <button type="button" id="lgLvNewCancel" class="cc-btn" aria-label="취소">${X_SVG}</button>
           </div>
         </div>
 
         <div class="form-group"><label>카테고리</label>
           <div class="lg-chips" id="lgCatChips">
             ${catChips.map(c => `<button type="button" class="cpill ${d.category === c ? 'on' : ''}" data-cat-v="${esc(c)}">${esc(c)}</button>`).join('')}
-            <button type="button" class="cpill lg-chip-plus" data-chip-add="cat">＋</button>
+            <button type="button" class="cpill lg-chip-plus" data-chip-add="cat" aria-label="카테고리 추가">${PLUS_SVG}</button>
           </div>
           <div class="lg-chip-add" id="lgCatAdd" hidden><input class="f-in sm" id="lgCatAddIn" placeholder="카테고리 이름"><button type="button" class="cc-btn yes" data-chip-save="cat">추가</button></div>
         </div>
@@ -238,7 +239,7 @@ export function openLedgerSheet(entry, presetDate){
             <div class="form-group"><label>구매처 <span class="fg-opt">비워도 돼요</span></label>
               <div class="lg-chips" id="lgPlaceChips">
                 ${placeChips.map(c => `<button type="button" class="cpill ${d.place === c ? 'on' : ''}" data-place-v="${esc(c)}">${esc(c)}</button>`).join('')}
-                <button type="button" class="cpill lg-chip-plus" data-chip-add="place">＋</button>
+                <button type="button" class="cpill lg-chip-plus" data-chip-add="place" aria-label="구매처 추가">${PLUS_SVG}</button>
               </div>
               <input id="lgPlaceFree" class="f-in sm lg-place-free" type="text" list="lgPlaceList" autocomplete="off"
                 placeholder="직접 입력 (라쿠텐 · 메루카리 · 훗타운 …)" value="${placeChips.includes(d.place) ? '' : esc(d.place || '')}">
@@ -471,14 +472,14 @@ export function openLedgerSheet(entry, presetDate){
     function renderLvSel(){
       if (d.unassignedCommon) {
 
-        selBox.innerHTML = `<button type="button" class="cf-chip on" data-lv-common-off="1" style="--ch-c:var(--ink3)"><i class="dot" style="background:var(--ink3)"></i>${esc(d.commonUnit || '유닛')}<span class="x">✕</span></button><span class="cf-hint">차트의 유닛 공통 분류하기에서 나중에 나눠요</span>`;
+        selBox.innerHTML = `<button type="button" class="cf-chip on" data-lv-common-off="1" style="--ch-c:var(--ink3)"><i class="dot" style="background:var(--ink3)"></i>${esc(d.commonUnit || '유닛')}<span class="x">${X_SVG}</span></button><span class="cf-hint">차트의 유닛 공통 분류하기에서 나중에 나눠요</span>`;
         renderSplitUI();
         return;
       }
       selBox.innerHTML = d.livers.length
         ? d.livers.map(k => {
             const info = lgLiverInfo(k);
-            return `<button type="button" class="cf-chip on" data-lv-off="${esc(k)}" style="--ch-c:${esc(info.color)}"><i class="dot" style="background:${esc(info.color)}"></i>${esc(info.name)}<span class="x">✕</span></button>`;
+            return `<button type="button" class="cf-chip on" data-lv-off="${esc(k)}" style="--ch-c:${esc(info.color)}"><i class="dot" style="background:${esc(info.color)}"></i>${esc(info.name)}<span class="x">${X_SVG}</span></button>`;
           }).join('')
         : '<span class="cf-hint">아직 고르지 않았어요 (기타로 들어갑니다)</span>';
       renderSplitUI();
@@ -494,11 +495,11 @@ export function openLedgerSheet(entry, presetDate){
             return `<button type="button" class="lg-lv${on ? ' on' : ''}${c.commonUnit ? ' lg-lv-common' : ''}" data-lv="${esc(c.key)}"${c.commonUnit ? ` data-cu="${esc(c.commonUnit)}"` : ''}>
               <span class="lg-lv-av"><i style="background:${esc(c.color)}"></i>${c.avatar ? `<img src="${esc(safeImgUrl(c.avatar))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-imgerr="hide">` : ''}</span>
               <span class="lg-lv-nm">${esc(c.name)}${c.ja || c.sub ? `<small>${esc([c.ja, c.sub].filter(Boolean).join(' · '))}</small>` : ''}</span>
-              <span class="lg-lv-ck">${on ? '✓' : ''}</span>
+              <span class="lg-lv-ck">${on ? CHECK_SVG : ''}</span>
             </button>`;
           }).join('')
-        : `<div class="lg-lv-none">'${esc(q)}' 로 찾은 라이버가 없어요.<br>아래 <b>＋ 새 라이버</b>로 이름과 색을 직접 넣어 주세요.</div>`;
-      listBox.innerHTML = rows + '<button type="button" class="lg-lv-newbtn" id="lgLvNewToggle">＋ 새 라이버 이름·색으로 추가</button>';
+        : `<div class="lg-lv-none">'${esc(q)}' 로 찾은 라이버가 없어요.<br>아래 <b>새 라이버</b>로 이름과 색을 직접 넣어 주세요.</div>`;
+      listBox.innerHTML = rows + `<button type="button" class="lg-lv-newbtn" id="lgLvNewToggle">${PLUS_SVG}<span>새 라이버 이름·색으로 추가</span></button>`;
       const nbtn = $('lgLvNewToggle');
       if (nbtn) nbtn.onclick = () => {
         newBox.hidden = false;
@@ -714,13 +715,13 @@ export function openLedgerSheet(entry, presetDate){
         S.ledgerMeta.categories = (S.ledgerMeta.categories || []).concat(v).filter((x, i, a) => a.indexOf(x) === i);
         d.category = v;
         saveLedgerMeta(true);
-        catChipBox.innerHTML = lgCats().map(c => `<button type="button" class="cpill ${d.category === c ? 'on' : ''}" data-cat-v="${esc(c)}">${esc(c)}</button>`).join('') + '<button type="button" class="cpill lg-chip-plus" data-chip-add="cat">＋</button>';
+        catChipBox.innerHTML = lgCats().map(c => `<button type="button" class="cpill ${d.category === c ? 'on' : ''}" data-cat-v="${esc(c)}">${esc(c)}</button>`).join('') + '<button type="button" class="cpill lg-chip-plus" data-chip-add="cat" aria-label="카테고리 추가">${PLUS_SVG}</button>';
         $('lgCatAdd').hidden = true;
       } else {
         S.ledgerMeta.places = (S.ledgerMeta.places || []).concat(v).filter((x, i, a) => a.indexOf(x) === i);
         d.place = v;
         saveLedgerMeta(true);
-        placeChipBox.innerHTML = lgPlaces().map(c => `<button type="button" class="cpill ${d.place === c ? 'on' : ''}" data-place-v="${esc(c)}">${esc(c)}</button>`).join('') + '<button type="button" class="cpill lg-chip-plus" data-chip-add="place">＋</button>';
+        placeChipBox.innerHTML = lgPlaces().map(c => `<button type="button" class="cpill ${d.place === c ? 'on' : ''}" data-place-v="${esc(c)}">${esc(c)}</button>`).join('') + '<button type="button" class="cpill lg-chip-plus" data-chip-add="place" aria-label="구매처 추가">${PLUS_SVG}</button>';
         $('lgPlaceAdd').hidden = true;
       }
     }
@@ -857,7 +858,7 @@ export function openShipSheet(){
                   <b>${esc(e.title || '이름 없는 기록')}</b>
                   <small>${esc([who, e.orderNo ? '주문 ' + e.orderNo : ''].filter(Boolean).join(' · '))}</small>
                 </div>
-                <button type="button" class="cc-btn yes${e.arrived ? ' on' : ''}" data-ship-done="${esc(e.id)}">${e.arrived ? '도착 ✓' : '도착'}</button>
+                <button type="button" class="cc-btn yes${e.arrived ? ' on' : ''}" data-ship-done="${esc(e.id)}">${e.arrived ? `${CHECK_SVG}<span>도착</span>` : '도착'}</button>
               </div>`;
             }).join('')}
           </div>`).join('') : '<div class="page-empty">발송 예정월이 적힌 <b>수주 굿즈</b>가 아직 없어요.</div>') +

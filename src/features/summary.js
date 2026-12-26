@@ -2,7 +2,7 @@
  * Detail-sheet summary body: quote rendering, colour placement, and section HTML.
  */
 
-import { REQ_SVG } from '../core/icons.js';
+import { PLUS_SVG, REQ_SVG } from '../core/icons.js';
 import { quoteEdgeColors, splitQuotePair } from '../core/utils/color.js';
 import { esc } from '../core/utils/format.js';
 import { KANA_RE } from '../core/utils/text.js';
@@ -114,7 +114,7 @@ export function summarySectionHtml(it){
     let h = `<div class="note-box sum-box" id="sumBox">` +
       `<div class="sum-head"><span class="sum-label">방송 요약</span><span class="sum-tools">` +
       (it.ph ? '' : `<button type="button" class="sum-tool" id="pickleBtn" title="피클에게 이 방송 요약을 부탁하는 글을 복사">${REQ_SVG}<span>요청 복사</span></button>`) +
-      `<button type="button" class="sum-tool primary" id="sumEditBtn">${sum ? '요약 편집' : '＋ 요약 입력'}</button>` +
+      `<button type="button" class="sum-tool primary" id="sumEditBtn">${sum ? '요약 편집' : `${PLUS_SVG}<span>요약 입력</span>`}</button>` +
       `</span></div>`;
     const color = chObj(it).color;
     const body = sum ? summaryBodyHtml(sum, color) : '';
@@ -138,7 +138,6 @@ export function summarySectionHtml(it){
       `<button type="button" class="btn-mini" id="sumCancel">취소</button>` +
       (rec ? `<button type="button" class="btn-mini" id="sumClear">${hasOrigSum ? '원래 요약으로' : (pub ? '공용 요약으로' : '지우기')}</button>` : '') +
       `</div>` +
-      `<p class="sum-hint">저장하면 내 드라이브 archive-backup.json 의 summaries 에도 함께 담겨요.</p>` +
       `</div>`;
     return h;
   }

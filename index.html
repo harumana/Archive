@@ -34,7 +34,7 @@
 
 <div class="load-bar" id="loadBar"></div>
 
-<div class="ptr" id="ptr" aria-hidden="true"><span class="ptr-ic">↓</span><b>당겨서 새로고침</b></div>
+<div class="ptr" id="ptr" aria-hidden="true"><svg class="ptr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v13.6"/><path d="M6 13l6 6 6-6"/></svg><b>당겨서 새로고침</b></div>
 
 <header class="top">
   <div class="brand-bar">
@@ -62,9 +62,9 @@
     <div class="live-strip" id="liveStrip" hidden></div>
     <div class="cal-sticky-scope" id="calStickyScope">
     <div class="month-row">
-      <button type="button" class="ym-btn" id="prevM" aria-label="이전 달">‹</button>
+      <button type="button" class="ym-btn" id="prevM" aria-label="이전 달"><svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 6.2 8.7 12l5.8 5.8"/></svg></button>
       <button type="button" class="mlabel" id="monthLabel" aria-label="연·월 선택">2026.12</button>
-      <button type="button" class="ym-btn" id="nextM" aria-label="다음 달">›</button>
+      <button type="button" class="ym-btn" id="nextM" aria-label="다음 달"><svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.5 6.2l5.8 5.8-5.8 5.8"/></svg></button>
       <div class="seg zoom-pill" id="zoomPill" role="group" aria-label="월 보기 · 연 보기">
         <button type="button" class="mode-btn on" id="zoomMonth" aria-pressed="true">月</button>
         <button type="button" class="mode-btn" id="zoomYear" aria-pressed="false">年</button>
@@ -77,7 +77,7 @@
       <button type="button" class="tool-btn like-tool" id="toggleLikeSongsBtn" aria-label="저장한 곡만 보기" title="저장한 곡" aria-pressed="false" hidden></button>
       <div class="row-tools">
         <span class="sr-sort-wrap" id="seriesSortWrap" hidden>
-          <button type="button" id="seriesSortBtn" class="sr-sort-sel" aria-haspopup="listbox" aria-expanded="false">최신순 ↓</button>
+          <button type="button" id="seriesSortBtn" class="sr-sort-sel" aria-haspopup="listbox" aria-expanded="false">최신순<i class="sort-ar" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.2 9.4 12 15.2l5.8-5.8"/></svg></i></button>
           <div class="sr-sort-menu" id="seriesSortMenu" role="listbox" hidden>
             <button type="button" class="sr-sort-opt" data-ssort="recent">최신순</button>
             <button type="button" class="sr-sort-opt" data-ssort="count">편수 많은 순</button>

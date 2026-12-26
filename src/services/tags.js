@@ -3,6 +3,7 @@
  */
 
 import { CAT_LABEL, SHORT_NAMES, TAB_NAMES } from '../core/constants.js';
+import { X_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { esc } from '../core/utils/format.js';
 import { scheduleSync } from './drive.js';
@@ -245,7 +246,7 @@ export function tagEditBoxHtml(it, tags, isMine){
       return `<button type="button" class="tagchip${on ? ' on' : ''}" data-tag-base="${k}" aria-pressed="${on ? 'true' : 'false'}">${esc(CAT_LABEL[k])}</button>`;
     }).join('');
     const extraHtml = tags.filter(t => !BASE_KEY[t]).map(t =>
-      `<span class="tagchip extra">${esc(t)}<button type="button" class="tagchip-x" data-tag-del="${esc(t)}" aria-label="${esc(t)} 빼기">×</button></span>`
+      `<span class="tagchip extra">${esc(t)}<button type="button" class="tagchip-x" data-tag-del="${esc(t)}" aria-label="${esc(t)} 빼기">${X_SVG}</button></span>`
     ).join('');
     return `<div class="tag-edit-box" id="tagEditBox">` +
       `<h4>태그 수정 <small>${isMine ? '내가 고친 태그' : '자동 태그'}</small></h4>` +
