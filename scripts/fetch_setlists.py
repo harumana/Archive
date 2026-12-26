@@ -31,7 +31,7 @@
   HOLODEX_API_KEY=... python3 scripts/fetch_setlists.py --dry-run  # 확인만
   python3 scripts/fetch_setlists.py --recheck                       # 이미 저장된 세트리스트에 필터 재적용
 """
-import os, sys, json, glob, re, time, unicodedata, urllib.request, urllib.error
+import os, sys, json, glob, re, time, unicodedata, html, urllib.request, urllib.error
 from datetime import datetime, timezone, timedelta, date
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -860,6 +860,304 @@ def kaida_sync_due(sl, now=None):
         return True
 
 
+# ── 2434song.com 자동 연동 (v2.2.94) ────────────────────────────────────────
+# にじさんじ(元)新人男子 歌・ボイスまとめ(2434song.com)의 라이버별 配信内歌唱曲 표.
+# 평문 HTML(Cloudflare 없음) 표에서 `?t=초` 시작 시각만 읽는다 — end 는 없다.
+# 12시간에 한 번만 호출하고(kaida-music 과 같은 스로틀), 기존 행의 제목·orig·end 는
+# 절대 건드리지 않고 없는 방송·없는 곡만 안전하게 병합한다.
+SONG2434_MIN_INTERVAL_HOURS = 12
+SONG2434_TOL_SEC = 15
+SONG2434_SOURCES = {
+    'hibachi': {'url': 'https://2434song.com/uta/hibachiuta/', 'member': '緋八マナ'},
+    'sumeragi': {'url': 'https://2434song.com/uta/sumeragiuta/', 'member': '皇れお'},
+    'hanakagouta': {'url': 'https://2434song.com/uta/hanakagouta/', 'member': '花籠つばさ'},
+    'shirose': {'url': 'https://2434song.com/uta/shiroseuta/', 'member': '城瀬いすみ'},
+}
+_SONG2434_VID_RE = re.compile(r'(?:youtube\.com/(?:live/|watch\?v=|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})')
+_SONG2434_T_RE = re.compile(r'[?&](?:amp;)?t=(\d+)')
+_SONG2434_ROW_RE = re.compile(r'<tr\b[^>]*>(.*?)</tr>', re.S | re.I)
+_SONG2434_CELL_RE = re.compile(r'<(t[dh])\b([^>]*)>(.*?)</t[dh]>', re.S | re.I)
+_SONG2434_A_RE = re.compile(r'<a\b[^>]*href="([^"]*)"[^>]*>(.*?)</a>', re.S | re.I)
+_SONG2434_ROWSPAN_RE = re.compile(r'rowspan\s*=\s*"?(\d+)', re.I)
+_SONG2434_BR_RE = re.compile(r'<br\s*/?>', re.I)
+_SONG2434_TAG_RE = re.compile(r'<[^>]+>')
+_SONG2434_DATE_RE = re.compile(r'(\d{4})\.(\d{1,2})\.(\d{1,2})')
+
+
+def _s2434_text(fragment):
+    """HTML 조각 → 텍스트 (`<br>` 는 줄바꿈으로)."""
+    s = _SONG2434_BR_RE.sub('\n', str(fragment or ''))
+    s = html.unescape(_SONG2434_TAG_RE.sub('', s))
+    return '\n'.join(' '.join(line.split()) for line in s.split('\n')).strip()
+
+
+def _s2434_rows(html_text):
+    """2434song 표 → 행마다 [配信枠, 歌唱曲, コラボ, 備考] 4칸 (rowspan 적용, 헤더 행 제외)."""
+    out = []
+    for table in re.findall(r'<table\b[^>]*>.*?</table>', str(html_text or ''), re.S | re.I):
+        active = [None] * 4          # 칸마다 (내용, 남은 행 수)
+        for row_html in _SONG2434_ROW_RE.findall(table):
+            cells = _SONG2434_CELL_RE.findall(row_html)
+            if not cells or any(tag.lower() == 'th' for tag, _, _ in cells):
+                continue
+            col, vals = 0, [None] * 4
+            for _tag, attrs, content in cells:
+                while col < 4 and active[col] is not None:
+                    vals[col] = active[col][0]
+                    active[col] = (active[col][0], active[col][1] - 1)
+                    if active[col][1] <= 0:
+                        active[col] = None
+                    col += 1
+                if col >= 4:
+                    break
+                vals[col] = content
+                m = _SONG2434_ROWSPAN_RE.search(attrs)
+                rs = int(m.group(1)) if m else 1
+                if rs > 1:
+                    active[col] = (content, rs - 1)
+                col += 1
+            while col < 4:
+                if active[col] is not None:
+                    vals[col] = active[col][0]
+                    active[col] = (active[col][0], active[col][1] - 1)
+                    if active[col][1] <= 0:
+                        active[col] = None
+                col += 1
+            out.append(vals)
+    return out
+
+
+def parse_song2434_html(html_text):
+    """2434song.com 라이버 표 HTML → {videoId: {'d': 'YYYY-MM-DD', 'rows': [{title, orig, start}]}}.
+
+    `?t=초` 가 있는 행만 담는다 (start 만 제공·end 없음). 配信枠 칸에 링크가 없으면
+    곡 링크의 영상 ID 를 쓴다. 한 영상 안의 같은 (제목, 시작) 중복은 한 번만.
+    """
+    out = {}
+    seen = {}
+    for vals in _s2434_rows(html_text):
+        stream_cell, song_cell = vals[0] or '', vals[1] or ''
+        vid = None
+        for href in re.findall(r'href="([^"]+)"', stream_cell):
+            m = _SONG2434_VID_RE.search(html.unescape(href))
+            if m:
+                vid = m.group(1)
+                break
+        song = None
+        for href, inner in _SONG2434_A_RE.findall(song_cell):
+            href = html.unescape(href)
+            tm = _SONG2434_T_RE.search(href)
+            vm = _SONG2434_VID_RE.search(href)
+            title = ' '.join(_s2434_text(inner).split())
+            if tm and vm and title:
+                song = (vm.group(1), int(tm.group(1)), title)
+                break
+        if not song:
+            continue                # 시작 시각 링크가 없는 행 (제목만 있는 행 등) 은 건너뜀
+        if not vid:
+            vid = song[0]
+        text = _s2434_text(stream_cell)
+        dm = _SONG2434_DATE_RE.search(text)
+        date = f'{dm.group(1)}-{int(dm.group(2)):02d}-{int(dm.group(3)):02d}' if dm else ''
+        orig = ''
+        lines = _s2434_text(song_cell).split('\n')
+        for ln in lines[1:]:
+            ln = ln.strip()
+            if ln.startswith('／') or ln.startswith('/'):
+                orig = ln[1:].strip()
+                break
+        rec = out.setdefault(vid, {'d': date, 'rows': []})
+        if date and not rec['d']:
+            rec['d'] = date
+        key = (title_norm_key(song[2]), song[1])
+        if key in seen.setdefault(vid, set()):
+            continue
+        seen[vid].add(key)
+        rec['rows'].append({'title': song[2], 'orig': orig, 'start': song[1]})
+    return out
+
+
+def fetch_song2434_source(url, timeout=30):
+    """2434song.com 라이버 표 HTML 을 읽는다 (API 키 불필요·평문 HTTP). 실패 시 None."""
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (niji-archive)'})
+        raw = urllib.request.urlopen(req, timeout=timeout).read().decode('utf-8', 'replace')
+        if '<table' in raw.lower():
+            return raw
+        print(f'  [2434song] 표가 없는 응답: {url}')
+    except Exception as e:
+        print(f'  [2434song] 불러오기 실패: {e}')
+    return None
+
+
+def _s2434_titles_same(a, b):
+    """2434song 곡명과 기존 행 제목이 같은 곡인가 (표기 차이만 허용)."""
+    ta = display_title(strip_track_prefix(strip_ctrl(a or '').strip()).strip())
+    tb = display_title(strip_track_prefix(strip_ctrl(b or '').strip()).strip())
+    if not ta or not tb:
+        return False
+    if _version_conflict(ta, tb):
+        return False
+    return titles_are_dup(ta, tb) or same_song_titles(ta, tb)
+
+
+def merge_song2434_source(sl, member_ja, parsed, video_meta=None):
+    """2434song.com 곡을 안전 병합 — 없는 방송·없는 곡만 더한다.
+
+    · 시작 시각만 있어 end 는 비운다. 기존 행의 제목·orig·end 는 절대 덮어쓰지 않는다.
+    · 같은 곡이 이미 있으면(±15초) 빈 orig·빈 m 만 보완하고 넘어간다.
+    · 같은 제목인데 시작이 15초 이상 어긋나거나, 기존 곡 구간 안에 들어오거나,
+      기존 행과 시작이 15초 이내로 겹치거나, 후보가 여럿이면 모호한 매칭으로 건너뛴다.
+    · 영상에 없던 방송이면 곡 목록 전체를 새로 넣는다 (meta 제목은 video_meta 에서).
+    반환: (추가 영상 수, 추가 곡 수, orig/m 보완 수, 건너뜀 수, 손댄 영상 목록)
+    """
+    if member_ja in sl.get('members', []):
+        midx = sl['members'].index(member_ja)
+    else:
+        sl.setdefault('members', []).append(member_ja)
+        midx = len(sl['members']) - 1
+    video_meta = video_meta or {}
+    added_videos = added_songs = filled = skipped = 0
+    touched = set()
+
+    for vid, vdata in (parsed or {}).items():
+        if not re.fullmatch(r'[A-Za-z0-9_-]{11}', str(vid or '')):
+            continue
+        if is_manual_fixed(vid):
+            skipped += len(vdata.get('rows') or [])       # 수동 교정 영상은 건드리지 않는다
+            continue
+        page_rows = []
+        for r in vdata.get('rows') or []:
+            st = _kaida_int(r.get('start'))
+            if st is None or st < 0:
+                continue
+            title = display_title(strip_track_prefix(strip_ctrl(r.get('title') or '').strip()).strip())
+            orig = strip_ctrl(r.get('orig') or '').strip()
+            if not title:
+                continue
+            if is_non_song_title(title) or is_chapter_noise({'title': title, 'orig': orig}):
+                skipped += 1
+                continue
+            page_rows.append({'title': title, 'orig': orig, 'start': st})
+        if not page_rows:
+            continue
+
+        if vid not in sl['videos']:
+            rows = [{'start': r['start'], 'end': None, 'orig': r['orig'],
+                     'title': r['title'], 'm': [midx]} for r in page_rows]
+            rows.sort(key=lambda x: int(x.get('start') or 0))
+            rows = guard_rows(rows)
+            if not rows:
+                continue
+            sl['videos'][vid] = rows
+            meta = video_meta.get(vid) or {}
+            sl.setdefault('meta', {})[vid] = {
+                'd': vdata.get('d') or meta.get('d') or '',
+                't': meta.get('t') or '',
+            }
+            added_videos += 1
+            added_songs += len(rows)
+            touched.add(vid)
+            continue
+
+        rows = sl['videos'][vid]
+        changed = False
+        added_here = False
+        for r in page_rows:
+            cands = [o for o in rows if _s2434_titles_same(o.get('title'), r['title'])]
+            if cands:
+                diffs = []
+                for o in cands:
+                    try:
+                        diffs.append(abs(int(o.get('start') or 0) - r['start']))
+                    except (TypeError, ValueError):
+                        diffs.append(10 ** 9)
+                close = [d for d in diffs if d <= SONG2434_TOL_SEC]
+                if len(close) != 1:
+                    skipped += 1        # 15초 이상 어긋난 중복·후보 여럿 = 모호한 매칭
+                    continue
+                hit = cands[diffs.index(close[0])]
+                if not str(hit.get('orig') or '').strip() and r['orig']:
+                    hit['orig'] = r['orig']
+                    filled += 1
+                    changed = True
+                if not hit.get('m'):
+                    hit['m'] = [midx]
+                    changed = True
+                elif midx not in hit['m']:
+                    hit['m'] = sorted(set(hit['m']) | {midx})
+                    changed = True
+                continue
+            conflict = False
+            for o in rows:
+                try:
+                    os_ = int(o.get('start') or 0)
+                except (TypeError, ValueError):
+                    continue
+                if abs(os_ - r['start']) <= SONG2434_TOL_SEC:
+                    conflict = True     # 같은 순간에 다른 곡이 이미 있다
+                    break
+                oe = o.get('end')
+                if oe not in (None, '') and os_ < r['start'] < int(oe):
+                    conflict = True     # 기존 곡 구간 안에 들어온다 — end 를 자를 수 없다
+                    break
+            if conflict:
+                skipped += 1
+                continue
+            rows.append({'start': r['start'], 'end': None, 'orig': r['orig'],
+                         'title': r['title'], 'm': [midx]})
+            added_songs += 1
+            added_here = True
+            changed = True
+        if changed:
+            if added_here:
+                rows.sort(key=lambda x: int(x.get('start') or 0))
+                rows = guard_rows(rows)      # 새로 더한 행이 있을 때만 구간 가드
+            sl['videos'][vid] = rows
+            touched.add(vid)
+    return added_videos, added_songs, filled, skipped, sorted(touched)
+
+
+def song2434_sync_due(sl, now=None):
+    """2434song.com 을 부를 시점인가 — 마지막 호출에서 12시간 경과(또는 기록 없음)."""
+    now = now or now_kst()
+    prev = sl.get('song2434SyncedAt')
+    if not prev:
+        return True
+    try:
+        t = datetime.fromisoformat(str(prev))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=now.tzinfo)
+        return (now - t) >= timedelta(hours=SONG2434_MIN_INTERVAL_HOURS)
+    except Exception:
+        return True
+
+
+def sync_song2434(sl, video_meta=None, fetch=None):
+    """2434song.com 4명 표를 받아 병합한다. 네 페이지를 모두 받았을 때만 동기화 시각을 남긴다.
+
+    반환: (모두 수신, 추가 영상, 추가 곡, 보완, 건너뜀, 손댄 영상 목록)
+    """
+    fetch = fetch or fetch_song2434_source
+    ok_all = True
+    tot = [0, 0, 0, 0]
+    touched = set()
+    for key, src in SONG2434_SOURCES.items():
+        html_text = fetch(src['url'])
+        if not html_text:
+            ok_all = False
+            continue
+        parsed = parse_song2434_html(html_text)
+        av, asongs, filled, skipped, tch = merge_song2434_source(sl, src['member'], parsed, video_meta)
+        tot[0] += av
+        tot[1] += asongs
+        tot[2] += filled
+        tot[3] += skipped
+        touched.update(tch)
+        print(f'2434song[{key}]: {len(parsed)}영상 · +{asongs}곡 · 보완 {filled} · 건너뜀 {skipped}')
+    return ok_all, tot[0], tot[1], tot[2], tot[3], sorted(touched)
+
+
 def build_orig_votes(sl):
     """제목별 원곡 표기 다수결 표 — 중복 병합 때 어느 orig 를 남길지 정한다."""
     votes = {}
@@ -1678,14 +1976,39 @@ def main():
             print(f'kaida-music: +{kaida_added}곡 · end 보완 {kaida_filled} · 건너뜀 {kaida_skipped} '
                   f'· {len(kaida_touched)}영상')
 
+    # ── 2434song.com 교차검증 병합 (v2.2.94) ─────────────────────────────
+    s2434_checked = False
+    s2434_added_v = s2434_added = s2434_filled = s2434_skipped = 0
+    s2434_touched = []
+    if '--no-2434song' not in sys.argv and song2434_sync_due(sl):
+        vmeta = {}
+        for p in sorted(glob.glob(os.path.join(CHANNELS_DIR, '*.json'))):
+            d = load_json(p) or {}
+            for it in d.get('items', []):
+                v = it.get('id')
+                if v and v not in vmeta:
+                    vmeta[v] = {'t': it.get('title') or '', 'd': it.get('date') or ''}
+        s2434_ok, s2434_added_v, s2434_added, s2434_filled, s2434_skipped, s2434_touched = \
+            sync_song2434(sl, vmeta)
+        if s2434_ok:
+            s2434_checked = True
+            sl['song2434SyncedAt'] = now_kst().isoformat(timespec='seconds')
+            print(f'2434song.com: +{s2434_added_v}영상 · +{s2434_added}곡 · 보완 {s2434_filled} '
+                  f'· 건너뜀 {s2434_skipped} · {len(s2434_touched)}영상')
+        else:
+            print('2434song.com: 일부 페이지 수신 실패 — song2434SyncedAt 은 다음 실행에서 다시 시도')
+
+    members = list(sl['members'])
     sl['members'] = members
     sl['videoCount'] = len(sl['videos'])
     sl['songCount'] = sum(len(v) for v in sl['videos'].values())
     sl['generatedAt'] = now_kst().isoformat(timespec='seconds')
-    if (added_vids or refetched or kaida_checked or kaida_touched) and not dry:
+    if (added_vids or refetched or kaida_checked or kaida_touched
+            or s2434_checked or s2434_touched) and not dry:
         save_setlists(sl)
     print(f'Done: +{added_vids} videos / +{added_songs} songs · 재수집 {refetched}건(+{refetch_added}곡) '
           f'· kaida +{kaida_added}곡/보완 {kaida_filled} '
+          f'· 2434song +{s2434_added}곡 '
           f'(total {sl["songCount"]} songs / {sl["videoCount"]} videos)')
 
 
