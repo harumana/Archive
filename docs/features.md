@@ -520,3 +520,13 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **테스트** — `scripts/test-detail-playlist.mjs` 16건(칩 순서 = 내 목록만, 볼 예정·즐겨찾기 칩/문구 없음, 담기/빼기 반영, 새 목록 생성, `v:<id>` 키)으로 갱신.
 - **검증** — Playwright 390×844(DSF 3) `qa_v2285.py` 64/64 통과: 버튼 줄 transparent·원형(999px)·40px·오른쪽 정렬, 켜짐 상태 소프트 틴트, 담을 목록 칩(내 목록만) 담기/빼기·list-on 동기·새 목록, Setlist 패널·요약 편집/저장·한줄 후기/내 기록·태그 편집·시청 완료 회귀, 보관함 반영. 콘솔 에러 0(jjoo light·jjoo dark·ogu). 캡처 `downloads/archive_v2285_detail.png`·`archive_v2285_detail_playlist.png`·`archive_v2285_detail_dark.png`, 대표 화면 `downloads/v2.2.85-verify/`. 실기 아이폰 Safari 확인은 미실시.
 - **버전** — `v2.2.85`.
+
+## 상세 시트 LIVE 우선 · 지난 당일 방송 예정 제거 (v2.2.86)
+
+- **상세 시트 태그 줄 (`src/features/detail.js`)** — `isItemLive(it)`가 참이면 `예정` 대신 `<span class="tag live">LIVE</span>`를 표시하고 `예정` 딱지를 숨깁니다(2026-12-26 PM 8:47 【VCR STORY】#7 · PM 9:00 시로세 이스미 ASMR 상세 시트에 `[예정]`이 남던 버그). `isItemLive`는 홀로덱스 생방 id·일정 연동 LIVE·`isLive: true` 외부 생방(트위캐스 등)을 모두 포함하고, 생방이 끝나면 자동으로 사라집니다.
+- **`isUpcoming(it)` (`src/services/channel-model.js`)** — 오늘(`date === TODAY`) 항목은 시작 시각(`time`, KST)이 이미 지났으면 예정이 아니게 했습니다(선택 인자 `now`로 시각 주입 가능). 시작 시각이 빈 당일 raw 항목은 예정 대기소가 아니라 이미 올라온 영상으로 봅니다. 내일 이후(`date > TODAY`)는 그대로 예정, `duration`이 있으면 예정 아님, 커스텀 일정은 대상 아님.
+- **watched 예정 숨김** — 목록 카드(`src/features/list.js`)와 상세 시트(`src/features/detail.js`) 모두 시청 완료 체크된 방송에는 `예정` 딱지를 붙이지 않습니다(LIVE가 먼저).
+- **예고 카드 폴백 SVG (`src/core/utils/format.js` · `src/services/library.js`)** — `customFallbackThumb(it, color, dark, live)`에 호출부 `thumbSrc`가 `isItemLive(it)` 값을 넘겨, 정적 `isLive`가 없는 실시간 생방도 카드 안 라벨이 `LIVE`로 그려집니다(`o.isLive` 호환 유지).
+- **테스트** — `scripts/test-live-badge.mjs` 28건(상세 시트 LIVE·예정, 지난 당일 방송, 내일 예정, watched, LIVE→종료 흐름, 목록 카드, 예고 카드 SVG LIVE) `npm test` 편입. 기존 31개 스위트 통과.
+- **검증** — Playwright 390×844(DSF 3) `work-v2286-live/qa_v2286.py` 14/14 통과: ogu 이스미 12/26 21:00 지난 당일 상세에 `예정` 없음, 홀로덱스 생방 목 모의 시 상세 `LIVE`·`예정` 숨김·하루/목록 카드 `LIVE`, jjoo 12/27 마나 예정 유지, 콘솔 에러 0. 캡처 `downloads/v2.2.86-verify/ogu_live_detail.png`·`ogu_past_detail.png`. 실기 아이폰 Safari 확인은 미실시.
+- **버전** — `v2.2.86`.

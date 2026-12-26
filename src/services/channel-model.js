@@ -433,7 +433,20 @@ function isClip(it){
 
 export function isShortOrClip(it){ return isShort(it) || isClip(it); }
 
-export function isUpcoming(it){
-    if (it.manual) return !it.isCustom && !it.duration && it.date && it.date > TODAY;
-    return !it.isCustom && !it.duration && it.date && it.date >= TODAY;
+/* 오늘 날짜 항목의 시작 시각(KST HH:MM)이 이미 지났는지 — 지났으면 예정이 아니다.
+   시작 시각이 비어 있는 당일 항목은 예정 대기소가 아니라 이미 올라온 영상(RSS raw)이라
+   예정으로 보지 않는다. */
+function todayStartPassed(it, now){
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(it.time || '').trim());
+    if (!m) return true;
+    const n = now instanceof Date ? now : new Date();
+    return (Number(m[1]) * 60 + Number(m[2])) <= (n.getHours() * 60 + n.getMinutes());
+  }
+
+export function isUpcoming(it, now){
+    if (!it || it.isCustom) return false;
+    if (it.manual) return !!(it.date && !it.duration && it.date > TODAY);
+    if (it.duration || !it.date || it.date < TODAY) return false;
+    if (it.date > TODAY) return true;
+    return !todayStartPassed(it, now);
   }

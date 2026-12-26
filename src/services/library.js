@@ -6,6 +6,7 @@
 import { S } from '../core/store.js';
 import { normHex } from '../core/utils/color.js';
 import { customFallbackThumb, isExternalManual } from '../core/utils/format.js';
+import { isItemLive } from '../core/live-now.js';
 import { customVideoById, liveCustomVideos, manualAugmentItem, manualItem } from './custom-videos.js';
 import { matchItem } from './channel-model.js';
 import { scheduleSync } from './drive.js';
@@ -76,7 +77,7 @@ export function thumbSrc(it){
     if (it && it.manual && it.manualThumb) return it.manualThumb;
     if (it && it.thumb) return it.thumb;
     if (it && it.videoId) return `https://i.ytimg.com/vi/${encodeURIComponent(it.videoId)}/mqdefault.jpg`;
-    if (it && (it.isCustom || it.isSchedule || isExternalManual(it))) return customFallbackThumb(it, schedColorOf(it), prefersDark());
+    if (it && (it.isCustom || it.isSchedule || isExternalManual(it))) return customFallbackThumb(it, schedColorOf(it), prefersDark(), isItemLive(it));
     return `https://i.ytimg.com/vi/${encodeURIComponent(it.id)}/mqdefault.jpg`;
   }
 

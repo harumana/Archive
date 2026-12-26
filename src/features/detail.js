@@ -3,6 +3,7 @@
  */
 
 import { CAT_LABEL, KIND_LABEL } from '../core/constants.js';
+import { isItemLive } from '../core/live-now.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
 import { BM_SVG, CHEV_D_SVG, CK_SVG, ED_SVG, EXT_SVG, LIST_SVG, PLACEHOLDER, PLAY_SVG, PLUS_SVG, QUOTE_SVG, STAR_SVG, YT_SVG, X_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
@@ -377,7 +378,7 @@ export function openDetail(it){
       fac2rsBadgeHtml(facMems) +
       (it.isCustom ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>` : '') +
       (isXPost ? `<span class="tag" style="background:var(--bg3);color:var(--ink2);padding:2px 7px;border-radius:6px">X</span>` : '') +
-      ((!hasSummary(it) && isUpcoming(it)) ? `<span class="tag up">예정</span>` : '') +
+      (isItemLive(it) ? `<span class="tag live">LIVE</span>` : ((!hasSummary(it) && !watched && isUpcoming(it)) ? `<span class="tag up">예정</span>` : '')) +
       catBadges +
       (isMemo ? '' : `<button type="button" class="tag-edit-btn${tagOpen ? ' on' : ''}" id="tagEditBtn" aria-expanded="${tagOpen ? 'true' : 'false'}" aria-label="태그 수정">${ED_SVG}태그</button>`) +
       `<span style="font-size:12px;color:var(--ink3)">${esc(it.date)}${tStr ? ' · ' + esc(tStr) : ''}${dStr ? ' · ' + esc(dStr) : ''}</span>` +
