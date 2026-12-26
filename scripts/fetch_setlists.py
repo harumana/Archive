@@ -694,6 +694,7 @@ def merge_external_source_rows(primary_rows, secondary_rows, orig_vote=None):
         else:
             _merge_row_into(hit, r, singer_union=False)
     out = merge_dup_rows(out, orig_vote)
+    out = guard_rows(out)
     out.sort(key=lambda x: (int(x.get('start') or 0), display_title(x.get('title') or '')))
     return out
 
@@ -726,12 +727,13 @@ def finalize_data(sl):
                     r[f] = strip_ctrl(r[f])
             if isinstance(r.get('title'), str):
                 r['title'] = display_title(r['title'])
-            if is_non_song_title(r.get('title')):
+            if is_non_song_title(r.get('title')) or is_chapter_noise(r):
                 dropped_nonsong += 1
                 print(f"  − [비노래 챕터] {vid} {r.get('start')} {str(r.get('title'))[:40]}")
                 continue
             kept.append(r)
         merged = merge_dup_rows(kept, votes)
+        merged = guard_rows(merged)
         dropped_dup += max(0, len(kept) - len(merged))
         sl['videos'][vid] = merged
     sl['videoCount'] = len(sl['videos'])
@@ -910,6 +912,120 @@ def is_chat_row(row):
     return False
 
 
+# ── 비음악 토크 챕터·타임스탬프 병합 가드 (v2.2.92) ───────────────────────
+# 1j-Kh4XsdpE(미니라이브)에 토크 챕터 11개가 곡으로 섞이고, 여러 영상에 다른 가수의
+# 세트리스트가 교차 병합된 사고가 있었다. 원곡(orig) 표기가 없는 행만 대상으로
+# 명백한 토크·챕터 제목을 거르고, 실제 곡(orig 있음)의 구간 안에 겹쳐 들어온 행은
+# 유튜브 챕터를 잘못 가져온 것으로 보고 버린다.
+CHAPTER_NOISE_RE = re.compile(
+    r'の話|のお話|の印象|のピアノと|メンバー紹介|自己紹介|リハの話|にいうやつ|に変更|ラスト1曲の時に'
+    r'|歌唱終了|素材提供|画面入り|^感謝$|^合唱$|^入り。?$|^Cパート$|パート$|コーナー$'
+    r'|読み上げ|雑談|トーク|告知|お知らせ|休憩|待機|振り返り|感想', re.I)
+CHAPTER_QUESTION_END_RE = re.compile(r'[?？]\s*$')
+TRACK_NUMBER_PREFIX_RE = re.compile(r'^\s*[#♡♥★☆♪]?\s*\d{1,3}\s*[.．、:：)）]\s*(.+)$')
+
+
+def strip_track_prefix(title):
+    """`2. シュガーソング…` 같은 순번 접두어를 뗀다 — `8.32` 같은 숫자 곡명은 유지."""
+    t = str(title or '')
+    m = TRACK_NUMBER_PREFIX_RE.match(t)
+    if m and m.group(1).strip() and not m.group(1).strip()[:1].isdigit():
+        return m.group(1).strip()
+    return t
+
+
+def is_chapter_noise(row):
+    """원곡(orig) 표기가 없는 토크·챕터 잡음 행인가."""
+    if str(row.get('orig') or '').strip():
+        return False
+    t = str(row.get('title') or '').strip()
+    if not t:
+        return False
+    if CHAPTER_NOISE_RE.search(t):
+        return True
+    if CHAPTER_QUESTION_END_RE.search(t):
+        return True
+    return False
+
+
+def drop_nested_chapters(rows):
+    """원곡 있는 실제 곡의 start~end 안에 겹쳐 들어온 orig 없는 챕터 행을 버린다."""
+    out = []
+    songs = [r for r in rows if str(r.get('orig') or '').strip() and r.get('end') not in (None, '')]
+    for r in rows:
+        if str(r.get('orig') or '').strip():
+            out.append(r)
+            continue
+        s = int(r.get('start') or 0)
+        nested = False
+        for o in songs:
+            try:
+                if int(o.get('start') or 0) < s < int(o['end']):
+                    nested = True
+                    break
+            except (TypeError, ValueError):
+                continue
+        if not nested:
+            out.append(r)
+    return out
+
+
+def guard_rows(rows, video_duration=None):
+    """출처를 섞은 뒤 저장 전 가드 — 구조 충돌(역전·겹침·교차 병합)을 막는다.
+
+    · orig 없는 토크 챕터·실제 곡 안에 겹친 orig 없는 행은 뺀다.
+    · end <= start → end 를 비운다 (지어내지 않음).
+    · start 가 영상 길이 이상이면 뺀다 (재생 불가).
+    · 같은 start·다른 제목에 end 없는 행이 겹치면 정보 적은 쪽을 빼고,
+      앞 행 end 가 다음 곡 start 를 넘으면 다음 start 로 자른다 (겹침 금지).
+    """
+    rows = [dict(r) for r in rows if isinstance(r, dict)]
+    rows = drop_nested_chapters(rows)
+    rows = [r for r in rows if not is_chapter_noise(r)]
+    if video_duration:
+        rows = [r for r in rows if 0 <= int(r.get('start') or 0) < int(video_duration) + 30]
+    for r in rows:
+        try:
+            st = int(r.get('start') or 0)
+        except (TypeError, ValueError):
+            st = 0
+        e = r.get('end')
+        if e not in (None, ''):
+            try:
+                if int(e) <= st:
+                    r['end'] = None
+            except (TypeError, ValueError):
+                r['end'] = None
+    rows.sort(key=lambda r: (int(r.get('start') or 0), str(r.get('title') or '')))
+    i = 0
+    out = []
+    while i < len(rows):
+        j = i + 1
+        while j < len(rows) and int(rows[j].get('start') or 0) == int(rows[i].get('start') or 0):
+            j += 1
+        group = rows[i:j]
+        if len(group) > 1:
+            has_orig = [r for r in group if str(r.get('orig') or '').strip()]
+            no_end = [r for r in group if r.get('end') in (None, '')]
+            if has_orig and no_end and len(no_end) < len(group):
+                drop = set(id(r) for r in no_end)
+                group = [r for r in group if id(r) not in drop]
+            elif len(no_end) == len(group):
+                group = [max(group, key=row_richness)]
+        out.extend(group)
+        i = j
+    for k in range(len(out) - 1):
+        a, b = out[k], out[k + 1]
+        if a.get('end') in (None, ''):
+            continue
+        try:
+            if int(a['end']) > int(b.get('start') or 0) > int(a.get('start') or 0):
+                a['end'] = int(b['start'])
+        except (TypeError, ValueError):
+            pass
+    return out
+
+
 def looks_like_chapter_list(rows):
     """영상의 행이 전부 '원곡 없이 잡담·짧은 챕터'면 유튜브 챕터를 그대로 긁은 것으로 본다."""
     if len(rows) < 4:
@@ -1025,7 +1141,7 @@ def clean_rows(rows, video_title, member_keys, members, name_idx):
         row['title'] = display_title(title)
         if singers:
             row['singers'] = singers
-        if is_chat_row(row):
+        if is_chat_row(row) or is_chapter_noise(row):
             dropped.append((r, '잡담 챕터'))
             continue
         if s_keys and not duet:
@@ -1159,6 +1275,7 @@ def combine_sources(sources, base_idxs, video_title, m_keys, members, name_idx):
                 continue
             _merge_row_into(hit, r)
     out = merge_dup_rows(out)
+    out = guard_rows(out)
     out.sort(key=lambda x: int(x.get('start') or 0))
     return out
 
@@ -1373,6 +1490,7 @@ def main():
                 continue
             _merge_row_into(hit, r)
         merged = merge_dup_rows(out)
+        merged = guard_rows(merged)
         merged.sort(key=lambda x: int(x.get('start') or 0))
         if added or len(merged) != len(rows0):
             sl['videos'][vid] = merged

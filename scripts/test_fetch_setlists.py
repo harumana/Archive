@@ -179,5 +179,91 @@ class DedupeAndCanonicalTitleTest(unittest.TestCase):
         self.assertEqual(out[1]['title'], '鬼ノ宴')
 
 
+
+class ChapterNoiseAndMergeGuardTest(unittest.TestCase):
+    """토크 챕터 제거·겹침/역전 가드 — 1j-Kh4XsdpE·교차 병합 사고 재발 방지."""
+
+    def test_nested_talk_chapters_dropped_real_songs_kept(self):
+        rows = [
+            {'title': '晩餐歌 / Bansanka', 'orig': 'tuki.', 'start': 118, 'end': 604, 'm': [1]},
+            {'title': 'メンバー紹介', 'orig': '', 'start': 378, 'end': 510, 'm': [1]},
+            {'title': 'この中で初めましての人は?', 'orig': '', 'start': 1519, 'end': 1592, 'm': [1]},
+            {'title': 'ボクノート / Boku Note', 'orig': 'スキマスイッチ', 'start': 1137, 'end': 1889, 'm': [1]},
+            {'title': 'Cパート', 'orig': '', 'start': 2127, 'end': None, 'm': [1]},
+        ]
+        out = fetch_setlists.guard_rows(rows, video_duration=2216)
+        self.assertEqual([r['title'] for r in out], ['晩餐歌 / Bansanka', 'ボクノート / Boku Note'])
+
+    def test_orig_empty_chapter_noise_patterns_dropped(self):
+        rows = [
+            {'title': '花に亡霊', 'orig': 'ヨルシカ', 'start': 600, 'end': 900, 'm': [1]},
+            {'title': 'リハの話', 'orig': '', 'start': 950, 'end': 1000, 'm': [1]},
+            {'title': 'RhyZyGyのピアノとヴァイオリン', 'orig': '', 'start': 1100, 'end': 1200, 'm': [1]},
+            {'title': 'ドラムに変更', 'orig': '', 'start': 1250, 'end': 1300, 'm': [1]},
+            {'title': '歌唱終了', 'orig': '', 'start': 1400, 'end': 1450, 'm': [1]},
+        ]
+        out = fetch_setlists.guard_rows(rows)
+        self.assertEqual([r['title'] for r in out], ['花に亡霊'])
+
+    def test_real_song_with_orig_is_never_dropped_as_noise(self):
+        # '愛の挨拶'(Salut d'amour)·'季節と私の話' 같은 진짜 곡은 orig 가 비어 있어도 보존
+        rows = [
+            {'title': '愛の挨拶 Salut d\'amour', 'orig': '', 'start': 0, 'end': 156, 'm': [30]},
+            {'title': '季節と私の話', 'orig': 'めいちゃん', 'start': 2830, 'end': 3076, 'm': [8]},
+        ]
+        out = fetch_setlists.guard_rows(rows)
+        self.assertEqual(len(out), 2)
+
+    def test_end_le_start_and_overlap_guard(self):
+        rows = [
+            {'title': 'A', 'orig': 'x', 'start': 100, 'end': 90, 'm': [1]},
+            {'title': 'B', 'orig': 'y', 'start': 200, 'end': 500, 'm': [1]},
+            {'title': 'C', 'orig': 'z', 'start': 300, 'end': 400, 'm': [1]},
+        ]
+        out = fetch_setlists.guard_rows(rows)
+        self.assertIsNone(out[0]['end'])          # end <= start → 비움
+        self.assertEqual(out[1]['end'], 300)      # 다음 곡 start 로 겹침 정리
+        self.assertEqual(out[2]['end'], 400)
+
+    def test_same_start_duplicate_without_end_dropped(self):
+        rows = [
+            {'title': '王様だーれだっ', 'orig': 'ASOBI同盟', 'start': 1859, 'end': 2066, 'm': [1]},
+            {'title': '幽霊東京', 'orig': 'Ayase', 'start': 2186, 'end': 2392, 'm': [1]},
+            {'title': '幽霊東京', 'orig': 'Ayase', 'start': 2186, 'end': None, 'm': [1]},
+        ]
+        out = fetch_setlists.guard_rows(rows)
+        self.assertEqual(len(out), 2)
+        self.assertEqual([r['start'] for r in out], [1859, 2186])
+        self.assertEqual(out[1]['end'], 2392)
+
+    def test_start_past_duration_dropped(self):
+        rows = [
+            {'title': 'BLOODY STREAM', 'orig': 'Coda', 'start': 5287, 'end': None, 'm': [18]},
+            {'title': 'CITRUS', 'orig': 'Da-iCE', 'start': 5897, 'end': None, 'm': [18]},
+        ]
+        out = fetch_setlists.guard_rows(rows, video_duration=5636)
+        self.assertEqual([r['title'] for r in out], ['BLOODY STREAM'])
+
+    def test_track_prefix_strip_and_numeric_song_name_kept(self):
+        self.assertEqual(fetch_setlists.strip_track_prefix('44. 気まぐれロマンティック'), '気まぐれロマンティック')
+        self.assertEqual(fetch_setlists.strip_track_prefix('1.想像フォレスト/じん'), '想像フォレスト/じん')
+        self.assertEqual(fetch_setlists.strip_track_prefix('8.32'), '8.32')
+        self.assertEqual(fetch_setlists.strip_track_prefix('366日'), '366日')
+
+    def test_combine_sources_guards_overlap_and_chapters(self):
+        sources = [
+            ('holodex', [
+                {'title': '晩餐歌', 'orig': 'tuki.', 'start': 118, 'end': 604},
+                {'title': '花に亡霊', 'orig': 'ヨルシカ', 'start': 603, 'end': 1137},
+            ]),
+            ('comment', [
+                {'title': 'メンバー紹介', 'orig': '', 'start': 378, 'end': None},
+                {'title': '花に亡霊', 'orig': 'ヨルシカ', 'start': 605, 'end': None},
+            ]),
+        ]
+        out = fetch_setlists.combine_sources(sources, [1], '', set(), ['a'], {})
+        self.assertEqual([r['title'] for r in out], ['晩餐歌', '花に亡霊'])
+
+
 if __name__ == '__main__':
     unittest.main()
