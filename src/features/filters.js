@@ -7,7 +7,7 @@ import { requestRender, requestTab } from '../core/bus.js';
 import { S } from '../core/store.js';
 import { setLoading } from '../core/ui.js';
 import { ytVideoIdOf } from '../core/utils/text.js';
-import { guestDisplayName, isShortOrClip, isUpcoming, matchItem } from '../services/channel-model.js';
+import { guestDisplayName, isShortOrClip, isUpcoming, itemMatcher, matchItem } from '../services/channel-model.js';
 import { allChannelIds, ensureAll } from '../services/channels.js';
 import { allItems, extractHashtags, getMemo, isStar, isTodo, isWatched } from '../services/library.js';
 import { LIVER_DICT } from '../services/liver-dict.js';
@@ -20,21 +20,22 @@ export function getFiltered(prefix){
     const q = S.query.trim().toLowerCase();
     /* 검색어·해시태그·태그 모아보기는 달(월) 구분 없이 전체 기간에서 찾는다. */
     const wide = !!(q || S.curHash || S.tagPick);
+    const match = itemMatcher();
     return allItems().filter(it => {
       if (prefix) {
         if (!it.date || !it.date.startsWith(prefix)) return false;
       } else if (!wide && (!it.date || !it.date.startsWith(S.curMonth))) return false;
       if (wide && !it.date) return false;
-      return passCommonFilter(it, q);
+      return passCommonFilter(it, q, match);
     });
   }
 
-export function passCommonFilter(it, q){
+export function passCommonFilter(it, q, match){
     if (it.isCustom && it.kind === 'memo') return false;
 
     const qVid = q ? ytVideoIdOf(S.query.trim()) : '';
     if (qVid) return it.id === qVid;
-    if (!matchItem(it)) return false;
+    if (!(match ? match(it) : matchItem(it))) return false;
     if (!S.showShorts && isShortOrClip(it)) return false;
     if (S.doneOnly && !hasSummary(it)) return false;
     if (S.curFilter === 'watched' && !isWatched(it.id)) return false;

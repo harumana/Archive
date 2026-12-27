@@ -206,35 +206,42 @@ export function relatedSubChannels(mine){
     return pool.filter(u => want.has(u.id)).concat(pool.filter(u => !want.has(u.id)));
   }
 
-export function matchItem(it){
+function matchAllItem(it){
     const targets = Array.isArray(it.targets) ? it.targets : null;
-    if (S.curCh === 'all') {
-
-      if (isMyChannelOn(it.ch)) return true;
-      if (targets && targets.some(isMyChannelOn)) return true;
-      const meta = S.chMap[it.ch];
-      if (meta && meta.isUnit && Array.isArray(meta.members) && meta.members.some(isMyChannelOn)) return true;
-      if (meta && meta.group) {
-        const sub = channelByToken(meta.group);
-        if (sub && isMyChannelOn(sub.id)) return true;
-      }
-      const related = Array.from(CATALOG_LIVER_IDS).filter(pid => unitOf(pid).includes(it.ch));
-      if (related.some(isMyChannelOn)) return true;
-      if (Array.isArray(it.guests) && it.guests.some(isMyChannelOn)) return true;
-      return false;
+    if (isMyChannelOn(it.ch)) return true;
+    if (targets && targets.some(isMyChannelOn)) return true;
+    const meta = S.chMap[it.ch];
+    if (meta && meta.isUnit && Array.isArray(meta.members) && meta.members.some(isMyChannelOn)) return true;
+    if (meta && meta.group) {
+      const sub = channelByToken(meta.group);
+      if (sub && isMyChannelOn(sub.id)) return true;
     }
-    const mine = catalogAliasesOf(S.curCh);
-    if (targets && targets.some(t => mine.includes(t))) return true;
-    const list = [S.curCh].concat(watchUnitIds(S.curCh));
-    if (list.includes(it.ch)) return true;
-    if (it.ch === S.curCh) return true;
-    /* 커스텀 미러 채널(yt_… ↔ isumi·reo …) 화면에서는 카탈로그 기본 채널 문서의 항목
-       (트위캐스 등)도 이 채널 것으로 본다. */
-    if (mine.includes(it.ch)) return true;
-    if (watchUnitIds(S.curCh).includes(it.ch)) return true;
-    if (Array.isArray(it.guests) && it.guests.some(g => mine.includes(g))) return true;
+    const related = Array.from(CATALOG_LIVER_IDS).filter(pid => unitOf(pid).includes(it.ch));
+    if (related.some(isMyChannelOn)) return true;
+    if (Array.isArray(it.guests) && it.guests.some(isMyChannelOn)) return true;
     return false;
   }
+
+/* 지금 보고 있는 채널 화면(S.curCh)에 항목이 걸리는지 보는 필터를 만든다. 목록 한 번을
+   거를 때 채널 단위 계산(별칭·유닛 묶음 watchUnitIds)을 항목마다 되풀이하지 않도록
+   한 번만 해 둔다 — 한 채널 보기에서 항목 수천 개를 거를 때 이것이 가장 컸다. */
+export function itemMatcher(){
+    if (S.curCh === 'all') return matchAllItem;
+    const curCh = S.curCh;
+    const mine = catalogAliasesOf(curCh);
+    const units = watchUnitIds(curCh);
+    return it => {
+      const targets = Array.isArray(it.targets) ? it.targets : null;
+      if (targets && targets.some(t => mine.includes(t))) return true;
+      if (it.ch === curCh || mine.includes(it.ch) || units.includes(it.ch)) return true;
+      /* 커스텀 미러 채널(yt_… ↔ isumi·reo …) 화면에서는 카탈로그 기본 채널 문서의 항목
+         (트위캐스 등)도 이 채널 것으로 본다. */
+      if (Array.isArray(it.guests) && it.guests.some(g => mine.includes(g))) return true;
+      return false;
+    };
+  }
+
+export function matchItem(it){ return itemMatcher()(it); }
 
 export function chObj(it){
     let meta = it ? S.chMap[it.ch] : null;
