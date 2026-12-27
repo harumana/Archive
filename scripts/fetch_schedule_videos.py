@@ -22,6 +22,11 @@ Holodex `/videos/{id}`(HOLODEX_API_KEY 가 있을 때) → 그래도 없으면 w
   크리스마스 방송이「クリパ」로 올라온 경우). 같은 날 · 같은 채널에 실제 방송이 있고
   시각 ±90분 · 영상 ID · 제목 키워드 중 하나면 채워진 것으로 본다. 시간 미정(미정·밤)
   예고는 지난 날짜면 그날 그 채널 방송이 하나라도 잡혔을 때 실현된 것으로 본다.
+  · 시작된 적 없는 빈 예약 라이브 대기실(제목 '…のライブ配信' 끝 + duration 빈칸 + 쇼츠 아님)은
+    실제 방송이 아니므로 이 채움 판정에서 빼다.
+  · 일정에 걸린 영상이 빈 대기실로 확인됐고(워커/Holodex 상태가 upcoming 인데
+    scheduledStartTime·actualStartTime 없음, 길이 0) 일정 시각 + 3시간이 지났으면 그 일정도
+    data/schedules.json 에서 지운다(prune_ghost_schedules — 방송이 시작되지 않은 채 남는 예고 방지).
 
 사용법
   python3 scripts/fetch_schedule_videos.py [--dry-run] [--verbose]
@@ -53,6 +58,13 @@ LENGTH_RE = re.compile(r'"lengthSeconds"\s*:\s*"?(\d+)"?')
 
 SLOT_SLACK_MS = 6 * 3600 * 1000
 WORKER_BATCH = 50
+
+# 시작된 적 없는 빈 예약 라이브 대기실: 유튜브가 생방 예약을 기본 제목 '…のライブ配信' 으로 만들어
+# 두고 방송을 시작하지 않은 자리표시자 (fetch_rss.py EMPTY_WAITING_ROOM_SUFFIX 와 같은 규칙).
+EMPTY_WAITING_ROOM_SUFFIX = 'のライブ配信'
+# 빈 대기실로 확인된 영상에 걸린 일정은 일정 시각 + 이 시간이 지나면 버려진 예약으로 보고 지운다
+# — fetch_rss.py 의 WAITING_ROOM_OFFLINE_GRACE_HOURS, fetch_holodex.py 의 '지난 대기실' 3시간과 같은 기준.
+GHOST_SCHEDULE_GRACE_HOURS = 3
 
 
 def now_kst():
@@ -348,6 +360,38 @@ def load_channel_items():
     return out
 
 
+def is_empty_waiting_room_item(it):
+    """시작된 적 없는 빈 예약 라이브 대기실 항목인가 — 제목 '…のライブ配信' 끝 + duration 빈칸 + 쇼츠 아님."""
+    if not isinstance(it, dict):
+        return False
+    title = str(it.get('title') or '').rstrip()
+    if not title.endswith(EMPTY_WAITING_ROOM_SUFFIX):
+        return False
+    if it.get('duration'):
+        return False
+    if it.get('isShort'):
+        return False
+    return True
+
+
+def is_ghost_waiting_status(st):
+    """워커/Holodex 상태가 '시작된 적 없는 빈 예약 라이브 대기실'을 가리키는가.
+
+    liveStatus 가 upcoming 인데 scheduledStartTime·actualStartTime(·start)이 없고 길이가 0 이다.
+    워커·Holodex 응답에만 있는 필드라, watch 페이지 폴백 상태(liveStatus 없음)는 False 로 둔다.
+    """
+    if not isinstance(st, dict):
+        return False
+    if str(st.get('liveStatus') or '') != 'upcoming':
+        return False
+    if st.get('scheduledStartTime') or st.get('actualStartTime') or st.get('start'):
+        return False
+    try:
+        return int(st.get('durationSec') or 0) == 0
+    except (TypeError, ValueError):
+        return False
+
+
 def schedule_covered_by_real(sc, date_items, past=False):
     """일정이 같은 날 실제 방송 항목으로 이미 채워졌는가.
 
@@ -374,6 +418,9 @@ def schedule_covered_by_real(sc, date_items, past=False):
     kws = [str(k).lower() for k in (sc.get('matchKeywords') or []) if str(k).strip()]
     for v in date_items:
         if not isinstance(v, dict) or v.get('isCustom') or v.get('isSchedule'):
+            continue
+        if is_empty_waiting_room_item(v):
+            # 빈 예약 라이브 대기실은 실제 방송이 아니다 — 일정이 채워졌다고 보지 않는다
             continue
         if str(v.get('date') or '') != date:
             continue
@@ -419,6 +466,44 @@ def prune_past_schedules(schedules, channels, today):
     return kept, removed
 
 
+def _schedule_grace_deadline_ms(sc):
+    """일정 예약 시각 + GHOST_SCHEDULE_GRACE_HOURS (ms). 시간 미정이면 그날 끝 + 같은 여유."""
+    date = str(sc.get('date') or '') if isinstance(sc, dict) else ''
+    if not DATE_RE.match(date):
+        return None
+    y, mo, d = (int(x) for x in date.split('-'))
+    try:
+        day = datetime(y, mo, d, tzinfo=KST)
+    except ValueError:
+        return None
+    start = schedule_start_ms(sc)
+    if start is None:
+        start = int((day + timedelta(days=1)).timestamp() * 1000)
+    return start + GHOST_SCHEDULE_GRACE_HOURS * 3600 * 1000
+
+
+def prune_ghost_schedules(schedules, statuses, now_ms=None):
+    """일정에 걸린 영상이 빈 예약 라이브 대기실로 확인됐고 일정 시각(+3시간)이 지났으면 그 일정을 뺀다.
+
+    방송이 시작되지 않은 채 예고 카드만 남지 않게 한다. 상태를 모르는(워커·Holodex 응답이 아닌)
+    일정과 아직 시각이 남은 일정은 그대로 둔다. 돌려주는 값: (남길 목록, 지운 목록)
+    """
+    if not isinstance(schedules, list):
+        return schedules, []
+    now_ms = int(now_ms if now_ms is not None else datetime.now(timezone.utc).timestamp() * 1000)
+    kept, removed = [], []
+    for sc in schedules:
+        vid = schedule_video_id(sc)
+        st = statuses.get(vid) if vid else None
+        deadline = _schedule_grace_deadline_ms(sc) if vid else None
+        if (isinstance(sc, dict) and is_ghost_waiting_status(st)
+                and deadline is not None and now_ms >= deadline):
+            removed.append(sc)
+        else:
+            kept.append(sc)
+    return kept, removed
+
+
 def update_file(dry_run=False, verbose=False):
     """data/schedules.json 의 오늘·미래 일정 영상을 갱신한다. fetch_rss.py 에서도 부른다."""
     if not SCHEDULES.exists():
@@ -447,6 +532,17 @@ def update_file(dry_run=False, verbose=False):
             for sc in removed:
                 print(f"  - 지난 일정 정리(실제 방송 확인): {sc.get('date')} {sc.get('ch')} {sc.get('title')}")
 
+    # 연결된 영상이 빈 예약 라이브 대기실로 확인됐고 일정 시각(+3시간)이 지난 일정도 정리한다.
+    ghost_removed = []
+    if statuses:
+        kept_ghost, ghost_removed = prune_ghost_schedules(schedules, statuses, now_ms=now_ms)
+        if ghost_removed:
+            schedules[:] = kept_ghost
+            changed = True
+            if verbose:
+                for sc in ghost_removed:
+                    print(f"  - 빈 대기실 일정 정리: {sc.get('date')} {sc.get('ch')} {sc.get('title')}")
+
     if not changed:
         print('일정 영상 상태 변경 없음.' if ids else '일정에 걸린 유튜브 영상이 없습니다.')
         return 0
@@ -456,7 +552,7 @@ def update_file(dry_run=False, verbose=False):
     with open(SCHEDULES, 'w', encoding='utf-8') as f:
         json.dump(schedules, f, ensure_ascii=False, indent=2)
         f.write('\n')
-    print(f'일정 영상 상태 갱신: 영상 {len(statuses)}/{len(ids)}건 조회, 지난 일정 정리 {len(removed)}건')
+    print(f'일정 영상 상태 갱신: 영상 {len(statuses)}/{len(ids)}건 조회, 지난 일정 정리 {len(removed) + len(ghost_removed)}건')
     return 0
 
 

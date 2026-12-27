@@ -10,8 +10,13 @@
   duration 은 RSS 에 없어 watch 페이지의 lengthSeconds 로 채우고, 비어 있으면
   /shorts/{id}(200 이면 쇼츠)로 판별해 채운다.
   쇼츠로 판별된 항목에는 `"isShort": True` 를 남긴다(일반 영상·생방에는 키를 넣지 않는다).
-- 시작된 적 없는 빈 예약 라이브 대기실 — 제목이 '…のライブ配信' 으로 끝나고 duration 이 비어 있으며
-  게시일(예정일) 기준 2일 이상 지난 항목 — 은 새로 넣지도 않고, 저장된 것도 정리한다.
+- 빈 예약 라이브 대기실 — 제목이 '…のライブ配信' 으로 끝나고 duration 이 비어 있으며 쇼츠가 아닌 항목 —
+  은 watch 페이지(ytInitialPlayerResponse)로 실제 상태를 확인해 판정한다.
+  · LIVE_STREAM_OFFLINE 이고 예정 시각(scheduledStartTime)·시작 시각(startTimestamp)이 없으며 길이 0 이면
+    실제 예정 시각이 없는 방치·임시 빈 대기실이라 당일이라도 넣지 않고, 저장된 것도 뺀다.
+  · scheduledStartTime 이 있는 정상 예정 대기실은 남긴다(schedules.json 이 그 영상을 유효한 일정으로
+    가리키면 일정 시각까지 유지). 예정 시각 + 3시간이 지나도 LIVE_STREAM_OFFLINE·길이 0 이면 정리한다.
+  · 확인 실패(네트워크 오류·HTTP 503 등)면 보수적으로 기존 2일 유예(EMPTY_WAITING_ROOM_GRACE_DAYS)만 적용한다.
 - 새 영상이 있으면 data/manifest.json 의 updated 를 갱신하고, 게스트 인덱스(data/guests/*.json)와
   채널별 건수도 다시 계산한다.
 
@@ -47,6 +52,10 @@ OFFICIAL_CATEGORY = 'collab'
 # 미래면 date 가 미래다. 두 조건을 모두 벗어나 게시일(예정일) 기준 이 기간이 지나도 비어 있으면 정리한다.
 EMPTY_WAITING_ROOM_SUFFIX = 'のライブ配信'
 EMPTY_WAITING_ROOM_GRACE_DAYS = 2
+# 예정 시각(scheduledStartTime)이 있는 예약 대기실이 이만큼 지나도 LIVE_STREAM_OFFLINE·길이 0 이면
+# 버려진 예약으로 본다 — scripts/fetch_holodex.py 의 '지난 대기실'(upcoming 인데 시작 3시간 지남)과 같은 기준.
+WAITING_ROOM_OFFLINE_GRACE_HOURS = 3
+LIVE_STREAM_OFFLINE = 'LIVE_STREAM_OFFLINE'
 
 # 개인 라이버 목록은 data/channels.json 에서 동적으로 읽는다 (personal_channel_ids).
 # 니지산지 공식 채널 키워드 표는 라이버별 수기 목록이라 그대로 둔다.
@@ -258,13 +267,81 @@ def parse_watch_meta(html):
     return nd, nt, dur
 
 
-def is_empty_live_waiting_room(item, now=None):
-    """시작된 적 없는 빈 예약 라이브 대기실인지 판단한다.
+def _player_response(html):
+    """watch 페이지 HTML 에 박혀 있는 ytInitialPlayerResponse JSON 을 꺼낸다 (없으면 None)."""
+    src = html or ''
+    dec = json.JSONDecoder()
+    for m in re.finditer(r'ytInitialPlayerResponse[\'"]?\s*[=:]\s*', src):
+        idx = m.end()
+        if idx >= len(src) or src[idx] != '{':
+            continue
+        try:
+            obj, _ = dec.raw_decode(src, idx)
+        except ValueError:
+            continue
+        if isinstance(obj, dict):
+            return obj
+    return None
 
-    제목이 '…のライブ配信' 으로 끝나고, duration 이 비어 있으며, 쇼츠가 아니고,
-    게시일(없으면 pub) 기준 EMPTY_WAITING_ROOM_GRACE_DAYS 일 이상 지났으면 True.
-    date 가 미래인 예정 대기소나 날짜를 읽을 수 없는 항목은 False 로 남겨 건드리지 않는다.
+
+def _epoch_of_iso(value):
+    try:
+        dt = datetime.fromisoformat(str(value).strip().replace('Z', '+00:00'))
+    except (TypeError, ValueError):
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return int(dt.timestamp())
+
+
+def parse_watch_room(html):
+    """watch 페이지의 ytInitialPlayerResponse 에서 예약 라이브 대기실 상태를 읽는다.
+
+    - status: playabilityStatus.status — 'LIVE_STREAM_OFFLINE'(시작 전·오프라인), 'OK' 등
+    - length_seconds: videoDetails.lengthSeconds (아직 시작 전인 대기실은 0)
+    - scheduled_start: offlineSlate 의 scheduledStartTime(유닉스 초) — 예정 대기실에만 있다
+    - start_timestamp: liveBroadcastDetails.startTimestamp (유닉스 초) — 끝난 생방·예정 방송의 시작 시각
+    - is_live_now: liveBroadcastDetails.isLiveNow
+    플레이어 응답이 없거나 상태를 못 읽으면 None (확인 실패).
     """
+    obj = _player_response(html)
+    if not isinstance(obj, dict):
+        return None
+    ps = obj.get('playabilityStatus') if isinstance(obj.get('playabilityStatus'), dict) else {}
+    status = str(ps.get('status') or '')
+    if not status:
+        return None
+    vd = obj.get('videoDetails') if isinstance(obj.get('videoDetails'), dict) else {}
+    try:
+        length = int(str(vd.get('lengthSeconds')).strip())
+    except (TypeError, ValueError):
+        length = None
+    mf = obj.get('microformat') if isinstance(obj.get('microformat'), dict) else {}
+    pm = mf.get('playerMicroformatRenderer') if isinstance(mf.get('playerMicroformatRenderer'), dict) else {}
+    lbd = pm.get('liveBroadcastDetails') if isinstance(pm.get('liveBroadcastDetails'), dict) else {}
+    start_ts = _epoch_of_iso(lbd.get('startTimestamp')) if lbd.get('startTimestamp') else None
+    is_live_now = bool(lbd.get('isLiveNow'))
+    ls = ps.get('liveStreamability') if isinstance(ps.get('liveStreamability'), dict) else {}
+    lsr = ls.get('liveStreamabilityRenderer') if isinstance(ls.get('liveStreamabilityRenderer'), dict) else {}
+    slate = lsr.get('offlineSlate') if isinstance(lsr.get('offlineSlate'), dict) else {}
+    osr = slate.get('liveStreamOfflineSlateRenderer') if isinstance(slate.get('liveStreamOfflineSlateRenderer'), dict) else {}
+    scheduled = None
+    if osr.get('scheduledStartTime') not in (None, ''):
+        try:
+            scheduled = int(str(osr.get('scheduledStartTime')).strip())
+        except ValueError:
+            scheduled = None
+    return {
+        'status': status,
+        'length_seconds': length,
+        'scheduled_start': scheduled,
+        'start_timestamp': start_ts,
+        'is_live_now': is_live_now,
+    }
+
+
+def is_waiting_room_candidate(item):
+    """빈 예약 라이브 대기실 후보 — 제목이 '…のライブ配信' 으로 끝나고 duration 이 비어 있으며 쇼츠가 아니다."""
     if not isinstance(item, dict):
         return False
     title = str(item.get('title') or '').rstrip()
@@ -274,6 +351,18 @@ def is_empty_live_waiting_room(item, now=None):
         return False
     if item.get('isShort'):
         return False
+    return True
+
+
+def is_empty_live_waiting_room(item, now=None):
+    """시작된 적 없는 빈 예약 라이브 대기실인지 (확인 실패 때 쓰는 2일 유예 폴백 판정).
+
+    제목이 '…のライブ配信' 으로 끝나고, duration 이 비어 있으며, 쇼츠가 아니고,
+    게시일(없으면 pub) 기준 EMPTY_WAITING_ROOM_GRACE_DAYS 일 이상 지났으면 True.
+    date 가 미래인 예정 대기소나 날짜를 읽을 수 없는 항목은 False 로 남겨 건드리지 않는다.
+    """
+    if not is_waiting_room_candidate(item):
+        return False
     ref = str(item.get('date') or (item.get('pub') or '')[:10] or '')[:10]
     try:
         ref_dt = datetime.strptime(ref, '%Y-%m-%d').replace(tzinfo=KST)
@@ -281,6 +370,95 @@ def is_empty_live_waiting_room(item, now=None):
         return False
     now = now or now_kst()
     return ref_dt <= now - timedelta(days=EMPTY_WAITING_ROOM_GRACE_DAYS)
+
+
+def classify_waiting_room(room, now=None):
+    """parse_watch_room 결과를 예약 대기실 상태로 분류한다.
+
+    - 'scheduled': scheduledStartTime(또는 startTimestamp)이 있고 아직 예정 시각 + 3시간 안 — 정상 예정 대기실
+    - 'abandoned': LIVE_STREAM_OFFLINE 이나 예정 시각·시작 시각이 없고 길이도 0 — 방치·임시 빈 대기실
+    - 'expired': 예정 시각 + 3시간이 지났는데도 LIVE_STREAM_OFFLINE·길이 0 — 버려진 예약
+    - 'live': LIVE_STREAM_OFFLINE 이 아님 (생방·다시보기·일반 영상) 또는 길이가 채워짐 — 빈 대기실이 아니다
+    - 'unknown': room 이 없거나(확인 실패) 판단 근거가 부족함
+    """
+    if not isinstance(room, dict):
+        return 'unknown'
+    status = str(room.get('status') or '')
+    if status != LIVE_STREAM_OFFLINE:
+        return 'live' if status == 'OK' else 'unknown'
+    now_epoch = (now or now_kst()).timestamp()
+    length = room.get('length_seconds')
+    ref = room.get('scheduled_start') or room.get('start_timestamp')
+    if ref is not None:
+        try:
+            ref = float(ref)
+        except (TypeError, ValueError):
+            return 'unknown'
+        if now_epoch < ref + WAITING_ROOM_OFFLINE_GRACE_HOURS * 3600:
+            return 'scheduled'
+        if length == 0:
+            return 'expired'
+        return 'live' if length else 'unknown'
+    if length == 0:
+        return 'abandoned'
+    return 'live' if length else 'unknown'
+
+
+def schedule_links(schedules):
+    """schedules.json 일정들이 링크한 유튜브 영상 id → [일정, …].
+    fetch_schedule_videos.schedule_video_id 와 같은 규칙(videoId → videoUrl → url)으로 찾는다."""
+    out = {}
+    if not isinstance(schedules, list):
+        return out
+    try:
+        from fetch_schedule_videos import schedule_video_id
+    except Exception:
+        return out
+    for sc in schedules:
+        vid = schedule_video_id(sc)
+        if vid:
+            out.setdefault(vid, []).append(sc)
+    return out
+
+
+def schedule_still_open(sc, now=None):
+    """일정이 아직 그 예약 시각(+3시간) 안인가 — 연결된 대기실을 정상 예약으로 볼지 판정한다.
+    date+time 이 있으면 그 시각 + 3시간까지, 시간이 미정이면 그날 끝 + 3시간까지 유효하다."""
+    if not isinstance(sc, dict):
+        return False
+    try:
+        day = datetime.strptime(str(sc.get('date') or '')[:10], '%Y-%m-%d').replace(tzinfo=KST)
+    except ValueError:
+        return False
+    m = re.match(r'^(\d{1,2}):(\d{2})$', str(sc.get('time') or '').strip())
+    if m and int(m.group(1)) <= 24 and int(m.group(2)) <= 59:
+        start = day + timedelta(hours=int(m.group(1)), minutes=int(m.group(2)))
+    else:
+        start = day + timedelta(days=1)
+    now = now or now_kst()
+    return now < start + timedelta(hours=WAITING_ROOM_OFFLINE_GRACE_HOURS)
+
+
+def waiting_room_verdict(item, room, now=None, linked_schedules=None):
+    """빈 대기실 후보(item)를 실제 상태(room)로 판정한다 — 'keep' 또는 'remove'.
+
+    - 정상 예정 대기실(scheduled)·일반 영상(live) → 'keep'
+    - 예정 시각 없는 방치 대기실(abandoned)·예정 시각이 지난 버려진 예약(expired) → 'remove'
+      · 단 abandoned 여도 schedules.json 이 그 영상을 아직 유효한 일정으로 가리키면 'keep'
+    - 확인 실패·판단 불가(unknown) → 보수적으로 기존 2일 유예 폴백(is_empty_live_waiting_room)
+    """
+    now = now or now_kst()
+    kind = classify_waiting_room(room, now)
+    if kind in ('scheduled', 'live'):
+        return 'keep'
+    if kind == 'abandoned':
+        for sc in linked_schedules or []:
+            if schedule_still_open(sc, now):
+                return 'keep'
+        return 'remove'
+    if kind == 'expired':
+        return 'remove'
+    return 'remove' if is_empty_live_waiting_room(item, now) else 'keep'
 
 
 def fetch_shorts_meta(vid, timeout=8):
@@ -304,19 +482,29 @@ def fetch_shorts_duration(vid, timeout=8):
     return fetch_shorts_meta(vid, timeout=timeout)[1]
 
 
-def fetch_watch_meta_ex(vid):
-    """watch 페이지에서 예정 방송의 최신 시작 시각(KST)과 영상 길이를, 쇼츠 판별 결과(is_short)와
-    함께 조회한다. 길이가 비어 있으면 /shorts/{vid} 로 쇼츠인지 확인해 duration 을 채운다."""
+def fetch_watch_info(vid):
+    """watch 페이지에서 예정 방송의 최신 시작 시각(KST)·영상 길이·쇼츠 여부와 대기실 상태를 한 번에 조회한다.
+    길이가 비어 있으면 /shorts/{vid} 로 쇼츠인지 확인해 duration 을 채운다.
+    반환: (date, time, duration, is_short, room) — room 은 parse_watch_room 결과(확인 실패면 None)."""
     nd = nt = dur = ''
+    room = None
     try:
         _, html = _fetch_page(f'https://www.youtube.com/watch?v={vid}')
         nd, nt, dur = parse_watch_meta(html)
+        room = parse_watch_room(html)
     except Exception:
         pass
     is_short = False
     if not dur:
         is_short, dur = fetch_shorts_meta(vid)
-    return (nd or None), (nt or None), dur, is_short
+    return (nd or None), (nt or None), dur, is_short, room
+
+
+def fetch_watch_meta_ex(vid):
+    """watch 페이지에서 예정 방송의 최신 시작 시각(KST)과 영상 길이를, 쇼츠 판별 결과(is_short)와
+    함께 조회한다. 길이가 비어 있으면 /shorts/{vid} 로 쇼츠인지 확인해 duration 을 채운다."""
+    nd, nt, dur, is_short, _ = fetch_watch_info(vid)
+    return nd, nt, dur, is_short
 
 
 def fetch_watch_meta(vid):
@@ -392,18 +580,56 @@ def main():
             if it.get('id'):
                 existing_by_id[it['id']] = it
     known_ids = set(existing_by_id.keys())
-    # 이미 저장된 빈 예약 라이브 대기실은 여기서 뺀다. 같은 id 가 피드에 남아 있으면
-    # 아래 신규 항목 판정에서 다시 걸러져 들어오지 않는다.
+
+    # schedules.json 이 링크한 유튜브 영상 — 빈 대기실이어도 일정이 아직 유효하면 정상 예약으로 본다.
+    linked_by_vid = schedule_links(load_json(DATA / 'schedules.json'))
+
+    # 같은 영상의 watch 페이지를 한 실행 안에서 두 번 긁지 않도록 한 번 읽은 결과를 재사용한다.
+    watch_cache = {}
+
+    def watch_info(vid):
+        if vid not in watch_cache:
+            watch_cache[vid] = fetch_watch_info(vid)
+        return watch_cache[vid]
+
+    # 이미 저장된 빈 예약 라이브 대기실은 여기서 유튜브 실제 상태로 판정해 뺀다. 같은 id 가 피드에
+    # 남아 있으면 아래 신규 항목 판정에서 다시 걸러져 들어오지 않는다.
     now = now_kst()
     removed = []
+    updated_existing = []
     for cid in list(store):
         kept = []
         for it in store[cid]:
-            if is_empty_live_waiting_room(it, now):
+            if not is_waiting_room_candidate(it):
+                kept.append(it)
+                continue
+            nd, nt, dur, is_short, room = watch_info(it.get('id') or '')
+            changed = False
+            if nd and it.get('date') != nd:
+                it['date'] = nd
+                changed = True
+            if nt and it.get('time') != nt:
+                it['time'] = nt
+                changed = True
+            if dur and not it.get('duration'):
+                it['duration'] = dur
+                changed = True
+            if is_short and it.get('isShort') is not True:
+                it['isShort'] = True
+                changed = True
+            if not is_waiting_room_candidate(it):
+                # 길이가 채워졌다 — 이제 평범한 영상·다시보기다
+                if changed:
+                    updated_existing.append(it)
+                kept.append(it)
+                continue
+            if waiting_room_verdict(it, room, now, linked_by_vid.get(it.get('id') or '')) == 'remove':
                 removed.append(it)
                 existing_by_id.pop(it.get('id'), None)
                 known_ids.discard(it.get('id'))
             else:
+                if changed:
+                    updated_existing.append(it)
                 kept.append(it)
         store[cid] = kept
     # 공개 예정 대기소로 먼저 잡혀 duration 이 빈칸인 항목은 날짜가 지나도 최근 14일 안이면
@@ -425,7 +651,6 @@ def main():
         targets.append((OFFICIAL_CATEGORY, OFFICIAL_CHANNEL))
 
     added = []
-    updated_existing = []
     skipped_empty = []
     errors = []
     for cid, yt in targets:
@@ -459,7 +684,7 @@ def main():
                     if ent['title'] and old.get('title') != ent['title']:
                         old['title'] = ent['title']
                         changed = True
-                    nd, nt, dur, is_short = fetch_watch_meta_ex(ent['id'])
+                    nd, nt, dur, is_short, _room = watch_info(ent['id'])
                     if nd and (old.get('date') != nd or (nt and old.get('time') != nt)):
                         old['date'] = nd
                         if nt:
@@ -480,7 +705,7 @@ def main():
                     continue
             else:
                 guests = []
-            nd, nt, dur, is_short = fetch_watch_meta_ex(ent['id'])
+            nd, nt, dur, is_short, room = watch_info(ent['id'])
             item = {
                 'id': ent['id'],
                 'ch': cid,
@@ -494,7 +719,8 @@ def main():
             }
             if is_short:
                 item['isShort'] = True
-            if is_empty_live_waiting_room(item, now):
+            if is_waiting_room_candidate(item) and \
+                    waiting_room_verdict(item, room, now, linked_by_vid.get(item['id'])) == 'remove':
                 skipped_empty.append(item)
                 if args.verbose:
                     print(f"  - 빈 대기실 건너뜀: {ent['id']} {ent['title'][:50]}")

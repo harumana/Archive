@@ -191,16 +191,16 @@ class IsShortFieldTest(unittest.TestCase):
 
             def fake_meta(vid):
                 return {
-                    'shortvid01': (None, None, '2:50', True),   # 65초 초과 실길이여도 isShort
-                    'shortfall1': (None, None, '0:59', True),   # 길이 못 읽음 → 0:59 폴백
-                    'normalvid1': (None, None, '12:34', False),
-                    'oldshort01': (None, None, '0:31', True),
+                    'shortvid01': (None, None, '2:50', True, None),   # 65초 초과 실길이여도 isShort
+                    'shortfall1': (None, None, '0:59', True, None),   # 길이 못 읽음 → 0:59 폴백
+                    'normalvid1': (None, None, '12:34', False, None),
+                    'oldshort01': (None, None, '0:31', True, None),
                 }[vid]
 
             with mock.patch.object(fetch_rss, 'DATA', data), \
                  mock.patch.object(fetch_rss, 'fetch_feed', return_value=FEED_XML.encode('utf-8')), \
                  mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=EMPTY_FEED), \
-                 mock.patch.object(fetch_rss, 'fetch_watch_meta_ex', side_effect=fake_meta), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_info', side_effect=fake_meta), \
                  mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
                 self.assertEqual(fetch_rss.main(), 0)
 
@@ -249,14 +249,14 @@ class DurationRefillWindowTest(unittest.TestCase):
 
             def fake_meta(vid):
                 return {
-                    'recentvid1': (d3, '20:05', '1:23:45', False),
-                    'stalevid01': (d20, '20:05', '0:30:00', False),
+                    'recentvid1': (d3, '20:05', '1:23:45', False, None),
+                    'stalevid01': (d20, '20:05', '0:30:00', False, None),
                 }[vid]
 
             with mock.patch.object(fetch_rss, 'DATA', data), \
                  mock.patch.object(fetch_rss, 'fetch_feed', return_value=feed), \
                  mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=EMPTY_FEED), \
-                 mock.patch.object(fetch_rss, 'fetch_watch_meta_ex', side_effect=fake_meta), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_info', side_effect=fake_meta), \
                  mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
                 self.assertEqual(fetch_rss.main(), 0)
 
@@ -300,13 +300,13 @@ class DurationRefillWindowTest(unittest.TestCase):
 
             def fake_meta(vid):
                 calls.append(vid)
-                return {'notimevid1': (d2, '07:10', '1:42:36', False),
-                        'oldnovid01': (d2, '20:00', '2:53', False)}[vid]
+                return {'notimevid1': (d2, '07:10', '1:42:36', False, None),
+                        'oldnovid01': (d2, '20:00', '2:53', False, None)}[vid]
 
             with mock.patch.object(fetch_rss, 'DATA', data), \
                  mock.patch.object(fetch_rss, 'fetch_feed', return_value=feed), \
                  mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=EMPTY_FEED), \
-                 mock.patch.object(fetch_rss, 'fetch_watch_meta_ex', side_effect=fake_meta), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_info', side_effect=fake_meta), \
                  mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
                 self.assertEqual(fetch_rss.main(), 0)
 
@@ -318,12 +318,182 @@ class DurationRefillWindowTest(unittest.TestCase):
             self.assertEqual(by_id['oldnovid01']['time'], '')
 
 
-class EmptyLiveWaitingRoomTest(unittest.TestCase):
-    """시작된 적 없는 빈 예약 라이브 대기실 — '…のライブ配信' + duration 빈칸 + 2일 이상 지남 — 을
-    거르고 저장된 것도 정리한다."""
+class ParseWatchRoomTest(unittest.TestCase):
+    """ytInitialPlayerResponse 로 빈 예약 라이브 대기실 상태를 읽는다.
+
+    실제 watch 페이지 구조(2026-12-27 확인):
+    · 방치된 빈 대기실 — LIVE_STREAM_OFFLINE, offlineSlate 에 scheduledStartTime 없음,
+      liveBroadcastDetails 에 startTimestamp 없음, lengthSeconds 0
+    · 정상 예정 대기실 — LIVE_STREAM_OFFLINE, offlineSlate.scheduledStartTime 있음,
+      liveBroadcastDetails.startTimestamp 있음, lengthSeconds 0
+    """
+
+    ABANDONED_HTML = (
+        '<html><script>var ytInitialPlayerResponse = {"playabilityStatus":{"status":"LIVE_STREAM_OFFLINE",'
+        '"reason":"잠시 후 실시간 이벤트가 시작됩니다.","liveStreamability":{"liveStreamabilityRenderer":'
+        '{"videoId":"n0wrF4Qybr0","offlineSlate":{"liveStreamOfflineSlateRenderer":{"mainText":'
+        '{"runs":[{"text":"실시간 스트리밍: 오프라인 상태"}]}}}}}},"videoDetails":{"videoId":"n0wrF4Qybr0",'
+        '"lengthSeconds":"0","isLiveContent":true},"microformat":{"playerMicroformatRenderer":'
+        '{"liveBroadcastDetails":{"isLiveNow":false}}}};</script></html>'
+    )
+    SCHEDULED_HTML = (
+        '<html><script>var ytInitialPlayerResponse = {"playabilityStatus":{"status":"LIVE_STREAM_OFFLINE",'
+        '"liveStreamability":{"liveStreamabilityRenderer":{"videoId":"HBLuL8XS-8U","offlineSlate":'
+        '{"liveStreamOfflineSlateRenderer":{"scheduledStartTime":"1798714800","mainText":'
+        '{"runs":[{"text":"실시간 스트리밍 시작"}]}}}}}},"videoDetails":{"lengthSeconds":"0",'
+        '"isLiveContent":true},"microformat":{"playerMicroformatRenderer":{"liveBroadcastDetails":'
+        '{"isLiveNow":false,"startTimestamp":"2026-12-31T11:00:00+00:00"}}}};</script></html>'
+    )
+    LIVE_HTML = (
+        '<html><script>var ytInitialPlayerResponse = {"playabilityStatus":{"status":"OK"},'
+        '"videoDetails":{"lengthSeconds":"0","isLiveContent":true},"microformat":{"playerMicroformatRenderer":'
+        '{"liveBroadcastDetails":{"isLiveNow":true,"startTimestamp":"2026-12-27T05:00:00+00:00"}}}};</script></html>'
+    )
+
+    def test_abandoned_waiting_room_has_no_scheduled_time(self):
+        room = fetch_rss.parse_watch_room(self.ABANDONED_HTML)
+        self.assertEqual(room['status'], 'LIVE_STREAM_OFFLINE')
+        self.assertEqual(room['length_seconds'], 0)
+        self.assertIsNone(room['scheduled_start'])
+        self.assertIsNone(room['start_timestamp'])
+        self.assertFalse(room['is_live_now'])
+
+    def test_scheduled_waiting_room_has_scheduled_time(self):
+        room = fetch_rss.parse_watch_room(self.SCHEDULED_HTML)
+        self.assertEqual(room['status'], 'LIVE_STREAM_OFFLINE')
+        self.assertEqual(room['scheduled_start'], 1798714800)   # 2026-12-31 20:00 KST
+        self.assertEqual(room['start_timestamp'], 1798714800)
+        self.assertEqual(room['length_seconds'], 0)
+
+    def test_live_video_is_ok(self):
+        room = fetch_rss.parse_watch_room(self.LIVE_HTML)
+        self.assertEqual(room['status'], 'OK')
+        self.assertTrue(room['is_live_now'])
+
+    def test_missing_player_response_is_none(self):
+        self.assertIsNone(fetch_rss.parse_watch_room('<html><title>YouTube</title></html>'))
+        self.assertIsNone(fetch_rss.parse_watch_room(''))
+        # 플레이어 응답은 있는데 상태가 없으면 확인 실패로 본다
+        self.assertIsNone(fetch_rss.parse_watch_room('<script>var ytInitialPlayerResponse = {"videoDetails":{}};</script>'))
+
+
+class ClassifyWaitingRoomTest(unittest.TestCase):
+    """실제 상태 분류 — 예정 대기실 / 방치(예정 시각 없음) / 예정 시각 지난 버려진 예약 / 일반 영상 / 불명."""
 
     def setUp(self):
         self.now = fetch_rss.datetime(2026, 12, 27, 14, 0, tzinfo=fetch_rss.KST)
+        self.now_epoch = int(self.now.timestamp())
+
+    def room(self, **kw):
+        base = {'status': 'LIVE_STREAM_OFFLINE', 'length_seconds': 0,
+                'scheduled_start': None, 'start_timestamp': None, 'is_live_now': False}
+        base.update(kw)
+        return base
+
+    def test_abandoned_without_any_time(self):
+        self.assertEqual(fetch_rss.classify_waiting_room(self.room(), self.now), 'abandoned')
+
+    def test_scheduled_in_future_is_scheduled(self):
+        r = self.room(scheduled_start=self.now_epoch + 3600, start_timestamp=self.now_epoch + 3600)
+        self.assertEqual(fetch_rss.classify_waiting_room(r, self.now), 'scheduled')
+
+    def test_scheduled_within_grace_after_slot_is_scheduled(self):
+        # 예정 시각이 2시간 전이어도 3시간 유예 안이면 아직 기다린다
+        r = self.room(scheduled_start=self.now_epoch - 2 * 3600)
+        self.assertEqual(fetch_rss.classify_waiting_room(r, self.now), 'scheduled')
+
+    def test_scheduled_past_grace_still_offline_is_expired(self):
+        r = self.room(scheduled_start=self.now_epoch - 4 * 3600)
+        self.assertEqual(fetch_rss.classify_waiting_room(r, self.now), 'expired')
+
+    def test_scheduled_past_grace_with_duration_is_live(self):
+        r = self.room(scheduled_start=self.now_epoch - 4 * 3600, length_seconds=3600)
+        self.assertEqual(fetch_rss.classify_waiting_room(r, self.now), 'live')
+
+    def test_ok_status_is_not_empty_room(self):
+        self.assertEqual(fetch_rss.classify_waiting_room(self.room(status='OK'), self.now), 'live')
+
+    def test_unknown_cases(self):
+        self.assertEqual(fetch_rss.classify_waiting_room(None, self.now), 'unknown')
+        self.assertEqual(fetch_rss.classify_waiting_room(self.room(status='UNPLAYABLE'), self.now), 'unknown')
+        self.assertEqual(fetch_rss.classify_waiting_room(self.room(length_seconds=None), self.now), 'unknown')
+
+
+class WaitingRoomVerdictTest(unittest.TestCase):
+    """판정 — 방치·버려진 예약은 바로 빼고, 정상 예약·일정 연결은 남기고, 확인 실패면 2일 유예 폴백."""
+
+    def setUp(self):
+        self.now = fetch_rss.datetime(2026, 12, 27, 14, 0, tzinfo=fetch_rss.KST)
+        self.now_epoch = int(self.now.timestamp())
+        self.item = {'date': '2026-12-27', 'title': 'SKI:PHIX のライブ配信', 'duration': ''}
+
+    def test_abandoned_removed_same_day(self):
+        room = {'status': 'LIVE_STREAM_OFFLINE', 'length_seconds': 0, 'scheduled_start': None,
+                'start_timestamp': None, 'is_live_now': False}
+        self.assertEqual(fetch_rss.waiting_room_verdict(self.item, room, self.now), 'remove')
+
+    def test_scheduled_kept(self):
+        room = {'status': 'LIVE_STREAM_OFFLINE', 'length_seconds': 0,
+                'scheduled_start': self.now_epoch + 600, 'start_timestamp': self.now_epoch + 600,
+                'is_live_now': False}
+        self.assertEqual(fetch_rss.waiting_room_verdict(self.item, room, self.now), 'keep')
+
+    def test_expired_removed(self):
+        room = {'status': 'LIVE_STREAM_OFFLINE', 'length_seconds': 0,
+                'scheduled_start': self.now_epoch - 5 * 3600, 'start_timestamp': self.now_epoch - 5 * 3600,
+                'is_live_now': False}
+        self.assertEqual(fetch_rss.waiting_room_verdict(self.item, room, self.now), 'remove')
+
+    def test_abandoned_kept_while_linked_schedule_open(self):
+        room = {'status': 'LIVE_STREAM_OFFLINE', 'length_seconds': 0, 'scheduled_start': None,
+                'start_timestamp': None, 'is_live_now': False}
+        open_sc = {'id': 's', 'date': '2026-12-28', 'time': '20:00', 'videoId': 'GSxaTwgGo-Y'}
+        self.assertEqual(fetch_rss.waiting_room_verdict(self.item, room, self.now, [open_sc]), 'keep')
+        # 일정 시각(+3시간)이 지났으면 연결이 있어도 뺀다
+        closed_sc = {'id': 's', 'date': '2026-12-27', 'time': '10:00', 'videoId': 'GSxaTwgGo-Y'}
+        self.assertEqual(fetch_rss.waiting_room_verdict(self.item, room, self.now, [closed_sc]), 'remove')
+
+    def test_unknown_falls_back_to_two_day_grace(self):
+        recent = {'date': '2026-12-26', 'title': 'SKI:PHIX のライブ配信', 'duration': ''}
+        stale = {'date': '2026-12-24', 'title': 'SKI:PHIX のライブ配信', 'duration': ''}
+        self.assertEqual(fetch_rss.waiting_room_verdict(recent, None, self.now), 'keep')
+        self.assertEqual(fetch_rss.waiting_room_verdict(stale, None, self.now), 'remove')
+
+    def test_schedule_links_maps_video_ids(self):
+        schedules = [
+            {'id': 'a', 'date': '2026-12-31', 'time': '20:00', 'videoId': 'HBLuL8XS-8U'},
+            {'id': 'b', 'date': '2026-12-28', 'url': 'https://www.youtube.com/watch?v=VMwvWlmcRKY'},
+            {'id': 'c', 'date': '2026-12-28', 'url': 'https://x.com/a/status/1'},
+        ]
+        links = fetch_rss.schedule_links(schedules)
+        self.assertEqual([sc['id'] for sc in links['HBLuL8XS-8U']], ['a'])
+        self.assertEqual([sc['id'] for sc in links['VMwvWlmcRKY']], ['b'])
+        self.assertEqual(len(links), 2)
+
+    def test_schedule_still_open(self):
+        self.assertTrue(fetch_rss.schedule_still_open({'date': '2026-12-27', 'time': '20:00'}, self.now))
+        self.assertTrue(fetch_rss.schedule_still_open({'date': '2026-12-28', 'time': '미정'}, self.now))
+        # 시간 미정은 그날 끝 + 3시간까지 — 오늘 14시엔 아직 유효
+        self.assertTrue(fetch_rss.schedule_still_open({'date': '2026-12-27', 'time': '미정'}, self.now))
+        self.assertFalse(fetch_rss.schedule_still_open({'date': '2026-12-27', 'time': '10:00'}, self.now))
+        self.assertFalse(fetch_rss.schedule_still_open({'date': '2026-12-26', 'time': '미정'}, self.now))
+        self.assertFalse(fetch_rss.schedule_still_open({'date': 'not-a-date'}, self.now))
+
+
+class EmptyLiveWaitingRoomTest(unittest.TestCase):
+    """빈 예약 라이브 대기실 — '…のライブ配信' + duration 빈칸 — 을 실제 상태로 거르고 저장된 것도 정리한다."""
+
+    def setUp(self):
+        self.now = fetch_rss.datetime(2026, 12, 27, 14, 0, tzinfo=fetch_rss.KST)
+        self.now_epoch = int(self.now.timestamp())
+
+    def abandoned(self):
+        return {'status': 'LIVE_STREAM_OFFLINE', 'length_seconds': 0, 'scheduled_start': None,
+                'start_timestamp': None, 'is_live_now': False}
+
+    def scheduled(self, epoch):
+        return {'status': 'LIVE_STREAM_OFFLINE', 'length_seconds': 0, 'scheduled_start': epoch,
+                'start_timestamp': epoch, 'is_live_now': False}
 
     def test_detects_stale_waiting_room(self):
         for item in [
@@ -335,7 +505,7 @@ class EmptyLiveWaitingRoomTest(unittest.TestCase):
 
     def test_keeps_recent_or_unusual_items(self):
         cases = [
-            # 오늘(또는 어제) 만든 대기소 — 아직 방송 전일 수 있다
+            # 오늘(또는 어제) 만든 대기소 — 확인 실패 시엔 아직 방송 전일 수 있다
             {'date': '2026-12-26', 'title': 'SKI:PHIX のライブ配信', 'duration': ''},
             {'date': '2026-12-27', 'title': 'SKI:PHIX のライブ配信', 'duration': ''},
             # 예정 시각이 미래인 대기소
@@ -358,14 +528,16 @@ class EmptyLiveWaitingRoomTest(unittest.TestCase):
         item = {'pub': '2026-12-20T21:00:00+09:00', 'title': 'SKI:PHIX のライブ配信', 'duration': ''}
         self.assertTrue(fetch_rss.is_empty_live_waiting_room(item, self.now))
 
-    def test_main_prunes_stored_and_skips_new_stale_waiting_room(self):
+    def test_main_prunes_abandoned_immediately_and_keeps_scheduled(self):
+        """저장된 빈 대기실은 실제 상태로 즉시 판정하고, 신규 항목도 당일이라도 바로 거른다."""
         d3 = (self.now - timedelta(days=3)).strftime('%Y-%m-%d')
         yesterday = (self.now - timedelta(days=1)).strftime('%Y-%m-%d')
         feed = ('''<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
-  <entry><yt:videoId>oldwait001</yt:videoId><title>Speciale のライブ配信</title><published>2026-12-24T03:28:23+00:00</published></entry>
-  <entry><yt:videoId>newwait001</yt:videoId><title>SKI:PHIX のライブ配信</title><published>2026-12-26T03:00:00+00:00</published></entry>
-  <entry><yt:videoId>normalvid9</yt:videoId><title>일반 방송</title><published>2026-12-25T03:00:00+00:00</published></entry>
+  <entry><yt:videoId>oldwait0001</yt:videoId><title>Speciale のライブ配信</title><published>2026-12-24T03:28:23+00:00</published></entry>
+  <entry><yt:videoId>newwait0001</yt:videoId><title>SKI:PHIX のライブ配信</title><published>2026-12-26T03:00:00+00:00</published></entry>
+  <entry><yt:videoId>schedwait01</yt:videoId><title>Speciale のライブ配信</title><published>2026-12-25T03:00:00+00:00</published></entry>
+  <entry><yt:videoId>normalvid01</yt:videoId><title>일반 방송</title><published>2026-12-25T03:00:00+00:00</published></entry>
 </feed>''').encode('utf-8')
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp) / 'data'
@@ -377,42 +549,130 @@ class EmptyLiveWaitingRoomTest(unittest.TestCase):
             (data / 'channels' / 'mana.json').write_text(json.dumps({
                 'id': 'mana',
                 'items': [
-                    {'id': 'oldwait001', 'ch': 'mana', 'date': d3, 'time': '', 'pub': '2026-12-24T12:28:23+09:00',
+                    {'id': 'oldwait0001', 'ch': 'mana', 'date': d3, 'time': '', 'pub': '2026-12-24T12:28:23+09:00',
                      'title': 'Speciale のライブ配信', 'duration': '', 'status': 'raw', 'src': 'rss'},
-                    {'id': 'keepwait01', 'ch': 'mana', 'date': yesterday, 'time': '', 'pub': '',
+                    {'id': 'keepwait001', 'ch': 'mana', 'date': yesterday, 'time': '', 'pub': '',
                      'title': 'RhyZyGy のライブ配信', 'duration': '', 'status': 'raw', 'src': 'rss'},
-                    {'id': 'todaylive1', 'ch': 'mana', 'date': d3, 'time': '20:00', 'pub': '',
+                    {'id': 'todaylive01', 'ch': 'mana', 'date': d3, 'time': '20:00', 'pub': '',
                      'title': '오늘 생방', 'duration': '', 'status': 'raw', 'src': 'rss'},
                 ],
             }, ensure_ascii=False), encoding='utf-8')
 
-            def fake_meta(vid):
-                return {'oldwait001': (None, None, '', False),
-                        'newwait001': (None, None, '', False),
-                        'normalvid9': (None, None, '12:34', False)}[vid]
+            def fake_watch(vid):
+                return {
+                    'oldwait0001': (None, None, '', False, self.abandoned()),
+                    'newwait0001': (None, None, '', False, self.abandoned()),
+                    'keepwait001': (None, None, '', False, None),   # 확인 실패 → 2일 유예 폴백
+                    'schedwait01': (None, None, '', False, self.scheduled(self.now_epoch + 3600)),
+                    'normalvid01': (None, None, '12:34', False, None),
+                }[vid]
 
             with mock.patch.object(fetch_rss, 'DATA', data), \
                  mock.patch.object(fetch_rss, 'now_kst', return_value=self.now), \
                  mock.patch.object(fetch_rss, 'fetch_feed', return_value=feed), \
                  mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=EMPTY_FEED), \
-                 mock.patch.object(fetch_rss, 'fetch_watch_meta_ex', side_effect=fake_meta), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_info', side_effect=fake_watch), \
                  mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
                 self.assertEqual(fetch_rss.main(), 0)
 
             doc = json.loads((data / 'channels' / 'mana.json').read_text(encoding='utf-8'))
             by_id = {it['id']: it for it in doc['items']}
-            # 저장돼 있던 오래된 빈 대기실은 빠지고, 피드에 다시 보여도 들어오지 않는다
-            self.assertNotIn('oldwait001', by_id)
-            # 어제 만든 대기실·오늘 생방·일반 영상은 유지
-            self.assertIn('keepwait01', by_id)
-            self.assertIn('todaylive1', by_id)
-            self.assertEqual(by_id['normalvid9']['duration'], '12:34')
-            # 피드의 새 대기실은 게시일이 12-26 로 지난 1일 → 아직 유지
-            self.assertIn('newwait001', by_id)
+            # 저장돼 있던 빈 대기실(예정 시각 없음)은 빠지고, 피드에 다시 보여도 들어오지 않는다
+            self.assertNotIn('oldwait0001', by_id)
+            # 확인 실패한 어제 대기실·오늘 생방·일반 영상은 유지
+            self.assertIn('keepwait001', by_id)
+            self.assertIn('todaylive01', by_id)
+            self.assertEqual(by_id['normalvid01']['duration'], '12:34')
+            # 게시일이 어제(1일 전)여도 예정 시각 없는 신규 빈 대기실은 바로 거른다
+            self.assertNotIn('newwait0001', by_id)
+            # scheduledStartTime 이 있는 정상 예정 대기실은 남긴다
+            self.assertIn('schedwait01', by_id)
 
             manifest = json.loads((data / 'manifest.json').read_text(encoding='utf-8'))
             self.assertEqual(manifest['total'], len(doc['items']))
             self.assertEqual(manifest['channels']['mana']['count'], len(doc['items']))
+
+    def test_main_keeps_linked_schedule_and_prunes_expired(self):
+        """schedules.json 이 가리키는 대기실은 일정 시각까지 유지하고, 예정 시각이 지난 오프라인 대기실은 정리한다."""
+        d1 = (self.now - timedelta(days=1)).strftime('%Y-%m-%d')
+        feed = EMPTY_FEED
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'data'
+            (data / 'channels').mkdir(parents=True)
+            (data / 'channels.json').write_text(json.dumps({
+                'updated': '2026-12-21T00:00:00+09:00',
+                'channels': [{'id': 'mana', 'name': '마나', 'ytChannelId': 'UCmana'}],
+            }, ensure_ascii=False), encoding='utf-8')
+            (data / 'schedules.json').write_text(json.dumps([
+                {'id': 'sched_linked', 'ch': 'mana', 'date': '2026-12-28', 'time': '20:00',
+                 'videoId': 'linkedwait1', 'title': '예정 방송'},
+            ], ensure_ascii=False), encoding='utf-8')
+            (data / 'channels' / 'mana.json').write_text(json.dumps({
+                'id': 'mana',
+                'items': [
+                    {'id': 'linkedwait1', 'ch': 'mana', 'date': d1, 'time': '', 'pub': '',
+                     'title': '마나 のライブ配信', 'duration': '', 'status': 'raw', 'src': 'rss'},
+                    {'id': 'expired0001', 'ch': 'mana', 'date': d1, 'time': '10:00', 'pub': '',
+                     'title': 'RhyZyGy のライブ配信', 'duration': '', 'status': 'raw', 'src': 'rss'},
+                ],
+            }, ensure_ascii=False), encoding='utf-8')
+
+            def fake_watch(vid):
+                return {
+                    # 연결된 일정이 아직 유효(12-28)하므로 예정 시각 없는 대기실이어도 유지
+                    'linkedwait1': (None, None, '', False, self.abandoned()),
+                    # 예정 시각(오늘 10시) + 3시간이 지났는데도 오프라인·길이 0 → 버려진 예약
+                    'expired0001': (None, None, '', False, self.scheduled(self.now_epoch - 5 * 3600)),
+                }[vid]
+
+            with mock.patch.object(fetch_rss, 'DATA', data), \
+                 mock.patch.object(fetch_rss, 'now_kst', return_value=self.now), \
+                 mock.patch.object(fetch_rss, 'fetch_feed', return_value=feed), \
+                 mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=EMPTY_FEED), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_info', side_effect=fake_watch), \
+                 mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
+                self.assertEqual(fetch_rss.main(), 0)
+
+            doc = json.loads((data / 'channels' / 'mana.json').read_text(encoding='utf-8'))
+            self.assertEqual([it['id'] for it in doc['items']], ['linkedwait1'])
+
+    def test_main_keeps_waiting_room_that_filled_duration(self):
+        """후보였던 대기실이 실제 생방으로 길이가 채워지면 평범한 항목으로 업데이트해 남긴다."""
+        d2 = (self.now - timedelta(days=2)).strftime('%Y-%m-%d')
+        feed = EMPTY_FEED
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'data'
+            (data / 'channels').mkdir(parents=True)
+            (data / 'channels.json').write_text(json.dumps({
+                'updated': '2026-12-21T00:00:00+09:00',
+                'channels': [{'id': 'mana', 'name': '마나', 'ytChannelId': 'UCmana'}],
+            }, ensure_ascii=False), encoding='utf-8')
+            (data / 'channels' / 'mana.json').write_text(json.dumps({
+                'id': 'mana',
+                'items': [
+                    {'id': 'filledwait1', 'ch': 'mana', 'date': d2, 'time': '', 'pub': '',
+                     'title': 'Speciale のライブ配信', 'duration': '', 'status': 'raw', 'src': 'rss'},
+                ],
+            }, ensure_ascii=False), encoding='utf-8')
+
+            room_ok = {'status': 'OK', 'length_seconds': 3600, 'scheduled_start': None,
+                       'start_timestamp': None, 'is_live_now': False}
+
+            def fake_watch(vid):
+                return (d2, '20:00', '1:00:00', False, room_ok)
+
+            with mock.patch.object(fetch_rss, 'DATA', data), \
+                 mock.patch.object(fetch_rss, 'now_kst', return_value=self.now), \
+                 mock.patch.object(fetch_rss, 'fetch_feed', return_value=feed), \
+                 mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=EMPTY_FEED), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_info', side_effect=fake_watch), \
+                 mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
+                self.assertEqual(fetch_rss.main(), 0)
+
+            doc = json.loads((data / 'channels' / 'mana.json').read_text(encoding='utf-8'))
+            self.assertEqual(len(doc['items']), 1)
+            self.assertEqual(doc['items'][0]['duration'], '1:00:00')
+            self.assertEqual(doc['items'][0]['time'], '20:00')
 
     def test_main_prunes_even_without_other_changes(self):
         """새 영상이 없어도 저장된 빈 대기실만 보이면 정리하고 파일을 다시 쓴다."""
@@ -435,10 +695,14 @@ class EmptyLiveWaitingRoomTest(unittest.TestCase):
                 ],
             }, ensure_ascii=False), encoding='utf-8')
 
+            def fake_watch(vid):
+                return (None, None, '', False, self.abandoned())
+
             with mock.patch.object(fetch_rss, 'DATA', data), \
                  mock.patch.object(fetch_rss, 'now_kst', return_value=self.now), \
                  mock.patch.object(fetch_rss, 'fetch_feed', return_value=feed), \
                  mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=EMPTY_FEED), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_info', side_effect=fake_watch), \
                  mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
                 self.assertEqual(fetch_rss.main(), 0)
 

@@ -3,10 +3,13 @@
 
 실행: python3 scripts/test_fetch_schedule_videos.py
 """
+import json
 import sys
+import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -197,6 +200,102 @@ class PrunePastSchedulesTest(unittest.TestCase):
         kept, removed = fsv.prune_past_schedules([sc], self.channels, '2026-12-28')
         self.assertEqual([r['id'] for r in removed], ['sched_20261227_0230_mana'])
         self.assertEqual(kept, [])
+
+
+class EmptyWaitingRoomScheduleTest(unittest.TestCase):
+    """빈 예약 라이브 대기실과 일정의 연동 — 빈 대기실은 실제 방송으로 치지 않고,
+    빈 대기실이 걸린 지난 일정은 일정 시각(+3시간)이 지나면 지운다."""
+
+    GHOST = {'id': 'GSxaTwgGo-Y', 'status': 'upcoming', 'liveStatus': 'upcoming',
+             'scheduledStartTime': '', 'actualStartTime': '', 'start': '', 'durationSec': 0,
+             'durationIso': 'P0D'}
+    SCHEDULED = {'id': 'HBLuL8XS-8U', 'status': 'upcoming', 'liveStatus': 'upcoming',
+                 'scheduledStartTime': '2026-12-31T11:00:00Z', 'start': '2026-12-31T11:00:00Z',
+                 'actualStartTime': '', 'durationSec': 0}
+
+    def test_is_empty_waiting_room_item(self):
+        self.assertTrue(fsv.is_empty_waiting_room_item({'title': 'Speciale のライブ配信', 'duration': ''}))
+        self.assertTrue(fsv.is_empty_waiting_room_item({'title': 'SKI:PHIX のライブ配信', 'duration': '', 'isShort': False}))
+        # 길이가 있거나 쇼츠면 빈 대기실이 아니다
+        self.assertFalse(fsv.is_empty_waiting_room_item({'title': 'Speciale のライブ配信', 'duration': '1:02:00'}))
+        self.assertFalse(fsv.is_empty_waiting_room_item({'title': 'Speciale のライブ配信', 'duration': '', 'isShort': True}))
+        # 기본 제목이 아닌 방송
+        self.assertFalse(fsv.is_empty_waiting_room_item({'title': '【雑談】ライブ配信', 'duration': ''}))
+        self.assertFalse(fsv.is_empty_waiting_room_item(None))
+
+    def test_is_ghost_waiting_status(self):
+        self.assertTrue(fsv.is_ghost_waiting_status(self.GHOST))
+        # 예정 시각(scheduledStartTime)이 있는 정상 예약 대기실
+        self.assertFalse(fsv.is_ghost_waiting_status(self.SCHEDULED))
+        # 생방·지난 영상
+        self.assertFalse(fsv.is_ghost_waiting_status(dict(self.GHOST, liveStatus='live')))
+        self.assertFalse(fsv.is_ghost_waiting_status(dict(self.GHOST, liveStatus='none', durationSec=3600)))
+        # 실제 시작 시각이 있는 영상
+        self.assertFalse(fsv.is_ghost_waiting_status(dict(self.GHOST, actualStartTime='2026-12-22T12:00:00Z')))
+        # watch 페이지 폴백 상태(liveStatus 없음)는 판단하지 않는다
+        self.assertFalse(fsv.is_ghost_waiting_status({'id': 'x', 'status': 'past', 'durationSec': 0}))
+        self.assertFalse(fsv.is_ghost_waiting_status(None))
+
+    def test_empty_waiting_room_item_does_not_cover_past_schedule(self):
+        """지난 일정과 같은 날·같은 채널·시각의 빈 대기실이 있어도 실제 방송으로 보지 않는다."""
+        sc = {'id': 'sched_x', 'ch': 'mana', 'targets': ['mana'], 'date': '2026-12-24', 'time': '20:00', 'title': '예고'}
+        empty_room = {'id': '6-rKEvWjM0Q', 'ch': 'mana', 'date': '2026-12-24', 'time': '20:00',
+                      'title': 'Speciale のライブ配信', 'duration': ''}
+        kept, removed = fsv.prune_past_schedules([sc], {'mana': [empty_room]}, '2026-12-27')
+        self.assertEqual(removed, [])
+        self.assertEqual(len(kept), 1)
+        # 같은 자리에 길이가 있는 실제 방송이 올라왔으면 그대로 지운다
+        real = dict(empty_room, title='【雑談】', duration='1:02:00')
+        kept2, removed2 = fsv.prune_past_schedules([sc], {'mana': [real]}, '2026-12-27')
+        self.assertEqual([r['id'] for r in removed2], ['sched_x'])
+        self.assertEqual(kept2, [])
+
+    def test_prune_ghost_schedules(self):
+        now = kst_ms(2026, 12, 27, 14, 0)
+        # 일정 시각(오늘 10:00) + 3시간 = 13:00 이 지났으니 빈 대기실이 걸린 일정은 지운다
+        past_today = {'id': 'sched_a', 'ch': 'skiphix', 'date': '2026-12-27', 'time': '10:00',
+                      'url': 'https://www.youtube.com/watch?v=GSxaTwgGo-Y'}
+        # 아직 일정 시각(+3시간) 전
+        future = {'id': 'sched_b', 'ch': 'skiphix', 'date': '2026-12-27', 'time': '20:00',
+                  'url': 'https://www.youtube.com/watch?v=GSxaTwgGo-Y'}
+        # 예정 시각이 있는 정상 예약 대기실이 걸린 일정
+        normal = {'id': 'sched_c', 'ch': 'kanae', 'date': '2026-12-27', 'time': '10:00', 'videoId': 'HBLuL8XS-8U'}
+        # 상태를 모르는 영상이 걸린 일정
+        unknown = {'id': 'sched_d', 'ch': 'mana', 'date': '2026-12-27', 'time': '10:00', 'videoId': 'aaaaaaaaaaa'}
+        statuses = {'GSxaTwgGo-Y': self.GHOST, 'HBLuL8XS-8U': self.SCHEDULED}
+        kept, removed = fsv.prune_ghost_schedules([past_today, future, normal, unknown], statuses, now_ms=now)
+        self.assertEqual([r['id'] for r in removed], ['sched_a'])
+        self.assertEqual([k['id'] for k in kept], ['sched_b', 'sched_c', 'sched_d'])
+
+    def test_prune_ghost_schedules_undated_slot_uses_end_of_day(self):
+        now = kst_ms(2026, 12, 27, 14, 0)
+        sc = {'id': 'sched_u', 'ch': 'skiphix', 'date': '2026-12-27', 'time': '미정',
+              'url': 'https://www.youtube.com/watch?v=GSxaTwgGo-Y'}
+        kept, removed = fsv.prune_ghost_schedules([sc], {'GSxaTwgGo-Y': self.GHOST}, now_ms=now)
+        self.assertEqual(removed, [])
+        self.assertEqual(len(kept), 1)
+        # 그날 끝(+3시간)이 지난 다음 날 새벽이면 지운다
+        later = kst_ms(2026, 12, 28, 4, 0)
+        kept2, removed2 = fsv.prune_ghost_schedules([sc], {'GSxaTwgGo-Y': self.GHOST}, now_ms=later)
+        self.assertEqual([r['id'] for r in removed2], ['sched_u'])
+
+    def test_update_file_prunes_ghost_schedule(self):
+        now = datetime(2026, 12, 27, 14, 0, tzinfo=timezone(timedelta(hours=9)))
+        with tempfile.TemporaryDirectory() as tmp:
+            sched_path = Path(tmp) / 'schedules.json'
+            scheds = [
+                {'id': 'sched_ghost', 'ch': 'skiphix', 'date': '2026-12-27', 'time': '10:00',
+                 'title': '빈 대기실 일정', 'url': 'https://www.youtube.com/watch?v=GSxaTwgGo-Y'},
+                {'id': 'sched_keep', 'ch': 'mana', 'date': '2026-12-28', 'time': '20:00', 'title': '남는 일정'},
+            ]
+            sched_path.write_text(json.dumps(scheds, ensure_ascii=False), encoding='utf-8')
+            with mock.patch.object(fsv, 'SCHEDULES', sched_path), \
+                 mock.patch.object(fsv, 'collect_video_status', return_value={'GSxaTwgGo-Y': self.GHOST}), \
+                 mock.patch.object(fsv, 'load_channel_items', return_value={}), \
+                 mock.patch.object(fsv, 'now_kst', return_value=now):
+                self.assertEqual(fsv.update_file(), 0)
+            left = json.loads(sched_path.read_text(encoding='utf-8'))
+            self.assertEqual([s['id'] for s in left], ['sched_keep'])
 
 
 if __name__ == '__main__':
