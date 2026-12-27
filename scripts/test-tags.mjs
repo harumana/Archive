@@ -748,6 +748,53 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   ok(slashLeft === 0, '실데이터에 슬래시 회차 꼬리 시리즈 태그 0건', String(slashLeft));
 }
 
+/* ── v2.3.2: 독립 태그와 겹치는 형식어 시리즈 중복 제거 (#雑談ラジオ 등) ── */
+{
+  const rules = JSON.parse(fs.readFileSync(new URL('../data/tag-rules.json', import.meta.url), 'utf8'));
+  ['雑談ラジオ', '雑談枠', '雑談配信', 'コラボ歌枠', '雑談回', 'コラボ回',
+   '歌枠コラボ', '雑談コラボ', 'コラボ雑談', '歌枠配信', 'ラジオ配信', '同時視聴配信', '記念配信']
+    .forEach(k => ok((rules.seriesJunk || []).includes(k), `seriesJunk 에 ${k} (형식어 시리즈 중복 방지)`));
+  /* 고유 프로그램·시리즈명은 절대 건드리지 않는다 */
+  ['3Cラジオ', '深夜ラジオ', '昼めしラジオ', 'にじ24ラジオ', 'ムベンベラジオ']
+    .forEach(k => ok(!(rules.seriesJunk || []).includes(k), `고유 시리즈명은 유지: ${k}`));
+
+  const allMap = new Map();
+  for (const dir of ['channels', 'guests']) {
+    for (const f of fs.readdirSync(new URL(`../data/${dir}`, import.meta.url))) {
+      if (!f.endsWith('.json')) continue;
+      (JSON.parse(fs.readFileSync(new URL(`../data/${dir}/${f}`, import.meta.url), 'utf8')).items || [])
+        .forEach(it => { if (!allMap.has(it.id)) allMap.set(it.id, it); });
+    }
+  }
+  const { S } = await import('../src/core/store.js');
+  const meta = JSON.parse(fs.readFileSync(new URL('../data/channels.json', import.meta.url), 'utf8'));
+  const chArr = meta.channels || meta;
+  S.channels = chArr;
+  for (const c of chArr) S.chMap[c.id] = c;
+  S.items = allMap;
+
+  /* 화면에서 보고된 회차 — 상세 시트에 잡담·콜라보·라디오 만, #雑談ラジオ 없음 */
+  const target = allMap.get('w--zCML1-8o');
+  ok(!!target, '실데이터 w--zCML1-8o 존재');
+  if (target) {
+    const tags = getTags(target);
+    ok(!tags.includes('雑談ラジオ'), 'w--zCML1-8o → #雑談ラジオ 미표시', JSON.stringify(tags));
+    ok(tags.includes('라디오') && tags.includes('잡담'), 'w--zCML1-8o → #라디오+잡담 유지', JSON.stringify(tags));
+  }
+
+  /* 형식어 시리즈 태그는 실데이터에서 전부 사라지고, 독립 태그는 그대로 남는다 */
+  const items = Array.from(allMap.values()).filter(it => !it.isCustom);
+  const tagCount = {};
+  items.forEach(it => getTags(it).forEach(t => { tagCount[t] = (tagCount[t] || 0) + 1; }));
+  ['雑談ラジオ', 'コラボ歌枠', '雑談回', 'コラボ回'].forEach(k => ok(!tagCount[k], `실데이터 형식어 시리즈 태그 ${k} 0건`, String(tagCount[k] || 0)));
+  const koibito = allMap.get('sogNKHE_nRk');
+  ok(!!koibito && getTags(koibito).includes('歌枠') && getTags(koibito).includes('콜라보') && !getTags(koibito).includes('コラボ歌枠'),
+    'コラボ歌枠 9건 → 歌枠+콜라보 유지', koibito ? JSON.stringify(getTags(koibito)) : 'item 없음');
+  /* 고유 프로그램명 시리즈 태그는 그대로 */
+  const sanC = allMap.get('X09nbvgtRWo');
+  ok(!!sanC && getTags(sanC).includes('3Cラジオ'), '3Cラジオ 시리즈 태그 유지', sanC ? JSON.stringify(getTags(sanC)) : 'item 없음');
+}
+
 
 if (fail.length) {
   console.error(`태그 테스트 실패 ${fail.length}건`);

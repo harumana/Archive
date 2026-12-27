@@ -55,7 +55,7 @@ export function epCardHtml(it, opt){
       ? `<span class="tag live">LIVE</span>`
       : it.isCustom
       ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`
-      : (hasSum ? `<span class="tag done">요약</span>` : ((upcoming && !watched) ? `<span class="tag up">예정</span>` : ''));
+      : (hasSum ? `<span class="sum-dot" aria-label="요약 있음" title="요약 있음"></span>` : ((upcoming && !watched) ? `<span class="tag up">예정</span>` : ''));
 
     const catHtml = cardTagBadgesHtml(tags);
     const dateTxt = o.shortDate ? (it.date || '').slice(2).replace(/-/g, '') : (o.fullDate ? (it.date || '') : (it.date || '').slice(5).replace('-', '/'));
