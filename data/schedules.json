@@ -139,25 +139,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261228_facs_stream",
-    "ch": "facs",
-    "targets": [
-      "facs"
-    ],
-    "date": "2026-12-28",
-    "time": "미정",
-    "title": "방송 있음 (시간 미정)",
-    "summary": "공식 주간 편성표(12/27~1/2, @poyo_4_23 이미지) 기준 — 12/28(월)은 방송이 있지만 시작 시간은 미정이에요.",
-    "matchKeywords": [
-      "팍투르즈",
-      "팩투르즈"
-    ],
-    "url": "",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20261229_1500_facs_zelda",
     "ch": "facs",
     "targets": [
