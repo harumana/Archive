@@ -585,7 +585,7 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 ## UUMO 멤버십 플래그 · YouTube 공식 유형 UUSH·UULV·UULF (v2.3.0)
 
 - **UUMO(멤버십 전용) `mengen: true`** — `scripts/fetch_rss.py` 가 12/9(`57c814a`)부터 멤버십 재생목록 `UUMO<채널ID>` RSS 를 기본 피드에 합쳐 왔지만, 그 항목을 일반 RSS 와 똑같이 넣어 `mengen: true` 를 붙이지 않았다. 그래서 제목에 `メン限`·`メンバー限定` 같은 키워드가 없는 멤버십 영상(예: 카나에 `eyM7NK9Ay4k` 「叶 2nd LIVE 孤独 -solitude-」ライバーカメラ同時視聴会)은 '멘겐' 태그가 빠졌다. 이제 UUMO 에서 온 항목은 새 영상이든 기존 항목이든 `mengen: true` 를 남긴다.
-  - 이번 백필 — `ytChannelId` 가 있는 채널의 UUMO RSS 를 순차 조회(200 23채널 · 404 10채널 정상 스킵 · `cc_test` 제외). 23채널 295건에 `mengen: true` 추가(기존 필드·순서 그대로). 카나에 2026년 멘겐 3건(`nC-3dBQ7Fqk` 08-25 · `eyM7NK9Ay4k` 08-16 · `Sz3YPxiUuec` 05-04)과 2024-05~2025-09 12건 포함.
+  - 이번 백필 — `ytChannelId` 가 있는 채널의 UUMO RSS 를 순차 조회(200 23채널 · 404 11채널(유닛 채널·`skiphix`·`rayon_y4t4`·`cc_test` 포함) 정상 스킵). 23채널 295건에 `mengen: true` 추가(기존 필드·순서 그대로). 카나에 2026년 멘겐 3건(`nC-3dBQ7Fqk` 08-25 · `eyM7NK9Ay4k` 08-16 · `Sz3YPxiUuec` 05-04)과 2024-05~2025-09 12건 포함.
   - 시리즈 탭 — 멤버십 전용이라도 제목이 그 채널의 한정 시리즈(`channelSeriesAlias`, RhyZyGy `【アフタートーク】`·`【CONCERT】` → `CONCERT`)에 걸리면 멘겐으로 덮지 않고 그 시리즈로 묶는다(`src/services/tags.js` `extractSeriesKey` · `CH_SERIES_TARGETS`).
 - **YouTube 공식 유형 `ytType` — 숨은 재생목록 `UUSH`(쇼츠만)·`UULV`(라이브 아카이브만)·`UULF`(일반 영상만)**
   - `scripts/fetch_rss.py` `fetch_yt_types()` — 채널 기본 RSS 항목 중 `ytType` 이 없는 항목(새 영상 포함, 최근 14일)이 있을 때만 세 재생목록 RSS(각 15건)를 읽어 `ytType: 'short' | 'live' | 'video'` 를 남긴다. 404·503 등은 건너뛰고, 백필 뒤에는 새 영상이 올라온 채널만 3요청이 더 든다.
