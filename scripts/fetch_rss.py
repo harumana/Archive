@@ -10,6 +10,8 @@
   duration 은 RSS 에 없어 watch 페이지의 lengthSeconds 로 채우고, 비어 있으면
   /shorts/{id}(200 이면 쇼츠)로 판별해 채운다.
   쇼츠로 판별된 항목에는 `"isShort": True` 를 남긴다(일반 영상·생방에는 키를 넣지 않는다).
+- 시작된 적 없는 빈 예약 라이브 대기실 — 제목이 '…のライブ配信' 으로 끝나고 duration 이 비어 있으며
+  게시일(예정일) 기준 2일 이상 지난 항목 — 은 새로 넣지도 않고, 저장된 것도 정리한다.
 - 새 영상이 있으면 data/manifest.json 의 updated 를 갱신하고, 게스트 인덱스(data/guests/*.json)와
   채널별 건수도 다시 계산한다.
 
@@ -39,6 +41,12 @@ SHORTS_URL = 'https://www.youtube.com/shorts/{}'
 LENGTH_RE = re.compile(r'"lengthSeconds"\s*:\s*"?(\d+)"?')
 OFFICIAL_CHANNEL = 'UCX7YkU9nEeaoZbkVLVajcMg'
 OFFICIAL_CATEGORY = 'collab'
+
+# 시작된 적 없는 빈 예약 라이브 대기실: 유튜브가 생방 예약 시 기본 제목 '…のライブ配信' 으로 만드는
+# 자리표시자. 방송이 실제로 시작돼 다시보기가 남으면 duration 이 채워지고, 시작 시각이 예정 시각보다
+# 미래면 date 가 미래다. 두 조건을 모두 벗어나 게시일(예정일) 기준 이 기간이 지나도 비어 있으면 정리한다.
+EMPTY_WAITING_ROOM_SUFFIX = 'のライブ配信'
+EMPTY_WAITING_ROOM_GRACE_DAYS = 2
 
 # 개인 라이버 목록은 data/channels.json 에서 동적으로 읽는다 (personal_channel_ids).
 # 니지산지 공식 채널 키워드 표는 라이버별 수기 목록이라 그대로 둔다.
@@ -250,6 +258,31 @@ def parse_watch_meta(html):
     return nd, nt, dur
 
 
+def is_empty_live_waiting_room(item, now=None):
+    """시작된 적 없는 빈 예약 라이브 대기실인지 판단한다.
+
+    제목이 '…のライブ配信' 으로 끝나고, duration 이 비어 있으며, 쇼츠가 아니고,
+    게시일(없으면 pub) 기준 EMPTY_WAITING_ROOM_GRACE_DAYS 일 이상 지났으면 True.
+    date 가 미래인 예정 대기소나 날짜를 읽을 수 없는 항목은 False 로 남겨 건드리지 않는다.
+    """
+    if not isinstance(item, dict):
+        return False
+    title = str(item.get('title') or '').rstrip()
+    if not title.endswith(EMPTY_WAITING_ROOM_SUFFIX):
+        return False
+    if item.get('duration'):
+        return False
+    if item.get('isShort'):
+        return False
+    ref = str(item.get('date') or (item.get('pub') or '')[:10] or '')[:10]
+    try:
+        ref_dt = datetime.strptime(ref, '%Y-%m-%d').replace(tzinfo=KST)
+    except ValueError:
+        return False
+    now = now or now_kst()
+    return ref_dt <= now - timedelta(days=EMPTY_WAITING_ROOM_GRACE_DAYS)
+
+
 def fetch_shorts_meta(vid, timeout=8):
     """`/shorts/{vid}` 가 200 으로 남아 있으면 쇼츠다 — (is_short, duration) 을 돌려준다.
     그 페이지의 lengthSeconds 를 읽고, 길이를 못 읽으면 0:59(앱의 쇼츠 기준 65초 이하)로 채운다.
@@ -359,6 +392,20 @@ def main():
             if it.get('id'):
                 existing_by_id[it['id']] = it
     known_ids = set(existing_by_id.keys())
+    # 이미 저장된 빈 예약 라이브 대기실은 여기서 뺀다. 같은 id 가 피드에 남아 있으면
+    # 아래 신규 항목 판정에서 다시 걸러져 들어오지 않는다.
+    now = now_kst()
+    removed = []
+    for cid in list(store):
+        kept = []
+        for it in store[cid]:
+            if is_empty_live_waiting_room(it, now):
+                removed.append(it)
+                existing_by_id.pop(it.get('id'), None)
+                known_ids.discard(it.get('id'))
+            else:
+                kept.append(it)
+        store[cid] = kept
     # 공개 예정 대기소로 먼저 잡혀 duration 이 빈칸인 항목은 날짜가 지나도 최근 14일 안이면
     # 다음 RSS 실행에서 watch 페이지를 다시 읽어 실제 duration·date·time 을 채운다.
     dur_window_from = (now_kst() - timedelta(days=14)).strftime('%Y-%m-%d')
@@ -379,6 +426,7 @@ def main():
 
     added = []
     updated_existing = []
+    skipped_empty = []
     errors = []
     for cid, yt in targets:
         try:
@@ -446,6 +494,11 @@ def main():
             }
             if is_short:
                 item['isShort'] = True
+            if is_empty_live_waiting_room(item, now):
+                skipped_empty.append(item)
+                if args.verbose:
+                    print(f"  - 빈 대기실 건너뜀: {ent['id']} {ent['title'][:50]}")
+                continue
             if guests:
                 item['guests'] = guests
             store.setdefault(cid, []).append(item)
@@ -455,7 +508,7 @@ def main():
         if args.verbose:
             print(f'  · {cid}: RSS {len(entries)}건 중 신규 {n}건')
 
-    if not added and not updated_existing:
+    if not added and not updated_existing and not removed:
         print('새 영상 없음. 변경하지 않습니다.')
         if errors:
             print('실패한 채널: ' + '; '.join(errors), file=sys.stderr)
@@ -464,6 +517,13 @@ def main():
     # 정렬
     for cid in list(store):
         store[cid] = sort_items(store[cid])
+
+    if removed:
+        print(f'빈 라이브 대기실 {len(removed)}건 제거')
+        for it in removed:
+            print(f"    {it.get('date')} [{it.get('ch')}] {it.get('title')}")
+    if skipped_empty:
+        print(f'빈 라이브 대기실 {len(skipped_empty)}건 건너뜀')
 
     updated = [it for it in added]
     print(f'신규 {len(updated)}건 추가')
@@ -480,7 +540,6 @@ def main():
         print('--dry-run: 파일을 쓰지 않았습니다.')
         return 0
 
-    now = now_kst()
     # 저장 직전 가드 — 스키마 위반이나 급감이면 그 채널 파일은 손대지 않는다
     blocked = []
     stored = {}

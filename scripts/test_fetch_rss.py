@@ -318,5 +318,133 @@ class DurationRefillWindowTest(unittest.TestCase):
             self.assertEqual(by_id['oldnovid01']['time'], '')
 
 
+class EmptyLiveWaitingRoomTest(unittest.TestCase):
+    """시작된 적 없는 빈 예약 라이브 대기실 — '…のライブ配信' + duration 빈칸 + 2일 이상 지남 — 을
+    거르고 저장된 것도 정리한다."""
+
+    def setUp(self):
+        self.now = fetch_rss.datetime(2026, 12, 27, 14, 0, tzinfo=fetch_rss.KST)
+
+    def test_detects_stale_waiting_room(self):
+        for item in [
+            {'date': '2026-12-24', 'pub': '2026-12-24T12:28:23+09:00', 'title': 'Speciale【にじさんじ】 のライブ配信', 'duration': ''},
+            {'date': '2025-04-04', 'time': '17:25', 'title': '七次元生徒会 のライブ配信', 'duration': ''},
+            {'date': '2026-10-18', 'title': 'RhyZyGy のライブ配信', 'duration': '', 'isShort': False},
+        ]:
+            self.assertTrue(fetch_rss.is_empty_live_waiting_room(item, self.now), item['title'])
+
+    def test_keeps_recent_or_unusual_items(self):
+        cases = [
+            # 오늘(또는 어제) 만든 대기소 — 아직 방송 전일 수 있다
+            {'date': '2026-12-26', 'title': 'SKI:PHIX のライブ配信', 'duration': ''},
+            {'date': '2026-12-27', 'title': 'SKI:PHIX のライブ配信', 'duration': ''},
+            # 예정 시각이 미래인 대기소
+            {'date': '2026-12-31', 'title': 'Speciale のライブ配信', 'duration': ''},
+            # 길이가 채워진 생방·다시보기 (제목만 기본값이던 방송)
+            {'date': '2026-12-24', 'title': 'Speciale のライブ配信', 'duration': '1:02:00'},
+            # 쇼츠
+            {'date': '2026-12-24', 'title': 'Speciale のライブ配信', 'duration': '', 'isShort': True},
+            # 제목이 기본 'のライブ配信' 이 아닌 일반 영상·생방
+            {'date': '2026-12-24', 'title': '【朝活雑談】ライブ配信', 'duration': ''},
+            {'date': '2026-12-24', 'title': '【3D】クリスマスパーティー', 'duration': ''},
+            # 날짜를 읽을 수 없으면 건드리지 않는다
+            {'date': '', 'title': 'RhyZyGy のライブ配信', 'duration': ''},
+            {'date': 'not-a-date', 'title': 'RhyZyGy のライブ配信', 'duration': ''},
+        ]
+        for item in cases:
+            self.assertFalse(fetch_rss.is_empty_live_waiting_room(item, self.now), item)
+
+    def test_uses_pub_when_date_missing(self):
+        item = {'pub': '2026-12-20T21:00:00+09:00', 'title': 'SKI:PHIX のライブ配信', 'duration': ''}
+        self.assertTrue(fetch_rss.is_empty_live_waiting_room(item, self.now))
+
+    def test_main_prunes_stored_and_skips_new_stale_waiting_room(self):
+        d3 = (self.now - timedelta(days=3)).strftime('%Y-%m-%d')
+        yesterday = (self.now - timedelta(days=1)).strftime('%Y-%m-%d')
+        feed = ('''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>oldwait001</yt:videoId><title>Speciale のライブ配信</title><published>2026-12-24T03:28:23+00:00</published></entry>
+  <entry><yt:videoId>newwait001</yt:videoId><title>SKI:PHIX のライブ配信</title><published>2026-12-26T03:00:00+00:00</published></entry>
+  <entry><yt:videoId>normalvid9</yt:videoId><title>일반 방송</title><published>2026-12-25T03:00:00+00:00</published></entry>
+</feed>''').encode('utf-8')
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'data'
+            (data / 'channels').mkdir(parents=True)
+            (data / 'channels.json').write_text(json.dumps({
+                'updated': '2026-12-21T00:00:00+09:00',
+                'channels': [{'id': 'mana', 'name': '마나', 'ytChannelId': 'UCmana'}],
+            }, ensure_ascii=False), encoding='utf-8')
+            (data / 'channels' / 'mana.json').write_text(json.dumps({
+                'id': 'mana',
+                'items': [
+                    {'id': 'oldwait001', 'ch': 'mana', 'date': d3, 'time': '', 'pub': '2026-12-24T12:28:23+09:00',
+                     'title': 'Speciale のライブ配信', 'duration': '', 'status': 'raw', 'src': 'rss'},
+                    {'id': 'keepwait01', 'ch': 'mana', 'date': yesterday, 'time': '', 'pub': '',
+                     'title': 'RhyZyGy のライブ配信', 'duration': '', 'status': 'raw', 'src': 'rss'},
+                    {'id': 'todaylive1', 'ch': 'mana', 'date': d3, 'time': '20:00', 'pub': '',
+                     'title': '오늘 생방', 'duration': '', 'status': 'raw', 'src': 'rss'},
+                ],
+            }, ensure_ascii=False), encoding='utf-8')
+
+            def fake_meta(vid):
+                return {'oldwait001': (None, None, '', False),
+                        'newwait001': (None, None, '', False),
+                        'normalvid9': (None, None, '12:34', False)}[vid]
+
+            with mock.patch.object(fetch_rss, 'DATA', data), \
+                 mock.patch.object(fetch_rss, 'now_kst', return_value=self.now), \
+                 mock.patch.object(fetch_rss, 'fetch_feed', return_value=feed), \
+                 mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=EMPTY_FEED), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_meta_ex', side_effect=fake_meta), \
+                 mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
+                self.assertEqual(fetch_rss.main(), 0)
+
+            doc = json.loads((data / 'channels' / 'mana.json').read_text(encoding='utf-8'))
+            by_id = {it['id']: it for it in doc['items']}
+            # 저장돼 있던 오래된 빈 대기실은 빠지고, 피드에 다시 보여도 들어오지 않는다
+            self.assertNotIn('oldwait001', by_id)
+            # 어제 만든 대기실·오늘 생방·일반 영상은 유지
+            self.assertIn('keepwait01', by_id)
+            self.assertIn('todaylive1', by_id)
+            self.assertEqual(by_id['normalvid9']['duration'], '12:34')
+            # 피드의 새 대기실은 게시일이 12-26 로 지난 1일 → 아직 유지
+            self.assertIn('newwait001', by_id)
+
+            manifest = json.loads((data / 'manifest.json').read_text(encoding='utf-8'))
+            self.assertEqual(manifest['total'], len(doc['items']))
+            self.assertEqual(manifest['channels']['mana']['count'], len(doc['items']))
+
+    def test_main_prunes_even_without_other_changes(self):
+        """새 영상이 없어도 저장된 빈 대기실만 보이면 정리하고 파일을 다시 쓴다."""
+        old = (self.now - timedelta(days=30)).strftime('%Y-%m-%d')
+        feed = EMPTY_FEED
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'data'
+            (data / 'channels').mkdir(parents=True)
+            (data / 'channels.json').write_text(json.dumps({
+                'updated': '2026-12-21T00:00:00+09:00',
+                'channels': [{'id': 'mana', 'name': '마나', 'ytChannelId': 'UCmana'}],
+            }, ensure_ascii=False), encoding='utf-8')
+            (data / 'channels' / 'mana.json').write_text(json.dumps({
+                'id': 'mana',
+                'items': [
+                    {'id': 'stay000001', 'ch': 'mana', 'date': old, 'time': '', 'pub': '',
+                     'title': '일반 방송', 'duration': '1:00', 'status': 'raw', 'src': 'rss'},
+                    {'id': 'empty000001', 'ch': 'mana', 'date': old, 'time': '17:25', 'pub': '',
+                     'title': '七次元生徒会 のライブ配信', 'duration': '', 'status': 'done'},
+                ],
+            }, ensure_ascii=False), encoding='utf-8')
+
+            with mock.patch.object(fetch_rss, 'DATA', data), \
+                 mock.patch.object(fetch_rss, 'now_kst', return_value=self.now), \
+                 mock.patch.object(fetch_rss, 'fetch_feed', return_value=feed), \
+                 mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=EMPTY_FEED), \
+                 mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
+                self.assertEqual(fetch_rss.main(), 0)
+
+            doc = json.loads((data / 'channels' / 'mana.json').read_text(encoding='utf-8'))
+            self.assertEqual([it['id'] for it in doc['items']], ['stay000001'])
+
+
 if __name__ == '__main__':
     unittest.main()

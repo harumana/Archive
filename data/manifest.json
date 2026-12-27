@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-27T14:21:09+09:00",
- "generated": "2026-12-27T14:21:09+09:00",
- "total": 23320,
+ "updated": "2026-12-27T14:27:55+09:00",
+ "generated": "2026-12-27T14:27:55+09:00",
+ "total": 23316,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -53,7 +53,7 @@
   },
   "rhyzygy": {
    "name": "리지지",
-   "count": 36
+   "count": 35
   },
   "vdlz": {
    "name": "VΔLZ",
@@ -61,7 +61,7 @@
   },
   "speciale": {
    "name": "스페샬레",
-   "count": 38
+   "count": 37
   },
   "skm": {
    "name": "3SKM",
@@ -73,7 +73,7 @@
   },
   "seitokai": {
    "name": "칠차원 학생회",
-   "count": 437
+   "count": 436
   },
   "collab": {
    "name": "공식·타 채널 콜라보",
@@ -109,7 +109,7 @@
   },
   "skiphix": {
    "name": "스키픽스",
-   "count": 28
+   "count": 27
   },
   "usamirito": {
    "name": "우사미 리토",
