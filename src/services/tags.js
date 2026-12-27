@@ -436,6 +436,10 @@ function titleBracketKey(raw){
     if (!m) return '';
     return m[1]
       .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+      /* `【 VCR STORY / 5日目 】`·`【VCRGTA3/#03】`·`【エンドコンテンツ/後編】` 처럼 슬래시 뒤에 붙는
+         일차·회차·전후편 꼬리는 시리즈 이름이 아니라 회차 표시라 떼어 낸다. 앞의 `#N` 제거보다 먼저
+         해야 `/#03` 꼬리까지 같이 떨어져 `VCRGTA3` 로 남는다. */
+      .replace(/\s*[/／]\s*(?:(?:\d+|[一二三四五六七八九十]+)?\s*日目|day\s*\d+|#\s*\d+|part\.?\s*\d+|第?\d+[話回]|前編|後編|最終回)\s*$/i, '')
       .replace(/[#＃]\s*[0-9]+.*/g, '')
       .replace(/[（(][^)）]*[)）]/g, '')
       .replace(/^[#＃]+/, '')

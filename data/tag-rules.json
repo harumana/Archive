@@ -607,7 +607,14 @@
     "몬헌": "モンハン",
     "モンハンライズ": "モンハンライズ",
     "モンハン ライズ": "モンハンライズ",
-    "モンスターハンターライズ": "モンハンライズ"
+    "モンスターハンターライズ": "モンハンライズ",
+    "VCR STORY": "VCR STORY",
+    "VCRSTORY": "VCR STORY",
+    "#VCRSTORY": "VCR STORY",
+    "#VCRGTA2": "VCR GTA2",
+    "VCR GTA3": "VCR GTA3",
+    "VCRGTA3": "VCR GTA3",
+    "#VCRGTA3": "VCR GTA3"
   },
   "channelSeriesAlias": {
     "rhyzygy": {

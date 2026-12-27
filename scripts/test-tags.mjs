@@ -622,6 +622,45 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   const paddleReal2 = allMap.get('xGPef2-kBSA');
   ok(!!paddleReal2 && getTags(paddleReal2).includes('콜라보') && !getTags(paddleReal2).includes('잡담'),
     '실데이터 xGPef2-kBSA → 콜라보만(잡담 없음)', paddleReal2 ? JSON.stringify(getTags(paddleReal2)) : 'item 없음');
+
+  /* ── 브래킷 슬래시 회차 꼬리 제거 · VCR 시리즈 표기 통일 ── */
+  const E = (id, title) => extractSeriesKey({ id, ch: 'isumi', title, date: '2026-12-20' });
+  [' VCR STORY / 5日目 ', ' VCR STORY / ８日目 ', ' VCR STORY / ４日目 ', ' VCR STORY / ３日目 ', ' VCR STORY / 日目 ', ' VCR STORY / 二日目 '].forEach((k, i) => {
+    const got = E('s31_vcrd_' + i, `【${k}】なんか`);
+    ok(got === 'VCR STORY', `브래킷 슬래시 일차 꼬리 제거 → VCR STORY: ${k}`, got);
+  });
+  ok(E('s31_vcr_day', '【VCR STORY / Day 5】') === 'VCR STORY', '슬래시 Day 5 꼬리 제거 → VCR STORY', E('s31_vcr_day', '【VCR STORY / Day 5】'));
+  ok(E('s31_vcr_03', '【VCRGTA3/#03】強盗犯') === 'VCR GTA3', 'VCRGTA3/#03 → VCR GTA3', E('s31_vcr_03', '【VCRGTA3/#03】強盗犯'));
+  ok(E('s31_vcr_2', '【VCR GTA2 / #05】') === 'VCR GTA2', 'VCR GTA2 / #05 → VCR GTA2', E('s31_vcr_2', '【VCR GTA2 / #05】'));
+  ok(E('s31_vcr_ep', '【エンドコンテンツ/後編】葛葉と') === 'エンドコンテンツ', 'エンドコンテンツ/後編 → エンドコンテンツ', E('s31_vcr_ep', '【エンドコンテンツ/後編】葛葉と'));
+  ok(E('s31_vcr_prev', '【エンドコンテンツ/前編】') === 'エンドコンテンツ', '前編 꼬리 제거', E('s31_vcr_prev', '【エンドコンテンツ/前編】'));
+  ok(E('s31_vcr_last', '【エンドコンテンツ/最終回】') === 'エンドコンテンツ', '最終回 꼬리 제거', E('s31_vcr_last', '【エンドコンテンツ/最終回】'));
+  ok(E('s31_vcr_re', '【なにか/第3回】') === 'なにか', '第3回 꼬리 제거', E('s31_vcr_re', '【なにか/第3回】'));
+  ok(E('s31_vcr_wa', '【なにか/3話】') === 'なにか', '3話 꼬리 제거', E('s31_vcr_wa', '【なにか/3話】'));
+  ok(E('s31_vcr_str', '【#ストグラ GTA5/167日目】合コン') === 'ストグラ GTA5', '#ストグラ GTA5/167日目 → ストグラ GTA5', E('s31_vcr_str', '【#ストグラ GTA5/167日目】合コン'));
+  ok(E('s31_vstory1', '【#VCRSTORY】メカニックごっこ') === 'VCR STORY', '#VCRSTORY → VCR STORY', E('s31_vstory1', '【#VCRSTORY】メカニックごっこ'));
+  ok(E('s31_vstory2', '【VCRSTORY】#12 脚本家') === 'VCR STORY', 'VCRSTORY → VCR STORY', E('s31_vstory2', '【VCRSTORY】#12 脚本家'));
+  ok(E('s31_vrust1', '【VCRRUST】Day3') === 'VCR RUST', 'VCRRUST → VCR RUST', E('s31_vrust1', '【VCRRUST】Day3'));
+  ok(E('s31_vrust2', '【VCR Rust】Day4') === 'VCR RUST', 'VCR Rust → VCR RUST', E('s31_vrust2', '【VCR Rust】Day4'));
+  ok(E('s31_vrust3', '【VCR RUST3】Day1') === 'VCR RUST3', 'VCR RUST3 는 별도 유지(합치지 않음)', E('s31_vrust3', '【VCR RUST3】Day1'));
+  ok(E('s31_vgta1', '【#VCRGTA】Day1') === 'VCR GTA', '#VCRGTA → VCR GTA', E('s31_vgta1', '【#VCRGTA】Day1'));
+  ok(E('s31_vgta2', '【#VCRGTA2】Day1') === 'VCR GTA2', '#VCRGTA2 → VCR GTA2', E('s31_vgta2', '【#VCRGTA2】Day1'));
+  ok(E('s31_vgta3', '【#VCRGTA3】Day1') === 'VCR GTA3', '#VCRGTA3 → VCR GTA3', E('s31_vgta3', '【#VCRGTA3】Day1'));
+  /* 실데이터 8건 + 트위캐스 2건 — 슬래시 꼬리 시리즈 태그가 깔끔한 이름으로 */
+  const VCR_REAL = [
+    ['gZfPHhhxZ1E', 'VCR STORY'], ['IbEbHAD01YQ', 'VCR STORY'], ['TgNGrzllIGs', 'VCR STORY'], ['h_UuCeVjdEY', 'VCR STORY'], ['XbOLJIqlfdg', 'VCR STORY'],
+    ['eTgSa0VNc0s', 'ストグラ GTA5'], ['854deYXcIu0', 'VCR GTA3'], ['xqqg7SKL0SM', 'エンドコンテンツ']
+  ];
+  VCR_REAL.forEach(([id, want]) => {
+    const it = allMap.get(id);
+    ok(!!it && extractSeriesKey(it) === want, `실데이터 ${id} 시리즈 키 → ${want}`, it ? extractSeriesKey(it) : 'item 없음');
+  });
+  const vcrStoryReal = allMap.get('gZfPHhhxZ1E');
+  ok(!!vcrStoryReal && getTags(vcrStoryReal).includes('VCR STORY') && !getTags(vcrStoryReal).some(t => /VCR STORY \//.test(t)),
+    '실데이터 VCR STORY / 8日目 → 시리즈 태그 VCR STORY', vcrStoryReal ? JSON.stringify(getTags(vcrStoryReal)) : 'item 없음');
+  let slashLeft = 0;
+  allItems.forEach(it => { getTags(it).forEach(t => { if (/\s[/／]\s*.*(?:日目|#?\d+[話回]|前編|後編|最終回)$/.test(t)) slashLeft++; }); });
+  ok(slashLeft === 0, '실데이터에 슬래시 회차 꼬리 시리즈 태그 0건', String(slashLeft));
 }
 
 

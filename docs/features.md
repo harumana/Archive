@@ -612,11 +612,15 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
   - `xGPef2-kBSA`(`【告知あり】…【 ざぶぅん/ 緋八マナ & 伊波ライ】`) → `콜라보` 만. `スパチャ` 항목 76건 전부 `잡담` 유지. 12/27 라디오 릴레이 예고 3건 → `라디오`.
 - **게임 시리즈 별칭 (`seriesAlias`)** — 실데이터 확인 후 추가:
   - `Overwatch 2`·`OW2`·`オーバーウォッチ`·`オーバーウォッチ2`·`오버워치`·`OW` 등 → **`OW`** (132건)
-  - `VCR GTA`·`VCRGTA`·`#VCRGTA` → **`VCR GTA`**, `VCRGTA2` → `VCR GTA2`
+  - `VCR GTA`·`VCRGTA`·`#VCRGTA` → **`VCR GTA`** (55건), `VCRGTA2`·`#VCRGTA2` → **`VCR GTA2`** (23건), `VCRGTA3`·`#VCRGTA3` → **`VCR GTA3`** (35건) — 시즌 숫자는 합치지 않고 유지
+  - `VCRSTORY`·`#VCRSTORY` → **`VCR STORY`** (96건), `VCRRUST`·`#VCRRUST`·`VCR Rust` → **`VCR RUST`** (87건, `VCR RUST3` 13건은 별도 유지)
   - `VALORANT`·`Valorant`·`ヴァロ`·`ヴァロラント`·`발로란트` → **`VALORANT`**
   - `モンハン`·`モンスターハンター`·`몬헌` → **`モンハン`**, `モンハン ライズ`·`モンスターハンターライズ` → `モンハンライズ` (9→10건)
-  - 시즌 3 은 제목 표기가 `VCRGTA3` 가 다수라 그대로 두었고, `Monster Hunter Wilds`·`モンハンライズ`·`モンハンワールド` 같은 개별 작품명도 그대로.
+  - `Monster Hunter Wilds`·`モンハンライズ`·`モンハンワールド` 같은 개별 작품명은 그대로.
+- **브래킷 회차 꼬리 제거 (`src/services/tags.js` `titleBracketKey`)** — 전각 숫자를 반각으로 바꾼 직후 `\s*[/／]\s*(?:(?:\d+|[一二三四五六七八九十]+)?\s*日目|day\s*\d+|#\s*\d+|part\.?\s*\d+|第?\d+[話回]|前編|後編|最終回)\s*$` 를 떼어 낸다.
+  - `VCR STORY / 5日目`·`8日目`·`４日目`·`３日目`·`日目`·`二日目` → **`VCR STORY`** (실데이터 8건 + 트위캐스 2건), `VCRGTA3/#03` → **`VCR GTA3`**, `#ストグラ GTA5/167日目` → `ストグラ GTA5`, `エンドコンテンツ/後編`·`/前編` → `エンドコンテンツ`
+  - 실데이터 슬래시 회차 꼬리 시리즈 태그 0건. `VCR STORY` 88→96건, `エンドコンテンツ` 시리즈 태그 새로 2건.
 - **검색 동의어 (`src/services/search.js` `SEARCH_SYN_GROUPS` + `data/search-synonyms.json`)** — `['토츠마치','도츠마치','역토츠','역도츠','凸待ち','逆凸']`, `['라디오','레디오','ラジオ','レディオ','radio']`, `['기념','記念','記念日','기념일','周年','주년','生誕祭','誕生日','생일','신규의상','신의상','新衣装','3D','お披露目','오히로메','バースデー','anniversary']`, `['ASMR','asmr','バイノーラル','耳かき','ささやき','囁き']`, 동시시청 묶음에 `ウォッチパーティー`·`watch along`·`리액션`·`リアクション`·`reaction` 추가.
 - **태그 칩 클릭 → 모아보기** — `tagBadgesHtml` 이 `data-tag-pick` 버튼을 그린다. 방송 카드(`list.js`)·상세 시트(`detail.js`)에서 누르면 `pickTagFilter(tag)`(`features/filters.js`)가 `S.tagPick` 에 태그를 담고 방송 탭으로 이동, 전체 채널 데이터(`ensureAll`)를 불러 `passCommonFilter` 에서 `getTags(it).includes(S.tagPick)` 으로 거른다. 검색처럼 달 구분을 풀고 현재 채널·다른 필터는 그대로 쓴다. 목록 제목 `기념 모아보기 ✕ 746건` 의 ✕ 로 해제(상단 활성 필터 칩 줄은 CSS 로 숨겨져 있어 제목 옆 버튼을 둠). 상세 시트의 편집 토글 `[data-tag-base]`·`[data-tag-del]` 과는 속성이 달라 겹치지 않는다. 스크랩 탭(`memoEntriesViewed`)도 `tagPick` 을 따른다.
-- **테스트** — `scripts/test-tags.mjs` 220→288건(독립 태그·告知 제거·スパチャ·별칭·태그 칩 markup·실데이터 전수), `scripts/test-search.mjs` 69→81건(동의어). `npm run lint`·`npm test`·`npm run build` 통과. 로컬 dist 를 모바일 390×844 로 확인 — 칩 클릭→`잡담 모아보기 415건`(시트 안 열림)→✕ 해제→상세 시트 칩 `잡담`→시트 닫힘·`잡담 모아보기`, 콘솔 오류 0.
+- **테스트** — `scripts/test-tags.mjs` 220→321건(독립 태그·告知 제거·スパチャ·별칭·태그 칩 markup·브래킷 회차 꼬리·VCR 표기 통일·실데이터 전수), `scripts/test-search.mjs` 69→81건(동의어). `npm run lint`·`npm test`·`npm run build` 통과. 로컬 dist 를 모바일 390×844 로 확인 — 칩 클릭→`잡담 모아보기 415건`(시트 안 열림)→✕ 해제→상세 시트 칩 `잡담`→시트 닫힘·`잡담 모아보기`, 콘솔 오류 0.
 - **버전** — `v2.3.1`.
