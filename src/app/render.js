@@ -161,8 +161,10 @@ export function renderAll(){
     if (tab === 'series') { renderSeriesPage(); return; }
 
     if (zoom === 'year') {
-      renderGrass();
-      renderList(getFiltered(S.curMonth.slice(0, 4)));
+      /* 그 해 목록을 한 번만 걸러 잔디·목록이 같이 쓴다 — 수천 건을 두 번 거르던 걸 줄인다. */
+      const yearItems = getFiltered(S.curMonth.slice(0, 4));
+      renderGrass(false, yearItems);
+      renderList(yearItems);
     } else {
       const items = getFiltered();
       renderCalendar(items);

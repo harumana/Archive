@@ -237,14 +237,69 @@ function isAsakatsu(it, base){
     return asakatsuRegularChannels().has(it.ch);
   }
 
+/* 자동 태그 오탐 제외 — 제목에 단어가 있어도 실제 그 방송이 아닐 때
+   (대회 후일담·커버 얘기·상품 홍보)는 태그를 달지 않는다. */
+
+/* `#大会` — 대회 얘기만 하는 雑談·朝活 방송, 대회 뒤 후일담(振り返り·お疲れ·おつ雑談·
+   終わった·終了後·後雑談·打ち上げ·反省会·感想)은 대회로 안 본다. 本番 이 있거나
+   スクリム·カスタム 이 적힌 실제 경기는 그대로 둔다. */
+const TORNAMENT_REAL_RE = /スクリム|カスタム/;
+const TORNAMENT_NOW_RE = /本番/;
+const TORNAMENT_AFTER_RE = /振り返り|ふりかえり|お疲れ|おつかれ|おつ雑談|終わった|終了後|後雑談|打ち上げ|反省会|感想/;
+const TORNAMENT_TALK_RE = /雑談|朝活|朝カツ|朝雑談|ざつだん/;
+
+function isTournamentTalk(raw){
+    if (TORNAMENT_REAL_RE.test(raw) || TORNAMENT_NOW_RE.test(raw)) return false;
+    return TORNAMENT_AFTER_RE.test(raw) || TORNAMENT_TALK_RE.test(raw);
+  }
+
+/* `#歌ってみた` — 실제 커버곡·MV 가 아니라 그 노래 얘기를 하는 雑談·朝活·感想会·
+   振り返り·裏話 방송이면 뺀다. `Official MV`·`Music Video` 가 있거나 제목이
+   `【歌ってみた】…` 로 시작하는 실제 커버는 그대로. */
+const UTATTEMITA_REAL_RE = /official\s*mv|music\s*video|ミュージック\s*ビデオ/i;
+const UTATTEMITA_LEAD_RE = /^\s*[【\[『（(]\s*[#＃]?\s*歌ってみた\s*[】\]』）)]/;
+const UTATTEMITA_TALK_RE = /雑談|朝活|朝カツ|朝雑談|ラジオ|感想|振り返り|ふりかえり|裏話|おしゃべり|聴く|聴こう|出た|出る|出たり|上がった|あがった|上がる|あがる|上がって|上げた|上げる|の話|について|予告|語る/;
+
+function isUtattemitaTalk(it, raw){
+    if (UTATTEMITA_REAL_RE.test(raw)) return false;
+    if (UTATTEMITA_LEAD_RE.test(String((it && it.title) || ''))) return false;
+    return UTATTEMITA_TALK_RE.test(raw);
+  }
+
+/* `#기념` — グッズ発売記念·開催記念·記念グッズ·記念ボイス·グッズ紹介 같은 상품·
+   캠페인 홍보는 뺀다. 誕生日·生誕祭·周年·万人·新衣装·お披露目·3D·anniversary 같은
+   진짜 기념 방송은 그대로. */
+const KINEN_REAL_RE = /誕生日|생일|バースデー|生誕祭|周年|万人|新衣装|新ビジュアル|お披露目|3d|anniversary|記念日|記念配信|記念枠|記念雑談/i;
+const KINEN_PROMO_RE = /記念\s*(?:グッズ|ボイス|フェア|キャンペーン|プレゼント|特典|商品)|(?:グッズ|商品|ボイス|発売|販売|販売開始|発売開始|開催|リリース|コラボ|オープン).{0,5}記念|記念.{0,5}(?:グッズ|ボイス|販売|発売|開催|フェア|キャンペーン|特典|プレゼント|商品)|グッズ紹介|商品.{0,4}紹介|福袋|POP\s*UP|大感謝祭|キャンペーン|フェア/i;
+
+function isKinenPromo(raw){
+    if (KINEN_REAL_RE.test(raw)) return false;
+    return KINEN_PROMO_RE.test(raw);
+  }
+
+/* 제목이 `記念` 키워드로 걸렸지만 상품·캠페인 홍보라 기념 태그를 안 단 항목 —
+   기본 태그(게임)를 억지로 붙이지 않고 기념처럼 기본값 없음으로 둔다. */
+function isKinenPromoItem(it){
+    const raw = ((it && it.title) || '') + ' ' + ((it && it.koTitle) || '');
+    const t = raw.toLowerCase();
+    const kws = SUB_KW['기념'];
+    if (!Array.isArray(kws) || !kws.some(k => t.includes(String(k).toLowerCase()))) return false;
+    return isKinenPromo(raw);
+  }
+
 /* 기념·동시시청·라디오·ASMR·凸待ち·逆凸 — 제목(한국어 제목 포함)에 키워드가 있으면
    subKw 의 키 순서대로 표시 이름을 돌려준다. */
 function subTagsOf(it){
     const t = ((it.title || '') + ' ' + (it.koTitle || '')).toLowerCase();
+    const raw = (it.title || '') + ' ' + (it.koTitle || '');
     const out = [];
     Object.keys(SUB_KW).forEach(label => {
       const kws = SUB_KW[label];
-      if (Array.isArray(kws) && kws.some(k => t.includes(String(k).toLowerCase()))) out.push(label);
+      if (!Array.isArray(kws) || !kws.some(k => t.includes(String(k).toLowerCase()))) return;
+      if (label === '大会' && isTournamentTalk(raw)) return;
+      if (label === '歌ってみた' && isUtattemitaTalk(it, raw)) return;
+      if (label === '기념' && isKinenPromo(raw)) return;
+      out.push(label);
     });
     return out;
   }
@@ -277,7 +332,7 @@ function baseTagsOf(it){
 
     /* 잡담에서 분리한 독립 태그(기념·동시시청·라디오·ASMR·凸待ち·逆凸)만 걸린 방송에는 기본값을
        억지로 붙이지 않는다 — 잡담은 雑談 같은 잡담 키워드가 함께 있을 때만. */
-    const talkSplit = subTagsOf(it).some(t => TALK_SPLIT_TAGS.has(t));
+    const talkSplit = subTagsOf(it).some(t => TALK_SPLIT_TAGS.has(t)) || isKinenPromoItem(it);
     if (!has.song && !has.talk && !has.game && !has.collab && !talkSplit) has[has.mengen || it.isCustomCh ? 'talk' : 'game'] = true;
     return CAT_ORDER.filter(c => has[c]).map(c => CAT_LABEL[c]);
   }

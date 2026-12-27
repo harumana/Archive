@@ -534,6 +534,14 @@ button.tag:active{opacity:.55}
 .st-svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .btn-watch .ck-svg{width:15px;height:15px;display:block;stroke-width:2.3}
 .empty-state{padding:32px 0;text-align:center;color:var(--ink3);font-size:13px}
+/* 목록 더 보기 — 40건씩 점진 렌더링. 상자·테두리 없는 단색 글자 버튼. */
+.list-more{
+  display:block;width:100%;margin:0;padding:15px 0 12px;border:0;border-radius:0;
+  background:transparent;font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:-.01em;
+  color:var(--ink2);text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.list-more span{color:var(--ink3);font-weight:600}
+.list-more:active{opacity:.55}
 
 .sheet-back{
   position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);

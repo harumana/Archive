@@ -140,7 +140,7 @@ try {
 /* ── 5. 커스텀 채널 화면의 게스트 출연 라벨 ───────────────────── */
 reset(CUSTOM_REO);
 const hostItem = { id: 'hostSk', ch: 'skm', chName: '3SKM', guests: ['reo'], date: '2026-12-16', title: 't' };
-ok(chLabel(hostItem) === '3SKM · 레오 출연', '5-1 커스텀 레오 → 카탈로그 이름표 "레오 출연"', chLabel(hostItem));
+ok(chLabel(hostItem) === '3SKM · 레오', '5-1 커스텀 레오 → 카탈로그 이름표 "레오"', chLabel(hostItem));
 
 /* ── 6. 사카키 네스 — 커스텀 채널과 게스트 색인 ─────────────── */
 try {
@@ -214,7 +214,7 @@ try {
   };
   const ch = chObj(cross);
   ok(ch.name === '쿠즈하' && ch.color === '#C95A6B', '8-1 다른 프리셋 라이버 chObj → 카탈로그 이름·색', JSON.stringify({name: ch.name, color: ch.color}));
-  ok(chLabel(cross) === '쿠즈하 · 카나에 출연', '8-2 다른 프리셋 라이버 chLabel → 쿠즈하 · 카나에 출연', chLabel(cross));
+  ok(chLabel(cross) === '쿠즈하 · 카나에', '8-2 다른 프리셋 라이버 chLabel → 쿠즈하 · 카나에', chLabel(cross));
 
   /* 8-3 단일 채널 카드 — 개인 라이버는 전부 한국어, 유닛은 공식 원문 */
   S.curCh = 'all';
@@ -239,7 +239,7 @@ try {
   S.chMap.kanae.alias = '내 카나에';
   ok(card('kanae') === '내 카나에', '8-4a 사용자 별칭 우선 (카드)', card('kanae'));
   S.curCh = 'kanae';
-  ok(chLabel(cross) === '쿠즈하 · 내 카나에 출연', '8-4b 사용자 별칭이 출연 배지에도 적용', chLabel(cross));
+  ok(chLabel(cross) === '쿠즈하 · 내 카나에', '8-4b 사용자 별칭이 출연 배지에도 적용', chLabel(cross));
   S.curCh = 'all';
   delete S.chMap.kanae.alias;
 
@@ -311,6 +311,52 @@ try {
   ok(LIVER_DICT.koHeadAmbiguous.size === 0, '9-7d 나기사 동명이인 충돌 없음', JSON.stringify([...LIVER_DICT.koHeadAmbiguous]));
 } catch (e) {
   fail.push('9-x 콜라보 배지 짧은 이름 검증 — ' + e.message);
+}
+
+/* ── 10. 사용자 채널 별칭이 it.chName 원문보다 먼저 · 출연 접미사 없음 (v2.3.3) ── */
+try {
+  const fs = await import('node:fs');
+  const chDoc = JSON.parse(fs.readFileSync(new URL('../data/channels.json', import.meta.url), 'utf8'));
+  setCatalogLivers(chDoc.channels);
+  const ritoCat = (chDoc.channels || []).find(c => c.id === 'usamirito');
+  ok(!!ritoCat && !!ritoCat.ytChannelId, '10-0 channels.json usamirito 항목', ritoCat && ritoCat.ytChannelId);
+
+  /* 마나 화면에서 리토 채널 항목(guests:['mana']) — it.chName 이 박혀 있어도 별칭이 먼저 */
+  S.items.clear(); S.schedules = []; S.query = ''; S.curCh = 'mana'; S.fav = ['mana'];
+  S.chMap = {
+    mana: { id: 'mana', name: '緋八マナ' },
+    usamirito: { id: 'usamirito', name: '宇佐美リト', alias: '리토' }
+  };
+  S.channels = Object.values(S.chMap);
+  const ritoItem = {
+    id: 'w--zCML1-8o', ch: 'usamirito', chName: '우사미 리토', guests: ['mana'],
+    date: '2026-12-27', time: '02:29', title: '【雑談ラジオ】#にじ24ラジオ でリトとマナはべしゃりたい with 緋八マナ【宇佐美リト/にじさんじ】'
+  };
+  ok(chLabel(ritoItem) === '리토 · 마나', '10-1 chName 보다 사용자 별칭 우선 → "리토 · 마나"', chLabel(ritoItem));
+  ok(!chLabel(ritoItem).includes('출연'), '10-2 출연 접미사 없음', chLabel(ritoItem));
+  delete S.chMap.usamirito.alias;
+  ok(chLabel(ritoItem) === '우사미 리토 · 마나', '10-3 별칭 없으면 원래대로 우사미 리토 · 마나', chLabel(ritoItem));
+
+  /* 카탈로그 id 항목인데 이 기기에는 커스텀 미러(yt_…)만 있고 거기에 별칭을 둔 경우 */
+  S.chMap = { mana: { id: 'mana', name: '緋八マナ' } };
+  S.channels = [
+    S.chMap.mana,
+    { id: 'yt_' + ritoCat.ytChannelId, channelId: ritoCat.ytChannelId, custom: true, name: '宇佐美リト', alias: '리토' }
+  ];
+  ok(chLabel(ritoItem) === '리토 · 마나', '10-4 커스텀 미러 별칭도 it.chName 보다 먼저', chLabel(ritoItem));
+
+  /* 별칭이 없는 일반 항목은 기존 그대로 */
+  S.chMap = { mana: { id: 'mana', name: '緋八マナ' }, kanae: { id: 'kanae', name: '叶' } };
+  S.channels = Object.values(S.chMap);
+  S.curCh = 'kanae';
+  S.fav = ['mana', 'kanae'];
+  const crossNoAlias = {
+    id: 'ti1VjMP9i1Q', ch: 'kuzuha', date: '2026-12-23', time: '21:00',
+    title: '【#にじZIPPO】ZIPPOとコラボしちゃいます【叶と】', guests: ['kanae']
+  };
+  ok(chLabel(crossNoAlias) === '쿠즈하 · 카나에', '10-5 별칭 없는 다른 프리셋 라이버 → 쿠즈하 · 카나에', chLabel(crossNoAlias));
+} catch (e) {
+  fail.push('10-x 사용자 별칭 우선 검증 — ' + e.message);
 }
 
 if (fail.length) {

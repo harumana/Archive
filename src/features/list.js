@@ -145,18 +145,68 @@ function hydratePublicCards(items){
     for (let i = 0; i < 4 && i < queue.length; i++) next();
   }
 
+/* 목록 점진 렌더링 — 처음 40건만 그리고 아래 `더 보기`로 40건씩 이어 붙인다.
+   연 보기처럼 수천 건짜리 목록이 한 번에 DOM 에 올라가 덮어쓰지 않게. 탭·달·채널·
+   연월 보기·검색어·해시태그·필터가 바뀌면 40건으로 되돌린다. */
+const LIST_PAGE = 40;
+let listShown = LIST_PAGE;
+let listKey = '';
+let listSorted = [];
+
+function listStateKey(){
+    return [S.tab, S.curMonth, S.curCh, S.zoom, S.query, S.curHash, S.tagPick,
+      S.curFilter, S.fTodo ? 1 : 0, S.fStar ? 1 : 0, S.doneOnly ? 1 : 0, S.showShorts ? 1 : 0, S.curCat].join('\u0001');
+  }
+
+function listMoreHtml(remaining){
+    return `<button type="button" class="list-more" id="listMore">더 보기 <span>(남은 ${remaining}건)</span></button>`;
+  }
+
+/* 더 보기 — 이미 그려 둔 카드는 그대로 두고 다음 40건만 만들어 이어 붙인다.
+   bindEpCards 도 새 노드 묶음에만 적용하므로 기존 카드에 리스너가 겹치지 않는다. */
+function showMoreList(){
+    const total = listSorted.length;
+    const from = Math.min(listShown, total);
+    const next = Math.min(from + LIST_PAGE, total);
+    if (next <= from) return;
+    listShown = next;
+    const slice = listSorted.slice(from, next);
+    const moreLeft = total - next;
+    const holder = document.createElement('div');
+    holder.innerHTML = slice.map(it => epCardHtml(it)).join('');
+    bindEpCards(holder);
+    const oldBtn = epListEl.querySelector('.list-more');
+    const frag = document.createDocumentFragment();
+    while (holder.firstChild) frag.appendChild(holder.firstChild);
+    if (oldBtn) epListEl.insertBefore(frag, oldBtn); else epListEl.appendChild(frag);
+    if (oldBtn) {
+      if (moreLeft > 0) oldBtn.innerHTML = `더 보기 <span>(남은 ${moreLeft}건)</span>`;
+      else oldBtn.remove();
+    }
+    hydratePublicCards(listSorted.slice(0, next));
+  }
+
 export function renderList(items){
     const sorted = items.slice().sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
     listCountEl.textContent = `${sorted.length}건`;
     setListTitle(S.curHash ? `${S.curHash} 모아보기` : (S.query.trim() ? '검색 결과' : ((S.tab === 'cal' && S.zoom === 'year') ? `${S.curMonth.slice(0, 4)}년 목록` : `${Number(S.curMonth.slice(5))}월 목록`)));
 
     if (!sorted.length) {
+      listSorted = []; listKey = ''; listShown = LIST_PAGE;
       epListEl.innerHTML = '<div class="empty-state">조건에 맞는 기록이 없어요.</div>';
       return;
     }
-    epListEl.innerHTML = sorted.map(it => epCardHtml(it)).join('');
+    const key = listStateKey();
+    if (key !== listKey) { listKey = key; listShown = LIST_PAGE; }
+    listSorted = sorted;
+    const upto = Math.min(listShown, sorted.length);
+    const shown = sorted.slice(0, upto);
+    const more = sorted.length - upto;
+    epListEl.innerHTML = shown.map(it => epCardHtml(it)).join('') + (more > 0 ? listMoreHtml(more) : '');
     bindEpCards(epListEl);
-    hydratePublicCards(sorted);
+    const moreBtn = epListEl.querySelector('.list-more');
+    if (moreBtn) moreBtn.onclick = showMoreList;
+    hydratePublicCards(shown);
   }
 
 export function renderMemoList(entries, opt){

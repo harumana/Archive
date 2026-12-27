@@ -382,6 +382,29 @@ function myChannelTabName(id){
     return (cat && channelDisplayName(cat)) || id;
   }
 
+/* 이 기기에서 그 항목의 채널(또는 그 라이버를 유튜브 주소로 다시 추가한 커스텀 미러
+   채널)에 붙인 사용자 별칭 — 없으면 ''. S.chMap 직접 항목 → 공용 일정 targets →
+   카탈로그 id(it.ch)를 같은 유튜브 채널로 다시 추가한 커스텀 미러 순으로 찾는다. */
+function localChannelAlias(it){
+    if (!it) return '';
+    const ids = [it.ch].concat(Array.isArray(it.targets) ? it.targets : []);
+    for (let i = 0; i < ids.length; i++) {
+      const c = S.chMap[ids[i]];
+      const a = String((c && c.alias) || '').trim();
+      if (a) return a;
+    }
+    if (!it.ch) return '';
+    const chans = S.channels || [];
+    for (let i = 0; i < chans.length; i++) {
+      const c = chans[i];
+      if (!c || !c.custom) continue;
+      if (catalogIdForYt(c.channelId || c.ytChannelId || '') !== it.ch) continue;
+      const a = String(c.alias || '').trim();
+      if (a) return a;
+    }
+    return '';
+  }
+
 export function chLabel(it){
     const searching = !!(S.query && S.query.trim());
     /* 커스텀 미러 채널(yt_… ↔ isumi·reo …) 화면에서는 카탈로그 기본 채널 문서의 항목
@@ -393,10 +416,12 @@ export function chLabel(it){
       const cols = collabLiversOf(it);
       if (cols.length) return '콜라보 · ' + cols.slice(0, 3).join(', ') + (cols.length > 3 ? ` 외 ${cols.length - 3}` : '');
     }
-    const base = channelTextName(it.chName) || channelDisplayName(chObj(it)) || it.ch;
+    /* 사용자 별칭(c.alias)이 it.chName 원문보다 먼저 — 별칭을 둔 채널의 항목이
+       YouTube 원문 이름으로 덮이지 않게. */
+    const base = localChannelAlias(it) || channelTextName(it.chName) || channelDisplayName(chObj(it)) || it.ch;
     if (S.curCh && S.curCh !== 'all' && it.ch !== S.curCh && Array.isArray(it.guests) && it.guests.some(g => catalogAliasesOf(S.curCh).includes(g))) {
       const gn = myChannelTabName(S.curCh);
-      return `${base} · ${gn} 출연`;
+      return `${base} · ${gn}`;
     }
     if (searching) {
       const cols = collabLiversOf(it);

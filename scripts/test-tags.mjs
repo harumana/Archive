@@ -796,6 +796,94 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
 }
 
 
+/* ── v2.3.3: #大会·#歌ってみた·#기념 오탐 제외 ── */
+{
+  let seq = 0;
+  const T = (title, ch, extra) => getTags(Object.assign({ id: 'v233_' + (++seq), title, date: '2026-12-20', ch: ch || 'mana' }, extra || {}));
+
+  /* #大会 — 대회 후일담·雑談·朝活 방송은 빼고, 本番·スクリム·カスタム 실제 경기는 유지 */
+  [
+    '【雑談】大会振り返り＆今後の予定など【にじさんじ / 山田龍一郎】',
+    '【雑談】深夜の大会おつ雑談【にじさんじ/風楽奏斗】',
+    '【朝活雑談】ゆっくり休むコメヂアン  大会お疲れさまでした！【ニチアサ！緋八マン！】【にじさんじ/緋八マナ】',
+    'APEX｜大会お疲れさまでした～！！【にじさんじ/叶】',
+    '【雑談】週末のGoogle Playの大会とか、最近あったこととか【甲斐田晴/にじさんじ】',
+    '【 雑談 】大会前日の朝もまったりいこうぜッ【 皇れお  / にじさんじ 】',
+    'APEX  | 大会終わったねえ～・・。振り返りとか！【にじさんじ/叶】'
+  ].forEach((t, i) => {
+    const tags = T(t);
+    ok(!tags.includes('大会'), `v233 大会 오탐 제외 #${i + 1}`, JSON.stringify(tags));
+  });
+  ok(T('【雑談】大会振り返り＆今後の予定など').includes('잡담'), 'v233 大会 후일담 → 잡담 유지');
+  ok(T('【#にじさんじスマブラ杯 】いよいよ本番！大会同時視聴しつつ雑談調整➡本番【にじさんじ/緋八マナ】').includes('大会'),
+    'v233 本番 있으면 大会 유지');
+  ok(T('【雑談】VALOカスタム出るぞ！！【にじさんじ/風楽奏斗】').includes('大会'), 'v233 カスタム 실제 경기 → 大会 유지');
+  ok(T('APEX スクリム大会').includes('大会'), 'v233 スクリム → 大会 유지');
+
+  /* #歌ってみた — 커버 얘기 방송은 빼고, 실제 커버·Official MV·Music Video 는 유지 */
+  [
+    '【雑談】歌ってみたが出たりアジトがお披露目されたり…色々したなぁ…【にじさんじ/緋八マナ】',
+    '【朝活雑談】新衣装や歌ってみたが出たらしい【ニチアサ！緋八マン！】【にじさんじ/緋八マナ】',
+    '【雑談】歌ってみたが出た訳で【にじさんじ/緋八マナ】',
+    '【朝活】ざぶぅん歌枠＆歌ってみた感想会【ニチアサ！緋八マン！】【にじさんじ/緋八マナ】',
+    '【 朝活 / 雑談 】歌ってみたが出るらしい日の朝【 皇れお  / にじさんじ 】',
+    '【Minecraft】歌ってみたの裏話【セラフ・ダズルガーデン/にじさんじ】',
+    '【歌ってみた振り返り】ええじゃないか、予告なしで投稿させていただきました【セラフ・ダズルガーデン/にじさんじ】'
+  ].forEach((t, i) => {
+    const tags = T(t);
+    ok(!tags.includes('歌ってみた'), `v233 歌ってみた 오탐 제외 #${i + 1}`, JSON.stringify(tags));
+  });
+  ok(T('【歌ってみた】Realize / 鈴木このみ 【にじさんじ/緋八マナ】').includes('歌ってみた'), 'v233 【歌ってみた】 실제 커버 유지');
+  ok(T('KING-Kanaria / 甲斐田晴(Cover)【歌ってみた】').includes('歌ってみた'), 'v233 실제 커버(끝 【歌ってみた】) 유지');
+  ok(T('Official MV 解禁！').includes('歌ってみた'), 'v233 Official MV → 유지');
+  ok(T('Music Video 撮影の裏話').includes('歌ってみた'), 'v233 Music Video 있으면 유지');
+
+  /* #기념 — 상품·캠페인 홍보는 빼고, 진짜 기념 방송은 유지 */
+  [
+    '【開運!?Oriens福袋 2027】グッズ発売記念!これは誰が考えたお守り!?【1/1グッズ発売】',
+    'Google Play 大感謝祭 開催記念!える × オリバー・エヴァンス × 佐伯イッテツが挑戦!限定グッズ大放出チャレンジ|Google Play',
+    'ChroNoiR 記念グッズ 販売開始！',
+    '新作記念ボイス公開！',
+    '新グッズ発売記念！グッズ紹介配信',
+    'ファミリーマートからの発売を記念して叶が食レポ！ #shorts'
+  ].forEach((t, i) => {
+    const tags = T(t);
+    ok(!tags.includes('기념'), `v233 기념 오탐 제외 #${i + 1}`, JSON.stringify(tags));
+  });
+  ok(T('【雑談】誕生日、歌ってみたの話【にじさんじ/緋八マナ】').includes('기념'), 'v233 誕生日 → 기념 유지');
+  ok(T('セラフ生誕祭 記念配信').includes('기념'), 'v233 生誕祭 → 기념 유지');
+  ok(T('デビュー3周年記念配信！').includes('기념'), 'v233 周年 → 기념 유지');
+  ok(T('登録者100万人記念カラオケ').includes('기념'), 'v233 万人 → 기념 유지');
+  ok(T('新衣装お披露目記念').includes('기념'), 'v233 新衣装·お披露目 → 기념 유지');
+  ok(T('【 誕生日記念ボイス 】君と二人の幸せな誕生日、いすみの独占欲が…！？　【 城瀬いすみ / にじさんじ / すぷれあ 】').includes('기념'),
+    'v233 誕生日記念ボイス → 기념 유지(誕生日 우선)');
+
+  /* 실데이터 회귀 — 사용자가 보고한 제목들 */
+  const allMap = new Map();
+  for (const dir of ['channels', 'guests']) {
+    for (const f of fs.readdirSync(new URL(`../data/${dir}`, import.meta.url))) {
+      if (!f.endsWith('.json')) continue;
+      (JSON.parse(fs.readFileSync(new URL(`../data/${dir}/${f}`, import.meta.url), 'utf8')).items || [])
+        .forEach(it => { if (!allMap.has(it.id)) allMap.set(it.id, it); });
+    }
+  }
+  const realTag = id => { const it = allMap.get(id); return it ? getTags(it) : null; };
+  [['89xSzfFtExM', '大会'], ['1lrPAn-mlq8', '大会'], ['QFCmq08IPIs', '大会'], ['smp72NYFX4c', '大会'], ['g0Bf_Pan3r4', '大会'],
+   ['ZF_l2Os7RSY', '歌ってみた'], ['OBbM7lMrERw', '歌ってみた'], ['T6M0vnY5BYo', '歌ってみた'], ['7XsK96ZmPrs', '歌ってみた'],
+   ['rtXCJAT6f7M', '기념'], ['b9lb7C9MhzU', '기념'], ['qERjUcXD4vA', '기념']].forEach(([id, tag]) => {
+    const tags = realTag(id);
+    ok(!!tags && !tags.includes(tag), `v233 실데이터 ${id} → ${tag} 제외`, JSON.stringify(tags));
+  });
+  ok(!!realTag('_FFGvBM4jKg') && realTag('_FFGvBM4jKg').includes('大会'), 'v233 실데이터 _FFGvBM4jKg 本番 → 大会 유지');
+  ok(!!realTag('6dx2MvzUsMU') && realTag('6dx2MvzUsMU').includes('大会'), 'v233 실데이터 6dx2MvzUsMU カスタム → 大会 유지');
+  ok(!!realTag('Hl6FSImso1A') && realTag('Hl6FSImso1A').includes('大会'), 'v233 실데이터 Hl6FSImso1A カスタム → 大会 유지');
+  ok(!!realTag('pC15FA-FfRc') && realTag('pC15FA-FfRc').includes('기념'), 'v233 실데이터 pC15FA-FfRc 誕生日記念ボイス → 기념 유지');
+  ok(!!realTag('30quFnBCcrY') && realTag('30quFnBCcrY').includes('歌ってみた'), 'v233 실데이터 Oriens 【歌ってみた】チキンライス → 유지', JSON.stringify(realTag('30quFnBCcrY')));
+  ok(!!realTag('f7bg5fDm0y8') && realTag('f7bg5fDm0y8').includes('歌ってみた'), 'v233 실데이터 마나 【歌ってみた】Rumor → 유지', JSON.stringify(realTag('f7bg5fDm0y8')));
+  /* 실데이터 전수: 記念 상품·캠페인 홍보로 뺀 13건 중 노래·잡담·콜라보 등 다른 태그는 그대로 남는다 */
+  ok(realTag('qERjUcXD4vA') && !realTag('qERjUcXD4vA').includes('게임'), 'v233 기념 홍보 항목은 기본값 게임으로 떨어지지 않음', JSON.stringify(realTag('qERjUcXD4vA')));
+}
+
 if (fail.length) {
   console.error(`태그 테스트 실패 ${fail.length}건`);
   fail.forEach(f => console.error('  ✗ ' + f));

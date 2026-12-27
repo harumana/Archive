@@ -282,12 +282,13 @@ export function renderCalendar(items){
     renderDayLives(items);
   }
 
-export function renderGrass(scrap){
+export function renderGrass(scrap, list){
     const year = (S.curMonth || TODAY.slice(0, 7)).slice(0, 4);
     monthLabelEl.textContent = `${year}년`;
     const ch = S.chMap[S.curCh];
     const baseCol = S.curCh === 'all' ? '#64C8F0' : ((ch && ch.color) || '#64C8F0');
-    const yearItems = scrap
+    /* 그 해 목록은 renderAll 이 이미 걸러 넘겨줄 수 있다(연 보기 전환) — 없으면 여기서 거른다. */
+    const yearItems = list || (scrap
       ? memoEntriesViewed({prefix: year}).map(e => e.item)
       : (() => {
           const q = S.query.trim().toLowerCase();
@@ -295,7 +296,7 @@ export function renderGrass(scrap){
             if (!it.date || !it.date.startsWith(year + '-')) return false;
             return passCommonFilter(it, q);
           });
-        })();
+        })());
     const byDay = {};
     yearItems.forEach(it => { if (it && it.date) (byDay[it.date] = byDay[it.date] || []).push(it); });
 
@@ -352,21 +353,30 @@ export function renderGrass(scrap){
       S.selectedDay = '';
       requestZoom('month');
     };
-    grassBox.querySelectorAll('[data-gm]').forEach(el => {
-      el.addEventListener('click', () => openMonth(el.dataset.gm));
-      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMonth(el.dataset.gm); } });
-    });
-    grassBox.querySelectorAll('[data-gday]').forEach(el => {
-      el.addEventListener('click', () => {
-        const ds = el.dataset.gday;
-        S.selectedDay = ds;
-        sessionStorage.setItem('bg_day', ds);
-        grassBox.querySelectorAll('.g-cell.sel').forEach(c => c.classList.remove('sel'));
-        el.classList.add('sel');
+    /* 칸(365개)·월 제목마다 리스너를 붙이지 않고 잔디 상자 하나에 맡긴다(위임) —
+       전환할 때마다 수백 개를 등록하지 않게. */
+    const pickDay = (el) => {
+      const ds = el.dataset.gday;
+      S.selectedDay = ds;
+      sessionStorage.setItem('bg_day', ds);
+      grassBox.querySelectorAll('.g-cell.sel').forEach(c => c.classList.remove('sel'));
+      el.classList.add('sel');
 
-        if (scrap && !(byDay[ds] || []).length) { openAddForm(ds, null, {kind: 'memo'}); return; }
-        renderDayLives(yearItems, S.selectedDay);
-      });
-    });
+      if (scrap && !(byDay[ds] || []).length) { openAddForm(ds, null, {kind: 'memo'}); return; }
+      renderDayLives(yearItems, S.selectedDay);
+    };
+    grassBox.onclick = ev => {
+      const t = ev.target && ev.target.closest ? ev.target.closest('[data-gday],[data-gm]') : null;
+      if (!t) return;
+      if (t.dataset.gday) pickDay(t);
+      else if (t.dataset.gm) openMonth(t.dataset.gm);
+    };
+    grassBox.onkeydown = ev => {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      const t = ev.target && ev.target.closest ? ev.target.closest('[data-gm]') : null;
+      if (!t) return;
+      ev.preventDefault();
+      openMonth(t.dataset.gm);
+    };
     renderDayLives(yearItems, S.selectedDay || TODAY);
   }

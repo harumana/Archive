@@ -730,6 +730,8 @@ export async function setTab(t){
 export function setZoom(z){
     S.zoom = z === 'year' ? 'year' : 'month';
     sessionStorage.setItem('bg_zoom', S.zoom);
+    /* 새 화면을 그리기 전에 맨 위로 즉시 올린다 — 부드러운 스크롤(behavior:'smooth')이
+       큰 목록 렌더 뒤에 겹치면 레이아웃을 한 번 더 잡느라 전환이 버벅였다. */
+    window.scrollTo(0, 0);
     renderAll();
-    window.scrollTo({top: 0, behavior: 'smooth'});
   }
