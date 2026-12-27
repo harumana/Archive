@@ -19,6 +19,10 @@
   그대로 읽는다.
 - 조회·파싱 실패, user 없음, 기존 파일을 읽지 못한 경우에는 isumi.json 을 건드리지
   않고 경고만 남긴 채 0으로 끝난다(non-fatal).
+- 생방 자리표시자(`tw_live_<stream_id>`)는 같은 방송의 정식 VOD 카드(`tw_<video_id>`)가
+  있으면 남기지 않는다 — VOD 썸네일 주소 안의 스트림 ID 가 같거나 시작 시각이
+  `LIVE_VOD_MATCH_SECONDS` 안이면 같은 방송으로 본다. 자리표시자에 남긴 사용자 메모
+  (`summary`·`memo` 등)는 VOD 카드로 옮긴다.
 - 바뀐 항목이 있으면 collector_guard 로 저장하고 data/manifest.json 의 채널 건수·
   total·updated 와 data/channels.json 의 updated 도 맞춘다.
 
@@ -344,6 +348,57 @@ def sort_items(items):
                                          it.get('id') or ''), reverse=True)
 
 
+# 트위치 항목의 기본 필드 — 이 밖의 필드(summary·memo 등)는 사용자가 남긴 것이다.
+TWITCH_CORE_FIELDS = frozenset({
+    'id', 'ch', 'date', 'time', 'pub', 'title', 'url', 'manual', 'manualUrl',
+    'kind', 'duration', 'status', 'src', 'isLive', 'thumb',
+})
+LIVE_ID_PREFIX = 'tw_live_'
+
+
+def _live_stream_id(item):
+    """`tw_live_<stream_id>` 항목이면 그 stream_id, 아니면 ''. """
+    iid = str(item.get('id') or '')
+    if not iid.startswith(LIVE_ID_PREFIX):
+        return ''
+    sid = iid[len(LIVE_ID_PREFIX):]
+    return sid if sid.isdigit() else ''
+
+
+def _is_vod_id(iid):
+    """정식 VOD 카드의 id(`tw_<video_id>`)인가 — 생방 자리표시자(`tw_live_…`)는 아니다."""
+    s = str(iid or '')
+    return s.startswith('tw_') and not s.startswith(LIVE_ID_PREFIX)
+
+
+def _thumb_has_stream_id(thumb, stream_id):
+    """VOD 썸네일 주소에 스트림 ID 가 숫자 경계 그대로 들어 있나.
+
+    트위치 처리된 VOD 썸네일은 `…_<login>_<stream_id>_<epoch>/thumb/…` 모양이라
+    생방 자리표시자(`tw_live_<stream_id>`)와 같은 방송인지 이걸로도 알 수 있다.
+    """
+    if not stream_id:
+        return False
+    url = str(thumb or '')
+    if not url:
+        return False
+    return re.search(rf'(?<!\d){re.escape(stream_id)}(?!\d)', url) is not None
+
+
+def _is_live_vod_pair(placeholder, vod):
+    """남아 있는 `tw_live_<stream_id>` 와 같은 방송을 가리키는 정식 VOD 카드인가."""
+    if not isinstance(vod, dict) or not _is_vod_id(vod.get('id')):
+        return False
+    if vod.get('ch') != placeholder.get('ch'):
+        return False
+    if _thumb_has_stream_id(vod.get('thumb'), _live_stream_id(placeholder)):
+        return True
+    live_pub = _pub_epoch(placeholder)
+    vod_pub = _pub_epoch(vod)
+    return (live_pub is not None and vod_pub is not None
+            and abs(live_pub - vod_pub) <= LIVE_VOD_MATCH_SECONDS)
+
+
 def _find_live_placeholder(out, item, incoming_ids):
     """방송 시작 직후 VOD 없이 만든 `tw_live_…` 항목 중 이 VOD 와 같은 방송인 것."""
     target = _pub_epoch(item)
@@ -423,6 +478,38 @@ def merge_items(existing_items, incoming_items):
         if changed:
             replace(old, merged)
             updated += 1
+
+    # 마지막 정리 — 정식 VOD 카드(`tw_<video_id>`)가 있는데 같은 방송의 생방 자리표시자
+    # (`tw_live_<stream_id>`)가 남아 있으면 지운다. `_find_live_placeholder` 는 새 VOD 가
+    # 들어올 때(old is None)만 돌아서, VOD 와 자리표시자가 같은 실행에 함께 들어오거나
+    # 이미 둘 다 파일에 있던 뒤에는 같은 방송이 두 줄로 남았다.
+    drop = set()
+    for i, it in enumerate(out):
+        if not isinstance(it, dict) or not _live_stream_id(it):
+            continue
+        iid = it.get('id') or ''
+        if iid in incoming_ids:
+            # 이번 응답에 생방으로 들어온 자리표시자는 이번 생방의 현재 상태다.
+            continue
+        vod = next((v for v in out if v is not it and _is_live_vod_pair(it, v)), None)
+        if vod is None:
+            continue
+        merged = dict(vod)
+        changed = False
+        for key, value in it.items():
+            # 자리표시자에 남긴 사용자 메모(summary·memo 등)는 VOD 카드로 옮긴다.
+            if key in TWITCH_CORE_FIELDS or not value:
+                continue
+            if merged.get(key) in (None, '', [], {}):
+                merged[key] = value
+                changed = True
+        if changed:
+            replace(vod, merged)
+        by_id.pop(iid, None)
+        drop.add(i)
+        updated += 1
+    if drop:
+        out = [it for i, it in enumerate(out) if i not in drop]
 
     # 끝나서 응답에서 사라진(또는 VOD 로 이어진) 트위치 항목은 LIVE 표시를 내린다.
     for i, it in enumerate(out):

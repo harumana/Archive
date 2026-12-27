@@ -26,6 +26,12 @@ LIVE_PREVIEW = f'https://static-cdn.jtvnw.net/previews-ttv/live_user_{LOGIN}-640
 VOD_THUMB = 'https://static-cdn.jtvnw.net/cf_vods/d2nvs31859zcd8/abc/123456_640x360.jpg'
 PROCESSING = 'https://vod-secure.twitch.tv/_404/404_processing_640x360.png'
 
+
+def vod_thumb(stream_id='316893667313'):
+    """트위치가 처리한 VOD 썸네일 — 경로에 생방 스트림 ID 가 들어간다."""
+    return ('https://static-cdn.jtvnw.net/cf_vods/d3vd9lfkzbru3h/e1233a858d4fa0abd54f_'
+            f'shiroisumya_2434_{stream_id}_1798296651//thumb/thumb0-640x360.jpg')
+
 LIVE_TITLE = '【 VCR STORY / 日目 】なんか、いろんあことがありました。【城瀬いすみ / すぷれあ / にじさんじ】'
 VOD_TITLE = '夏の歌枠'
 
@@ -245,6 +251,82 @@ class MergeTest(unittest.TestCase):
         self.assertEqual(twitch[0]['duration'], '2:25:18')
         self.assertEqual(twitch[0]['summary'], '메모')
 
+    def _placeholder(self, stream_id='316893667313'):
+        parsed = tw.parse_gql(gql_payload(stream_node(stream_id=stream_id), []))
+        return tw.to_item(tw.build_items(parsed)[0])
+
+    def _vod(self, created='2026-12-25T10:41:47Z', thumb=None):
+        node = vod_node(created=created, thumb=thumb if thumb is not None else vod_thumb())
+        parsed = tw.parse_gql(gql_payload(None, [node]))
+        return tw.to_item(tw.build_items(parsed)[0])
+
+    def test_leftover_live_placeholder_is_removed_when_vod_card_exists(self):
+        # 12/26 방송 — VOD 카드(tw_2969331623)와 자리표시자(tw_live_316975097459)가
+        # 파일에 둘 다 있던 상태에서 VOD 카드만 다시 들어와도 자리표시자를 지운다.
+        placeholder = self._placeholder()
+        vod = self._vod()
+        items, added, updated = tw.merge_items([self.youtube, vod, placeholder], [vod])
+        self.assertEqual((added, updated), (0, 1))
+        self.assertEqual([it['id'] for it in items if it['id'].startswith('tw_')], ['tw_2968356574'])
+        self.assertEqual(len(items), 2)
+
+    def test_placeholder_removed_by_thumb_stream_id_even_when_pub_is_far(self):
+        placeholder = self._placeholder()
+        vod = self._vod(created='2026-12-25T12:00:00Z')   # 2시간 뒤 VOD — 시각은 멀어도 썸네일 스트림 ID 같음
+        self.assertTrue(vod['thumb'].find('316893667313') >= 0)
+        items, added, updated = tw.merge_items([placeholder, vod], [vod])
+        self.assertEqual((added, updated), (0, 1))
+        self.assertEqual([it['id'] for it in items], ['tw_2968356574'])
+
+    def test_placeholder_removed_by_pub_proximity_without_stream_id_thumb(self):
+        placeholder = self._placeholder()
+        vod = self._vod(thumb=PROCESSING)   # 처리 중 썸네일은 비워 둔다 → 시각으로만 대응
+        self.assertNotIn('thumb', vod)
+        items, added, updated = tw.merge_items([placeholder, vod], [vod])
+        self.assertEqual([it['id'] for it in items], ['tw_2968356574'])
+
+    def test_placeholder_for_another_broadcast_is_kept(self):
+        placeholder = self._placeholder()
+        vod = self._vod(created='2026-12-25T11:01:47Z', thumb=vod_thumb('399999999999'))
+        items, _, _ = tw.merge_items([placeholder, vod], [vod])
+        self.assertEqual({it['id'] for it in items}, {'tw_live_316893667313', 'tw_2968356574'})
+
+    def test_thumb_stream_id_needs_digit_boundary(self):
+        placeholder = self._placeholder()
+        # 다른 스트림 ID 안에 우연히 같은 숫자열이 들어 있어도 같은 방송으로 보지 않는다.
+        vod = self._vod(created='2026-12-25T11:01:47Z', thumb=vod_thumb('1316893667313'))
+        items, _, _ = tw.merge_items([placeholder, vod], [vod])
+        self.assertEqual({it['id'] for it in items}, {'tw_live_316893667313', 'tw_2968356574'})
+
+    def test_placeholder_memo_moves_to_vod_card_before_removal(self):
+        placeholder = self._placeholder()
+        placeholder['summary'] = '내 메모'
+        vod = self._vod()
+        items, _, _ = tw.merge_items([placeholder, vod], [vod])
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]['id'], 'tw_2968356574')
+        self.assertEqual(items[0]['summary'], '내 메모')
+        # VOD 카드에 이미 메모가 있으면 그걸 유지한다.
+        placeholder2 = self._placeholder()
+        placeholder2['summary'] = '자리표시자 메모'
+        vod2 = dict(vod, summary='VOD 메모')
+        items2, _, _ = tw.merge_items([placeholder2, vod2], [vod2])
+        self.assertEqual(items2[0]['summary'], 'VOD 메모')
+
+    def test_same_run_both_cards_then_next_run_removes_placeholder(self):
+        placeholder = self._placeholder()   # 이번 생방(isLive)
+        vod = self._vod()
+        items, added, _ = tw.merge_items([], [vod, placeholder])
+        # 같은 실행에 생방 자리표시자와 VOD 가 함께 들어오면 이번 생방 표시는 남긴다.
+        self.assertEqual({it['id'] for it in items}, {'tw_live_316893667313', 'tw_2968356574'})
+        # 다음 실행에서 생방이 끝나고 VOD 만 들어오면 자리표시자를 지운다.
+        items, added, updated = tw.merge_items(items, [vod])
+        self.assertEqual((added, updated), (0, 1))
+        self.assertEqual([it['id'] for it in items], ['tw_2968356574'])
+        again, added, updated = tw.merge_items(items, [vod])
+        self.assertEqual((added, updated), (0, 0))
+        self.assertEqual(again, items)
+
 
 class MainSafetyTest(unittest.TestCase):
     def setUp(self):
@@ -370,6 +452,26 @@ class MainSafetyTest(unittest.TestCase):
         fixed = json.loads((self.data / 'manifest.json').read_text(encoding='utf-8'))
         self.assertEqual(fixed['channels']['isumi']['count'], 1)
         self.assertEqual(fixed['total'], 1)
+
+    def test_existing_duplicate_live_placeholder_is_cleaned_on_next_sync(self):
+        placeholder = tw.to_item(tw.build_items(tw.parse_gql(gql_payload(stream_node(), [])))[0])
+        payload = gql_payload(None, [vod_node(thumb=vod_thumb(), title=LIVE_TITLE)])
+        vod = tw.to_item(tw.build_items(tw.parse_gql(payload))[0])
+        doc = {'id': 'isumi', 'items': self.channel['items'] + [vod, placeholder]}
+        (self.data / 'channels' / 'isumi.json').write_text(
+            json.dumps(doc, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+        with mock.patch.object(tw, 'fetch_gql', return_value=payload):
+            self.assertEqual(tw.main([]), 0)
+        saved = json.loads((self.data / 'channels' / 'isumi.json').read_text(encoding='utf-8'))
+        ids = [it['id'] for it in saved['items']]
+        self.assertEqual(set(ids), {'IbEbHAD01YQ', 'tw_2968356574'})
+        manifest = json.loads((self.data / 'manifest.json').read_text(encoding='utf-8'))
+        self.assertEqual(manifest['channels']['isumi']['count'], 2)
+        self.assertEqual(manifest['total'], 2)
+        snap = self.snapshot()
+        with mock.patch.object(tw, 'fetch_gql', return_value=payload):
+            self.assertEqual(tw.main([]), 0)
+        self.assertEqual(self.snapshot(), snap)
 
 
 if __name__ == '__main__':

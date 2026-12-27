@@ -163,6 +163,71 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   ok(tagsOf('reg_chill', '夜チルしよー！！', 'taiga').includes('잡담'), '夜チル → 잡담 유지');
 }
 
+/* ── 크레딧 괄호 【…】 안 `/`와 `&` → 콜라보 (12/27, v2.2.100) ──
+ * 두 명 이상 이름이 `/`(또는 `／`)와 `&`(또는 `＆`)로 함께 적힌 맨 끝 크레딧 괄호는 합동 방송.
+ * `/` 없는 괄호 · `・` 만 쓰는 이름 · 괄호 밖의 `&` 는 잡지 않는다. */
+{
+  const T = (id, title, ch, extra) => getTags(Object.assign({ id, title, date: '2026-12-20', ch }, extra || {}));
+
+  /* 참 — 사용자가 본 xGPef2-kBSA 와 같은 꼴 */
+  const paddle = T('xGPef2-kBSA', '【告知あり】船を漕げ！前へ進め！PADDLE PADDLE PADDLE【 ざぶぅん/ 緋八マナ & 伊波ライ】', 'mana');
+  ok(paddle.includes('콜라보'), 'xGPef2-kBSA 【 ざぶぅん/ 緋八マナ & 伊波ライ】 → 콜라보', JSON.stringify(paddle));
+  ok(paddle.includes('잡담'), 'xGPef2-kBSA → 잡담 유지', JSON.stringify(paddle));
+  ok(T('cc_amp_slash', '【歌ってみた】Happy Halloween / Junky 【叶＆魔界ノりりむ/にじさんじ】', 'kanae').includes('콜라보'),
+    '전각 ＆ + / 크레딧 → 콜라보');
+  ok(T('cc_slash_first', '【APEX】今一番アツいゲーム【にじさんじ / 緋八マナ with 星導ショウ & 叢雲カゲツ】', 'mana').includes('콜라보'),
+    '【にじさんじ / … & …】 → 콜라보');
+  ok(T('cc_fullwidth', '【爆弾解除】解除しろ！【にじさんじ/ 緋八マナ ＆ Vezalius Bandage】', 'mana').includes('콜라보'),
+    '전각 ＆ 만 있어도 / 와 함께면 콜라보');
+  ok(T('cc_unit_slash', '【桃鉄】東西ヒーロー合同演習【にじさんじ / Oriens&Dytica】', 'mana').includes('콜라보'),
+    '유닛 두 개 크레딧 → 콜라보');
+  ok(T('cc_koTitle', '【雑談】たのしい', 'mana', { koTitle: '【告知あり】雑談【 ざぶぅん/ 緋八マナ & 伊波ライ】' }).includes('콜라보'),
+    'koTitle 끝 크레딧 → 콜라보');
+
+  /* 거짓 — `/` 없는 일반 괄호 · `・` 단독 · 괄호 밖 `&` */
+  const neg = [
+    ['cc_qna', '【Q＆A】質問募集！【甲斐田晴/にじさんじ】', 'haru'],
+    ['cc_poppy', '【Poppy Playtime １＆２】怖いの苦手だけど実況【甲斐田晴/にじさんじ】', 'haru'],
+    ['cc_pikabui', '【ピカブイ＆PUBG】まぜこぜ企画【甲斐田晴/にじさんじ】', 'haru'],
+    ['cc_douji', '【同時視聴＆リアクション】映画見るぞ【甲斐田晴/にじさんじ】', 'haru'],
+    ['cc_pocky', '【ポッキー＆プリッツの日】雑談【甲斐田晴/にじさんじ】', 'haru'],
+    ['cc_nakagumi', '【にじさんじ/ベルモンド・バンデラス】歌枠', 'kanae'],
+    ['cc_nakaten', '【 ざぶぅん / 緋八マナ・伊波ライ】雑談', 'mana'],
+    ['cc_single', '【にじさんじ/緋八マナ】朝のおしゃべり', 'mana'],
+    ['cc_not_trailing', '【A/B & C】雑談【にじさんじ/叶】', 'kanae'],
+    ['cc_amp_outside', '【雑談】マナ & ライ【にじさんじ/緋八マナ】', 'mana']
+  ];
+  neg.forEach(([id, title, ch]) => {
+    const tags = T(id, title, ch);
+    ok(!tags.includes('콜라보'), `${id} → 콜라보 아님`, JSON.stringify(tags));
+  });
+
+  /* 실데이터 전수 — 맨 끝 크레딧에 / 와 & 가 같이 있는 23,320건 중 48건 모두 콜라보 */
+  const { S } = await import('../src/core/store.js');
+  const meta = JSON.parse(fs.readFileSync(new URL('../data/channels.json', import.meta.url), 'utf8'));
+  const chArr = meta.channels || meta;
+  S.channels = chArr;
+  for (const c of chArr) S.chMap[c.id] = c;
+  const all = [];
+  for (const f of fs.readdirSync(new URL('../data/channels', import.meta.url))) {
+    if (!f.endsWith('.json')) continue;
+    const d = JSON.parse(fs.readFileSync(new URL(`../data/channels/${f}`, import.meta.url), 'utf8'));
+    (d.items || []).forEach(it => all.push(it));
+  }
+  S.items = new Map(all.map(it => [it.id, it]));
+  const CR_RE = /【([^】]*[/／][^】]*[&＆][^】]*|[^】]*[&＆][^】]*[/／][^】]*)】\s*$/;
+  let matched = 0; const miss = [];
+  all.forEach(it => {
+    if (it.isShort || it.isCustom) return;
+    if (!(CR_RE.test(it.title || '') || CR_RE.test(it.koTitle || ''))) return;
+    matched++;
+    if (!getTags(it).includes('콜라보')) miss.push(`${it.ch} ${it.id} ${(it.title || '').slice(0, 40)}`);
+  });
+  ok(matched >= 48 && miss.length === 0, `크레딧 콜라보 실데이터 전수 (${matched - miss.length}/${matched})`, miss.slice(0, 5).join(' | '));
+  const paddleReal = all.find(it => it.id === 'xGPef2-kBSA');
+  ok(!!paddleReal && getTags(paddleReal).includes('콜라보'), '실데이터 xGPef2-kBSA → 콜라보', paddleReal ? JSON.stringify(getTags(paddleReal)) : 'item 없음');
+}
+
 /* ── 아사카츠 朝活 태그 (12/26) ── */
 {
   const rules = JSON.parse(fs.readFileSync(new URL('../data/tag-rules.json', import.meta.url), 'utf8'));
@@ -187,6 +252,16 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   /* 아침 인사가 아예 없는 마나 【朝活】 아침방송 */
   const asaOnly = T('asa_only', '【朝活】今年最後！！！！！！！【にじさんじ/緋八マナ】', 'mana', '07:00');
   ok(asaOnly.includes('朝活'), '제목 【朝活】 키워드 → 朝活', JSON.stringify(asaOnly));
+
+  /* ── 朝活·아사카츠 중복 병기 제거 (12/27, v2.2.100) — 태그 칩에는 朝活 하나만 ── */
+  [taiga, manaAsa, manaNichi, manaKo, asaOnly].forEach((tags, i) => {
+    ok(tags.includes('朝活') && !tags.includes('아사카츠'), `朝活 태그 하나만(#${i})`, JSON.stringify(tags));
+    ok(!tags.some(t => /아사카츠|아침방송/.test(t)), `아사카츠 계열 태그 없음(#${i})`, JSON.stringify(tags));
+  });
+  ok(taiga.indexOf('朝活') === taiga.indexOf('잡담') + 1, '朝活 은 잡담 바로 옆(아사카츠 없음)', JSON.stringify(taiga));
+  /* 시리즈 키는 그대로 — 시리즈 탭 필터·검색이 쓰는 키는 바꾸지 않는다. */
+  ok(extractSeriesKey({ id: 'taiga_asakatsu', title: '【朝活#５３】朝活配信！', ch: 'taiga' }) === '아사카츠 (아침방송)',
+    '시리즈 키는 아사카츠 (아침방송) 유지');
 
   /* 게임·노래만 하는 방송(잡담 없음)은 제외 */
   const kanaeGame = T('kanae_game', 'グランブルーファンタジー | 土有利古戦場　本戦2日目　しんまいきくうしの朝は早い　【にじさんじ/叶】', 'kanae', '07:46');
@@ -227,7 +302,22 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
       else miss.push(`${it.date} ${it.time} ${(it.title || '').slice(0, 40)}`);
     });
     ok(want > 0 && got === want, `${ch}: 아사카츠 제목 전수 朝活 (${got}/${want})`, miss.slice(0, 5).join(' | '));
+    /* 12/27 — 시리즈 태그 아사카츠 는 朝活 과 중복 병기하지 않는다 */
+    let dup = 0;
+    items.forEach(it => {
+      if (it.isShort || it.isCustom) return;
+      const tags = getTags(it);
+      if (tags.includes('아사카츠') || (tags.includes('朝活') && tags.includes('아사카츠'))) dup++;
+    });
+    ok(dup === 0, `${ch}: 아사카츠 중복 병기 0건`, String(dup));
   }
+  /* 화면에서 보고된 실제 카드 — 마나 12/27 07:00 【朝活雑談】, 타이가 【朝活#５３】 */
+  const manaAsaReal = dataItems.find(it => it.id === 'IMA8QE3Sz9g');
+  ok(!!manaAsaReal && getTags(manaAsaReal).includes('朝活') && !getTags(manaAsaReal).includes('아사카츠'),
+    '마나 IMA8QE3Sz9g 12/27 07:00 → 朝活 하나만', manaAsaReal ? JSON.stringify(getTags(manaAsaReal)) : 'item 없음');
+  const taigaAsaReal = dataItems.find(it => it.id === 'nDqzkinUBXM');
+  ok(!!taigaAsaReal && getTags(taigaAsaReal).includes('朝活') && !getTags(taigaAsaReal).includes('아사카츠'),
+    '타이가 nDqzkinUBXM 12/25 07:10 → 朝活 하나만', taigaAsaReal ? JSON.stringify(getTags(taigaAsaReal)) : 'item 없음');
   /* 게임 전용 아침 시간대 방송은 실제 데이터에서도 朝活 이 안 붙는다 */
   const reoApex = dataItems.find(it => it.ch === 'reo' && it.date === '2026-09-24' && it.time === '05:04');
   ok(!!reoApex && !getTags(reoApex).includes('朝活'), '레오 05:04 APEX 합방 → 朝活 아님', reoApex ? JSON.stringify(getTags(reoApex)) : 'item 없음');

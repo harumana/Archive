@@ -91,6 +91,9 @@ const ASAKATSU_MORNING_RE = /おはよ|おはよう|오하요|朝|아침/i;
 const ASAKATSU_MORNING_FROM = 5 * 60 + 50;   // 05:50 (분 단위)
 const ASAKATSU_MORNING_TO = 8 * 60 + 59;     // 08:59
 const ASAKATSU_TAG = '朝活';
+/* 시리즈 태그(`extractSeriesKey` 가 돌려주는 키 — 12/27부터 표시는 朝活 하나).
+   시리즈 탭 필터·검색은 이 키를 그대로 쓰고, 태그 칩에는 朝活 만 노출한다. */
+const ASAKATSU_SERIES_KEY = '아사카츠 (아침방송)';
 const CLIP_TAG = '클립';
 const ASAKATSU_REGULAR_DAYS = 90;
 const ASAKATSU_REGULAR_MIN = 3;
@@ -197,7 +200,8 @@ function asakatsuRegularChannels(){
     return set;
   }
 
-/* 朝活 태그 — '잡담' 바로 옆에 병기한다. 기존 시리즈 태그 `아사카츠 (아침방송)` 는 그대로 둔다. */
+/* 朝活 태그 — '잡담' 바로 옆에 병기한다. 시리즈 태그 `아사카츠` 가 함께 붙더라도
+   朝活 하나만 남긴다(12/27 통일) — isAsakatsuSeriesTag 참고. */
 function isAsakatsu(it, base){
     if (!it || it.isCustom || it.isShort) return false;
     if (!base.includes(CAT_LABEL.talk)) return false;
@@ -216,6 +220,8 @@ function baseTagsOf(it){
     CAT_ORDER.forEach(c => { has[c] = hit(c); });
 
     if (it.mengen === true || it.src === 'mo') has.mengen = true;
+    const creditCollab = CREDIT_COLLAB_RE.test(it.title || '') || CREDIT_COLLAB_RE.test(it.koTitle || '');
+    if (creditCollab) has.collab = true;
     const chMeta = S.chMap[it.ch];
     const isUnitCh = UNIT_CH_IDS.includes(it.ch) || !!(chMeta && chMeta.isUnit);
     if (it.ch === 'collab' || (Array.isArray(it.guests) && it.guests.length > 0) || (isUnitCh && !has.mengen)) has.collab = true;
@@ -229,7 +235,7 @@ function baseTagsOf(it){
     if (has.collab && it.ch !== 'collab' && !(Array.isArray(it.guests) && it.guests.length) && !isUnitCh) {
       const raw = (it.title || '') + ' ' + (it.koTitle || '');
       const asakatsu = ASAKATSU_RE.test(raw);
-      const realCollab = /オフコラボ|コラボ配信|합방|\bw\s*\//i.test(raw) || /×/.test(raw);
+      const realCollab = creditCollab || /オフコラボ|コラボ配信|합방|\bw\s*\//i.test(raw) || /×/.test(raw);
       if (asakatsu && !realCollab) has.collab = false;
     }
 
@@ -238,6 +244,11 @@ function baseTagsOf(it){
   }
 
 const BASE_NORM = new Set(BASE_LABELS.map(normTagKey));
+
+/* 제목 맨 끝 크레딧 괄호(`【…】`) 안에 `/`(또는 `／`)와 `&`(또는 `＆`)가 둘 다 있으면 두 명 이상
+   합동 방송으로 본다 — `【 ざぶぅん/ 緋八マナ & 伊波ライ】`. `/` 없는 `【Q＆A】`·`【Poppy Playtime
+   １＆２】`·`【ピカブイ＆PUBG】` 같은 괄호나 `・` 만 쓰는 이름(`【にじさんじ/…】`)은 잡지 않는다. */
+const CREDIT_COLLAB_RE = /【([^】]*[/／][^】]*[&＆][^】]*|[^】]*[&＆][^】]*[/／][^】]*)】\s*$/;
 
 const CH_NAME_STATIC = ['にじさんじ', '니지산지', 'nijisanji', 'nijisanji en', 'anycolor', 'にじさんじen'];
 
@@ -304,6 +315,14 @@ function seriesTagOf(it){
     return entry.best || k;
   }
 
+/* 시리즈 태그가 아사카츠 계열(`아사카츠`, 키 그대로 `아사카츠 (아침방송)`)인가 —
+   태그 칩에는 朝活 하나로만 보여 준다. */
+function isAsakatsuSeriesTag(s){
+    const n = normTagKey(s);
+    if (!n) return false;
+    return n === normTagKey(ASAKATSU_SERIES_KEY) || n === normTagKey('아사카츠');
+  }
+
 function autoTags(it){
     if (it.isCustom) {
       const k = it.kind;
@@ -317,13 +336,16 @@ function autoTags(it){
       autoTagCache.set(key, base);
     }
     const s = seriesTagOf(it);
+    const seriesAsa = isAsakatsuSeriesTag(s);
     const out = base.slice();
-    if (isAsakatsu(it, base)) {
+    /* 시리즈 태그가 아사카츠 계열이면 朝活 로 올린다 — 쇼츠 클립은 朝活 를 붙이지 않는다. */
+    if (isAsakatsu(it, base) || (seriesAsa && !it.isShort)) {
       const i = out.indexOf(CAT_LABEL.talk);
       out.splice(i >= 0 ? i + 1 : out.length, 0, ASAKATSU_TAG);
     }
     if (isClip(it)) out.push(CLIP_TAG);
-    if (s) out.push(s);
+    /* 아사카츠 시리즈 태그는 朝活 으로 합쳐 따로 붙이지 않는다. */
+    if (s && !seriesAsa) out.push(s);
     return out;
   }
 
@@ -362,7 +384,7 @@ export function tagEditBoxHtml(it, tags, isMine){
       `<div class="tag-row">${base}</div>` +
       (extraHtml ? `<div class="tag-row">${extraHtml}</div>` : '') +
       `<div class="tag-add-row">` +
-        `<input type="text" id="tagInput" class="f-in sm" placeholder="태그 직접 추가 (예: 아사카츠, 기념)" maxlength="20" enterkeyhint="done" autocomplete="off">` +
+        `<input type="text" id="tagInput" class="f-in sm" placeholder="태그 직접 추가 (예: 기념)" maxlength="20" enterkeyhint="done" autocomplete="off">` +
         `<button type="button" class="tag-add-btn" id="tagAdd">추가</button>` +
       `</div>` +
       `<div class="tag-edit-actions">` +
