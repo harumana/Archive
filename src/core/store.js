@@ -37,6 +37,8 @@ export const S = {
   curFilter: 'all',
   curCat: 'all',
   curHash: '',
+  /* 태그 칩을 눌러 고른 태그(모아 보기) — 그 태그가 붙은 방송만 전체 기간에서 거른다. */
+  tagPick: '',
   query: '',
   fTodo: false,
   fStar: false,

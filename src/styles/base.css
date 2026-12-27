@@ -465,6 +465,9 @@ main.wrap > section{min-width:0;max-width:100%}
   padding-bottom:8px;border-bottom:1px solid var(--line);
 }
 .sec-head h3{margin:0;font-size:14.5px;font-weight:800;letter-spacing:-.02em}
+#listTitle .lt-clear{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:4px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink3);vertical-align:-3px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#listTitle .lt-clear .ui-ic{width:13px;height:13px;display:block}
+#listTitle .lt-clear:active{opacity:.55}
 .sec-head span{font-size:12px;color:var(--ink3)}
 
 .ep-list{display:flex;flex-direction:column;min-width:0;width:100%}
@@ -492,6 +495,9 @@ main.wrap > section{min-width:0;max-width:100%}
 .tag.up{background:color-mix(in srgb,var(--up) 18%,transparent);color:var(--up)}
 .tag.live{background:color-mix(in srgb,var(--sun) 16%,transparent);color:var(--sun)}
 .tag.cat{background:var(--bg2);color:var(--ink2)}
+/* 태그 칩을 누르면 그 태그 모아보기 — 모양은 기존 칩 그대로, 누를 수 있는 버튼만 기본 테두리·글꼴을 걷어낸다. */
+button.tag{border:0;font-family:inherit;line-height:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.tag:active{opacity:.55}
 @media (prefers-color-scheme: dark){.tag.custom{color:#fbbf24}}
 .ep-title{
   font-size:13.5px;font-weight:600;line-height:1.35;letter-spacing:-.01em;

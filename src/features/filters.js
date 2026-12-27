@@ -3,9 +3,12 @@
  */
 
 import { SHORT_NAMES, TAB_NAMES } from '../core/constants.js';
+import { requestRender, requestTab } from '../core/bus.js';
 import { S } from '../core/store.js';
+import { setLoading } from '../core/ui.js';
 import { ytVideoIdOf } from '../core/utils/text.js';
 import { guestDisplayName, isShortOrClip, isUpcoming, matchItem } from '../services/channel-model.js';
+import { allChannelIds, ensureAll } from '../services/channels.js';
 import { allItems, extractHashtags, getMemo, isStar, isTodo, isWatched } from '../services/library.js';
 import { LIVER_DICT } from '../services/liver-dict.js';
 import { hitSearch, searchTermsCached } from '../services/search.js';
@@ -15,11 +18,13 @@ import { getTags, tagKeysOf } from '../services/tags.js';
 
 export function getFiltered(prefix){
     const q = S.query.trim().toLowerCase();
+    /* 검색어·해시태그·태그 모아보기는 달(월) 구분 없이 전체 기간에서 찾는다. */
+    const wide = !!(q || S.curHash || S.tagPick);
     return allItems().filter(it => {
       if (prefix) {
         if (!it.date || !it.date.startsWith(prefix)) return false;
-      } else if (!q && !S.curHash && (!it.date || !it.date.startsWith(S.curMonth))) return false;
-      if ((q || S.curHash) && !it.date) return false;
+      } else if (!wide && (!it.date || !it.date.startsWith(S.curMonth))) return false;
+      if (wide && !it.date) return false;
       return passCommonFilter(it, q);
     });
   }
@@ -37,6 +42,7 @@ export function passCommonFilter(it, q){
     if (S.fTodo && !isTodo(it.id)) return false;
     if (S.fStar && !isStar(it.id)) return false;
     if (S.curCat !== 'all' && !tagKeysOf(it).has(S.curCat)) return false;
+    if (S.tagPick && !getTags(it).includes(S.tagPick)) return false;
     if (S.curHash && !extractHashtags(getMemo(it.id)).includes(S.curHash)) return false;
     if (q) {
       const ownLv = (LIVER_DICT.loaded && LIVER_DICT.chToKey && LIVER_DICT.chToKey.get(it.ch))
@@ -55,4 +61,20 @@ export function passCommonFilter(it, q){
       if (!hitSearch(hay, terms) && !setlistSongMatch(it.id, terms)) return false;
     }
     return true;
+  }
+
+/* 태그 칩(방송 카드·상세 시트)을 누르면 그 태그가 붙은 방송만 모아 본다 —
+   검색어처럼 달 구분을 풀고 전체 기간에서 거르며, 채널·종류 같은 다른 필터는 그대로 쓴다. */
+export function pickTagFilter(tag){
+    const t = String(tag == null ? '' : tag).trim();
+    if (!t) return;
+    S.tagPick = t;
+    if (S.tab !== 'cal') requestTab('cal');
+    if (S.loadedCh.size < allChannelIds().length) {
+      setLoading(true);
+      ensureAll().then(() => { setLoading(false); requestRender(); })
+        .catch(() => { setLoading(false); requestRender(); });
+    } else {
+      requestRender();
+    }
   }

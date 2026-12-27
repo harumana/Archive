@@ -8,7 +8,7 @@ import { isUpcoming, matchItem } from '../services/channel-model.js';
 import { allItems, extractHashtags, getMemo, isStar, isTodo, isWatched } from '../services/library.js';
 import { hitSearch, searchTermsCached } from '../services/search.js';
 import { hasSummary } from '../services/summaries.js';
-import { tagKeysOf } from '../services/tags.js';
+import { tagKeysOf, getTags } from '../services/tags.js';
 
 export function isMemoMode(){ return S.tab === 'scrap'; }
 
@@ -103,6 +103,7 @@ export function memoEntriesViewed(opt){
     if (S.fStar) list = list.filter(e => isStar(e.id));
     if (S.doneOnly) list = list.filter(e => !e.item || e.item.isCustom || hasSummary(e.item));
     if (S.curCat !== 'all') list = list.filter(e => !e.item || e.item.isCustom || tagKeysOf(e.item).has(S.curCat));
+    if (S.tagPick) list = list.filter(e => !e.item || e.item.isCustom || getTags(e.item).includes(S.tagPick));
     /* 팍투르즈 채널 스크랩 — 고른 멤버(뤼에르·로뷔스트)가 제목·본문에 나오는 것만. */
     const facPick = fac2rsPickActive();
     if (facPick) list = list.filter(e => fac2rsMembersIn(e.title, e.note).some(m => m.key === facPick));

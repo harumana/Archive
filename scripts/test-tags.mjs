@@ -39,7 +39,7 @@ globalThis.fetch = (u) => {
   return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve(null) });
 };
 
-const { loadTagRules, getTags, extractSeriesKey } = await import('../src/services/tags.js');
+const { loadTagRules, getTags, extractSeriesKey, tagBadgesHtml } = await import('../src/services/tags.js');
 await loadTagRules();
 
 const SCHEDULES = JSON.parse(fs.readFileSync(new URL('../data/schedules.json', import.meta.url), 'utf8'));
@@ -51,12 +51,13 @@ function ok(cond, name, extra) {
   else fail.push(name + (extra ? ' — ' + extra : ''));
 }
 
-/* ── 12/27 라디오 릴레이 예고 ── */
+/* ── 12/27 라디오 릴레이 예고 — v2.3.1 부터 잡담이 아닌 독립 `라디오` 태그 ── */
 const radio = SCHEDULES.filter(s => s && String(s.id || '').includes('20261227'));
 ok(radio.length >= 3, '12/27 라디오 일정 존재', String(radio.length));
 radio.filter(sc => !sc.isCustom).forEach(sc => {
   const tags = getTags(sc);
-  ok(tags.includes('잡담'), `${sc.id} → 잡담`, JSON.stringify(tags));
+  ok(tags.includes('라디오'), `${sc.id} → 라디오`, JSON.stringify(tags));
+  ok(!tags.includes('잡담'), `${sc.id} → 잡담 아님(라디오 독립 태그)`, JSON.stringify(tags));
   ok(!tags.includes('게임'), `${sc.id} → 게임 아님`, JSON.stringify(tags));
 });
 
@@ -70,7 +71,8 @@ const VARIANTS = [
 ];
 VARIANTS.forEach(([title, label]) => {
   const tags = getTags({ id: 'test_' + label, title, date: '2026-12-27', ch: 'mana' });
-  ok(tags.includes('잡담'), `${label} → 잡담`, JSON.stringify(tags));
+  ok(tags.includes('라디오'), `${label} → 라디오`, JSON.stringify(tags));
+  ok(!tags.includes('잡담'), `${label} → 잡담 아님`, JSON.stringify(tags));
   ok(!tags.includes('게임'), `${label} → 게임 아님`, JSON.stringify(tags));
 });
 
@@ -115,7 +117,8 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
 
   /* 콜라보 오탐 — 솔로·시청자 참여·일상 표현 */
   const asmr = tagsOf('nDm2bDjXuGs', '【 ASMR 】15万人記念ASMR🌙いすみと一緒におやすみしよっか【 城瀬いすみ / すぷれあ / にじさんじ 】', 'isumi');
-  ok(asmr.includes('잡담'), '이스미 솔로 ASMR → 잡담', JSON.stringify(asmr));
+  ok(asmr.includes('ASMR') && asmr.includes('기념'), '이스미 솔로 ASMR → ASMR+기념', JSON.stringify(asmr));
+  ok(!asmr.includes('잡담'), '이스미 솔로 ASMR → 잡담 아님(v2.3.1 독립 태그)', JSON.stringify(asmr));
   ok(!asmr.includes('콜라보'), '이스미 솔로 ASMR → 콜라보 아님(と一緒)', JSON.stringify(asmr));
 
   const gen = tagsOf('reg_gen', '【原神】リンネアと兹白を完凸するぞ！【甲斐田晴/にじさんじ】', 'haru');
@@ -172,7 +175,7 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   /* 참 — 사용자가 본 xGPef2-kBSA 와 같은 꼴 */
   const paddle = T('xGPef2-kBSA', '【告知あり】船を漕げ！前へ進め！PADDLE PADDLE PADDLE【 ざぶぅん/ 緋八マナ & 伊波ライ】', 'mana');
   ok(paddle.includes('콜라보'), 'xGPef2-kBSA 【 ざぶぅん/ 緋八マナ & 伊波ライ】 → 콜라보', JSON.stringify(paddle));
-  ok(paddle.includes('잡담'), 'xGPef2-kBSA → 잡담 유지', JSON.stringify(paddle));
+  ok(!paddle.includes('잡담'), 'xGPef2-kBSA 告知あり → 잡담 아님(v2.3.1)', JSON.stringify(paddle));
   ok(T('cc_amp_slash', '【歌ってみた】Happy Halloween / Junky 【叶＆魔界ノりりむ/にじさんじ】', 'kanae').includes('콜라보'),
     '전각 ＆ + / 크레딧 → 콜라보');
   ok(T('cc_slash_first', '【APEX】今一番アツいゲーム【にじさんじ / 緋八マナ with 星導ショウ & 叢雲カゲツ】', 'mana').includes('콜라보'),
@@ -489,6 +492,138 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   ok(extractSeriesKey({ ch: 'taiga', mengen: true, title: '【メン限】作業するだけの配信　 【神永タイガ / にじさんじ】' }) === '멘겐',
     '【メン限】 브래킷은 시리즈명이 아니라 멘겐');
 }
+
+/* ── v2.3.1: 잡담에서 분리한 독립 태그 · 게임 시리즈 별칭 · 태그 칩 모아보기 ── */
+{
+  const rules = JSON.parse(fs.readFileSync(new URL('../data/tag-rules.json', import.meta.url), 'utf8'));
+  ['記念', '記念配信', '周年', '万人', '誕生日', '生誕祭', 'バースデー', '新衣装', 'お披露目', '3d',
+   '同時視聴', 'リアクション', 'ラジオ', 'レディオ', 'radio', 'asmr', '凸待ち', '告知', 'お知らせ', 'おしらせ']
+    .forEach(k => ok(!rules.catKw.talk.includes(k), `talk 키워드에서 빠짐: ${k}`));
+  ok(rules.subKw && ['기념', '동시시청', '라디오', 'ASMR', '凸待ち', '逆凸']
+    .every(k => Array.isArray(rules.subKw[k]) && rules.subKw[k].length > 0), 'subKw 6종 정의');
+  ok(rules.catKw.game.filter(k => k === 'スプラ').length === 1, 'catKw.game スプラ 중복 제거');
+  ok(rules.catKw.collab.includes('逆凸'), 'collab 키워드에 逆凸');
+  ['ラジオ', '逆凸'].forEach(k => ok(rules.seriesJunk.includes(k), `seriesJunk 에 ${k} (독립 태그와 겹침 방지)`));
+
+  const T = (id, title, extra) => getTags(Object.assign({ id, title, date: '2026-12-20', ch: 'kanae', time: '21:00' }, extra || {}));
+  const has = (tags, k) => tags.includes(k);
+
+  /* 기념 — 잡담에서 빠지고 독립 태그. 잡담은 雑談 같은 잡담 키워드가 함께 있을 때만. */
+  const k1 = T('s31_k1', '【歌枠】3周年記念歌枠！！');
+  ok(has(k1, '노래') && has(k1, '기념') && !has(k1, '잡담'), '3周年記念歌枠 → 노래+기념(잡담 없음)', JSON.stringify(k1));
+  const k2 = T('s31_k2', '【#甲斐田晴新衣装】新しい服を見てもらおうか！');
+  ok(has(k2, '기념') && !has(k2, '잡담') && !has(k2, '게임'), '新衣装 → 기념만(잡담·게임 없음)', JSON.stringify(k2));
+  const k3 = T('s31_k3', '【3D】新衣装お披露目');
+  ok(has(k3, '기념') && !has(k3, '잡담'), '3Dお披露目 → 기념', JSON.stringify(k3));
+  const k4 = T('s31_k4', '【雑談】3周年記念雑談');
+  ok(has(k4, '잡담') && has(k4, '기념'), '雑談+3周年記念 → 잡담+기념 함께', JSON.stringify(k4));
+  const k5 = T('s31_k5', '【誕生日】生誕祭やるぞ');
+  ok(has(k5, '기념') && !has(k5, '잡담'), '誕生日·生誕祭 → 기념', JSON.stringify(k5));
+  const k6 = T('s31_k6', '【祝100万人】記念配信');
+  ok(has(k6, '기념') && !has(k6, '잡담'), '万人記念 → 기념', JSON.stringify(k6));
+
+  /* 동시시청 */
+  const d1 = T('s31_d1', '【同時視聴】2026日本シリーズ第2戦');
+  ok(has(d1, '동시시청') && !has(d1, '잡담') && !has(d1, '게임'), '同時視聴 → 동시시청만', JSON.stringify(d1));
+  const d2 = T('s31_d2', '【同時視聴＆リアクション】映画を見るぞ');
+  ok(JSON.stringify(d2) === JSON.stringify(['동시시청']), '同時視聴＆リアクション → 동시시청 하나', JSON.stringify(d2));
+  const d3 = T('s31_d3', '【雑談】同時視聴します');
+  ok(has(d3, '잡담') && has(d3, '동시시청'), '雑談+同時視聴 → 잡담+동시시청', JSON.stringify(d3));
+
+  /* 라디오 */
+  const r1 = T('s31_r1', '深夜ラジオ回');
+  ok(has(r1, '라디오') && !has(r1, '잡담') && !has(r1, '게임'), 'ラジオ → 라디오만', JSON.stringify(r1));
+
+  /* ASMR */
+  const a1 = T('s31_a1', '【ASMR】耳かき囁き');
+  ok(has(a1, 'ASMR') && !has(a1, '잡담'), 'ASMR → ASMR만', JSON.stringify(a1));
+  const a2 = T('s31_a2', 'バイノーラル雑談');
+  ok(has(a2, '잡담') && has(a2, 'ASMR'), 'バイノーラル雑談 → 잡담+ASMR', JSON.stringify(a2));
+
+  /* 凸待ち · 逆凸 — 콜라보와 함께 (표시는 일본어, 검색은 한글 동의어) */
+  const t1 = T('s31_t1', '【凸待ち】雑談やる');
+  ok(has(t1, '콜라보') && has(t1, '凸待ち') && has(t1, '잡담'), '凸待ち+雑談 → 잡담+콜라보+凸待ち', JSON.stringify(t1));
+  const t2 = T('s31_t2', '【凸待ち】だれか来てください');
+  ok(has(t2, '콜라보') && has(t2, '凸待ち') && !has(t2, '잡담'), '凸待ち만 → 콜라보+凸待ち', JSON.stringify(t2));
+  const g1 = T('s31_g1', '【逆凸】だれかに凸する');
+  ok(has(g1, '콜라보') && has(g1, '逆凸') && !has(g1, '잡담'), '逆凸 → 콜라보+逆凸', JSON.stringify(g1));
+  const g2 = T('s31_g2', '【#不破湊100万人記念】ガチアポ無し逆凸配信');
+  ok(has(g2, '콜라보') && has(g2, '기념') && has(g2, '逆凸') && !has(g2, '잡담'), '100万人記念+逆凸 → 콜라보+기념+逆凸', JSON.stringify(g2));
+
+  /* 告知는 talk 트리거에서 빠짐 — 게임 합방에 잡담이 안 붙는다 */
+  const s1 = T('s31_s1', '【告知あり】【APEX】スクリム');
+  ok(has(s1, '게임') && !has(s1, '잡담'), '告知あり 게임 → 게임만(잡담 없음)', JSON.stringify(s1));
+  const s2 = T('s31_s2', '【お知らせ】新情報まとめ');
+  ok(!has(s2, '잡담'), 'お知らせ만 → 잡담 아님', JSON.stringify(s2));
+
+  /* 스파차·スパチャ読み 는 별도 칩 없이 잡담 유지 */
+  const sp = T('s31_sp', '【スパチャ読み】ありがとうを読みます');
+  ok(has(sp, '잡담') && !has(sp, '게임'), 'スパチャ読み → 잡담 유지', JSON.stringify(sp));
+
+  /* 태그 칩은 누를 수 있는 버튼(data-tag-pick) — 편집 토글(data-tag-base)과 다른 속성 */
+  const chipHtml = tagBadgesHtml(['잡담', '기념']);
+  ok(chipHtml.includes('data-tag-pick="잡담"') && chipHtml.includes('data-tag-pick="기념"'), '태그 칩에 data-tag-pick');
+  ok(!chipHtml.includes('data-tag-base'), '태그 칩에 data-tag-base 없음');
+  ok(chipHtml.startsWith('<button type="button"'), '태그 칩은 button');
+
+  /* 시리즈 별칭 — 게임 표기 통일 (실데이터에서 갈라진 표기들을 하나로) */
+  const { S } = await import('../src/core/store.js');
+  const prevItems = S.items;
+  const FIX = [
+    ['ga_ow1', '【Overwatch 2】スクリム'], ['ga_ow2', '【OW】練習'], ['ga_ow3', '【オーバーウォッチ】カスタム'],
+    ['ga_vg1', '【VCR GTA】Day1'], ['ga_vg2', '【VCRGTA】Day2'], ['ga_vg3', '【#VCRGTA】Day3'],
+    ['ga_mh1', '【モンハン】狩り'], ['ga_mh2', '【モンスターハンター】狩り2'], ['ga_mh3', '【몬헌】사냥'],
+    ['ga_va1', '【VALORANT】ランク'], ['ga_va2', '【ヴァロ】ランク2'], ['ga_va3', '【발로란트】랭크'],
+  ];
+  S.items = new Map(FIX.map(([id, title]) => [id, { id, title, ch: 'kanae', time: '21:00', date: '2026-12-20' }]));
+  const SER = tags => tags.filter(t => !['노래', '잡담', '게임', '콜라보', '멘겐', '朝活', '클립'].includes(t));
+  const ser = id => SER(getTags(S.items.get(id)));
+  ok(ser('ga_ow1').includes('OW') && ser('ga_ow2').includes('OW') && ser('ga_ow3').includes('OW') && !ser('ga_ow1').includes('Overwatch 2'),
+    'Overwatch 2·OW·オーバーウォッチ → OW', JSON.stringify([ser('ga_ow1'), ser('ga_ow2'), ser('ga_ow3')]));
+  ok(ser('ga_vg1').includes('VCR GTA') && ser('ga_vg2').includes('VCR GTA') && ser('ga_vg3').includes('VCR GTA'),
+    'VCR GTA·VCRGTA·#VCRGTA → VCR GTA', JSON.stringify([ser('ga_vg1'), ser('ga_vg2'), ser('ga_vg3')]));
+  ok(ser('ga_mh1').includes('モンハン') && ser('ga_mh2').includes('モンハン') && ser('ga_mh3').includes('モンハン'),
+    'モンハン·モンスターハンター·몬헌 → モンハン', JSON.stringify([ser('ga_mh1'), ser('ga_mh2'), ser('ga_mh3')]));
+  ok(ser('ga_va1').includes('VALORANT') && ser('ga_va2').includes('VALORANT') && ser('ga_va3').includes('VALORANT'),
+    'VALORANT·ヴァロ·발로란트 → VALORANT', JSON.stringify([ser('ga_va1'), ser('ga_va2'), ser('ga_va3')]));
+  S.items = prevItems;
+
+  /* 실데이터 전수 — 逆凸 20건 전부 콜라보+逆凸 · スパチャ 는 잡담 · 독립 태그 건수 */
+  const readItems = (ch) => JSON.parse(fs.readFileSync(new URL(`../data/channels/${ch}.json`, import.meta.url), 'utf8')).items || [];
+  const allMap = new Map();
+  for (const f of fs.readdirSync(new URL('../data/channels', import.meta.url))) {
+    if (!f.endsWith('.json')) continue;
+    (JSON.parse(fs.readFileSync(new URL(`../data/channels/${f}`, import.meta.url), 'utf8')).items || []).forEach(it => { if (!allMap.has(it.id)) allMap.set(it.id, it); });
+  }
+  for (const f of fs.readdirSync(new URL('../data/guests', import.meta.url))) {
+    if (!f.endsWith('.json')) continue;
+    (JSON.parse(fs.readFileSync(new URL(`../data/guests/${f}`, import.meta.url), 'utf8')).items || []).forEach(it => { if (!allMap.has(it.id)) allMap.set(it.id, it); });
+  }
+  S.items = allMap;
+  const allItems = Array.from(allMap.values()).filter(it => !it.isCustom && !it.isShort);
+  const rawOf = it => ((it.title || '') + ' ' + (it.koTitle || ''));
+  const gyaku = Array.from(allMap.values()).filter(it => rawOf(it).includes('逆凸'));
+  ok(gyaku.length >= 20, '逆凸 실데이터 20건 이상', String(gyaku.length));
+  ok(gyaku.every(it => getTags(it).includes('콜라보') && getTags(it).includes('逆凸')), '逆凸 전수 콜라보+逆凸',
+    gyaku.filter(it => !(getTags(it).includes('콜라보') && getTags(it).includes('逆凸'))).slice(0, 3).map(it => it.id).join(','));
+  const totsu = allItems.filter(it => rawOf(it).includes('凸待ち'));
+  ok(totsu.length > 5 && totsu.every(it => getTags(it).includes('凸待ち')), '凸待ち 전수 凸待ち 태그', String(totsu.length));
+  const supacha = allItems.filter(it => rawOf(it).includes('スパチャ'));
+  ok(supacha.length > 30 && supacha.every(it => getTags(it).includes('잡담')), 'スパチャ 전수 잡담 유지', String(supacha.length));
+  const cntOf = { 기념: 0, 동시시청: 0, 라디오: 0, ASMR: 0, '凸待ち': 0, '逆凸': 0, 잡담: 0, 게임: 0 };
+  allItems.forEach(it => { const tags = getTags(it); Object.keys(cntOf).forEach(k => { if (tags.includes(k)) cntOf[k]++; }); });
+  ok(cntOf.기념 >= 700, '기념 실데이터 건수', String(cntOf.기념));
+  ok(cntOf.동시시청 >= 110, '동시시청 실데이터 건수', String(cntOf.동시시청));
+  ok(cntOf.라디오 >= 80, '라디오 실데이터 건수', String(cntOf.라디오));
+  ok(cntOf.ASMR >= 25, 'ASMR 실데이터 건수', String(cntOf.ASMR));
+  ok(cntOf['凸待ち'] >= 12, '凸待ち 실데이터 건수', String(cntOf['凸待ち']));
+  ok(cntOf['逆凸'] >= 12, '逆凸 실데이터 건수', String(cntOf['逆凸']));
+  /* 告知あり 게임 합방 대표 — xGPef2-kBSA 에 잡담 없음(콜라보만) */
+  const paddleReal2 = allMap.get('xGPef2-kBSA');
+  ok(!!paddleReal2 && getTags(paddleReal2).includes('콜라보') && !getTags(paddleReal2).includes('잡담'),
+    '실데이터 xGPef2-kBSA → 콜라보만(잡담 없음)', paddleReal2 ? JSON.stringify(getTags(paddleReal2)) : 'item 없음');
+}
+
 
 if (fail.length) {
   console.error(`태그 테스트 실패 ${fail.length}건`);

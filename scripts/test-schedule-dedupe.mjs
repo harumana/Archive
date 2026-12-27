@@ -134,10 +134,12 @@ ok(visibleIds().includes('sched_ntm'), 'noTimeMatch 예고 → 지난 날짜여�
   setSchedules(scheds);
   const d25 = allItems().filter(it => matchItem(it) && it.date === '2026-12-25' && it.ch === 'mana');
   ok(d25.length === 1 && d25[0].id === 'IPewBMjGiK0', '실데이터 12/25 마나 = 실제 방송 1개', JSON.stringify(d25.map(x => x.id)));
+  /* 12/27 은 당일이라 실제 방송이 더 들어올 수 있다 — 예고 카드 없이 실제 방송만 보이는지만 본다.
+     (20:42 자동 수집에서 저녁 방송 BNlBqJuqbqg 가 추가되며 '정확히 2개' 고정 검사가 깨졌다.) */
   const d27 = allItems().filter(it => matchItem(it) && it.date === '2026-12-27');
   const d27ids = d27.map(x => x.id).sort();
-  ok(d27.length === 2 && d27ids.includes('IMA8QE3Sz9g') && d27ids.includes('w--zCML1-8o'),
-    '실데이터 12/27 마나 = 실제 방송 2개(리토 라디오 게스트 + 07:00 아침방송)', JSON.stringify(d27ids));
+  ok(d27.length >= 2 && d27ids.includes('IMA8QE3Sz9g') && d27ids.includes('w--zCML1-8o'),
+    '실데이터 12/27 마나 = 실제 방송(리토 라디오 게스트 + 07:00 아침방송 포함)', JSON.stringify(d27ids));
   ok(!d27.some(x => x.isSchedule), '실데이터 12/27 마나에 예고 카드 없음', JSON.stringify(d27.filter(x => x.isSchedule).map(x => x.id)));
 }
 

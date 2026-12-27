@@ -100,6 +100,12 @@ const ASAKATSU_REGULAR_MIN = 3;
 
 let CAT_KW = {mengen: [], song: [], talk: [], game: [], collab: []};
 
+/* 잡담(talk)에서 분리한 독립 태그 — tag-rules.json `subKw`(표시 이름 → 키워드).
+   기념·동시시청·라디오·ASMR·凸待ち·逆凸 는 잡담 키워드가 함께 있을 때만 잡담이 붙고,
+   그것만 있으면 잡담·기본값(게임) 없이 이 태그만 단다(표시는 朝活 처럼 일본어 그대로,
+   한글 `도츠마치`·`역도츠` 검색은 search.js 동의어가 받는다). */
+let SUB_KW = {};
+
 let CAT_RE = {song: [], talk: [], game: [], collab: [], mengen: []};
 
 let SERIES_JUNK_NORM = new Set();
@@ -137,6 +143,7 @@ export async function loadTagRules(){
       if (!res.ok) return;
       const d = await res.json();
       if (d.catKw) CAT_KW = d.catKw;
+      if (d.subKw && typeof d.subKw === 'object' && !Array.isArray(d.subKw)) SUB_KW = d.subKw;
       if (d.catRe) {
         const nextRe = {};
         Object.keys(d.catRe).forEach(k => {
@@ -219,6 +226,18 @@ function isAsakatsu(it, base){
     return asakatsuRegularChannels().has(it.ch);
   }
 
+/* 기념·동시시청·라디오·ASMR·凸待ち·逆凸 — 제목(한국어 제목 포함)에 키워드가 있으면
+   subKw 의 키 순서대로 표시 이름을 돌려준다. */
+function subTagsOf(it){
+    const t = ((it.title || '') + ' ' + (it.koTitle || '')).toLowerCase();
+    const out = [];
+    Object.keys(SUB_KW).forEach(label => {
+      const kws = SUB_KW[label];
+      if (Array.isArray(kws) && kws.some(k => t.includes(String(k).toLowerCase()))) out.push(label);
+    });
+    return out;
+  }
+
 function baseTagsOf(it){
     const t = ((it.title || '') + ' ' + (it.koTitle || '')).toLowerCase();
     const hit = c => (CAT_KW[c] || []).some(k => t.includes(k)) || (CAT_RE[c] || []).some(re => re.test(t));
@@ -245,7 +264,9 @@ function baseTagsOf(it){
       if (asakatsu && !realCollab) has.collab = false;
     }
 
-    if (!has.song && !has.talk && !has.game && !has.collab) has[has.mengen || it.isCustomCh ? 'talk' : 'game'] = true;
+    /* 독립 태그(기념·동시시청·라디오·ASMR·凸待ち·逆凸)만 걸린 방송에는 기본값을 억지로 붙이지
+       않는다 — 잡담은 雑談 같은 잡담 키워드가 함께 있을 때만. */
+    if (!has.song && !has.talk && !has.game && !has.collab && !subTagsOf(it).length) has[has.mengen || it.isCustomCh ? 'talk' : 'game'] = true;
     return CAT_ORDER.filter(c => has[c]).map(c => CAT_LABEL[c]);
   }
 
@@ -349,10 +370,13 @@ function autoTags(it){
       const i = out.indexOf(CAT_LABEL.talk);
       out.splice(i >= 0 ? i + 1 : out.length, 0, ASAKATSU_TAG);
     }
+    /* 잡담에서 분리한 독립 태그는 기본 태그(·朝活) 뒤, 클립·시리즈 앞에 붙인다. */
+    subTagsOf(it).forEach(t => { if (!out.includes(t)) out.push(t); });
     if (isClip(it)) out.push(CLIP_TAG);
     /* 아사카츠 시리즈 태그는 朝活 으로 합쳐 따로 붙이지 않는다. */
     if (s && !seriesAsa) out.push(s);
-    return out;
+    /* 같은 이름이 두 번 붙지 않게(예: 독립 태그 ASMR + 시리즈 ASMR) 앞의 것만 남긴다. */
+    return out.filter((t, i, a) => a.indexOf(t) === i);
   }
 
 export function getTags(it){
@@ -373,8 +397,10 @@ export function tagKeysOf(it){
     return keys;
   }
 
+/* 태그 칩 — 누르면 그 태그가 붙은 방송만 모아 본다(data-tag-pick → pickTagFilter).
+   상세 시트의 편집 토글(data-tag-base)과는 다른 속성이라 서로 겹치지 않는다. */
 export function tagBadgesHtml(tags){
-    return (tags || []).map(t => `<span class="tag ${BASE_KEY[t] ? 'cat' : 'ser'}">${esc(t)}</span>`).join('');
+    return (tags || []).map(t => `<button type="button" class="tag ${BASE_KEY[t] ? 'cat' : 'ser'} tag-pick" data-tag-pick="${esc(t)}" aria-label="${esc(t)} 태그 방송 모아보기">${esc(t)}</button>`).join('');
   }
 
 export function tagEditBoxHtml(it, tags, isMine){

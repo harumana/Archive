@@ -103,6 +103,7 @@ export function renderActiveFilters(){
     if (S.doneOnly) chips.push(['요약만', 'done']);
     if (!S.showShorts) chips.push(['쇼츠·클립 숨김', 'shorts']);
     if (S.curCat !== 'all') chips.push([CAT_LABEL[S.curCat] || S.curCat, 'cat']);
+    if (S.tagPick) chips.push([S.tagPick, 'tag']);
     if (S.curHash) chips.push([S.curHash, 'hash']);
     if (S.query.trim()) chips.push([`“${S.query.trim().slice(0, 12)}”`, 'query']);
     const drawerOpen = !!$('filterDrawer') && $('filterDrawer').classList.contains('open');
@@ -120,6 +121,7 @@ export function renderActiveFilters(){
         else if (k === 'done') { S.doneOnly = false; store.setItem('bg_done_only', '0'); }
         else if (k === 'shorts') { S.showShorts = true; store.setItem('bg_show_shorts', '1'); }
         else if (k === 'cat') S.curCat = 'all';
+        else if (k === 'tag') S.tagPick = '';
         else if (k === 'hash') S.curHash = '';
         else if (k === 'query') { S.query = ''; const si = $('searchInput'); if (si) si.value = ''; const sc = $('searchClr'); if (sc) sc.classList.remove('show'); }
         requestRender();

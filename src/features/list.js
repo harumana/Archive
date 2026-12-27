@@ -5,7 +5,7 @@
 import { KIND_LABEL } from '../core/constants.js';
 import { epListEl, listCountEl, listTitleEl } from '../core/dom.js';
 import { isItemLive } from '../core/live-now.js';
-import { BM_SVG, CK_SVG, PLACEHOLDER, PLUS_SVG, QUOTE_SVG, REQ_SVG, STAR_SVG } from '../core/icons.js';
+import { BM_SVG, CK_SVG, PLACEHOLDER, PLUS_SVG, QUOTE_SVG, REQ_SVG, STAR_SVG, X_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { TODAY, esc, fmtDur, fmtTime } from '../core/utils/format.js';
@@ -15,11 +15,24 @@ import { chLabel, isUpcoming } from '../services/channel-model.js';
 import { extractHashtags, findItemById, getMemo, isPrivateItem, isStar, isTodo, isWatched, privateBadgeHtml, scrapColorOf, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
 import { ensurePublicSummary, hasPublicSummary, hasSummary, itemTitle, summaryText } from '../services/summaries.js';
 import { getTags, tagBadgesHtml } from '../services/tags.js';
+import { pickTagFilter } from './filters.js';
 import { isTweetImg, tweetFirstLine } from '../services/x-post.js';
 import { requestRender } from '../core/bus.js';
 import { FAC2RS_CH_ID, FAC2RS_MEMBERS, fac2rsBadgeHtml, fac2rsFilterHtml, fac2rsMembersIn, fac2rsMembersOfItem } from '../core/fac2rs.js';
 import { isFac2rsChannel, stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { getFac2rsPick, setFac2rsPick } from './scrap.js';
+
+/* 목록 제목 — 태그 모아보기 중이면 제목 옆에 해제(✕) 버튼을 붙인다.
+   (상단 활성 필터 칩 줄은 CSS 로 숨겨져 있어 눈에 보이는 해제 버튼이 필요하다.) */
+function setListTitle(text){
+    if (S.tagPick) {
+      listTitleEl.innerHTML = `${esc(S.tagPick)} 모아보기<button type="button" class="lt-clear" id="tagPickClear" aria-label="태그 모아보기 해제" title="태그 모아보기 해제">${X_SVG}</button>`;
+      const clr = listTitleEl.querySelector('#tagPickClear');
+      if (clr) clr.onclick = ev => { ev.stopPropagation(); S.tagPick = ''; requestRender(); };
+      return;
+    }
+    listTitleEl.textContent = text;
+  }
 
 export function epCardHtml(it, opt){
     const o = opt || {};
@@ -84,6 +97,9 @@ export function bindEpCards(root){
     root.querySelectorAll('[data-chk]').forEach(btn => {
       btn.addEventListener('click', e => { e.stopPropagation(); toggleWatched(btn.dataset.chk); requestRender(); });
     });
+    root.querySelectorAll('[data-tag-pick]').forEach(btn => {
+      btn.addEventListener('click', e => { e.stopPropagation(); pickTagFilter(btn.dataset.tagPick); });
+    });
     root.querySelectorAll('.ep-card').forEach(card => {
       card.addEventListener('click', () => {
         const it = findItemById(card.dataset.vid);
@@ -128,7 +144,7 @@ function hydratePublicCards(items){
 export function renderList(items){
     const sorted = items.slice().sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
     listCountEl.textContent = `${sorted.length}건`;
-    listTitleEl.textContent = S.curHash ? `${S.curHash} 모아보기` : (S.query.trim() ? '검색 결과' : ((S.tab === 'cal' && S.zoom === 'year') ? `${S.curMonth.slice(0, 4)}년 목록` : `${Number(S.curMonth.slice(5))}월 목록`));
+    setListTitle(S.curHash ? `${S.curHash} 모아보기` : (S.query.trim() ? '검색 결과' : ((S.tab === 'cal' && S.zoom === 'year') ? `${S.curMonth.slice(0, 4)}년 목록` : `${Number(S.curMonth.slice(5))}월 목록`)));
 
     if (!sorted.length) {
       epListEl.innerHTML = '<div class="empty-state">조건에 맞는 기록이 없어요.</div>';
@@ -143,7 +159,7 @@ export function renderMemoList(entries, opt){
     const o = opt || {};
     const q = S.query.trim();
     listCountEl.textContent = `${entries.length}건`;
-    listTitleEl.textContent = S.curHash ? `${S.curHash} 모아보기` : (q ? '스크랩 검색 결과' : (o.byMonth ? `${(S.curMonth || TODAY).slice(0, 4)}년 스크랩` : '내 스크랩'));
+    setListTitle(S.curHash ? `${S.curHash} 모아보기` : (q ? '스크랩 검색 결과' : (o.byMonth ? `${(S.curMonth || TODAY).slice(0, 4)}년 스크랩` : '내 스크랩')));
     /* 팍투르즈(FAC2RS) 채널일 때만 — 스크랩 멤버 필터 칩 (전체 · 뤼에르 · 로뷔스트). */
     const facPick = getFac2rsPick();
     const facBar = (S.tab === 'scrap' && S.curCh === FAC2RS_CH_ID) ? fac2rsFilterHtml(facPick) : '';

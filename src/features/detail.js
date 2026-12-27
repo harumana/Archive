@@ -10,7 +10,7 @@ import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { esc, fmtClock, fmtDur, fmtTime, isExternalManual, isYtUrl, parseSegTime, parseTsSeconds, playableVideoId, ytUrlOf } from '../core/utils/format.js';
 import { safeImgUrl, safeUrl } from '../core/utils/url.js';
-import { getFiltered } from './filters.js';
+import { getFiltered, pickTagFilter } from './filters.js';
 import { openAddForm, openVideoAddForm } from './forms.js';
 import { renderList } from './list.js';
 import { closeSegPanel, cycleSegRepeat, openSegPanel, renderSegList, segAdvance, segDurationOf, segItemsFor, segNowTime, segNudge, segPanelHtml, segPlayPause, segReset, segState, setMediaSessionFor, syncSegDockPos, syncSegRepeatUI, updateSegUI, ytLinkHref } from './player.js';
@@ -534,6 +534,15 @@ export function openDetail(it){
       S.tagEditOpenId = tagOpen ? '' : it.id;
       openDetail(it);
     };
+    /* 상세 시트의 태그 칩을 누르면 시트를 닫고 그 태그가 붙은 방송만 모아 본다.
+       편집 상자 안의 토글(data-tag-base)·삭제 버튼(data-tag-del)과는 별개다. */
+    sheetBody.querySelectorAll('[data-tag-pick]').forEach(b => {
+      b.onclick = ev => {
+        ev.stopPropagation();
+        closeSheet();
+        pickTagFilter(b.dataset.tagPick);
+      };
+    });
     const tagBox = $('tagEditBox');
     if (tagBox) {
       const applyTags = arr => {

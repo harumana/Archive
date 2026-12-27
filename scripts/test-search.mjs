@@ -26,9 +26,15 @@ globalThis.document = {
 globalThis.window = globalThis;
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {}, key() { return null; }, length: 0 };
-globalThis.fetch = () => Promise.resolve({ ok: false, json: () => Promise.resolve(null) });
+globalThis.fetch = (u) => {
+  if (String(u).includes('data/search-synonyms.json')) {
+    const txt = fs.readFileSync(new URL('../data/search-synonyms.json', import.meta.url), 'utf8');
+    return Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(txt)) });
+  }
+  return Promise.resolve({ ok: false, json: () => Promise.resolve(null) });
+};
 
-const { applySongSearchIndex, hitSearch, searchTermsCached, songReadingHay, songIndexLoaded, songTitlesMatching } =
+const { applySongSearchIndex, hitSearch, searchTermsCached, songReadingHay, songIndexLoaded, songTitlesMatching, loadSearchSynonyms } =
   await import('../src/services/search.js');
 
 const INDEX = JSON.parse(fs.readFileSync(new URL('../data/setlist-search-index.json', import.meta.url), 'utf8'));
@@ -49,6 +55,26 @@ ok(INDEX.rows.length > 4000, '인덱스 항목 수', String(INDEX.rows.length));
 /* 카드 검색 hay 와 같은 모양 — 제목·원곡 + 읽기 */
 const hay = (title, orig) => [title, orig || '', songReadingHay(title), songReadingHay(orig)].join(' ');
 const hit = (q, title, orig) => hitSearch(hay(title, orig), searchTermsCached(q));
+
+/* ── 태그 검색 동의어 (v2.3.1) — search.js 기본 묶음 → data/search-synonyms.json 둘 다 ── */
+{
+  ok(searchTermsCached('도츠마치').includes('凸待ち') && searchTermsCached('도츠마치').includes('역도츠'), '기본 동의어: 도츠마치 → 凸待ち·역도츠', JSON.stringify(searchTermsCached('도츠마치')));
+  ok(searchTermsCached('라디오').includes('ラジオ') && searchTermsCached('라디오').includes('radio'), '기본 동의어: 라디오 → ラジオ·radio');
+  ok(searchTermsCached('기념').includes('記念') && searchTermsCached('기념').includes('생일') && searchTermsCached('기념').includes('3d'), '기본 동의어: 기념 → 記念·생일·3D', JSON.stringify(searchTermsCached('기념')));
+  ok(searchTermsCached('asmr').includes('バイノーラル'), '기본 동의어: asmr → バイノーラル');
+}
+await loadSearchSynonyms();
+{
+  ok(searchTermsCached('도츠마치').includes('凸待ち') && searchTermsCached('도츠마치').includes('역도츠'), 'JSON 동의어: 도츠마치 → 凸待ち·역도츠', JSON.stringify(searchTermsCached('도츠마치')));
+  ok(searchTermsCached('역도츠').includes('逆凸'), 'JSON 동의어: 역도츠 → 逆凸');
+  ok(searchTermsCached('라디오').includes('レディオ') && searchTermsCached('radio').includes('ラジオ'), 'JSON 동의어: 라디오/radio');
+  ok(searchTermsCached('기념').includes('記念') && searchTermsCached('생일').includes('誕生日') && searchTermsCached('신규의상').includes('新衣装') && searchTermsCached('周年').includes('기념'), 'JSON 동의어: 기념·生誕祭·誕生日·생일·新衣装·3D', JSON.stringify(searchTermsCached('기념')));
+  ok(searchTermsCached('asmr').includes('バイノーラル') && searchTermsCached('囁き').includes('asmr'), 'JSON 동의어: ASMR');
+  /* 실제 검색 — 태그 이름으로 찾으면 그 태그가 붙은 방송 hay 가 걸린다 */
+  ok(hit('도츠마치', '【凸待ち】だれか来て', ''), '도츠마치 검색 → 凸待ち 제목 동의어 매칭');
+  ok(hit('기념', '【歌枠】3周年記念歌枠', ''), '기념 검색 → 記念 제목');
+  ok(!hit('도츠마치', '【歌枠】普通의 노래', ''), '도츠마치 검색 오탐 없음');
+}
 
 /* ── 핵심 케이스 ─────────────────────────────── */
 const CASES = [

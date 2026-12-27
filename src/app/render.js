@@ -65,7 +65,7 @@ export function renderAll(){
     if (isSetlistView && $('searchDrawer') && $('searchDrawer').classList.contains('open')) {
       $('searchDrawer').classList.remove('open');
     }
-    const anyFilter = S.curFilter !== 'all' || S.fTodo || S.curCat !== 'all' || !S.showShorts || S.doneOnly || !!S.curHash || !!S.query.trim();
+    const anyFilter = S.curFilter !== 'all' || S.fTodo || S.curCat !== 'all' || !S.showShorts || S.doneOnly || !!S.curHash || !!S.tagPick || !!S.query.trim();
     $('toggleFilterBtn').classList.toggle('has-active', anyFilter);
     renderActiveFilters();
 
