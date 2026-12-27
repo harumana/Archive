@@ -20,7 +20,7 @@ import { openDetail } from './detail.js';
 import { closeSheet } from './sheet.js';
 import { allChannelIds, ensureAll } from '../services/channels.js';
 import { chLabel } from '../services/channel-model.js';
-import { clipById, loadClips, saveClips } from '../services/clips.js';
+import { clipById, loadClips, saveClips, toggleClipWatched } from '../services/clips.js';
 import { findItemById, isWatched, thumbSrc, toggleWatched } from '../services/library.js';
 import { itemTitle } from '../services/summaries.js';
 import {
@@ -278,11 +278,7 @@ function toggleEntryDone(key){
     if (key.indexOf('v:') === 0) {
       toggleWatched(key.slice(2));
     } else if (key.indexOf('c:') === 0) {
-      const c = clipById(key.slice(2));
-      if (!c) return;
-      c.watched = !c.watched;
-      c.updatedAt = new Date().toISOString();
-      saveClips();
+      toggleClipWatched(key.slice(2));
     }
     renderInbox();
   }

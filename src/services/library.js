@@ -197,8 +197,14 @@ export function getMemo(id){ return store.getItem('memo_' + id) || ''; }
 export function getTs(id){ return store.getItem('ts_' + id) || ''; }
 
 export function toggleWatched(id){
-    if (isWatched(id)) store.removeItem('watched_' + id);
-    else store.setItem('watched_' + id, '1');
+    if (isWatched(id)) {
+      store.removeItem('watched_' + id);
+    } else {
+      store.setItem('watched_' + id, '1');
+      /* 시청 완료로 바꾸면 '볼 예정'(todo_)에서 자동으로 뺀다. 즐겨찾기(star_)·내 목록은 그대로 두고,
+         미시청으로 되돌릴 때는 다시 담지 않는다. */
+      if (isTodo(id)) store.removeItem('todo_' + id);
+    }
     scheduleSync();
   }
 

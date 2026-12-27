@@ -52,6 +52,21 @@ export function saveClips(silent){
 
 export function clipById(id){ return S.clipItems.find(c => c.id === id) || null; }
 
+/** 링크의 시청 완료 상태를 바꾼다. 시청 완료로 바뀌면 `볼 예정`(later)에서 자동으로 빼고,
+ *  미시청으로 되돌릴 때는 다시 담지 않는다. 즐겨찾기·내 목록은 건드리지 않는다. */
+export function toggleClipWatched(id){
+    const c = clipById(id);
+    if (!c) return false;
+    ensureClipLists(c);
+    c.watched = !c.watched;
+    if (c.watched && Array.isArray(c.playlists)) {
+      c.playlists = c.playlists.filter(x => x !== 'later');
+    }
+    c.updatedAt = new Date().toISOString();
+    saveClips();
+    return true;
+  }
+
 export function mergeClipsPayload(src){
     if (!src) return false;
     const rItems = Array.isArray(src) ? src : (Array.isArray(src.items) ? src.items : []);
