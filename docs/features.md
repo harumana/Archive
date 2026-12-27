@@ -589,7 +589,7 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
   - 시리즈 탭 — 멤버십 전용이라도 제목이 그 채널의 한정 시리즈(`channelSeriesAlias`, RhyZyGy `【アフタートーク】`·`【CONCERT】` → `CONCERT`)에 걸리면 멘겐으로 덮지 않고 그 시리즈로 묶는다(`src/services/tags.js` `extractSeriesKey` · `CH_SERIES_TARGETS`).
 - **YouTube 공식 유형 `ytType` — 숨은 재생목록 `UUSH`(쇼츠만)·`UULV`(라이브 아카이브만)·`UULF`(일반 영상만)**
   - `scripts/fetch_rss.py` `fetch_yt_types()` — 채널 기본 RSS 항목 중 `ytType` 이 없는 항목(새 영상 포함, 최근 14일)이 있을 때만 세 재생목록 RSS(각 15건)를 읽어 `ytType: 'short' | 'live' | 'video'` 를 남긴다. 404·503 등은 건너뛰고, 백필 뒤에는 새 영상이 올라온 채널만 3요청이 더 든다.
-  - 이번 백필 — 32개 채널 1,121건(`short` 362 · `live` 466 · `video` 293)에 `ytType` 추가. 채널별 최신 기본 RSS 15건 495건 중 494건 채움(남은 1건은 아직 재생목록에 안 들어온 신규 업로드).
+  - 이번 백필 — 33개 채널 1,121건(`short` 362 · `live` 466 · `video` 293)에 `ytType` 추가. 채널 기본 RSS 최신 15건(495건) 중 494건이 분류됐고, 남은 1건(`skiphix` 신규 업로드 `LcDXElaAFt8`)은 20:11 자동 수집에서 `short` 로 붙었다. 채널 JSON 의 최신 15건 기준으로는 465/495건(나머지는 멤버십 전용 UUMO 등 재생목록 밖 영상).
   - 앱 — `src/services/channel-model.js` `isShort()` 가 `ytType` 을 최우선으로 본다(UUSH 만 쇼츠, UULV·UULF 는 쇼츠 아님). `ytType` 이 없는 과거 영상만 기존 `isShort` 필드·`#short` 제목·60초 이하 휴리스틱으로 폴백. `ytTypeOf()`·`isLiveArchive()` 추가, `isClip()`(切り抜き 제목 규칙)은 그대로. `tags.js` 朝活 판정도 `isShort()` 분류기를 쓴다.
   - 실데이터 변화 — `ytType` 이 붙은 1,121건 중 `isShort` 판정이 바뀐 건 25건(→쇼츠 19: 1분이 넘는 공식 쇼츠·歌ってみた 쇼츠 등 / →쇼츠 아님 6: 0:40 Prologue Film·0:18 Trailer 등 UULF).
 - **테스트** — `scripts/test_fetch_rss.py` 59건(UUMO mengen · ytType), `scripts/test-short-field.mjs` 43건, `scripts/test-tags.mjs` 220건. `npm run lint`·`npm test`·`npm run build` 통과.
