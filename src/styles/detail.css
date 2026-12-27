@@ -91,7 +91,7 @@ background:rgba(8,10,14,.72);color:#fff;font-size:10px;font-weight:800;display:g
 .copy-row #copyBtn{flex:0 0 auto;padding:8px 10px;font-size:11.5px;font-weight:700;color:var(--ink2);gap:4px}
 .copy-row #pickleBtn{flex:1 1 auto;min-width:0}
 .btn-watch.on{background:var(--done);color:#06202a}
-.mini-act.chk.on{background:var(--done);color:#06202a;border-color:transparent}
+.mini-act.chk.on{background:transparent;color:var(--done);border-color:transparent}
 
 .sheet-actions{align-items:center;gap:6px}
 .btn-yt,.btn-link{flex:1 1 96px;min-width:0;font-size:12.5px;padding:9px 8px;white-space:nowrap}

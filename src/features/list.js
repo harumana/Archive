@@ -14,12 +14,12 @@ import { openDetail } from './detail.js';
 import { chLabel, isUpcoming } from '../services/channel-model.js';
 import { extractHashtags, findItemById, getMemo, isPrivateItem, isStar, isTodo, isWatched, privateBadgeHtml, scrapColorOf, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
 import { ensurePublicSummary, hasPublicSummary, hasSummary, itemTitle, summaryText } from '../services/summaries.js';
-import { getTags, tagBadgesHtml } from '../services/tags.js';
+import { cardTagBadgesHtml, getTags } from '../services/tags.js';
 import { pickTagFilter } from './filters.js';
 import { isTweetImg, tweetFirstLine } from '../services/x-post.js';
 import { requestRender } from '../core/bus.js';
 import { FAC2RS_CH_ID, FAC2RS_MEMBERS, fac2rsBadgeHtml, fac2rsFilterHtml, fac2rsMembersIn, fac2rsMembersOfItem } from '../core/fac2rs.js';
-import { isFac2rsChannel, stripScrapTitlePrefix } from '../services/scrap-title.js';
+import { isFac2rsChannel, stripCardCreditTitle, stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { getFac2rsPick, setFac2rsPick } from './scrap.js';
 
 /* 목록 제목 — 태그 모아보기 중이면 제목 옆에 해제(✕) 버튼을 붙인다.
@@ -38,7 +38,8 @@ export function epCardHtml(it, opt){
     const o = opt || {};
     const rawTitle = itemTitle(it);
     const facMems = fac2rsMembersOfItem(it, rawTitle);
-    const title = stripScrapTitlePrefix(rawTitle, it);
+    /* 카드 표시에서만 — 앞 라이버 접두사와 끝 본인 크레딧 괄호를 뗀다(원본 데이터는 그대로). */
+    const title = stripCardCreditTitle(stripScrapTitlePrefix(rawTitle, it));
     const watched = isWatched(it.id);
     const todo = isTodo(it.id);
     const star = isStar(it.id);
@@ -56,7 +57,7 @@ export function epCardHtml(it, opt){
       ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>`
       : (hasSum ? `<span class="tag done">요약</span>` : ((upcoming && !watched) ? `<span class="tag up">예정</span>` : ''));
 
-    const catHtml = tagBadgesHtml(tags.slice(0, 3));
+    const catHtml = cardTagBadgesHtml(tags);
     const dateTxt = o.shortDate ? (it.date || '').slice(2).replace(/-/g, '') : (o.fullDate ? (it.date || '') : (it.date || '').slice(5).replace('-', '/'));
     return `<div class="ep-card" data-vid="${esc(it.id)}">` +
       `<div class="ep-thumb${priv ? ' is-private' : ''}"><img src="${esc(safeImgUrl(thumbSrc(it)))}"${isTweetImg(thumbSrc(it)) ? ' referrerpolicy="no-referrer"' : ''} data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">` +
@@ -128,7 +129,10 @@ function hydratePublicCards(items){
         const meta = card && card.querySelector('.ep-meta');
         if (!meta) return null;
         const tEl = card.querySelector('.ep-title');
-        if (tEl && rec.koTitle && tEl.textContent !== rec.koTitle) tEl.textContent = rec.koTitle;
+        if (tEl && rec.koTitle) {
+          const shown = stripCardCreditTitle(stripScrapTitlePrefix(rec.koTitle, it));
+          if (tEl.textContent !== shown) tEl.textContent = shown;
+        }
         if (rec.text && !meta.querySelector('.ep-memo') && !meta.querySelector('.ep-sum')) {
           const sumEl = document.createElement('div');
           sumEl.className = 'ep-sum';

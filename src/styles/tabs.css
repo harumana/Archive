@@ -126,7 +126,7 @@ font-size:12px;font-weight:800;line-height:1.2;white-space:nowrap;
 .act-row.bottom .btn-watch.bm{min-width:40px;padding:0}
 .mini-act.bm.on{
 color:var(--todo);
-background:color-mix(in srgb,var(--todo) 16%,transparent);
+background:transparent;
 }
 
 .mini-act .ed-svg{

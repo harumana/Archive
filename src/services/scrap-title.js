@@ -128,3 +128,26 @@ export function stripScrapTitlePrefix(title, it){
   }
   return changed ? out : raw;
 }
+
+/* 피드 카드(방송 목록) 전용 — 제목 맨 끝의 본인 크레딧 괄호(`【にじさんじ/緋八マナ】`)를 숨긴다.
+   괄호 뒤에 붙은 `#해시태그` 꼬리도 함께 뗀다. 합방 상대가 `&`·`＆` 로 적힌 크레딧은 구분이
+   필요해 그대로 두고, 다 떼어 빈 문자열이 되면 원본을 유지한다. 원본 title·상세 시트·검색은 그대로. */
+/* 제목이 번역 제목(koTitle)일 때는 `【니지산지/히바치 마나】`·`[…/니지산지]` 처럼 한국어 크레딧·대괄호로
+   오므로 한국어 크레딧 이름과 `[…]` 괄호도 함께 본다. */
+const CARD_CREDIT_RE = /にじさんじ|NIJISANJI|すぷれあ|스푸레아|스프레아|ROF-MAO|VOLTACTION|VΔLZ|ChroNoiR|Oriens|Dytica|니지산지|오리엔스|크로노아|디티카|로프마오|볼트액션|발츠/i;
+const CARD_CREDIT_TAIL_RE = /\s*[【\[]([^】\]]*)[】\]]((?:\s*#[^\s#]+)*)\s*$/;
+
+export function stripCardCreditTitle(title){
+    let out = String(title == null ? '' : title);
+    if (!out.trim()) return out;
+    for (let i = 0; i < 3; i++) {
+      const m = CARD_CREDIT_TAIL_RE.exec(out);
+      if (!m) break;
+      const inner = m[1];
+      if (!CARD_CREDIT_RE.test(inner) || /[&＆]/.test(inner)) break;
+      const next = out.slice(0, m.index).trim();
+      if (!next) break;
+      out = next;
+    }
+    return out;
+  }

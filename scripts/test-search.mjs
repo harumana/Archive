@@ -62,6 +62,14 @@ const hit = (q, title, orig) => hitSearch(hay(title, orig), searchTermsCached(q)
   ok(searchTermsCached('라디오').includes('ラジオ') && searchTermsCached('라디오').includes('radio'), '기본 동의어: 라디오 → ラジオ·radio');
   ok(searchTermsCached('기념').includes('記念') && searchTermsCached('기념').includes('생일') && searchTermsCached('기념').includes('3d'), '기본 동의어: 기념 → 記念·생일·3D', JSON.stringify(searchTermsCached('기념')));
   ok(searchTermsCached('asmr').includes('バイノーラル'), '기본 동의어: asmr → バイノーラル');
+  ok(searchTermsCached('우타와쿠').includes('歌枠') && searchTermsCached('노래방').includes('歌枠'), '기본 동의어: 우타와쿠·노래방 → 歌枠');
+  ok(searchTermsCached('탄키가타리').includes('弾き語り') && searchTermsCached('기타').includes('弾き語り'), '기본 동의어: 탄키가타리·기타 → 弾き語り');
+  ok(searchTermsCached('우탓테미타').includes('歌ってみた') && searchTermsCached('커버').includes('歌ってみた'), '기본 동의어: 우탓테미타·커버 → 歌ってみた');
+  ok(searchTermsCached('대회').includes('大会') && searchTermsCached('커스텀').includes('カスタム') && searchTermsCached('스크림').includes('スクリム'), '기본 동의어: 대회·커스텀·스크림 → 大会·カスタム·スクリム');
+  ok(searchTermsCached('오프합방').includes('オフコラボ') && searchTermsCached('오프콜라보').includes('オフコラボ'), '기본 동의어: 오프합방·오프콜라보 → オフコラボ');
+  ok(searchTermsCached('모동숲').includes('あつ森') && searchTermsCached('동물의숲').includes('あつ森') && searchTermsCached('あつ森').includes('모여봐요동물의숲'), '기본 동의어: あつ森·동물의숲·모동숲');
+  ok(searchTermsCached('トモコレ').includes('トモダチコレクション') && searchTermsCached('スタレ').includes('崩壊：スターレイル') && searchTermsCached('マリカ8DX').includes('マリオカート8dx'), '기본 동의어: 줄임말 トモコレ·スタレ·マリカ8DX');
+  ok(searchTermsCached('マリカW').includes('マリオカートワールド') && searchTermsCached('時オカ').includes('ゼルダの伝説時のオカリナ') && searchTermsCached('ジャンボリー').includes('スーパーマリオパーティジャンボリー'), '기본 동의어: 줄임말 マリカW·時オカ·ジャンボリー');
 }
 await loadSearchSynonyms();
 {
@@ -70,6 +78,15 @@ await loadSearchSynonyms();
   ok(searchTermsCached('라디오').includes('レディオ') && searchTermsCached('radio').includes('ラジオ'), 'JSON 동의어: 라디오/radio');
   ok(searchTermsCached('기념').includes('記念') && searchTermsCached('생일').includes('誕生日') && searchTermsCached('신규의상').includes('新衣装') && searchTermsCached('周年').includes('기념'), 'JSON 동의어: 기념·生誕祭·誕生日·생일·新衣装·3D', JSON.stringify(searchTermsCached('기념')));
   ok(searchTermsCached('asmr').includes('バイノーラル') && searchTermsCached('囁き').includes('asmr'), 'JSON 동의어: ASMR');
+  ok(searchTermsCached('우타와쿠').includes('歌枠') && searchTermsCached('노래방').includes('歌枠') && searchTermsCached('歌枠').includes('노래방') && searchTermsCached('歌枠').includes('カラオケ'), 'JSON 동의어: 우타와쿠·歌枠·노래방', JSON.stringify(searchTermsCached('우타와쿠')));
+  ok(searchTermsCached('탄키가타리').includes('弾き語り') && searchTermsCached('기타').includes('弾き語り') && searchTermsCached('弾き語り').includes('기타'), 'JSON 동의어: 탄키가타리·弾き語り·기타', JSON.stringify(searchTermsCached('탄키가타리')));
+  ok(searchTermsCached('우탓테미타').includes('歌ってみた') && searchTermsCached('커버').includes('歌ってみた') && searchTermsCached('歌ってみた').includes('officialmv'), 'JSON 동의어: 우탓테미타·歌ってみた·커버', JSON.stringify(searchTermsCached('우탓테미타')));
+  ok(searchTermsCached('대회').includes('大会') && searchTermsCached('커스텀').includes('カスタム') && searchTermsCached('스크림').includes('スクリム') && searchTermsCached('大会').includes('대회'), 'JSON 동의어: 대회·大会·커스텀·カスタム·스크림·スクリム', JSON.stringify(searchTermsCached('대회')));
+  ok(searchTermsCached('오프합방').includes('オフコラボ') && searchTermsCached('오프콜라보').includes('オフコラボ') && searchTermsCached('オフコラボ').includes('오프합방'), 'JSON 동의어: 오프합방·오프콜라보·オフコラボ', JSON.stringify(searchTermsCached('오프합방')));
+  ok(searchTermsCached('모동숲').includes('あつ森') && searchTermsCached('동물의숲').includes('あつ森') && searchTermsCached('あつ森').includes('모여봐요동물의숲') && searchTermsCached('동숲').includes('どうぶつの森'), 'JSON 동의어: あつ森·どうぶつの森·동숲·모동숲·동물의숲·모여봐요동물의숲', JSON.stringify(searchTermsCached('모동숲')));
+  ok(searchTermsCached('トモコレ').includes('トモダチコレクション') && searchTermsCached('トモダチコレクション').includes('トモコレ') && searchTermsCached('スタレ').includes('崩壊：スターレイル') && searchTermsCached('崩壊：スターレイル').includes('スタレ'), 'JSON 동의어: トモコレ·スタレ ↔ 原題', JSON.stringify(searchTermsCached('トモコレ')));
+  ok(searchTermsCached('マリカ8DX').includes('マリオカート8dx') && searchTermsCached('マリオカート 8DX').includes('マリカ8dx') && searchTermsCached('マリカW').includes('マリオカートワールド') && searchTermsCached('マリオカートワールド').includes('マリカw'), 'JSON 동의어: マリカ8DX·マリカW ↔ 原題', JSON.stringify(searchTermsCached('マリカW')));
+  ok(searchTermsCached('時オカ').includes('ゼルダの伝説時のオカリナ') && searchTermsCached('ゼルダの伝説 時のオカリナ').includes('時オカ') && searchTermsCached('ジャンボリー').includes('スーパーマリオパーティジャンボリー') && searchTermsCached('スーパーマリオパーティ ジャンボリー').includes('ジャンボリー'), 'JSON 동의어: 時オカ·ジャンボリー ↔ 原題', JSON.stringify(searchTermsCached('ジャンボリー')));
   /* 실제 검색 — 태그 이름으로 찾으면 그 태그가 붙은 방송 hay 가 걸린다 */
   ok(hit('도츠마치', '【凸待ち】だれか来て', ''), '도츠마치 검색 → 凸待ち 제목 동의어 매칭');
   ok(hit('기념', '【歌枠】3周年記念歌枠', ''), '기념 검색 → 記念 제목');

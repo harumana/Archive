@@ -32,7 +32,7 @@ globalThis.localStorage = {
 const { S } = await import('../src/core/store.js');
 const { FAC2RS_MEMBERS, fac2rsMembersIn } = await import('../src/core/fac2rs.js');
 const { extractHashtags, scrapColorOf } = await import('../src/services/library.js');
-const { stripScrapTitlePrefix, isFac2rsChannel } = await import('../src/services/scrap-title.js');
+const { stripScrapTitlePrefix, stripCardCreditTitle, isFac2rsChannel } = await import('../src/services/scrap-title.js');
 
 /* 실제 채널 카탈로그로 S.channels / S.chMap 구성 + 커스텀 채널 몇 개 */
 const CHANNELS = JSON.parse(fs.readFileSync(new URL('../data/channels.json', import.meta.url), 'utf8')).channels;
@@ -113,6 +113,35 @@ ok(scrapColorOf({ ch: 'facs' }, [FAC2RS_MEMBERS[0]]) === '#FFBDC2', '뤼에르 �
 ok(scrapColorOf({ ch: 'facs' }, [FAC2RS_MEMBERS[1]]) === '#AED8F9', '로뷔스트 컬러');
 ok(scrapColorOf({ ch: 'facs' }, FAC2RS_MEMBERS) === 'linear-gradient(180deg, #FFBDC2 0 50%, #AED8F9 50% 100%)', '공동 글 두 색 반반');
 ok(scrapColorOf({ ch: 'unknown_ch' }, []) === 'var(--line)', '컬러 없는 채널은 회색');
+
+/* ── 피드 카드 제목 끝 본인 크레딧 괄호 숨김 (v2.3.1, 카드 표시 전용) ── */
+const cardTitle = t => stripCardCreditTitle(t);
+ok(cardTitle('【Leaf it Alone】巨大なお城でチルっと落ち葉拾い🍂【にじさんじ/緋八マナ】') === '【Leaf it Alone】巨大なお城でチルっと落ち葉拾い🍂', '끝 【にじさんじ/…】 숨김');
+ok(cardTitle('【朝活雑談】ラジオ明けガチ眠雑談【にじさんじ/緋八マナ】') === '【朝活雑談】ラジオ明けガチ眠雑談', '끝 【にじさんじ/…】 숨김(2)');
+ok(cardTitle('【歌枠】歌うぞ【甲斐田晴/にじさんじ/切り抜き】') === '【歌枠】歌うぞ', '끝 【…/にじさんじ/切り抜き】 숨김');
+ok(cardTitle('テスト【NIJISANJI EN】') === 'テスト', 'NIJISANJI 크레딧 숨김');
+ok(cardTitle('テスト【すぷれあ】') === 'テスト', 'すぷれあ 크레딧 숨김');
+ok(cardTitle('テスト【ROF-MAO】') === 'テスト', 'ROF-MAO 크레딧 숨김');
+ok(cardTitle('テスト【VOLTACTION】') === 'テスト', 'VOLTACTION 크레딧 숨김');
+ok(cardTitle('テスト【VΔLZ】') === 'テスト', 'VΔLZ 크레딧 숨김');
+ok(cardTitle('テスト【ChroNoiR】') === 'テスト', 'ChroNoiR 크레딧 숨김');
+ok(cardTitle('テスト【Oriens】') === 'テスト', 'Oriens 크레딧 숨김');
+ok(cardTitle('テスト【Dytica】') === 'テスト', 'Dytica 크레딧 숨김');
+ok(cardTitle('【雑談】テスト【 ざぶぅん/ 緋八マナ & 伊波ライ】') === '【雑談】テスト【 ざぶぅん/ 緋八マナ & 伊波ライ】', '& 합방 크레딧은 유지');
+ok(cardTitle('テスト【にじさんじ＆NIJISANJI】') === 'テスト【にじさんじ＆NIJISANJI】', '＆ 합방 크레딧은 유지');
+ok(cardTitle('【雑談】わちゃわちゃ【にじさんじ/叶】 #歌枠 #雑談') === '【雑談】わちゃわちゃ', '괄호+뒤 #해시태그 꼬리 함께 제거');
+ok(cardTitle('【歌枠】テスト【歌枠リレー】') === '【歌枠】テスト【歌枠リレー】', '크레딧 아닌 괄호는 유지');
+ok(cardTitle('【にじさんじ】') === '【にじさんじ】', '다 떼면 빈 문자열 → 원본 유지');
+ok(cardTitle('  【にじさんじ/叶】  ') === '  【にじさんじ/叶】  ', '공백만 남으면 원본 유지');
+/* 번역 제목(koTitle) — 한국어 크레딧·대괄호 변형 */
+ok(cardTitle('【아침 활동 잡담】대회 전 워밍업 잡담【니지산지/히바치 마나】') === '【아침 활동 잡담】대회 전 워밍업 잡담', 'koTitle 【니지산지/…】 숨김');
+ok(cardTitle('[아침 잡담] 라디오 후 진짜 졸린 잡담 1시간 한정 [니지산지/히바치 마나]') === '[아침 잡담] 라디오 후 진짜 졸린 잡담 1시간 한정', 'koTitle [니지산지/…] 숨김');
+ok(cardTitle('[잡담 라디오] 니지 24 라디오에서 with 히바치 마나 [우사미 리토/니지산지]') === '[잡담 라디오] 니지 24 라디오에서 with 히바치 마나', 'koTitle [라이버/니지산지] 숨김');
+ok(cardTitle('[로프마오] 크리스마스 방송 [ROF-MAO]') === '[로프마오] 크리스마스 방송', 'ROF-MAO 크레딧 숨김');
+ok(cardTitle('【오리엔스】복주머니 방송【오리엔스】') === '【오리엔스】복주머니 방송', '한국어 크레딧(오리엔스) 숨김');
+ok(cardTitle('【잡담】콜라보 방송【니지산지 / 히바치 마나 & 토라히메 코토카】') === '【잡담】콜라보 방송【니지산지 / 히바치 마나 & 토라히메 코토카】', '& 합방 크레딧은 한국어도 유지');
+ok(cardTitle('[잡담] 오늘의 노래 [오늘의 노래]') === '[잡담] 오늘의 노래 [오늘의 노래]', '크레딧 아닌 대괄호는 유지');
+ok(cardTitle('【니지산지】') === '【니지산지】', '한국어도 다 떼면 빈 문자열 → 원본 유지');
 
 if (fail.length) {
   console.error(`✗ scrap-title: ${fail.length} failed, ${pass} passed`);

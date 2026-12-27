@@ -26,6 +26,13 @@ const UNIT_CH_IDS = ['oriens', 'rofmao', 'vdlz', 'rhyzygy', 'chronoir', 'seitoka
 
 function normTagKey(s){ return String(s == null ? '' : s).toLowerCase().replace(/[\s·・.,|/()\[\]{}【】『』「」\-_～~!?！？]/g, ''); }
 
+/* 시리즈 묶기용 정규화 키 — NFKC·소문자, 앞 기호 제거, 띄어쓰기와 콜론(`:`·`：`) 무시.
+   그래서 `LoL`/`LOL`/`lol`, `Deadlock`/`DEADLOCK`, `PoE2`/`POE2`, `KZHCUPinLoL`/`KZHCUPinLOL` 처럼
+   대소문자·띄어쓰기만 다른 표기가 한 시리즈로 묶이고 가장 많이 쓰인 표기가 대표가 된다. */
+function seriesKeyNorm(s){
+    return normTagKey(String(s == null ? '' : s).normalize('NFKC').replace(/^[^\p{L}\p{N}]+/u, '')).replace(/[:：]/g, '');
+  }
+
 function orderTags(arr){
     const base = [], extra = [];
     (arr || []).forEach(t => { if (BASE_KEY[t]) base.push(t); else extra.push(t); });
@@ -106,6 +113,10 @@ let CAT_KW = {mengen: [], song: [], talk: [], game: [], collab: []};
    한글 `도츠마치`·`역도츠` 검색은 search.js 동의어가 받는다). */
 let SUB_KW = {};
 
+/* 잡담에서 분리해 나온 6종 — 이것만 걸린 방송은 기본값(잡담/게임)을 억지로 붙이지 않는다.
+   노래 세부 태그(歌枠·弾き語り·歌ってみた)와 大会·オフコラボ 는 기본값(노래·게임)을 그대로 둔다. */
+const TALK_SPLIT_TAGS = new Set(['기념', '동시시청', '라디오', 'ASMR', '凸待ち', '逆凸']);
+
 let CAT_RE = {song: [], talk: [], game: [], collab: [], mengen: []};
 
 let SERIES_JUNK_NORM = new Set();
@@ -155,7 +166,7 @@ export async function loadTagRules(){
         });
         CAT_RE = nextRe;
       }
-      if (Array.isArray(d.seriesJunk)) SERIES_JUNK_NORM = new Set(d.seriesJunk.map(normTagKey));
+      if (Array.isArray(d.seriesJunk)) SERIES_JUNK_NORM = new Set(d.seriesJunk.map(seriesKeyNorm));
       if (d.seriesAlias && typeof d.seriesAlias === 'object') {
         SERIES_ALIAS = new Map(Object.entries(d.seriesAlias).map(([k, v]) => [seriesAliasKey(k), v]));
       }
@@ -264,13 +275,14 @@ function baseTagsOf(it){
       if (asakatsu && !realCollab) has.collab = false;
     }
 
-    /* 독립 태그(기념·동시시청·라디오·ASMR·凸待ち·逆凸)만 걸린 방송에는 기본값을 억지로 붙이지
-       않는다 — 잡담은 雑談 같은 잡담 키워드가 함께 있을 때만. */
-    if (!has.song && !has.talk && !has.game && !has.collab && !subTagsOf(it).length) has[has.mengen || it.isCustomCh ? 'talk' : 'game'] = true;
+    /* 잡담에서 분리한 독립 태그(기념·동시시청·라디오·ASMR·凸待ち·逆凸)만 걸린 방송에는 기본값을
+       억지로 붙이지 않는다 — 잡담은 雑談 같은 잡담 키워드가 함께 있을 때만. */
+    const talkSplit = subTagsOf(it).some(t => TALK_SPLIT_TAGS.has(t));
+    if (!has.song && !has.talk && !has.game && !has.collab && !talkSplit) has[has.mengen || it.isCustomCh ? 'talk' : 'game'] = true;
     return CAT_ORDER.filter(c => has[c]).map(c => CAT_LABEL[c]);
   }
 
-const BASE_NORM = new Set(BASE_LABELS.map(normTagKey));
+const BASE_NORM = new Set(BASE_LABELS.map(seriesKeyNorm));
 
 /* 제목 맨 끝 크레딧 괄호(`【…】`) 안에 `/`(또는 `／`)와 `&`(또는 `＆`)가 둘 다 있으면 두 명 이상
    합동 방송으로 본다 — `【 ざぶぅん/ 緋八マナ & 伊波ライ】`. `/` 없는 `【Q＆A】`·`【Poppy Playtime
@@ -283,9 +295,9 @@ let chNameNormCache = { n: -1, set: null };
 
 function channelNameNorms(){
     if (chNameNormCache.n === S.channels.length && chNameNormCache.set) return chNameNormCache.set;
-    const set = new Set(CH_NAME_STATIC.map(normTagKey));
+    const set = new Set(CH_NAME_STATIC.map(seriesKeyNorm));
     S.channels.forEach(c => {
-      [c.name, c.unit, c.alias, SHORT_NAMES[c.id], TAB_NAMES[c.id], c.id].forEach(v => { if (v) set.add(normTagKey(v)); });
+      [c.name, c.unit, c.alias, SHORT_NAMES[c.id], TAB_NAMES[c.id], c.id].forEach(v => { if (v) set.add(seriesKeyNorm(v)); });
     });
     chNameNormCache = { n: S.channels.length, set };
     return set;
@@ -311,7 +323,7 @@ function seriesFreqMap(){
     allItems().forEach(it => {
       if (it.isCustom) return;
       const k = cleanSeriesLabel(extractSeriesKey(it));
-      const nk = normTagKey(k);
+      const nk = seriesKeyNorm(k);
       if (!nk) return;
       if (!map[nk]) map[nk] = { count: 0, forms: {} };
       map[nk].count++;
@@ -334,7 +346,7 @@ function seriesTagOf(it){
     if (it.isCustom) return '';
     const k = cleanSeriesLabel(extractSeriesKey(it));
     if (!k || k.length > 20) return '';
-    const n = normTagKey(k);
+    const n = seriesKeyNorm(k);
     if (n.length < 2) return '';
     if (BASE_NORM.has(n) || SERIES_JUNK_NORM.has(n) || channelNameNorms().has(n)) return '';
     const entry = seriesFreqMap()[n];
@@ -397,19 +409,32 @@ export function tagKeysOf(it){
     return keys;
   }
 
+/* 칩 글자 앞 `#` — 카테고리(노래·잡담·게임·콜라보·멘겐·클립)는 그대로, 태그·시리즈(기념·朝活·시리즈명·
+   사용자 태그)는 `#`을 붙여 보여 준다. 표시 전용이라 data-tag-pick 같은 키에는 `#`이 들어가지 않는다. */
+function chipText(t){ return (BASE_KEY[t] || t === CLIP_TAG) ? esc(t) : '#' + esc(t); }
+
 /* 태그 칩 — 누르면 그 태그가 붙은 방송만 모아 본다(data-tag-pick → pickTagFilter).
    상세 시트의 편집 토글(data-tag-base)과는 다른 속성이라 서로 겹치지 않는다. */
 export function tagBadgesHtml(tags){
-    return (tags || []).map(t => `<button type="button" class="tag ${BASE_KEY[t] ? 'cat' : 'ser'} tag-pick" data-tag-pick="${esc(t)}" aria-label="${esc(t)} 태그 방송 모아보기">${esc(t)}</button>`).join('');
+    return (tags || []).map(t => `<button type="button" class="tag ${BASE_KEY[t] ? 'cat' : 'ser'} tag-pick" data-tag-pick="${esc(t)}" aria-label="${esc(t)} 태그 방송 모아보기">${chipText(t)}</button>`).join('');
+  }
+
+/* 피드 카드(방송 목록) 표시 칩 — 대분류 노래·잡담·게임은 카드에서 숨긴다(태그 키·종류 필터·검색엔 그대로).
+   멘겐·콜라보 배지(무 #)와 #태그·시리즈만 보여 주고, 칩이 많아도 최대 4개까지만. */
+const CARD_HIDDEN_TAGS = new Set(['노래', '잡담', '게임']);
+
+export function cardTagBadgesHtml(tags){
+    const shown = (tags || []).filter(t => !CARD_HIDDEN_TAGS.has(t)).slice(0, 4);
+    return tagBadgesHtml(shown);
   }
 
 export function tagEditBoxHtml(it, tags, isMine){
     const base = CAT_ORDER.map(k => {
       const on = tags.includes(CAT_LABEL[k]);
-      return `<button type="button" class="tagchip${on ? ' on' : ''}" data-tag-base="${k}" aria-pressed="${on ? 'true' : 'false'}">${esc(CAT_LABEL[k])}</button>`;
+      return `<button type="button" class="tagchip${on ? ' on' : ''}" data-tag-base="${k}" aria-pressed="${on ? 'true' : 'false'}">${chipText(CAT_LABEL[k])}</button>`;
     }).join('');
     const extraHtml = tags.filter(t => !BASE_KEY[t]).map(t =>
-      `<span class="tagchip extra">${esc(t)}<button type="button" class="tagchip-x" data-tag-del="${esc(t)}" aria-label="${esc(t)} 빼기">${X_SVG}</button></span>`
+      `<span class="tagchip extra">${chipText(t)}<button type="button" class="tagchip-x" data-tag-del="${esc(t)}" aria-label="${esc(t)} 빼기">${X_SVG}</button></span>`
     ).join('');
     return `<div class="tag-edit-box" id="tagEditBox">` +
       `<h4>태그 수정 <small>${isMine ? '내가 고친 태그' : '자동 태그'}</small></h4>` +
@@ -440,10 +465,13 @@ function titleBracketKey(raw){
          일차·회차·전후편 꼬리는 시리즈 이름이 아니라 회차 표시라 떼어 낸다. 앞의 `#N` 제거보다 먼저
          해야 `/#03` 꼬리까지 같이 떨어져 `VCRGTA3` 로 남는다. */
       .replace(/\s*[/／]\s*(?:(?:\d+|[一二三四五六七八九十]+)?\s*日目|day\s*\d+|#\s*\d+|part\.?\s*\d+|第?\d+[話回]|前編|後編|最終回)\s*$/i, '')
+      /* 끝 `DAY 3` 같은 일차 꼬리 — `#にじGTA DAY1` → `にじGTA` */
+      .replace(/\s+day\s*\d+\s*$/i, '')
       .replace(/[#＃]\s*[0-9]+.*/g, '')
       .replace(/[（(][^)）]*[)）]/g, '')
-      .replace(/^[#＃]+/, '')
-      .replace(/[\s|]+$/g, '')
+      /* 맨 앞 `#`·`＃`·공백·`|` 와 끝 `|`·`｜`·공백은 확실히 뗀다 (` #マリカにじさんじ杯`·`ゼルダ… |`). */
+      .replace(/^[\s#＃|｜]+/, '')
+      .replace(/[\s|｜]+$/g, '')
       .trim();
   }
 
