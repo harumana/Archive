@@ -418,6 +418,11 @@ function shortSecs(d){
   }
 
 function isShort(it){
+    /* YouTube 공식 유형(ytType)이 있으면 그걸 먼저 믿는다 — 숨은 재생목록 UUSH(쇼츠만)·
+       UULV(라이브 아카이브)·UULF(일반 영상) 중 UUSH 에 있어 100% 쇼츠다. ytType 이 없는
+       과거 영상만 아래 추정으로 폴백한다. */
+    const ytType = ytTypeOf(it);
+    if (ytType) return ytType === 'short';
     /* 수집기가 쇼츠로 판별한 영상(`/shorts/{vid}` 200)은 길이와 무관하게 쇼츠다.
        나머지는 60초 이하 + 예외 키워드(MV·歌ってみた·PV·티저·告知 등) 없음이면 쇼츠,
        백필 전 데이터는 기존 표시(수동 표시·#short)를 그대로 본다. */
@@ -429,6 +434,16 @@ function isShort(it){
     if (sec == null || sec > 60) return false;
     return !SHORT_EXCEPT_RE.test(title);
   }
+
+/* YouTube 공식 유형 — 숨은 재생목록 UUSH(쇼츠)·UULV(라이브 아카이브)·UULF(일반 영상)을
+   fetch_rss.py 가 읽어 항목에 남긴 `ytType: 'short' | 'live' | 'video'`. 값이 없으면 ''. */
+export function ytTypeOf(it){
+    const t = it && it.ytType;
+    return (t === 'short' || t === 'live' || t === 'video') ? t : '';
+  }
+
+/* 공식 라이브 아카이브(UULV) — 실제 생방의 다시보기다 (편집 영상·커버 UULF 와 구분). */
+export function isLiveArchive(it){ return ytTypeOf(it) === 'live'; }
 
 function isPerfCover(it){
 

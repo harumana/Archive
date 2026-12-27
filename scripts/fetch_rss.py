@@ -10,6 +10,9 @@
   duration 은 RSS 에 없어 watch 페이지의 lengthSeconds 로 채우고, 비어 있으면
   /shorts/{id}(200 이면 쇼츠)로 판별해 채운다.
   쇼츠로 판별된 항목에는 `"isShort": True` 를 남긴다(일반 영상·생방에는 키를 넣지 않는다).
+- 멤버십 전용 재생목록(UUMO<채널ID>)과 공식 유형 재생목록(UUSH 쇼츠 · UULV 라이브 아카이브 · UULF 일반 영상)을
+  같이 읽는다. UUMO 에서 온 항목에는 `"mengen": True`, UUSH/UULV/UULF 로 분류된 항목에는
+  `"ytType": "short" | "live" | "video"` 를 남긴다(없는 재생목록·실패는 건너뛰고, 유형은 필요할 때만 읽는다).
 - 빈 예약 라이브 대기실 — 제목이 '…のライブ配信' 으로 끝나고 duration 이 비어 있으며 쇼츠가 아닌 항목 —
   은 watch 페이지(ytInitialPlayerResponse)로 실제 상태를 확인해 판정한다.
   · LIVE_STREAM_OFFLINE 이고 예정 시각(scheduledStartTime)·시작 시각(startTimestamp)이 없으며 길이 0 이면
@@ -42,6 +45,10 @@ DATA = ROOT / 'data'
 
 RSS_URL = 'https://www.youtube.com/feeds/videos.xml?channel_id={}'
 PLAYLIST_RSS_URL = 'https://www.youtube.com/feeds/videos.xml?playlist_id={}'
+# YouTube 숨은 재생목록 — 채널 ID 앞 'UC' 자리를 바꿔 쓴다. 각각 최신 15건을 돌려준다.
+#   UUMO = 멤버십 전용 전체, UUSH = 쇼츠만, UULV = 라이브 아카이브만, UULF = 일반 영상만(비쇼츠·비라이브)
+MEMBERS_PLAYLIST_PREFIX = 'UUMO'
+TYPE_PLAYLISTS = (('UUSH', 'short'), ('UULV', 'live'), ('UULF', 'video'))
 SHORTS_URL = 'https://www.youtube.com/shorts/{}'
 LENGTH_RE = re.compile(r'"lengthSeconds"\s*:\s*"?(\d+)"?')
 OFFICIAL_CHANNEL = 'UCX7YkU9nEeaoZbkVLVajcMg'
@@ -136,6 +143,24 @@ def fetch_playlist_feed(playlist_id, timeout=25):
     )
     with urllib.request.urlopen(req, timeout=timeout) as res:
         return res.read()
+
+
+def fetch_yt_types(yt_channel_id):
+    """UUSH·UULV·UULF 재생목록 RSS 로 videoId → 공식 유형('short'|'live'|'video') 표를 만든다.
+    없는 재생목록·실패(404·503·오류)는 건너뛴다 — 못 붙인 항목은 앱의 기존 추정으로 남는다."""
+    out = {}
+    if not str(yt_channel_id or '').startswith('UC'):
+        return out
+    suffix = yt_channel_id[2:]
+    for prefix, kind in TYPE_PLAYLISTS:
+        try:
+            xml_bytes = fetch_playlist_feed(prefix + suffix)
+            entries = parse_entries(xml_bytes)
+        except (urllib.error.URLError, urllib.error.HTTPError, ET.ParseError, TimeoutError, OSError):
+            continue
+        for ent in entries:
+            out.setdefault(ent['id'], kind)
+    return out
 
 
 def parse_entries(xml_bytes):
@@ -639,6 +664,9 @@ def main():
     # 다시 읽는다. 다만 시작 시각이 아예 없는 일반 영상·쇼츠가 대부분이라 pub 이 하루 안인 것만
     # 다시 읽어, 영원히 빈칸인 항목을 매 실행마다 긁지 않는다.
     time_retry_from = (now_kst() - timedelta(days=1)).strftime('%Y-%m-%d')
+    # 공식 유형(ytType)이 아직 없는 기본 RSS 항목도 최근 14일 안이면 다시 확인한다 —
+    # 오래된 미분류 항목 때문에 매 실행마다 UUSH·UULV·UULF 를 다시 읽지 않게.
+    type_window_from = dur_window_from
 
     targets = []
     for c in channels:
@@ -653,49 +681,81 @@ def main():
     added = []
     skipped_empty = []
     errors = []
+    marked_mengen = []
+    marked_type = []
     for cid, yt in targets:
         try:
             xml_bytes = fetch_feed(yt)
-            entries = parse_entries(xml_bytes)
+            feed_entries = parse_entries(xml_bytes)
+            entries = list(feed_entries)
         except (urllib.error.URLError, urllib.error.HTTPError, ET.ParseError, TimeoutError) as e:
             errors.append(f'{cid}({yt}): {e}')
             if args.verbose:
                 print(f'  ! {cid} 실패: {e}')
             continue
 
-        # 멤버십 전용 재생목록(UUMO...)도 함께 확인 (채널에 따라 기본 피드에서 빠지는 경우 보완)
+        # 멤버십 전용 재생목록(UUMO...)도 함께 확인 (채널에 따라 기본 피드에서 빠지는 경우 보완).
+        # 이 재생목록의 영상은 전부 멤버십 전용이라 `mengen: True` 를 붙인다 — 예전에는 일반 RSS
+        # 항목과 똑같이 넣어서 제목에 'メン限' 같은 키워드가 없으면 멘겐으로 잡히지 않았다.
         if cid != OFFICIAL_CATEGORY and yt.startswith('UC'):
             try:
-                mo_bytes = fetch_playlist_feed('UUMO' + yt[2:])
-                entries.extend(parse_entries(mo_bytes))
+                mo_bytes = fetch_playlist_feed(MEMBERS_PLAYLIST_PREFIX + yt[2:])
+                for mo_ent in parse_entries(mo_bytes):
+                    mo_ent['mengen'] = True
+                    entries.append(mo_ent)
             except (urllib.error.URLError, urllib.error.HTTPError, ET.ParseError, TimeoutError):
                 pass
 
+        # 공식 유형(UUSH=쇼츠·UULV=라이브 아카이브·UULF=일반 영상) — 기본 RSS 항목 중 ytType 이 아직
+        # 없는 것(새 영상 포함)이 있을 때만 세 재생목록을 읽는다. 백필 뒤에는 새 영상이 올라온 채널만
+        # 3요청이 더 들고 평소 실행은 0요청이다.
+        type_map = {}
+        if cid != OFFICIAL_CATEGORY and yt.startswith('UC'):
+            need_types = any(
+                ent['id'] not in known_ids
+                or (not existing_by_id[ent['id']].get('ytType')
+                    and (existing_by_id[ent['id']].get('date') or '') >= type_window_from)
+                for ent in feed_entries)
+            if need_types:
+                type_map = fetch_yt_types(yt)
+
         n = 0
         for ent in entries:
+            yt_type = type_map.get(ent['id'], '')
             if ent['id'] in known_ids:
                 old = existing_by_id.get(ent['id'])
+                wants_type = bool(yt_type) and old.get('ytType') != yt_type
+                wants_mengen = ent.get('mengen') is True and old.get('mengen') is not True
                 recent = bool(old) and (old.get('date') or '') >= dur_window_from
                 wants_duration = recent and not old.get('duration')
                 wants_time = (recent and not old.get('time') and not old.get('isShort')
                               and (old.get('pub') or '')[:10] >= time_retry_from)
-                if wants_duration or wants_time:
+                if wants_mengen or wants_type or wants_duration or wants_time:
                     changed = False
-                    if ent['title'] and old.get('title') != ent['title']:
-                        old['title'] = ent['title']
+                    if wants_mengen:
+                        old['mengen'] = True
+                        marked_mengen.append(old)
                         changed = True
-                    nd, nt, dur, is_short, _room = watch_info(ent['id'])
-                    if nd and (old.get('date') != nd or (nt and old.get('time') != nt)):
-                        old['date'] = nd
-                        if nt:
-                            old['time'] = nt
+                    if wants_type:
+                        old['ytType'] = yt_type
+                        marked_type.append(old)
                         changed = True
-                    if dur and not old.get('duration'):
-                        old['duration'] = dur
-                        changed = True
-                    if is_short and old.get('isShort') is not True:
-                        old['isShort'] = True
-                        changed = True
+                    if wants_duration or wants_time:
+                        if ent['title'] and old.get('title') != ent['title']:
+                            old['title'] = ent['title']
+                            changed = True
+                        nd, nt, dur, is_short, _room = watch_info(ent['id'])
+                        if nd and (old.get('date') != nd or (nt and old.get('time') != nt)):
+                            old['date'] = nd
+                            if nt:
+                                old['time'] = nt
+                            changed = True
+                        if dur and not old.get('duration'):
+                            old['duration'] = dur
+                            changed = True
+                        if is_short and old.get('isShort') is not True:
+                            old['isShort'] = True
+                            changed = True
                     if changed:
                         updated_existing.append(old)
                 continue
@@ -706,6 +766,9 @@ def main():
             else:
                 guests = []
             nd, nt, dur, is_short, room = watch_info(ent['id'])
+            if yt_type:
+                # 공식 유형이 있으면 /shorts/ 추정보다 공식 분류를 따른다
+                is_short = (yt_type == 'short')
             item = {
                 'id': ent['id'],
                 'ch': cid,
@@ -717,6 +780,10 @@ def main():
                 'status': 'raw',
                 'src': 'rss',
             }
+            if yt_type:
+                item['ytType'] = yt_type
+            if ent.get('mengen') is True:
+                item['mengen'] = True
             if is_short:
                 item['isShort'] = True
             if is_waiting_room_candidate(item) and \
@@ -750,6 +817,10 @@ def main():
             print(f"    {it.get('date')} [{it.get('ch')}] {it.get('title')}")
     if skipped_empty:
         print(f'빈 라이브 대기실 {len(skipped_empty)}건 건너뜀')
+    if marked_mengen:
+        print(f'멘겐 플래그 {len(marked_mengen)}건 반영')
+    if marked_type:
+        print(f'공식 유형(ytType) {len(marked_type)}건 반영')
 
     updated = [it for it in added]
     print(f'신규 {len(updated)}건 추가')

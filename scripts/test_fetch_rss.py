@@ -710,5 +710,306 @@ class EmptyLiveWaitingRoomTest(unittest.TestCase):
             self.assertEqual([it['id'] for it in doc['items']], ['stay000001'])
 
 
+class UumoMengenFlagTest(unittest.TestCase):
+    """UUMO(멤버십 전용) 재생목록에서 온 영상은 새로 넣든 기존 항목이든 `mengen: True` 로 표시한다.
+
+    예전에는 일반 RSS 항목과 똑같이 들어가서, 제목에 'メン限' 키워드가 없는 멤버십 영상
+    (예: 叶 2nd LIVE ライバーカメラ同時視聴会)이 멘겐으로 잡히지 않았다.
+    """
+
+    UUMO_FEED = ('''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>moExisting1</yt:videoId><title>「叶 2nd LIVE 孤独 -solitude-」ライバーカメラ同時視聴会【にじさんじ/叶】</title><published>2026-08-15T07:33:11+09:00</published></entry>
+  <entry><yt:videoId>moNew000001</yt:videoId><title>メンバー総会 '26.11</title><published>2026-11-01T12:00:00+09:00</published></entry>
+</feed>''').encode('utf-8')
+    NORMAL_FEED = ('''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>plainnew001</yt:videoId><title>일반 방송</title><published>2026-11-02T12:00:00+09:00</published></entry>
+</feed>''').encode('utf-8')
+
+    def _setup(self, tmp):
+        data = Path(tmp) / 'data'
+        (data / 'channels').mkdir(parents=True)
+        (data / 'channels.json').write_text(json.dumps({
+            'updated': '2026-12-21T00:00:00+09:00',
+            'channels': [{'id': 'kanae', 'name': '카나에', 'ytChannelId': 'UCspv01oxUFf_MTSipURRhkA'}],
+        }, ensure_ascii=False), encoding='utf-8')
+        (data / 'channels' / 'kanae.json').write_text(json.dumps({
+            'id': 'kanae',
+            'items': [
+                {'id': 'moExisting1', 'ch': 'kanae', 'date': '2026-08-16', 'time': '17:02',
+                 'pub': '2026-08-15T07:33:11+09:00',
+                 'title': '「叶 2nd LIVE 孤独 -solitude-」ライバーカメラ同時視聴会【にじさんじ/叶】',
+                 'duration': '3:00:27', 'status': 'raw', 'src': 'rss'},
+                {'id': 'plainvid001', 'ch': 'kanae', 'date': '2026-08-20', 'time': '20:00', 'pub': '',
+                 'title': '일반 방송', 'duration': '1:00:00', 'status': 'raw', 'src': 'rss'},
+            ],
+        }, ensure_ascii=False), encoding='utf-8')
+        return data
+
+    def test_main_marks_existing_and_new_uumo_items_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = self._setup(tmp)
+
+            def fake_watch(vid):
+                return {
+                    'moNew000001': ('2026-11-01', '21:00', '1:00:00', False, None),
+                    'plainnew001': ('2026-11-02', '21:00', '1:00:00', False, None),
+                }[vid]
+
+            with mock.patch.object(fetch_rss, 'DATA', data), \
+                 mock.patch.object(fetch_rss, 'fetch_feed', return_value=self.NORMAL_FEED), \
+                 mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=self.UUMO_FEED), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_info', side_effect=fake_watch), \
+                 mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'kanae']):
+                self.assertEqual(fetch_rss.main(), 0)
+
+            doc = json.loads((data / 'channels' / 'kanae.json').read_text(encoding='utf-8'))
+            by_id = {it['id']: it for it in doc['items']}
+            # 기존 UUMO 항목 — mengen 만 붙고 다른 필드는 그대로
+            self.assertIs(by_id['moExisting1'].get('mengen'), True)
+            self.assertEqual(by_id['moExisting1']['date'], '2026-08-16')
+            self.assertEqual(by_id['moExisting1']['time'], '17:02')
+            self.assertEqual(by_id['moExisting1']['duration'], '3:00:27')
+            self.assertEqual(by_id['moExisting1']['src'], 'rss')
+            # 새 UUMO 항목 — fetch_rss 형식 + mengen
+            self.assertIs(by_id['moNew000001'].get('mengen'), True)
+            self.assertEqual(by_id['moNew000001']['src'], 'rss')
+            self.assertEqual(by_id['moNew000001']['date'], '2026-11-01')
+            # 일반 RSS 항목은 mengen 없음
+            self.assertNotIn('mengen', by_id['plainvid001'])
+            self.assertNotIn('mengen', by_id['plainnew001'])
+            # 날짜 내림차순 정렬 유지
+            dates = [it['date'] for it in doc['items']]
+            self.assertEqual(dates, sorted(dates, reverse=True))
+
+    def test_only_flag_change_still_saves(self):
+        """새 영상이 없어도 기존 UUMO 항목에 mengen 플래그만 붙여도 파일을 저장한다."""
+        one = ('''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>moExisting1</yt:videoId><title>「叶 2nd LIVE 孤独 -solitude-」ライバーカメラ同時視聴会【にじさんじ/叶】</title><published>2026-08-15T07:33:11+09:00</published></entry>
+</feed>''').encode('utf-8')
+        with tempfile.TemporaryDirectory() as tmp:
+            data = self._setup(tmp)
+            with mock.patch.object(fetch_rss, 'DATA', data), \
+                 mock.patch.object(fetch_rss, 'fetch_feed', return_value=EMPTY_FEED), \
+                 mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=one), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_info', side_effect=AssertionError('watch 를 부르면 안 된다')), \
+                 mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'kanae']):
+                self.assertEqual(fetch_rss.main(), 0)
+
+            doc = json.loads((data / 'channels' / 'kanae.json').read_text(encoding='utf-8'))
+            by_id = {it['id']: it for it in doc['items']}
+            self.assertIs(by_id['moExisting1'].get('mengen'), True)
+            self.assertEqual(len(doc['items']), 2)
+
+    def test_already_marked_item_is_left_alone(self):
+        """이미 mengen: True 인 항목만 있으면 변경 없음으로 끝난다."""
+        one = ('''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>moMarked001</yt:videoId><title>メンバー総会</title><published>2026-08-15T07:33:11+09:00</published></entry>
+</feed>''').encode('utf-8')
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'data'
+            (data / 'channels').mkdir(parents=True)
+            (data / 'channels.json').write_text(json.dumps({
+                'updated': '2026-12-21T00:00:00+09:00',
+                'channels': [{'id': 'kanae', 'name': '카나에', 'ytChannelId': 'UCspv01oxUFf_MTSipURRhkA'}],
+            }, ensure_ascii=False), encoding='utf-8')
+            before = (data / 'channels' / 'kanae.json')
+            before.write_text(json.dumps({
+                'id': 'kanae',
+                'items': [
+                    {'id': 'moMarked001', 'ch': 'kanae', 'date': '2024-05-01', 'time': '21:19', 'pub': '',
+                     'title': 'メンバー総会', 'duration': '1:00:00', 'status': 'raw', 'src': 'rss',
+                     'mengen': True},
+                ],
+            }, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+            raw_before = before.read_text(encoding='utf-8')
+            with mock.patch.object(fetch_rss, 'DATA', data), \
+                 mock.patch.object(fetch_rss, 'fetch_feed', return_value=EMPTY_FEED), \
+                 mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=one), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_info', side_effect=AssertionError('watch 를 부르면 안 된다')), \
+                 mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'kanae']):
+                self.assertEqual(fetch_rss.main(), 0)
+            self.assertEqual(before.read_text(encoding='utf-8'), raw_before)
+
+
+class YtTypePlaylistTest(unittest.TestCase):
+    """YouTube 숨은 재생목록 UUSH(쇼츠)·UULV(라이브 아카이브)·UULF(일반 영상) 공식 유형.
+
+    - 새 영상·최근 기본 RSS 항목 중 ytType 이 없는 채널만 세 재생목록을 읽는다(가벼운 동기화).
+    - 공식 유형이 있으면 /shorts/ 추정보다 먼저 쇼츠(isShort)를 정한다.
+    - 404·503 등 실패는 건너뛰고 기존 방식대로 남긴다.
+    """
+
+    UUSH_XML = ('''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>newshort001</yt:videoId><title>공식 쇼츠</title><published>2026-12-27T01:00:00+00:00</published></entry>
+</feed>''').encode('utf-8')
+    UULV_XML = ('''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>recvid00001</yt:videoId><title>기존 라이브</title><published>2026-12-26T12:00:00+00:00</published></entry>
+</feed>''').encode('utf-8')
+    UULF_XML = ('''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>newvideo001</yt:videoId><title>일반 편집 영상</title><published>2026-12-27T02:00:00+00:00</published></entry>
+  <entry><yt:videoId>shortasvid1</yt:videoId><title>쇼츠처럼 생긴 일반 영상</title><published>2026-12-27T03:00:00+00:00</published></entry>
+</feed>''').encode('utf-8')
+
+    def _write_data(self, data, items):
+        (data / 'channels').mkdir(parents=True)
+        (data / 'channels.json').write_text(json.dumps({
+            'updated': '2026-12-21T00:00:00+09:00',
+            'channels': [{'id': 'mana', 'name': '마나', 'ytChannelId': 'UCmana'}],
+        }, ensure_ascii=False), encoding='utf-8')
+        (data / 'channels' / 'mana.json').write_text(json.dumps(
+            {'id': 'mana', 'items': items}, ensure_ascii=False), encoding='utf-8')
+
+    def _type_feeds(self, calls):
+        def fake(pid, timeout=25):
+            calls.append(pid)
+            if pid == 'UUSHmana':
+                return self.UUSH_XML
+            if pid == 'UULVmana':
+                return self.UULV_XML
+            if pid == 'UULFmana':
+                return self.UULF_XML
+            return EMPTY_FEED
+        return fake
+
+    def test_fetch_yt_types_maps_and_skips_failure(self):
+        import urllib.error
+
+        def fake(pid, timeout=25):
+            if pid.startswith('UUSH'):
+                return self.UUSH_XML
+            if pid.startswith('UULV'):
+                raise urllib.error.HTTPError(pid, 404, 'not found', None, None)
+            if pid.startswith('UULF'):
+                return self.UULF_XML
+            raise AssertionError(pid)
+
+        with mock.patch.object(fetch_rss, 'fetch_playlist_feed', side_effect=fake):
+            types = fetch_rss.fetch_yt_types('UCspv01oxUFf_MTSipURRhkA')
+        self.assertEqual(types, {'newshort001': 'short', 'newvideo001': 'video', 'shortasvid1': 'video'})
+        with mock.patch.object(fetch_rss, 'fetch_playlist_feed', side_effect=fake):
+            self.assertEqual(fetch_rss.fetch_yt_types('UUMOspv01oxUFf_MTSipURRhkA'), {})
+
+    def test_existing_recent_item_gets_official_type_without_watch(self):
+        today = fetch_rss.now_kst().strftime('%Y-%m-%d')
+        feed = ('''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>recvid00001</yt:videoId><title>기존 라이브</title><published>2026-12-26T12:00:00+00:00</published></entry>
+</feed>''').encode('utf-8')
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'data'
+            self._write_data(data, [
+                {'id': 'recvid00001', 'ch': 'mana', 'date': today, 'time': '21:00',
+                 'pub': today + 'T21:00:00+09:00', 'title': '기존 라이브', 'duration': '1:00:00',
+                 'status': 'raw', 'src': 'rss'},
+            ])
+            calls = []
+            with mock.patch.object(fetch_rss, 'DATA', data), \
+                 mock.patch.object(fetch_rss, 'fetch_feed', return_value=feed), \
+                 mock.patch.object(fetch_rss, 'fetch_playlist_feed', side_effect=self._type_feeds(calls)), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_info', side_effect=AssertionError('watch 를 부르면 안 된다')), \
+                 mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
+                self.assertEqual(fetch_rss.main(), 0)
+            doc = json.loads((data / 'channels' / 'mana.json').read_text(encoding='utf-8'))
+            it = doc['items'][0]
+            self.assertEqual(it.get('ytType'), 'live')
+            # 다른 필드는 그대로 — 추가 필드는 ytType 뿐
+            self.assertEqual(sorted(it.keys()),
+                             sorted(['id', 'ch', 'date', 'time', 'pub', 'title', 'duration', 'status', 'src', 'ytType']))
+            self.assertEqual(calls, ['UUMOmana', 'UUSHmana', 'UULVmana', 'UULFmana'])
+
+    def test_new_items_get_official_type_and_short_flag(self):
+        feed = ('''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>newshort001</yt:videoId><title>공식 쇼츠</title><published>2026-12-27T01:00:00+00:00</published></entry>
+  <entry><yt:videoId>newvideo001</yt:videoId><title>일반 편집 영상</title><published>2026-12-27T02:00:00+00:00</published></entry>
+  <entry><yt:videoId>shortasvid1</yt:videoId><title>쇼츠처럼 생긴 일반 영상</title><published>2026-12-27T03:00:00+00:00</published></entry>
+</feed>''').encode('utf-8')
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'data'
+            self._write_data(data, [
+                {'id': 'stay0000001', 'ch': 'mana', 'date': '2026-01-01', 'time': '20:00', 'pub': '',
+                 'title': '옛 방송', 'duration': '1:00:00', 'status': 'raw', 'src': 'rss'},
+            ])
+            calls = []
+
+            def fake_watch(vid):
+                return {
+                    'newshort001': (None, None, '', False, None),
+                    'newvideo001': (None, None, '12:34', False, None),
+                    # /shorts/ 추정이 쇼츠라 해도 공식 UULF(일반 영상)가 우선한다
+                    'shortasvid1': (None, None, '0:45', True, None),
+                }[vid]
+
+            with mock.patch.object(fetch_rss, 'DATA', data), \
+                 mock.patch.object(fetch_rss, 'fetch_feed', return_value=feed), \
+                 mock.patch.object(fetch_rss, 'fetch_playlist_feed', side_effect=self._type_feeds(calls)), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_info', side_effect=fake_watch), \
+                 mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
+                self.assertEqual(fetch_rss.main(), 0)
+            doc = json.loads((data / 'channels' / 'mana.json').read_text(encoding='utf-8'))
+            by_id = {it['id']: it for it in doc['items']}
+            self.assertEqual(by_id['newshort001'].get('ytType'), 'short')
+            self.assertIs(by_id['newshort001'].get('isShort'), True)
+            self.assertEqual(by_id['newvideo001'].get('ytType'), 'video')
+            self.assertNotIn('isShort', by_id['newvideo001'])
+            self.assertEqual(by_id['shortasvid1'].get('ytType'), 'video')
+            self.assertNotIn('isShort', by_id['shortasvid1'])
+
+    def test_no_type_requests_when_all_recent_items_typed(self):
+        today = fetch_rss.now_kst().strftime('%Y-%m-%d')
+        feed = ('''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>typedvid001</yt:videoId><title>이미 유형 있음</title><published>2026-12-26T12:00:00+00:00</published></entry>
+</feed>''').encode('utf-8')
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'data'
+            self._write_data(data, [
+                {'id': 'typedvid001', 'ch': 'mana', 'date': today, 'time': '21:00', 'pub': today + 'T21:00:00+09:00',
+                 'title': '이미 유형 있음', 'duration': '1:00:00', 'status': 'raw', 'src': 'rss', 'ytType': 'live'},
+            ])
+            calls = []
+            with mock.patch.object(fetch_rss, 'DATA', data), \
+                 mock.patch.object(fetch_rss, 'fetch_feed', return_value=feed), \
+                 mock.patch.object(fetch_rss, 'fetch_playlist_feed', side_effect=self._type_feeds(calls)), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_info', side_effect=AssertionError('watch 를 부르면 안 된다')), \
+                 mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
+                self.assertEqual(fetch_rss.main(), 0)
+            self.assertEqual(calls, ['UUMOmana'])
+
+    def test_type_feed_failure_keeps_existing_fallback(self):
+        import urllib.error
+        today = fetch_rss.now_kst().strftime('%Y-%m-%d')
+        feed = ('''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>recvid00001</yt:videoId><title>기존 라이브</title><published>2026-12-26T12:00:00+00:00</published></entry>
+</feed>''').encode('utf-8')
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / 'data'
+            self._write_data(data, [
+                {'id': 'recvid00001', 'ch': 'mana', 'date': today, 'time': '21:00',
+                 'pub': today + 'T21:00:00+09:00', 'title': '기존 라이브', 'duration': '1:00:00',
+                 'status': 'raw', 'src': 'rss'},
+            ])
+
+            def fail(pid, timeout=25):
+                raise urllib.error.HTTPError(pid, 503, 'unavailable', None, None)
+
+            with mock.patch.object(fetch_rss, 'DATA', data), \
+                 mock.patch.object(fetch_rss, 'fetch_feed', return_value=feed), \
+                 mock.patch.object(fetch_rss, 'fetch_playlist_feed', side_effect=fail), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_info', side_effect=AssertionError('watch 를 부르면 안 된다')), \
+                 mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'mana']):
+                self.assertEqual(fetch_rss.main(), 0)
+            doc = json.loads((data / 'channels' / 'mana.json').read_text(encoding='utf-8'))
+            self.assertNotIn('ytType', doc['items'][0])
+
+
 if __name__ == '__main__':
     unittest.main()

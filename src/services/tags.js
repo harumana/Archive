@@ -8,7 +8,7 @@ import { S } from '../core/store.js';
 import { esc } from '../core/utils/format.js';
 import { scheduleSync } from './drive.js';
 import { allItems, getCustomItems } from './library.js';
-import { isClip } from './channel-model.js';
+import { isClip, isShort as isShortItem } from './channel-model.js';
 import { hasSetlist } from './setlists.js';
 import { store } from '../core/storage.js';
 
@@ -112,6 +112,10 @@ let SERIES_ALIAS = new Map();
    예: RhyZyGy 의 `【アフタートーク】` 는 같은 달 `【CONCERT】` 정기 연주회의 2부라 같은 시리즈로 묶는다. */
 let CH_SERIES_ALIAS = new Map();
 
+/* 위 별칭이 가리키는 표시 이름들(채널별 Set) — 멤버십 전용 영상이라도 이 시리즈 이름이
+   제목 【…】 에 그대로 있으면 멘겐으로 덮지 않고 그 시리즈로 묶는다 (v2.3.0). */
+let CH_SERIES_TARGETS = new Map();
+
 function seriesAliasKey(s){
     return String(s || '').normalize('NFKC').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim().toLowerCase();
   }
@@ -151,6 +155,8 @@ export async function loadTagRules(){
       if (d.channelSeriesAlias && typeof d.channelSeriesAlias === 'object') {
         CH_SERIES_ALIAS = new Map(Object.entries(d.channelSeriesAlias).map(([ch, map]) =>
           [ch, new Map(Object.entries(map || {}).map(([k, v]) => [seriesAliasKey(k), v]))]));
+        CH_SERIES_TARGETS = new Map(Object.entries(d.channelSeriesAlias).map(([ch, map]) =>
+          [ch, new Set(Object.values(map || {}).map(v => seriesAliasKey(v)))]));
       }
       if (typeof seriesFreqCache !== 'undefined') seriesFreqCache = { n: -1, map: {} };
       autoTagCache.clear();
@@ -188,7 +194,7 @@ function asakatsuRegularChannels(){
     const from = kstDateStr(-ASAKATSU_REGULAR_DAYS);
     const counts = new Map();
     S.items.forEach(it => {
-      if (!it || it.isCustom || it.isShort) return;
+      if (!it || it.isCustom || isShortItem(it)) return;
       const d = String(it.date || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > today || d < from) return;
       if (!ASAKATSU_RE.test(asakatsuRaw(it))) return;
@@ -203,7 +209,7 @@ function asakatsuRegularChannels(){
 /* 朝活 태그 — '잡담' 바로 옆에 병기한다. 시리즈 태그 `아사카츠` 가 함께 붙더라도
    朝活 하나만 남긴다(12/27 통일) — isAsakatsuSeriesTag 참고. */
 function isAsakatsu(it, base){
-    if (!it || it.isCustom || it.isShort) return false;
+    if (!it || it.isCustom || isShortItem(it)) return false;
     if (!base.includes(CAT_LABEL.talk)) return false;
     const raw = asakatsuRaw(it);
     if (ASAKATSU_RE.test(raw)) return true;
@@ -339,7 +345,7 @@ function autoTags(it){
     const seriesAsa = isAsakatsuSeriesTag(s);
     const out = base.slice();
     /* 시리즈 태그가 아사카츠 계열이면 朝活 로 올린다 — 쇼츠 클립은 朝活 를 붙이지 않는다. */
-    if (isAsakatsu(it, base) || (seriesAsa && !it.isShort)) {
+    if (isAsakatsu(it, base) || (seriesAsa && !isShortItem(it))) {
       const i = out.indexOf(CAT_LABEL.talk);
       out.splice(i >= 0 ? i + 1 : out.length, 0, ASAKATSU_TAG);
     }
@@ -396,9 +402,36 @@ export function tagEditBoxHtml(it, tags, isMine){
       `</div>`;
   }
 
+const TITLE_BRACKET_RE = /^(?:[#＃]?\d+|最終回|第?\d+[話回]|part\.?\s*\d+)?\s*【([^】]+)】/i;
+
+/* 제목 맨 앞 【…】 라벨을 시리즈 키로 다듬는다 — 없으면 ''. */
+function titleBracketKey(raw){
+    const m = TITLE_BRACKET_RE.exec(String(raw || '').trim());
+    if (!m) return '';
+    return m[1]
+      .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+      .replace(/[#＃]\s*[0-9]+.*/g, '')
+      .replace(/[（(][^)）]*[)）]/g, '')
+      .replace(/^[#＃]+/, '')
+      .replace(/[\s|]+$/g, '')
+      .trim();
+  }
+
 export function extractSeriesKey(it){
     const raw = extractSeriesKeyRaw(it);
-    return applyChannelSeriesAlias(it && it.ch, raw) || applySeriesAlias(raw);
+    const chAlias = applyChannelSeriesAlias(it && it.ch, raw);
+    if (chAlias) return chAlias;
+    if (raw === '멘겐') {
+      /* 멤버십 전용이라도 제목이 그 채널의 한정 시리즈(예: RhyZyGy 정기연주회 【CONCERT】·
+         【アフタートーク】 → CONCERT)에 걸리면 멘겐으로 덮지 않고 그 시리즈로 묶는다. */
+      const bk = titleBracketKey(it && it.title);
+      const bAlias = applyChannelSeriesAlias(it && it.ch, bk);
+      if (bAlias) return bAlias;
+      const targets = (it && CH_SERIES_TARGETS.get(it.ch)) || null;
+      if (bk && targets && targets.has(seriesAliasKey(bk))) return applySeriesAlias(bk);
+      return raw;
+    }
+    return applySeriesAlias(raw);
   }
 
 function extractSeriesKeyRaw(it){
@@ -407,15 +440,8 @@ function extractSeriesKeyRaw(it){
     if (it.mengen === true || it.src === 'mo') return '멘겐';
     if (/メン限|メンバー限定|メンバーシップ限定|メンバーシップ|멘겐|멤버십\s*한정|멤버\s*한정|멤버한정/.test(raw)) return '멘겐';
     if (ASAKATSU_RE.test(raw)) return '아사카츠 (아침방송)';
-    const m = /^(?:[#＃]?\d+|最終回|第?\d+[話回]|part\.?\s*\d+)?\s*【([^】]+)】/i.exec(raw);
-    if (m) {
-      const k = m[1]
-        .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
-        .replace(/[#＃]\s*[0-9]+.*/g, '')
-        .replace(/[（(][^)）]*[)）]/g, '')
-        .replace(/^[#＃]+/, '')
-        .replace(/[\s|]+$/g, '')
-        .trim();
+    const k = titleBracketKey(raw);
+    if (k) {
       if (/(?:^|[\/\s・])(?:チル|深夜の|朝)?\s*apex(?:\s*legends)?(?:$|[\/\s・])/i.test(k)) return 'Apex Legends';
       if (/(?:^|[\/\s・])(?:minecraft|マイクラ|マインクラフト)(?:$|[\/\s・])/i.test(k)) return 'Minecraft';
       if (/(?:^|[\/\s・])(?:valorant|ヴァロラント)(?:$|[\/\s・])/i.test(k)) return 'VALORANT';

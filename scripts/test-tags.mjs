@@ -465,6 +465,31 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   ok(String(SUM.koTitle || '').startsWith('[애프터토크] '), 'nISVE 공용 요약 koTitle [애프터토크]', SUM.koTitle);
 }
 
+/* ── v2.3.0: UUMO 멤버십(mengen:true) — 멘겐 태그·시리즈, 채널 한정 시리즈 우선 ── */
+{
+  const KA = JSON.parse(fs.readFileSync(new URL('../data/channels/kanae.json', import.meta.url), 'utf8'));
+  const kOf = id => (KA.items || []).find(it => it.id === id);
+  ['nC-3dBQ7Fqk', 'eyM7NK9Ay4k', 'Sz3YPxiUuec'].forEach(id => {
+    const it = kOf(id);
+    ok(it && it.mengen === true, `kanae 2026 ${id} mengen:true`, JSON.stringify(it && it.mengen));
+    ok(it && getTags(it).includes('멘겐'), `kanae 2026 ${id} → 멘겐 태그`, JSON.stringify(it && getTags(it)));
+  });
+  ok(getTags({ id: 'ex_mengen1', ch: 'kanae', title: '「叶 2nd LIVE 孤独 -solitude-」ライバーカメラ同時視聴会', mengen: true }).includes('멘겐'),
+    'mengen:true → 제목 키워드 없어도 멘겐 태그');
+  ok(!getTags({ id: 'ex_mengen2', ch: 'kanae', title: '「叶 2nd LIVE 孤独 -solitude-」ライバーカメラ同時視聴会' }).includes('멘겐'),
+    'mengen 없으면 같은 제목은 멘겐 아님');
+  ok(extractSeriesKey({ ch: 'rhyzygy', mengen: true, title: '【CONCERT】消えるクリスマス楽曲 RhyZyGy 定期演奏会 【神永タイガ｜山田龍一郎（にじさんじ）】' }) === 'CONCERT',
+    '멤버십 【CONCERT】 → 채널 한정 시리즈 CONCERT');
+  ok(extractSeriesKey({ ch: 'rhyzygy', mengen: true, title: '【アフタートーク】RhyZyGy 定期演奏会 【神永タイガ｜山田龍一郎（にじさんじ）】' }) === 'CONCERT',
+    '멤버십 【アフタートーク】 → 채널 한정 시리즈 CONCERT');
+  ok(extractSeriesKey({ ch: 'rhyzygy', mengen: true, title: '[メン限]神永タイガのお誕生日プレゼントを当てよう大会' }) === '멘겐',
+    '멤버십 일반 방송은 멘겐 시리즈');
+  ok(extractSeriesKey({ ch: 'kanae', mengen: true, title: '「叶 2nd LIVE 孤独 -solitude-」ライバーカメラ同時視聴会【にじさんじ/叶】' }) === '멘겐',
+    '다른 채널 멤버십은 멘겐 시리즈');
+  ok(extractSeriesKey({ ch: 'taiga', mengen: true, title: '【メン限】作業するだけの配信　 【神永タイガ / にじさんじ】' }) === '멘겐',
+    '【メン限】 브래킷은 시리즈명이 아니라 멘겐');
+}
+
 if (fail.length) {
   console.error(`태그 테스트 실패 ${fail.length}건`);
   fail.forEach(f => console.error('  ✗ ' + f));

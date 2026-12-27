@@ -581,3 +581,16 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **클립 태그 (`src/services/tags.js`)** — `isClip`(제목 `切り抜き`·`切抜き`·`きりぬき`·`切りぬき`·`きり抜き`, `kind: 'clip'`·`manualClip`, 65초 초과 `演奏切り抜き` 제외) 항목이면 태그 끝(시리즈 태그 앞)에 **`클립`** 태그를 붙인다. `클립` 태그는 자동 태그라 카드·상세 태그 줄에 바로 보이고, 기존 `쇼츠·클립 숨김` 필터(`isShortOrClip`)는 그대로 동작한다. 레이아웃 변경 없음.
 - **테스트** — `scripts/test-short-field.mjs` 31건(60초 정각/초과, 예외 키워드 8종, `isShort:true` 우선, 클립 5종), `scripts/test-tags.mjs` 152건(`클립` 태그 6건 추가). `npm run lint`·`npm test`·`npm run build` 통과.
 - **버전** — `v2.2.91`.
+
+## UUMO 멤버십 플래그 · YouTube 공식 유형 UUSH·UULV·UULF (v2.3.0)
+
+- **UUMO(멤버십 전용) `mengen: true`** — `scripts/fetch_rss.py` 가 12/9(`57c814a`)부터 멤버십 재생목록 `UUMO<채널ID>` RSS 를 기본 피드에 합쳐 왔지만, 그 항목을 일반 RSS 와 똑같이 넣어 `mengen: true` 를 붙이지 않았다. 그래서 제목에 `メン限`·`メンバー限定` 같은 키워드가 없는 멤버십 영상(예: 카나에 `eyM7NK9Ay4k` 「叶 2nd LIVE 孤独 -solitude-」ライバーカメラ同時視聴会)은 '멘겐' 태그가 빠졌다. 이제 UUMO 에서 온 항목은 새 영상이든 기존 항목이든 `mengen: true` 를 남긴다.
+  - 이번 백필 — `ytChannelId` 가 있는 채널의 UUMO RSS 를 순차 조회(200 23채널 · 404 10채널 정상 스킵 · `cc_test` 제외). 23채널 295건에 `mengen: true` 추가(기존 필드·순서 그대로). 카나에 2026년 멘겐 3건(`nC-3dBQ7Fqk` 08-25 · `eyM7NK9Ay4k` 08-16 · `Sz3YPxiUuec` 05-04)과 2024-05~2025-09 12건 포함.
+  - 시리즈 탭 — 멤버십 전용이라도 제목이 그 채널의 한정 시리즈(`channelSeriesAlias`, RhyZyGy `【アフタートーク】`·`【CONCERT】` → `CONCERT`)에 걸리면 멘겐으로 덮지 않고 그 시리즈로 묶는다(`src/services/tags.js` `extractSeriesKey` · `CH_SERIES_TARGETS`).
+- **YouTube 공식 유형 `ytType` — 숨은 재생목록 `UUSH`(쇼츠만)·`UULV`(라이브 아카이브만)·`UULF`(일반 영상만)**
+  - `scripts/fetch_rss.py` `fetch_yt_types()` — 채널 기본 RSS 항목 중 `ytType` 이 없는 항목(새 영상 포함, 최근 14일)이 있을 때만 세 재생목록 RSS(각 15건)를 읽어 `ytType: 'short' | 'live' | 'video'` 를 남긴다. 404·503 등은 건너뛰고, 백필 뒤에는 새 영상이 올라온 채널만 3요청이 더 든다.
+  - 이번 백필 — 32개 채널 1,121건(`short` 362 · `live` 466 · `video` 293)에 `ytType` 추가. 채널별 최신 기본 RSS 15건 495건 중 494건 채움(남은 1건은 아직 재생목록에 안 들어온 신규 업로드).
+  - 앱 — `src/services/channel-model.js` `isShort()` 가 `ytType` 을 최우선으로 본다(UUSH 만 쇼츠, UULV·UULF 는 쇼츠 아님). `ytType` 이 없는 과거 영상만 기존 `isShort` 필드·`#short` 제목·60초 이하 휴리스틱으로 폴백. `ytTypeOf()`·`isLiveArchive()` 추가, `isClip()`(切り抜き 제목 규칙)은 그대로. `tags.js` 朝活 판정도 `isShort()` 분류기를 쓴다.
+  - 실데이터 변화 — `ytType` 이 붙은 1,121건 중 `isShort` 판정이 바뀐 건 25건(→쇼츠 19: 1분이 넘는 공식 쇼츠·歌ってみた 쇼츠 등 / →쇼츠 아님 6: 0:40 Prologue Film·0:18 Trailer 등 UULF).
+- **테스트** — `scripts/test_fetch_rss.py` 59건(UUMO mengen · ytType), `scripts/test-short-field.mjs` 43건, `scripts/test-tags.mjs` 220건. `npm run lint`·`npm test`·`npm run build` 통과.
+- **버전** — `v2.3.0`.

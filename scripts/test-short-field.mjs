@@ -31,7 +31,7 @@ globalThis.localStorage = {
 };
 globalThis.fetch = () => Promise.resolve({ ok: false, json: () => Promise.resolve(null), status: 404 });
 
-const { isShortOrClip, isShort, isClip } = await import('../src/services/channel-model.js');
+const { isShortOrClip, isShort, isClip, ytTypeOf, isLiveArchive } = await import('../src/services/channel-model.js');
 
 let pass = 0;
 const fail = [];
@@ -95,6 +95,33 @@ ok(isClip({ title: '【甲斐田晴切抜き】まとめ' }) === true, '5-3 切�
 ok(isClip({ title: 'きりぬき ハイライト' }) === true, '5-4 きりぬき → 클립');
 ok(isClip({ title: '【長期】雑談' }) === false, '5-5 일반 방송은 클립 아님');
 ok(isClip({ title: '【演奏切り抜き】弾き語り Full', duration: '3:20' }) === false, '5-6 演奏切り抜き 65초 초과는 클립 아님');
+
+/* ── 6. YouTube 공식 유형 ytType (UUSH·UULV·UULF) 최우선 ─────── */
+ok(ytTypeOf({ ytType: 'short' }) === 'short' && ytTypeOf({ ytType: 'live' }) === 'live'
+  && ytTypeOf({ ytType: 'video' }) === 'video', '6-1 ytType short/live/video 인식');
+ok(ytTypeOf({ ytType: 'weird' }) === '' && ytTypeOf({}) === '' && ytTypeOf(null) === '', '6-2 모르는 값·없음은 빈 문자열');
+ok(isShort({ ytType: 'short', duration: '2:50', title: '長い쇼츠 #shorts' }) === true,
+  '6-3 공식 UUSH(short) 는 길이 2:50 이어도 쇼츠');
+ok(isShort({ ytType: 'short', duration: '0:40', title: '【MV】ティザー 歌ってみた' }) === true,
+  '6-4 공식 UUSH 는 예외 키워드·제목과 무관하게 쇼츠');
+ok(isShort({ ytType: 'video', duration: '0:45', title: '짧은 일반 영상' }) === false,
+  '6-5 공식 UULF(video) 는 60초 이하라도 쇼츠 아님');
+ok(isShort({ ytType: 'live', duration: '0:40', title: '#short 생방 다시보기' }) === false,
+  '6-6 공식 UULV(live) 는 제목 #short여도 쇼츠 아님');
+ok(isShort({ ytType: 'video', isShort: true, duration: '1:00', title: 'ytType 이 isShort 필드보다 우선' }) === false,
+  '6-7 공식 유형이 isShort 필드보다 우선');
+ok(isShort({ duration: '0:45', title: 'ytType 없는 과거 영상' }) === true,
+  '6-8 ytType 없는 영상은 기존 추정 폴백');
+ok(isShort({ isShort: true, duration: '12:34', title: 'ytType 없는 옛 쇼츠', ytType: '' }) === true,
+  '6-9 ytType 빈 문자열은 없는 것으로 보고 폴백');
+ok(isLiveArchive({ ytType: 'live' }) === true && isLiveArchive({ ytType: 'video' }) === false
+  && isLiveArchive({ ytType: 'short' }) === false && isLiveArchive({}) === false, '6-10 isLiveArchive 는 UULV 만');
+ok(isClip({ ytType: 'short', title: '【切り抜き】쇼츠 클립' }) === true
+  && isClip({ ytType: 'video', title: '【切り抜き】클립' }) === true
+  && isClip({ ytType: 'live', title: '【切り抜き】' }) === true,
+  '6-11 클립(切り抜き) 판별은 기존 제목 규칙 그대로');
+ok(isShortOrClip({ ytType: 'video', duration: '0:45', title: '짧은 일반 영상' }) === false,
+  '6-12 쇼츠/클립 끄기 필터에도 공식 유형 반영');
 
 if (fail.length) {
   console.error(`\n쇼츠 필드 테스트 실패 ${fail.length}건 / 통과 ${pass}건`);
