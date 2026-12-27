@@ -1,44 +1,5 @@
 [
   {
-    "id": "sched_20261227_0130_kanato",
-    "ch": "kanato",
-    "targets": [
-      "kanato"
-    ],
-    "date": "2026-12-27",
-    "time": "01:30",
-    "title": "24시간 라디오 릴레이 【H&K 미드나이트 레디오】",
-    "summary": "01:30~02:30 카나토 × 와타라이 히바리",
-    "thumb": "./data/assets/radio-24h-2026.jpg",
-    "matchKeywords": [
-      "라디오",
-      "ラジオ",
-      "H&K",
-      "24時間"
-    ],
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261227_0230_mana",
-    "ch": "mana",
-    "targets": [
-      "mana"
-    ],
-    "date": "2026-12-27",
-    "time": "02:30",
-    "title": "24시간 라디오 릴레이 【리토와 마나는 떠들고 싶어!】",
-    "summary": "02:30~04:30 마나 × 우사미 리토",
-    "thumb": "./data/assets/radio-24h-2026.jpg",
-    "matchKeywords": [
-      "라디오",
-      "ラジオ",
-      "リト",
-      "マナ",
-      "24時間"
-    ],
-    "isSchedule": true
-  },
-  {
     "id": "sched_20261227_0430_tsubasa",
     "ch": "yt_UCcswLVd6KGBf5mIdzeO83bA",
     "targets": [
@@ -74,28 +35,6 @@
       "呼ばせ"
     ],
     "url": "",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261227_0700_mana_asakatsu",
-    "ch": "mana",
-    "targets": [
-      "mana"
-    ],
-    "date": "2026-12-27",
-    "time": "07:00",
-    "title": "아침방송(잡담)",
-    "summary": "12/27 새벽 2:30~4:30 리토와 '베샤리' 24시간 라디오 릴레이가 끝난 뒤, 평소처럼 아침 7시에 아침방송을 켠다고 12/18 APEX 연습 방송에서 예고했어요. 허리 통증 시절 있었던 '안 좋은 일의 연쇄' 이야기를 그때 하겠다고 아껴 뒀고, 1시간 정도로 짧게 할 수도 있다고 했어요.",
-    "matchKeywords": [
-      "朝活",
-      "アサカツ",
-      "あさかつ",
-      "아사카츠",
-      "雑談"
-    ],
-    "url": "https://www.youtube.com/watch?v=IZicbqra1Sc",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
@@ -195,25 +134,6 @@
       "2026年のトレンド"
     ],
     "url": "https://www.youtube.com/watch?v=wh3hVSeKON0",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261227_2000_facs_it_takes_two",
-    "ch": "facs",
-    "targets": [
-      "facs"
-    ],
-    "date": "2026-12-27",
-    "time": "20:00",
-    "title": "It Takes Two",
-    "summary": "공식 주간 편성표(12/27~1/2, @poyo_4_23 이미지) 기준 — 12/27(일) 20:00~ 「It Takes Two」.",
-    "matchKeywords": [
-      "It Takes Two",
-      "잇 테이크 투"
-    ],
-    "url": "",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
@@ -360,25 +280,6 @@
       "회고"
     ],
     "url": "https://www.youtube.com/watch?v=XmmJO1lDb30",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261227_night_mana",
-    "ch": "mana",
-    "targets": [
-      "mana"
-    ],
-    "date": "2026-12-27",
-    "time": "밤",
-    "title": "밤 방송 (내용·시간 미정)",
-    "summary": "12/25 크리스파 방송에서 12/27 새벽 라디오와 아침 방송에 이어 밤에도 방송하겠다고 예고했어요. 시간과 내용은 말하지 않았어요.",
-    "matchKeywords": [
-      "雑談",
-      "밤 방송"
-    ],
-    "url": "https://www.youtube.com/watch?v=IPewBMjGiK0",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
