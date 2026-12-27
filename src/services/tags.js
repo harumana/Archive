@@ -105,6 +105,10 @@ let SERIES_JUNK_NORM = new Set();
    앞 `#`·👑 같은 기호와 전각/반각(NFKC), 영문 대소문자 차이는 같은 키로 본다. */
 let SERIES_ALIAS = new Map();
 
+/* 채널 한정 시리즈 별칭 — tag-rules.json `channelSeriesAlias`(채널 → { 변형 → 표시 이름 }).
+   예: RhyZyGy 의 `【アフタートーク】` 는 같은 달 `【CONCERT】` 정기 연주회의 2부라 같은 시리즈로 묶는다. */
+let CH_SERIES_ALIAS = new Map();
+
 function seriesAliasKey(s){
     return String(s || '').normalize('NFKC').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim().toLowerCase();
   }
@@ -112,6 +116,12 @@ function seriesAliasKey(s){
 function applySeriesAlias(k){
     if (!k || !SERIES_ALIAS.size) return k;
     return SERIES_ALIAS.get(seriesAliasKey(k)) || k;
+  }
+
+function applyChannelSeriesAlias(ch, k){
+    if (!ch || !k || !CH_SERIES_ALIAS.size) return '';
+    const m = CH_SERIES_ALIAS.get(ch);
+    return (m && m.get(seriesAliasKey(k))) || '';
   }
 
 export async function loadTagRules(){
@@ -134,6 +144,10 @@ export async function loadTagRules(){
       if (Array.isArray(d.seriesJunk)) SERIES_JUNK_NORM = new Set(d.seriesJunk.map(normTagKey));
       if (d.seriesAlias && typeof d.seriesAlias === 'object') {
         SERIES_ALIAS = new Map(Object.entries(d.seriesAlias).map(([k, v]) => [seriesAliasKey(k), v]));
+      }
+      if (d.channelSeriesAlias && typeof d.channelSeriesAlias === 'object') {
+        CH_SERIES_ALIAS = new Map(Object.entries(d.channelSeriesAlias).map(([ch, map]) =>
+          [ch, new Map(Object.entries(map || {}).map(([k, v]) => [seriesAliasKey(k), v]))]));
       }
       if (typeof seriesFreqCache !== 'undefined') seriesFreqCache = { n: -1, map: {} };
       autoTagCache.clear();
@@ -361,7 +375,8 @@ export function tagEditBoxHtml(it, tags, isMine){
   }
 
 export function extractSeriesKey(it){
-    return applySeriesAlias(extractSeriesKeyRaw(it));
+    const raw = extractSeriesKeyRaw(it);
+    return applyChannelSeriesAlias(it && it.ch, raw) || applySeriesAlias(raw);
   }
 
 function extractSeriesKeyRaw(it){

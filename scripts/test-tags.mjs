@@ -354,6 +354,27 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   ok(shortClip.includes('클립'), '40초 切り抜き → 클립 태그', JSON.stringify(shortClip));
 }
 
+/* ── RhyZyGy 정기연주회 — 본편/애프터토크 표기와 시리즈 묶임 (12/27, v2.2.96) ── */
+{
+  const RH = JSON.parse(fs.readFileSync(new URL('../data/channels/rhyzygy.json', import.meta.url), 'utf8'));
+  const GUEST = JSON.parse(fs.readFileSync(new URL('../data/guests/taiga.json', import.meta.url), 'utf8'));
+  const rhOf = id => (RH.items || []).find(it => it.id === id);
+  const MAIN = ['bdXdDxOejBI', 'rzWO1khYWks', 'r2ILyoOmbqs', 'SAgFKJ7HhX0'];
+  const AFTER = ['Ec5xeSjpJ6E', '9Nd57JzWcBM', 'Ot-iPZQesV8', 'nISVE-pJzHs'];
+  MAIN.forEach(id => ok(String((rhOf(id) || {}).koTitle || '').startsWith('[연주회] '), `rhyzygy ${id} koTitle [연주회]`, JSON.stringify(rhOf(id) && rhOf(id).koTitle)));
+  AFTER.forEach(id => ok(String((rhOf(id) || {}).koTitle || '').startsWith('[애프터토크] '), `rhyzygy ${id} koTitle [애프터토크]`, JSON.stringify(rhOf(id) && rhOf(id).koTitle)));
+  [...MAIN, ...AFTER].forEach(id => {
+    const it = rhOf(id), g = (GUEST.items || []).find(x => x.id === id);
+    if (g) ok(g.koTitle === it.koTitle, `taiga 게스트 사본 ${id} koTitle 일치`);
+  });
+  ok(extractSeriesKey(rhOf('Ec5xeSjpJ6E')) === 'CONCERT', 'rhyzygy 【アフタートーク】 → CONCERT 시리즈', extractSeriesKey(rhOf('Ec5xeSjpJ6E')));
+  ok(extractSeriesKey(rhOf('bdXdDxOejBI')) === 'CONCERT', 'rhyzygy 【CONCERT】 → CONCERT 시리즈');
+  ok(extractSeriesKey(rhOf('nISVE-pJzHs')) === 'CONCERT', 'rhyzygy 12/18 애프터토크 → CONCERT 시리즈');
+  ok(extractSeriesKey({ ch: 'collab', title: '【アフタートーク】3D舞台「カタシロReflect」' }) === 'アフタートーク', '다른 채널 【アフタートーク】 는 별도 시리즈 유지');
+  const SUM = JSON.parse(fs.readFileSync(new URL('../data/summaries/nISVE-pJzHs.json', import.meta.url), 'utf8'));
+  ok(String(SUM.koTitle || '').startsWith('[애프터토크] '), 'nISVE 공용 요약 koTitle [애프터토크]', SUM.koTitle);
+}
+
 if (fail.length) {
   console.error(`태그 테스트 실패 ${fail.length}건`);
   fail.forEach(f => console.error('  ✗ ' + f));
