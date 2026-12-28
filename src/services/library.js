@@ -60,6 +60,11 @@ export function isPrivateItem(it){
     return !!(it && it.private === true);
   }
 
+/** `calOnly` — 캘린더 calEmoji 배지로만 보이는 항목(스크랩 목록·검색·개수에서는 숨김). */
+export function isCalOnlyItem(it){
+    return !!(it && it.calOnly === true);
+  }
+
 const PRIV_LOCK_SVG = '<svg class="priv-lock" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.3" y="5.3" width="7.4" height="5.1" rx="1.1"/><path d="M4 5.3V3.7a2 2 0 0 1 4 0v1.6"/></svg>';
 
 /** 우상단 미니 뱃지 — 작은 단색 선 자물쇠 + '비공개' (시안 C). */

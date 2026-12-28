@@ -15,7 +15,7 @@ import { openAddForm } from './forms.js';
 import { gotoTodayInCalendar } from './layout.js';
 import { dayHasMemo, isMemoMode, layoutScrapMasonry, memoEntriesViewed } from './scrap.js';
 import { chLabel, channelTextName, coverOf, isChannelOn, tabName, watchUnitIds } from '../services/channel-model.js';
-import { allItems, findItemById, getMemo, hasRealThumb, isPrivateItem, isSchedFallbackThumb, isStar, isWatched, memoShotsOf, privateBadgeHtml, schedColorOf, scrapColorOf, thumbSrc, toggleWatched } from '../services/library.js';
+import { allItems, findItemById, getMemo, hasRealThumb, isCalOnlyItem, isPrivateItem, isSchedFallbackThumb, isStar, isWatched, memoShotsOf, privateBadgeHtml, schedColorOf, scrapColorOf, thumbSrc, toggleWatched } from '../services/library.js';
 import { hasSummary, itemTitle } from '../services/summaries.js';
 import { requestRender, requestZoom } from '../core/bus.js';
 import { FAC2RS_CH_ID, fac2rsBadgeHtml, fac2rsMembersIn, fac2rsMembersOfItem } from '../core/fac2rs.js';
@@ -161,11 +161,23 @@ export function renderCalendar(items){
     const [y, m] = S.curMonth.split('-').map(Number);
     monthLabelEl.textContent = `${y}.${pad2(m)}`;
 
+    /* calOnly — 캘린더 calEmoji 배지로만 보이는 항목. 그날의 사진·개수·제목·목록에는 넣지 않고
+       emojiByDay(calOnlyByDay)로만 모은다. 일반 항목의 calEmoji 가 우선한다. */
     const byDay = {};
-    items.forEach(it => {
-      if (!it.date || !it.date.startsWith(S.curMonth)) return;
+    const emojiByDay = {};
+    const calOnlyByDay = {};
+    const dayItems = [];
+    (Array.isArray(items) ? items : []).forEach(it => {
+      if (!it || !it.date || !it.date.startsWith(S.curMonth)) return;
       const d = Number(it.date.slice(8, 10));
+      const hasEmoji = typeof it.calEmoji === 'string' && !!it.calEmoji.trim();
+      if (isCalOnlyItem(it)) {
+        if (hasEmoji) (calOnlyByDay[d] = calOnlyByDay[d] || []).push(it);
+        return;
+      }
       (byDay[d] = byDay[d] || []).push(it);
+      dayItems.push(it);
+      if (hasEmoji) (emojiByDay[d] = emojiByDay[d] || []).push(it);
     });
 
     const firstDow = new Date(y, m - 1, 1).getDay();
@@ -256,7 +268,7 @@ export function renderCalendar(items){
         const shortTitle = String(itemTitle(list[0]) || '').trim();
         if (shortTitle) html += `<div class="day-title">${esc(shortTitle)}</div>`;
       }
-      const calEmojiItem = list.find(x => x && typeof x.calEmoji === 'string' && x.calEmoji.trim());
+      const calEmojiItem = (emojiByDay[d] || [])[0] || (calOnlyByDay[d] || [])[0];
       if (calEmojiItem) html += `<span class="cal-emoji-mark" aria-hidden="true">${esc(calEmojiItem.calEmoji.trim())}</span>`;
       if (hasMemo) html += `<span class="memo-mark" title="메모 있음"></span>`;
       html += `</div>`;
@@ -270,18 +282,18 @@ export function renderCalendar(items){
         calGridEl.querySelectorAll('.day-cell.sel').forEach(c => c.classList.remove('sel'));
         cell.classList.add('sel');
 
-        if (isMemoMode() && !items.some(x => x.date === S.selectedDay)) {
+        if (isMemoMode() && !dayItems.some(x => x.date === S.selectedDay)) {
           openAddForm(S.selectedDay, null, {kind: 'memo'});
           return;
         }
-        renderDayLives(items);
+        renderDayLives(dayItems);
       });
     });
     if (S.selectedDay) {
       const sel = calGridEl.querySelector(`.day-cell[data-day="${S.selectedDay}"]`);
       if (sel) sel.classList.add('sel');
     }
-    renderDayLives(items);
+    renderDayLives(dayItems);
   }
 
 export function renderGrass(scrap, list){

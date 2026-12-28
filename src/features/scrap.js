@@ -5,7 +5,7 @@
 import { S } from '../core/store.js';
 import { FAC2RS_CH_ID, fac2rsMembersIn } from '../core/fac2rs.js';
 import { isUpcoming, matchItem } from '../services/channel-model.js';
-import { allItems, extractHashtags, getMemo, isStar, isTodo, isWatched } from '../services/library.js';
+import { allItems, extractHashtags, getMemo, isCalOnlyItem, isStar, isTodo, isWatched } from '../services/library.js';
 import { hashtagQuery, hitSearch, searchTermsCached } from '../services/search.js';
 import { hasSummary } from '../services/summaries.js';
 import { tagKeysOf, getTags, itemHasTag } from '../services/tags.js';
@@ -110,6 +110,9 @@ export function memoEntriesViewed(opt){
     /* 팍투르즈 채널 스크랩 — 고른 멤버(뤼에르·로뷔스트)가 제목·본문에 나오는 것만. */
     const facPick = fac2rsPickActive();
     if (facPick) list = list.filter(e => fac2rsMembersIn(e.title, e.note).some(m => m.key === facPick));
+    /* calOnly — 캘린더 calEmoji 배지로만 보이는 항목. 스크랩 목록·검색 결과·개수에서는
+       기본으로 빼고, 캘린더(renderCalendar)에 넘길 때만 includeCalOnly: true 로 포함한다. */
+    if (!o.includeCalOnly) list = list.filter(e => !isCalOnlyItem(e.item));
     return list;
   }
 

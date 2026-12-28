@@ -152,8 +152,10 @@ export function renderAll(){
         renderGrass(true);
         renderMemoList(memoEntriesViewed({prefix: year}), {byMonth: true});
       } else {
+        /* 캘린더에는 calOnly 항목의 calEmoji 배지도 넘기고, 목록·개수에서는 뺀다. */
+        const calItems = memoEntriesViewed({prefix: S.curMonth, includeCalOnly: true}).map(e => e.item);
         const entries = memoEntriesViewed({prefix: S.curMonth});
-        renderCalendar(entries.map(e => e.item));
+        renderCalendar(calItems);
         renderMemoList(entries);
       }
       return;
