@@ -663,3 +663,20 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
   - `#기념` — 상품·캠페인 홍보(`記念グッズ`·`記念ボイス`·`グッズ発売記念`·`発売記念`·`販売開始記念`·`開催記念`·`リリース記念`·`コラボを記念`·`グッズ紹介`·`おすすめ商品`·`福袋`·`大感謝祭`·`キャンペーン`·`フェア` 등)는 뺀다. `誕生日`·`生誕祭`·`周年`·`万人`·`新衣装`·`新ビジュアル`·`お披露目`·`3D`·`anniversary` 같은 진짜 기념 방송은 유지. 실데이터 814건 중 12건 제외(`rtXCJAT6f7M` Oriens福袋 グッズ発売記念, `b9lb7C9MhzU` Google Play 大感謝祭 開催記念, `qERjUcXD4vA` 祝！発売記念 …). 상품 홍보로 뺀 항목은 기본값 `게임` 으로 떨어지지 않게 기본 태그를 붙이지 않는다.
 - **테스트** — `scripts/test-tags.mjs` 429→482건(大会·歌ってみた·기념 오탐 제외 + 실데이터 회귀), `scripts/test-guest-alias.mjs` 56→62건(사용자 별칭 우선·커스텀 미러 별칭·`출연` 접미사 제거), `scripts/test-storage.mjs` 29건 등 `npm test` 전 스위트·`npm run lint`·`npm run build` 통과.
 - **버전** — `v2.3.3`.
+
+## `#ASMR` 오탐 가드 · `#태그` 검색 (v2.3.4)
+
+- **`#ASMR` 오탐 제외 (`src/services/tags.js` `isAsmrNoise`)** — `subTagsOf` 의 `ASMR` 판정에 가드를 추가했다. 다음은 제목에 `asmr`·`バイノーラル`·`耳かき`·`ささやき`·`囁き` 가 있어도 `ASMR` 태그를 달지 않는다.
+  - `isClip(it)` 또는 `isShortItem(it)` — 제목 `切り抜き`·`#shorts`·쇼츠(`duration` 60초 이하, `isShort`·`ytType:'short'`).
+  - 제목에 `PV`(단어 경계) 또는 `ボイス` — 보이스 홍보 PV·보이스 동시시청(`ボイス同時視聴`·`ホワイトデーボイス`·`ASMRボイス`).
+  - `duration` 이 5분 미만인 짧은 편집본 — 쇼츠 예외(문구 `PV` 등)로 `isShort` 이 아니어도 ASMR 本編이 아닌 3분 내외 편집본(예: `これはASMRなのか？`, 3:00)을 뺀다.
+  - **실데이터 31건 → 21건 (오탐 10건 제외)** — 제외: `JOuFwtoAEPI`(切り抜き·0:58)·`jQE4SHlmfN4`(切り抜き)·`Prc1DQ2jeBA`(公式切り抜き·0:20)·`JrRxfmSi_3c`(PV ダークメルヘンASMRボイス 세라프편)·`6UQwxSqoH5Y`(PV 마나편)·`yan7qSwo4p4`(これはASMRなのか？ 3:00 편집본)·`ELTwhSlU9kg`(メン限 ボイス同時視聴)·`ExcC4k99h14`(0:21 쇼츠)·`OsLieG-_djk`(0:12 쇼츠)·`-GcjQFIndcI`(0:48 #shorts).
+  - 유지(21건) — 카나에 바이노럴 13건(`fcoF77gE9Tk`·`tN3CAtBaI4M`·`FFMsbTlvo20`·`jlnUx6Y63sU`·`0U9YkfBFQzQ`·`jPEjNJ1DIWU`·`ZetTLoyH57U`·`i4g67tyzmN4`·`9FPfezKatFo`·`KJDRfj4uIso`·`HemS4kJnX14`·`NLCpXuPOpF8`·`WPgfgwNqU3A`), 하루 초기 2건(`qvoUEzzs0ls`·`A5r4-7USqKg`), 써니 2건(`-2jfdl2UPTQ` highly confidential·`ch5J9QY2VoE` 3DIO ASMR), 유노 강좌(`nofrcYMwHes`), 학생회 본편(`bJOMX7xoXVA`), 이스미 2건(`iWnip3etUvk`·`nDm2bDjXuGs`).
+  - `#ASMR` 가 빠진 항목은 기존 `TALK_SPLIT_TAGS` 규칙대로 다른 기본 태그가 붙는다 — 클립 `JOuFwtoAEPI`·`jQE4SHlmfN4` → `게임`+`클립`, `Prc1DQ2jeBA` → `콜라보`+`클립`, PV 2건 → `잡담`+`콜라보`, `yan7qSwo4p4` → `콜라보`, `ELTwhSlU9kg` → `잡담`+`멘겐`+`동시시청`, `OsLieG-_djk` → `콜라보`+`飯テロ`, 쇼츠 `ExcC4k99h14`·`-GcjQFIndcI` → `게임`.
+- **`#태그` 검색 (`src/services/search.js` `hashtagQuery` · `src/services/tags.js` `itemHasTag` · `src/features/filters.js` `passCommonFilter`)** — 검색어 맨 앞에 `#`(전각 `＃` 포함)를 붙이면 일반 텍스트 검색 대신 **태그 칩(`pickTagFilter`)을 누른 것과 같은 기준**(`getTags(it)` 에 그 태그가 실제로 붙었는지)으로 거른다. `#` 없이 입력한 검색(제목·요약·유의어·곡 읽기)은 기존 그대로다.
+  - `hashtagQuery(q)` — `#`로 시작하면 앞 기호·공백을 뗀 태그 이름, `#`가 없으면 `null`(일반 검색), `#`만 있으면 `''`(방어 — 태그 필터도 일반 검색도 걸지 않고 전체 목록).
+  - `itemHasTag(it, name)` — `getTags(it)` 의 각 태그를 `normTagKey`(소문자·공백·기호·`#` 무시)로 비교한다. 그래서 `#asmr`·`# ASMR `·`#ASMR` 모두 `ASMR` 태그 방송만, `#기념`·`#朝活`·`#멘겐`·`#콜라보` 도 칩 모아보기와 같은 결과다. `#`에는 동의어 확장을 하지 않는다(칩과 같은 정확한 태그).
+  - `passCommonFilter` 에서 태그 검색도 달 구분을 풀고(wide) 현재 채널·종류·쇼츠 숨김 같은 다른 필터는 그대로 쓴다. `S.query` 에 `#태그` 가 있으면 목록 제목은 `태그 모아보기`. 스크랩 목록(`features/scrap.js` → `memoEntriesViewed`)은 그 스크랩의 방송 `getTags` 기준, 시리즈 탭(`features/series.js`)은 그 시리즈 안에 해당 태그 방송이 있는 시리즈를 보여 준다. 달력·잔디(`features/calendar.js` `renderGrass`)는 `passCommonFilter` 를 그대로 써서 같이 적용된다.
+  - 검색 입력창(`app/events.js`)은 기존처럼 입력값을 `S.query` 로 넘기고, `#태그` 검색도 전체 채널 로딩(`ensureAll`)을 탄다.
+- **테스트** — `scripts/test-tags.mjs` 482→543건(`#ASMR` 가드 합성·실데이터 10건 제외/21건 유지/다른 기본 태그 유지, `hashtagQuery`·`itemHasTag`·`passCommonFilter` 의 `#ASMR`·`#asmr`·`#기념`·`#朝活`·`#멘겐`·`#콜라보`·`#`만·공백 변형), `scripts/test-search.mjs` 98→102건(`hashtagQuery` 파싱). `npm run lint`·`npm test`·`npm run build` 통과.
+- **버전** — `v2.3.4`.
