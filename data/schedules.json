@@ -287,26 +287,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261228_mana_mengen",
-    "ch": "mana",
-    "targets": [
-      "mana"
-    ],
-    "date": "2026-12-28",
-    "time": "미정",
-    "title": "멤버십 한정 방송 (예고)",
-    "summary": "12/27 Leaf it Alone 방송에서 12/28 멤버십 한정 방송을 예고했어요. 시간은 말하지 않았어요. 해넘이 방송은 가능하면 하고 싶지만 미정이라고 했어요.",
-    "matchKeywords": [
-      "メン限",
-      "멤버십",
-      "멘겐"
-    ],
-    "url": "https://www.youtube.com/watch?v=BNlBqJuqbqg",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20270101_1730_abema_nijisanji_newyear",
     "ch": "saikiittetsu",
     "targets": [
