@@ -13,7 +13,7 @@ import { safeImgUrl } from '../core/utils/url.js';
 import { openDetail } from './detail.js';
 import { chLabel, isUpcoming } from '../services/channel-model.js';
 import { extractHashtags, findItemById, getMemo, isPrivateItem, isStar, isTodo, isWatched, privateBadgeHtml, scrapColorOf, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
-import { ensurePublicSummary, hasPublicSummary, hasSummary, itemTitle, summaryText } from '../services/summaries.js';
+import { ensurePublicSummary, extractReplayUrl, hasPublicSummary, hasSummary, itemTitle, summaryPreviewText, summaryText } from '../services/summaries.js';
 import { cardTagBadgesHtml, getTags } from '../services/tags.js';
 import { hashtagQuery } from '../services/search.js';
 import { pickTagFilter } from './filters.js';
@@ -46,7 +46,7 @@ export function epCardHtml(it, opt){
     const star = isStar(it.id);
     const memo = getMemo(it.id);
     const hasSum = hasSummary(it);
-    const sum = summaryText(it);
+    const sum = summaryPreviewText(it);
     const upcoming = isUpcoming(it);
     const tags = getTags(it);
     const priv = isPrivateItem(it);
@@ -134,11 +134,14 @@ function hydratePublicCards(items){
           const shown = stripCardCreditTitle(stripScrapTitlePrefix(rec.koTitle, it));
           if (tEl.textContent !== shown) tEl.textContent = shown;
         }
-        if (rec.text && !meta.querySelector('.ep-memo') && !meta.querySelector('.ep-sum')) {
-          const sumEl = document.createElement('div');
-          sumEl.className = 'ep-sum';
-          sumEl.textContent = rec.text;
-          meta.appendChild(sumEl);
+        if (!meta.querySelector('.ep-memo') && !meta.querySelector('.ep-sum')) {
+          const preview = extractReplayUrl(rec.text).text;
+          if (preview) {
+            const sumEl = document.createElement('div');
+            sumEl.className = 'ep-sum';
+            sumEl.textContent = preview;
+            meta.appendChild(sumEl);
+          }
         }
         return null;
       }).then(next);

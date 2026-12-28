@@ -28,7 +28,7 @@ globalThis.localStorage = {
 };
 globalThis.fetch = () => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve(null) });
 
-const { loadSummaries, summaryText, hasSummary, hasPublicSummary, loadPublicSummaryIndex, ensurePublicSummary, publicSummaryRec, itemTitle } = await import('../src/services/summaries.js');
+const { loadSummaries, summaryText, summaryPreviewText, hasSummary, hasPublicSummary, loadPublicSummaryIndex, ensurePublicSummary, publicSummaryRec, itemTitle } = await import('../src/services/summaries.js');
 const { summarySectionHtml } = await import('../src/features/summary.js');
 const { S } = await import('../src/core/store.js');
 const { quoteEdgeColors } = await import('../src/core/utils/color.js');
@@ -161,7 +161,7 @@ ok(lq.includes(`--q-edge:${facEdge.light};--q-edge-dark:${facEdge.dark}`), 'it.q
 ok(lq.includes('<div class="q-ja">「テスト」</div><div class="q-ko">테스트</div>'), '문자열 어록이 원문·번역으로 나뉨');
 
 /* 요약 본문 https URL → 탭 가능한 링크 (나머지 문자는 전부 이스케이프 유지) */
-const linkSum = '[멘겐 재생] https://www.dailymotion.com/video/k4rH3ZfxQwoF5oO7YOq\n[한줄 요약] 테스트 <img src=x onerror=alert(1)> 본문';
+const linkSum = '[한줄 요약] 테스트 <img src=x onerror=alert(1)> 본문\n자세히 https://www.dailymotion.com/video/k4rH3ZfxQwoF5oO7YOq';
 LS.set('summary_ytLink11111', JSON.stringify({ text: linkSum, updatedAt: '2026-12-28T20:00:00+09:00', source: 'pickle' }));
 loadSummaries();
 const lhSum = summarySectionHtml({ id: 'ytLink11111', ch: 'facs', date: '2026-12-25', title: '링크' });
@@ -176,6 +176,43 @@ const phSum = summarySectionHtml({ id: 'ytLink22222', ch: 'facs', date: '2026-12
 ok(phSum.includes('>https://example.com/a</a>. '), 'URL 끝 문장부호는 링크 밖으로 뺌');
 ok(phSum.includes('href="https://example.com/b?x=1&amp;y=2"') && phSum.includes('</a>) 끝'), '괄호·&amp; 처리와 링크 뒤 닫는 괄호 유지');
 ok((phSum.match(/<a /g) || []).length === 2, 'javascript: 스킴은 linkify 안 함', String((phSum.match(/<a /g) || []).length));
+
+/* 멘겐 다시 보기 알약 버튼 — 맨 위 `[멘겐 재생] <url>` / `[다시 보기] <url>` 줄을
+   헤더 우측 알약으로 빼고 본문·목록 미리보기에서는 숨긴다. */
+const mengSum = '[멘겐 재생] https://www.dailymotion.com/video/k28K3uc9fD6WR1O801I\n[한줄 요약] 크리스마스 미니 노래 방송.\n[상세 내용]\n• 첫 곡.';
+LS.set('summary_ytMeng11111', JSON.stringify({ text: mengSum, updatedAt: '2026-12-28T20:00:00+09:00', source: 'pickle' }));
+loadSummaries();
+const mengIt = { id: 'ytMeng11111', ch: 'reo', date: '2026-12-25', title: '멘겐' };
+const mengHtml = summarySectionHtml(mengIt);
+const mengView = mengHtml.split('id="sumEditBox"')[0];
+ok(mengHtml.includes('<a class="sum-replay-pill" href="https://www.dailymotion.com/video/k28K3uc9fD6WR1O801I" target="_blank" rel="noopener noreferrer"'), '멘겐 재생 URL 을 헤더 알약 버튼으로 (새 탭·noopener noreferrer)', '');
+ok(mengHtml.includes('sum-replay-pill') && mengHtml.includes('<svg') && mengHtml.includes('<span>다시 보기</span>'), '알약 버튼은 단색 SVG 삼각형 + 다시 보기 라벨');
+const mengBody = (mengHtml.match(/<p class="sum-text">([\s\S]*?)<\/p>/) || [])[1] || '';
+ok(mengBody.startsWith('[한줄 요약] 크리스마스 미니 노래 방송.') && !mengBody.includes('dailymotion') && !mengBody.includes('[멘겐 재생]'), '요약 본문 첫 줄이 재생 줄이 아닌 [한줄 요약] 부터', mengBody.slice(0, 60));
+ok((mengView.match(/dailymotion\.com/g) || []).length === 1, '재생 URL 은 알약 href 한 곳에만 남음', String((mengView.match(/dailymotion\.com/g) || []).length));
+ok(mengHtml.includes('[멘겐 재생] https://www.dailymotion.com/video/k28K3uc9fD6WR1O801I'), '편집창 원문에는 재생 줄이 그대로 남음');
+ok(summaryPreviewText(mengIt) === '[한줄 요약] 크리스마스 미니 노래 방송.\n[상세 내용]\n• 첫 곡.', '목록 미리보기 텍스트에서도 재생 줄 숨김', JSON.stringify(summaryPreviewText(mengIt)));
+
+LS.set('summary_ytMeng22222', JSON.stringify({ text: '[다시 보기] https://example.com/replay?a=1&b=2\n본문만', updatedAt: '2026-12-28T20:00:00+09:00', source: 'paste' }));
+loadSummaries();
+const replayAltHtml = summarySectionHtml({ id: 'ytMeng22222', ch: 'facs', date: '2026-12-25', title: '다시 보기' });
+ok(replayAltHtml.includes('class="sum-replay-pill" href="https://example.com/replay?a=1&amp;b=2" target="_blank" rel="noopener noreferrer"'), '[다시 보기] 형식도 알약 버튼으로, URL & 이스케이프');
+ok(replayAltHtml.includes('<p class="sum-text">본문만</p>') && !replayAltHtml.split('id="sumEditBox"')[0].includes('[다시 보기]'), '[다시 보기] 줄을 지우고 본문만 표시');
+
+LS.set('summary_ytMeng33333', JSON.stringify({ text: '[멘겐 재생] javascript:alert(1)\n본문', updatedAt: '2026-12-28T20:00:00+09:00', source: 'paste' }));
+loadSummaries();
+const badSchemeHtml = summarySectionHtml({ id: 'ytMeng33333', ch: 'facs', date: '2026-12-25', title: '비정상 스킴' });
+ok(!badSchemeHtml.includes('sum-replay-pill'), 'javascript: 스킴은 알약 버튼을 만들지 않음');
+ok(badSchemeHtml.includes('[멘겐 재생] javascript:alert(1)') && !badSchemeHtml.includes('href="javascript:'), '비정상 스킴 줄은 추출하지 않고 평문 유지');
+
+LS.set('summary_ytMeng44444', JSON.stringify({ text: '[한줄 요약] 본문\n[멘겐 재생] https://www.dailymotion.com/video/mid', updatedAt: '2026-12-28T20:00:00+09:00', source: 'paste' }));
+loadSummaries();
+const midReplayHtml = summarySectionHtml({ id: 'ytMeng44444', ch: 'facs', date: '2026-12-25', title: '중간 줄' });
+ok(!midReplayHtml.includes('sum-replay-pill') && midReplayHtml.includes('[한줄 요약] 본문'), '맨 위가 아닌 재생 줄은 알약으로 빼지 않음');
+
+const plainNoReplayHtml = summarySectionHtml({ id: 'ytPlainNoReplay', ch: 'facs', date: '2026-12-25', title: '일반', summary: '[한줄 요약] 일반 요약' });
+ok(!plainNoReplayHtml.includes('sum-replay-pill') && plainNoReplayHtml.includes('일반 요약'), '재생 URL 없는 일반 요약은 그대로·알약 버튼 없음');
+ok(plainNoReplayHtml.includes('class="sum-tool primary" id="sumEditBtn">요약 편집</button>') && plainNoReplayHtml.includes('sum-tools'), '기존 헤더 도구는 그대로');
 
 if (fail.length) {
   console.error(`요약 테스트 실패 ${fail.length}건`);

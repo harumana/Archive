@@ -4,6 +4,7 @@
  */
 
 import { S } from '../core/store.js';
+import { safeUrl } from '../core/utils/url.js';
 import { scheduleSync } from './drive.js';
 import { store } from '../core/storage.js';
 
@@ -129,6 +130,34 @@ export function summaryText(it){
     // 일정(예고·직접 추가)의 it.summary 는 일정 메모라서 방송 요약으로 쓰지 않는다.
     return (it.isSchedule || it.isCustom) ? '' : (it.summary || '');
   }
+
+/* 멘겐 요약 맨 위의 `[멘겐 재생] <url>` / `[다시 보기] <url>` 재생 줄.
+   https 로 안전한 URL 일 때만 헤더 알약 버튼으로 빼고, 본문·목록 미리보기에서는
+   그 줄을 지운 텍스트를 쓴다. 저장된 원문(text)은 그대로 둔다. */
+const REPLAY_LINE_RE = /^\s*\[\s*(?:멘겐\s*재생|다시\s*보기)\s*\]\s*(\S+)\s*$/;
+
+export function extractReplayUrl(raw){
+    const src = String(raw == null ? '' : raw).replace(/\r\n?/g, '\n');
+    if (!src.trim()) return {url: '', text: src};
+    const lines = src.split('\n');
+    let head = 0;
+    while (head < lines.length && !lines[head].trim()) head++;
+    const m = head < lines.length ? lines[head].match(REPLAY_LINE_RE) : null;
+    if (m) {
+      const href = safeUrl(m[1]);
+      if (href && /^https:\/\//i.test(href)) {
+        lines.splice(head, 1);
+        while (head < lines.length && !lines[head].trim()) lines.splice(head, 1);
+        return {url: href, text: lines.join('\n')};
+      }
+    }
+    return {url: '', text: src};
+}
+
+/* 목록 카드 미리보기용 — 재생 줄을 뺀 요약 텍스트. */
+export function summaryPreviewText(it){
+    return extractReplayUrl(summaryText(it)).text;
+}
 
 /* 요약이 있는지 — 초록 점·`요약` 배지·`요약만` 필터는 본문을 받기 전에도
    공용 인덱스의 id 로 알 수 있어야 한다. */

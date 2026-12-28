@@ -698,3 +698,12 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
   - 어록 박스(`.q-item`)·목록 미리보기 등 다른 곳은 그대로 평문이다.
 - **테스트** — `scripts/test-summary.mjs` 42→49건(본문 데일리모션 URL anchor 변환, HTML 태그 이스케이프 유지, `target=_blank`·`rel=noopener noreferrer`, 끝 문장부호·괄호 처리, `&amp;`, `javascript:` 미변환). `npm run lint`·`npm test`·`npm run build` 통과.
 - **버전** — `v2.3.6`.
+
+## 멘겐 다시 보기 알약 버튼 (v2.3.7)
+
+- **요약 헤더 우측 알약 버튼 `▶ 다시 보기` (`src/services/summaries.js` `extractReplayUrl` · `src/features/summary.js` · `src/features/list.js` · `src/styles/panels.css`)** — 멘겐 요약 본문 맨 위의 `[멘겐 재생] https://…` / `[다시 보기] https://…` 줄을 본문 표시와 목록 카드 미리보기(`.ep-sum`)에서 숨기고, 요약 섹션 헤더(`.sum-head`) 우측에 얇은 투명 서피스 알약 버튼(`a.sum-replay-pill`, 단색 SVG 재생 삼각형 + `다시 보기`) 하나로 뺀다. 탭하면 새 탭(`target="_blank" rel="noopener noreferrer"`)으로 열린다.
+  - `extractReplayUrl(raw)` — 맨 위 첫 줄(앞 빈 줄 허용)이 그 형식이고 URL 이 `safeUrl()` 을 통과하는 `https://` 일 때만 `{url, text}` 로 분리한다. `javascript:`·`http://` 등은 추출하지 않아 알약 버튼도 본문 삭제도 일어나지 않는다. 저장된 원문(`text`)과 편집 칸은 그대로 두어 다시 저장해도 재생 줄이 남는다.
+  - 목록 미리보기는 `summaryPreviewText(it)`·공용 요약 카드 보강 시 `extractReplayUrl(rec.text).text` 로 같은 규칙을 쓴다. 재생 URL 이 없는 일반 요약에는 버튼이 붙지 않는다. v2.3.6 의 일반 `https://` URL 자동 링크화(`linkifySummaryText`)는 그대로다.
+  - 알약은 테두리 없이 `color-mix(in srgb, var(--ink) 6%, transparent)` 서피스, 높이 32px, 라이트·다크 모드 변수 그대로. 좁은 화면에서 헤더가 줄바꿈되면 `.sum-tools` 가 우측 정렬을 유지한다.
+- **테스트** — `scripts/test-summary.mjs` 49→62건(`[멘겐 재생]` 추출·본문 숨김·목록 미리보기 숨김·`href` 한 곳에만 URL 잔존, `[다시 보기]` 형식·`&` 이스케이프, `javascript:` 스킴 무시, 맨 위가 아닌 줄 미추출, 일반 요약 무영향·기존 도구 유지). `npm run lint`·`npm test`·`npm run build` 통과.
+- **버전** — `v2.3.7`.

@@ -2,13 +2,13 @@
  * Detail-sheet summary body: quote rendering, colour placement, and section HTML.
  */
 
-import { PLUS_SVG, REQ_SVG } from '../core/icons.js';
+import { PLAY_SVG, PLUS_SVG, REQ_SVG } from '../core/icons.js';
 import { quoteEdgeColors, splitQuotePair } from '../core/utils/color.js';
 import { esc } from '../core/utils/format.js';
 import { KANA_RE } from '../core/utils/text.js';
 import { safeUrl } from '../core/utils/url.js';
 import { chObj } from '../services/channel-model.js';
-import { hasPublicSummary, publicSummaryRec, summaryRec, summaryText } from '../services/summaries.js';
+import { extractReplayUrl, hasPublicSummary, publicSummaryRec, summaryRec, summaryText } from '../services/summaries.js';
 
 /* Shared summaries put quotes under `[어록·하이라이트]` / `[어록]` / `[명언]`
    headings as `• "..."` bullets (or plain quoted lines); older records keep
@@ -151,19 +151,25 @@ export function summarySectionHtml(it){
     const rec = summaryRec(it.id);
     const pub = !rec ? publicSummaryRec(it.id) : null;
     const sum = summaryText(it);
+    const replay = extractReplayUrl(sum);
+    const sumBody = replay.text;
     const hasOrigSum = !it.isSchedule && !it.isCustom && !!it.summary;
     const rich = !rec && !pub && it.status === 'done';
     const pending = !sum && !rec && !pub && !it.isSchedule && hasPublicSummary(it.id);
     const shownRec = rec || pub;
+    const replayPill = replay.url
+      ? `<a class="sum-replay-pill" href="${esc(replay.url)}" target="_blank" rel="noopener noreferrer" aria-label="멘겐 다시 보기 (새 탭)">${PLAY_SVG}<span>다시 보기</span></a>`
+      : '';
 
     let h = `<div class="note-box sum-box" id="sumBox">` +
       `<div class="sum-head"><span class="sum-label">방송 요약</span><span class="sum-tools">` +
       (it.ph ? '' : `<button type="button" class="sum-tool" id="pickleBtn" title="피클에게 이 방송 요약을 부탁하는 글을 복사">${REQ_SVG}<span>요청 복사</span></button>`) +
       `<button type="button" class="sum-tool primary" id="sumEditBtn">${sum ? '요약 편집' : `${PLUS_SVG}<span>요약 입력</span>`}</button>` +
+      replayPill +
       `</span></div>`;
     const color = chObj(it).color;
-    const body = sum ? summaryBodyHtml(sum, color) : '';
-    if (sum) h += body;
+    const body = sumBody ? summaryBodyHtml(sumBody, color) : '';
+    if (body) h += body;
     else if (pending) h += `<p class="sum-empty">공용 요약을 불러오는 중…</p>`;
     if (rich && it.bullets && it.bullets.length) h += `<ul class="note-list">` + it.bullets.map(b => `<li>${esc(b)}</li>`).join('') + `</ul>`;
     const edge = quoteEdgeColors(color);
