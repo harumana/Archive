@@ -256,6 +256,8 @@ export function renderCalendar(items){
         const shortTitle = String(itemTitle(list[0]) || '').trim();
         if (shortTitle) html += `<div class="day-title">${esc(shortTitle)}</div>`;
       }
+      const calEmojiItem = list.find(x => x && typeof x.calEmoji === 'string' && x.calEmoji.trim());
+      if (calEmojiItem) html += `<span class="cal-emoji-mark" aria-hidden="true">${esc(calEmojiItem.calEmoji.trim())}</span>`;
       if (hasMemo) html += `<span class="memo-mark" title="메모 있음"></span>`;
       html += `</div>`;
     }
