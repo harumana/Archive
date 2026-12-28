@@ -296,6 +296,7 @@ main.wrap > section{min-width:0;max-width:100%}
   position:relative;z-index:2;margin-top:auto;font-size:10px;line-height:1;
 }
 .thumb-stack{position:absolute;inset:0;overflow:hidden}
+.cal-emoji-mark{position:absolute;left:3px;bottom:3px;z-index:3;font-size:11px;line-height:1;padding:2px 3px;border-radius:999px;background:rgba(0,0,0,.55);pointer-events:none}
 .thumb-stack::after{
   content:"";position:absolute;inset:0 0 auto 0;height:44%;
   background:linear-gradient(rgba(0,0,0,.55),transparent);pointer-events:none;
