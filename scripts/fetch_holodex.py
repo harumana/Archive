@@ -472,6 +472,18 @@ def unit_members(channels):
     return members
 
 
+def detect_title_name_pids(title):
+    """제목에 개인 이름이 직접 적힌 라이버 pid 집합 (유닛 이름 전개 없음).
+
+    Holodex mentions·collabs 에 게스트가 안 잡힌 등록 채널 방송을 제목만으로 찾을 때 쓴다.
+    detect_guest_pids 처럼 유닛 이름까지 펼치면 제목 크레딧의 유닛 표기만으로 동료 전원이
+    게스트로 잘못 붙으므로, 여기서는 개인 이름표(TITLE_NAME_KEYWORDS)만 본다.
+    """
+    low = str(title or '').lower()
+    return {pid for pid, words in TITLE_NAME_KEYWORDS.items()
+            if any(w.lower() in low for w in words)}
+
+
 def detect_guest_pids(title, members, desc=''):
     """제목·설명에 나온 라이버·유닛 이름으로 출연자 pid 를 찾는다 (mentions 가 없을 때)."""
     low = str(title or '').lower()
@@ -1005,6 +1017,39 @@ def main():
         })
     print(f'필터 통과 {len(kept)}건 / 제외 {sum(skip.values())}건 :: '
           + ', '.join(f'{k} {n}' for k, n in skip.most_common()))
+
+    # ── 3-0) 제목에 다른 등록 라이버 이름이 직접 적힌 본인 채널 방송 ───────────
+    # Holodex mentions·collabs 에 게스트가 안 잡히면(예: 城瀬いすみ 가 제목에만 있고
+    # 설명·mentions 에는 없는 예정 방송) 그 영상은 reg_guest 에 아예 안 들어와 3-1 이
+    # 놓친다. 채널 항목 제목의 개인 이름표만으로 후보를 보태고, 나머지 안전 필터
+    # (기간·클립·쇼츠·본인 방송 동시 시점)는 3-1 그대로 거친다.
+    for host in PERSONAL_IDS:
+        for vid, item in (host_items.get(host) or {}).items():
+            if not item.get('date') or not item.get('time'):
+                continue
+            title = item.get('title') or ''
+            pids = {p for p in detect_title_name_pids(title)
+                    if p != host and p in PERSONAL_IDS and p in yt_by_pid}
+            if not pids:
+                continue
+            rec = reg_guest.get(vid)
+            if rec is None:
+                start = parse_dt(f"{item['date']}T{item['time']}:00+09:00")
+                if not start:
+                    continue
+                bf = host in backfill_pids
+                if (start.year < (BACKFILL_MIN_YEAR if bf else min_year)
+                        or start > future_cut or (past_cut and not bf and start < past_cut)):
+                    continue
+                rec = reg_guest[vid] = {
+                    'host': host,
+                    'row': {'id': vid, 'title': title, 'type': 'stream',
+                            'status': 'upcoming' if start > now else 'past',
+                            'available_at': start.isoformat(),
+                            'channel': {'id': yt_by_pid.get(host)}},
+                    'pids': set(), 'ment': set(),
+                }
+            rec['pids'] |= pids
 
     # ── 3-1) 등록 채널끼리의 게스트 출연 → 그 채널 항목의 guests 에만 연결 ─────
     # collab.json 에는 넣지 않는다(중복). 채널 파일의 항목에 guests 만 적으면
