@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29T01:20:39+09:00",
+ "updated": "2026-12-29T02:30:50+09:00",
  "channels": [
   {
    "id": "mana",
@@ -394,6 +394,54 @@
    "core": false,
    "avatar": "https://yt3.googleusercontent.com/RTelgPrL0yq5SC7dLu1998L2Uxw6MGVRmuobBWnlvt_eDUMaJ97FDhYpsAA2HVGXNA4dxLYTgw=s176-c-k-c0x00ffffff-no-rj",
    "from": "subs:ogu"
+  },
+  {
+   "id": "nagaokei",
+   "name": "나가오 케이",
+   "ja": "長尾景",
+   "emoji": "📺",
+   "color": "#625DA1",
+   "unit": "",
+   "ytChannelId": "UCXW4MqCQn-jCaxlX-nn-BYg",
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/0lwMTVyM03cDQvQmIe1JQXUE_YSnhsTMG2Q07Hksq9FCuvefNBj-y3yxGUXe_36GDSj2LiFOia8=s176-c-k-c0x00ffffff-no-rj",
+   "from": "subs:jjoo"
+  },
+  {
+   "id": "genzukitojiro",
+   "name": "겐즈키 토지로",
+   "ja": "弦月藤士郎",
+   "emoji": "📺",
+   "color": "#B43246",
+   "unit": "",
+   "ytChannelId": "UCGw7lrT-rVZCWHfdG9Frcgg",
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/h2j_eoHZYMsRr6LetuyZMDXJVnXRKMCCM4gxApJF0g0TjZbjLSCz5pnh-1DCZVRpAiKfyREa=s176-c-k-c0x00ffffff-no-rj",
+   "from": "subs:jjoo"
+  },
+  {
+   "id": "kagamihayato",
+   "name": "카가미 하야토",
+   "ja": "加賀美ハヤト",
+   "emoji": "📺",
+   "color": "#B9ADB9",
+   "unit": "",
+   "ytChannelId": "UCmovZ2th3Sqpd00F5RdeigQ",
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/4uQBqk-Qalhhr1k-oLOWoJyyTRDpCMw1FG1gVBY4LaEXL6UTFm5Txf8sm-mbqpLoPxddVKL80g=s176-c-k-c0x00ffffff-no-rj",
+   "from": "subs:jjoo"
+  },
+  {
+   "id": "fuwaminato",
+   "name": "후와 미나토",
+   "ja": "不破湊",
+   "emoji": "📺",
+   "color": "#BF69F4",
+   "unit": "",
+   "ytChannelId": "UC6wvdADTJ88OfIbJYIpAaDA",
+   "core": false,
+   "avatar": "https://yt3.googleusercontent.com/ytc/AIdro_k17CVzPDI7wtJ4a74xH2zXKK7pGwbmvf_GSRMqjYsmo_U=s176-c-k-c0x00ffffff-no-rj",
+   "from": "subs:jjoo"
   }
  ]
 }
