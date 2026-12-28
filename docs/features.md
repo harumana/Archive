@@ -690,3 +690,11 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **검증** — 23,339건 Before/After 태그 전수 diff에서 바뀐 항목은 위 10건뿐(다른 항목·다른 태그 변화 0건, `동시시청` 131건 그대로). 진짜 기념 본방(`誕生日記念`·`7周年記念歌枠`·`3Dお披露目` 본편·`新衣装お披露目`) 오삭제 0건.
 - **테스트** — `scripts/test-tags.mjs` 537→579건(합성: `#기념` 유지 4·제외 6, `#歌ってみた` 제외 2·유지 4 / 실데이터: `#기념` 제외 8·유지 8, `#歌ってみた` 제외 2·유지 4, Reaction `동시시청` 유지). `npm run lint`·`npm test`·`npm run build` 통과.
 - **버전** — `v2.3.5`.
+
+## 방송 요약 본문 URL 링크 변환 (v2.3.6)
+
+- **요약 본문 `https://` URL 을 탭 가능한 링크로 (`src/features/summary.js` `linkifySummaryText` · `src/styles/panels.css`)** — 상세 시트 요약 본문(`summaryBodyHtml` 의 `<p class="sum-text">`)이 지금까지 평문 이스케이프만 해서, 멘겐 요약 맨 위의 데일리모션 재생 링크 같은 URL 을 iOS 앱에서 탭해도 열리지 않았다. 이제 `http(s)://…` 구간만 `safeUrl()` 로 검증해 `<a class="sum-link" href="…" target="_blank" rel="noopener noreferrer">` 로 바꾸고, 나머지 문자(꺾쇠괄호·따옴표·`&` 포함)는 기존처럼 `esc()` 그대로 둔다(XSS 차단 유지).
+  - URL 끝의 문장부호(`. , ; : ! ?`)와 짝 없는 닫는 괄호/대괄호는 링크 밖으로 남긴다. `javascript:` 등 http(s) 가 아닌 스킴은 링크로 바꾸지 않는다.
+  - 어록 박스(`.q-item`)·목록 미리보기 등 다른 곳은 그대로 평문이다.
+- **테스트** — `scripts/test-summary.mjs` 42→49건(본문 데일리모션 URL anchor 변환, HTML 태그 이스케이프 유지, `target=_blank`·`rel=noopener noreferrer`, 끝 문장부호·괄호 처리, `&amp;`, `javascript:` 미변환). `npm run lint`·`npm test`·`npm run build` 통과.
+- **버전** — `v2.3.6`.

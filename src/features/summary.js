@@ -6,6 +6,7 @@ import { PLUS_SVG, REQ_SVG } from '../core/icons.js';
 import { quoteEdgeColors, splitQuotePair } from '../core/utils/color.js';
 import { esc } from '../core/utils/format.js';
 import { KANA_RE } from '../core/utils/text.js';
+import { safeUrl } from '../core/utils/url.js';
 import { chObj } from '../services/channel-model.js';
 import { hasPublicSummary, publicSummaryRec, summaryRec, summaryText } from '../services/summaries.js';
 
@@ -40,6 +41,50 @@ function quoteItemHtml(q, edge){
 
 function quoteListHtml(list, edge){
     return (list || []).map(q => quoteItemHtml(q, edge)).join('');
+  }
+
+/* Summary bodies (and the membership 재생 links at their top) are plain text.
+   Turn `http(s)://…` runs into anchors so a link can be tapped in the app,
+   while every other character — including `<`, `>`, quotes — stays escaped. */
+const URL_RE = /https?:\/\/[^\s<>"'`]+/g;
+const URL_TAIL_PUNCT_RE = /[.,;:!?]$/;
+const URL_CLOSE_PAIRS = { ')': '(', ']': '[', '}': '{' };
+
+function trimUrlTail(raw){
+    let url = raw;
+    while (url.length) {
+      const ch = url[url.length - 1];
+      if (URL_TAIL_PUNCT_RE.test(ch)) { url = url.slice(0, -1); continue; }
+      const open = URL_CLOSE_PAIRS[ch];
+      if (open) {
+        const closes = url.split(ch).length - 1;
+        const opens = url.split(open).length - 1;
+        if (closes > opens) { url = url.slice(0, -1); continue; }
+      }
+      break;
+    }
+    return url;
+  }
+
+function linkifySummaryText(raw){
+    const s = String(raw == null ? '' : raw);
+    let out = '';
+    let last = 0;
+    let m;
+    URL_RE.lastIndex = 0;
+    while ((m = URL_RE.exec(s))) {
+      const url = trimUrlTail(m[0]);
+      if (!url) continue;
+      const href = safeUrl(url);
+      out += esc(s.slice(last, m.index));
+      out += href
+        ? `<a class="sum-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>`
+        : esc(url);
+      last = m.index + url.length;
+      URL_RE.lastIndex = last;
+    }
+    out += esc(s.slice(last));
+    return out;
   }
 
 function summaryBodyHtml(text, color){
@@ -86,7 +131,7 @@ function summaryBodyHtml(text, color){
     flushQuotes();
     const edge = quoteEdgeColors(color);
     return blocks.map(b => {
-      if (b.t === 'text') return `<p class="sum-text">${esc(b.lines.join('\n'))}</p>`;
+      if (b.t === 'text') return `<p class="sum-text">${linkifySummaryText(b.lines.join('\n'))}</p>`;
       const items = [];
       for (let i = 0; i < b.lines.length; i++) {
         const cur = b.lines[i], nxt = b.lines[i + 1];

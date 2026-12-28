@@ -160,6 +160,23 @@ ok(!/<div class="q-item"[^>]*><\/div>/.test(lq), 'it.quotes 문자열이 빈 박
 ok(lq.includes(`--q-edge:${facEdge.light};--q-edge-dark:${facEdge.dark}`), 'it.quotes 에도 채널 색 전달');
 ok(lq.includes('<div class="q-ja">「テスト」</div><div class="q-ko">테스트</div>'), '문자열 어록이 원문·번역으로 나뉨');
 
+/* 요약 본문 https URL → 탭 가능한 링크 (나머지 문자는 전부 이스케이프 유지) */
+const linkSum = '[멘겐 재생] https://www.dailymotion.com/video/k4rH3ZfxQwoF5oO7YOq\n[한줄 요약] 테스트 <img src=x onerror=alert(1)> 본문';
+LS.set('summary_ytLink11111', JSON.stringify({ text: linkSum, updatedAt: '2026-12-28T20:00:00+09:00', source: 'pickle' }));
+loadSummaries();
+const lhSum = summarySectionHtml({ id: 'ytLink11111', ch: 'facs', date: '2026-12-25', title: '링크' });
+ok(lhSum.includes('<a class="sum-link" href="https://www.dailymotion.com/video/k4rH3ZfxQwoF5oO7YOq" target="_blank" rel="noopener noreferrer">https://www.dailymotion.com/video/k4rH3ZfxQwoF5oO7YOq</a>'), '본문 https URL 을 새 탭 anchor 로 변환');
+ok(lhSum.includes('&lt;img src=x onerror=alert(1)&gt;') && !lhSum.includes('<img'), 'URL 이 아닌 HTML 태그는 그대로 이스케이프(XSS 차단)');
+ok(lhSum.includes('target="_blank" rel="noopener noreferrer"'), '외부 링크 새 탭·noopener noreferrer');
+
+const punctSum = '자세히 https://example.com/a. 그리고 (https://example.com/b?x=1&y=2) 끝 javascript:alert(1)';
+LS.set('summary_ytLink22222', JSON.stringify({ text: punctSum, updatedAt: '2026-12-28T20:00:00+09:00', source: 'paste' }));
+loadSummaries();
+const phSum = summarySectionHtml({ id: 'ytLink22222', ch: 'facs', date: '2026-12-25', title: '링크2' });
+ok(phSum.includes('>https://example.com/a</a>. '), 'URL 끝 문장부호는 링크 밖으로 뺌');
+ok(phSum.includes('href="https://example.com/b?x=1&amp;y=2"') && phSum.includes('</a>) 끝'), '괄호·&amp; 처리와 링크 뒤 닫는 괄호 유지');
+ok((phSum.match(/<a /g) || []).length === 2, 'javascript: 스킴은 linkify 안 함', String((phSum.match(/<a /g) || []).length));
+
 if (fail.length) {
   console.error(`요약 테스트 실패 ${fail.length}건`);
   fail.forEach(f => console.error('  ✗ ' + f));
