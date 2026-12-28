@@ -259,8 +259,13 @@ function isTournamentTalk(raw){
 const UTATTEMITA_REAL_RE = /official\s*mv|music\s*video|ミュージック\s*ビデオ/i;
 const UTATTEMITA_LEAD_RE = /^\s*[【\[『（(]\s*[#＃]?\s*歌ってみた\s*[】\]』）)]/;
 const UTATTEMITA_TALK_RE = /雑談|朝活|朝カツ|朝雑談|ラジオ|感想|振り返り|ふりかえり|裏話|おしゃべり|聴く|聴こう|出た|出る|出たり|上がった|あがった|上がる|あがる|上がって|上げた|上げる|の話|について|予告|語る/;
+/* Music Video 에 붙은 Teaser·Trailer·Reaction(リアクション) — 같은 곡의 예고·반응 영상이라
+   커버·MV 본편이 아니다(`[Music Video Teaser]`·`[Music Video Reaction]`). UTATTEMITA_REAL_RE
+   보다 먼저 걸러 Music Video 가 있다는 이유로 실구분(歌ってみた)으로 남지 않게 한다(v2.3.5). */
+const UTATTEMITA_NON_FULL_RE = /(?:music\s*video|official\s*mv).{0,12}(?:teaser|trailer|ティザー|トレーラー|reaction|リアクション)|(?:teaser|trailer|ティザー|トレーラー|reaction|リアクション).{0,12}(?:music\s*video|official\s*mv)/i;
 
 function isUtattemitaTalk(it, raw){
+    if (UTATTEMITA_NON_FULL_RE.test(raw)) return true;
     if (UTATTEMITA_REAL_RE.test(raw)) return false;
     if (UTATTEMITA_LEAD_RE.test(String((it && it.title) || ''))) return false;
     return UTATTEMITA_TALK_RE.test(raw);
@@ -271,8 +276,15 @@ function isUtattemitaTalk(it, raw){
    진짜 기념 방송은 그대로. */
 const KINEN_REAL_RE = /誕生日|생일|バースデー|生誕祭|周年|万人|新衣装|新ビジュアル|お披露目|3d|anniversary|記念日|記念配信|記念枠|記念雑談/i;
 const KINEN_PROMO_RE = /記念\s*(?:グッズ|ボイス|フェア|キャンペーン|プレゼント|特典|商品)|(?:グッズ|商品|ボイス|発売|販売|販売開始|発売開始|開催|リリース|コラボ|オープン).{0,5}記念|記念.{0,5}(?:グッズ|ボイス|販売|発売|開催|フェア|キャンペーン|特典|プレゼント|商品)|グッズ紹介|商品.{0,4}紹介|福袋|POP\s*UP|大感謝祭|キャンペーン|フェア/i;
+/* 周年·3Dお披露目·ANNIVERSARY 같은 단어가 제목에 섞여 있어도 グッズ紹介·紹介PV·ティザーPV 는
+   상품·티저 홍보물이라 기념 방송이 아니다 — KINEN_REAL_RE 보다 먼저 본다(v2.3.5).
+   예: `「ChroNoiR 8th ANNIVERSARY」グッズ紹介PV`·`【グッズ紹介】…お披露目するぞ！`·
+   `【Speciale】3Dお披露目ティザーPV`·`【グッズ紹介ソング】… 3rd Anniversary ver.`.
+   다만 誕生日記念配信·○周年記念歌枠 같은 진짜 기념 본방은 이 패턴에 걸리지 않아 그대로 남는다. */
+const KINEN_HARD_PROMO_RE = /グッズ紹介|紹介\s*PV|ティザー\s*PV|ティーザー\s*PV|teaser/i;
 
 function isKinenPromo(raw){
+    if (KINEN_HARD_PROMO_RE.test(raw)) return true;
     if (KINEN_REAL_RE.test(raw)) return false;
     return KINEN_PROMO_RE.test(raw);
   }

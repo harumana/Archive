@@ -680,3 +680,13 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
   - 검색 입력창(`app/events.js`)은 기존처럼 입력값을 `S.query` 로 넘기고, `#태그` 검색도 전체 채널 로딩(`ensureAll`)을 탄다.
 - **테스트** — `scripts/test-tags.mjs` 537건(`#ASMR` 가드 합성·실데이터 10건 제외/21건 유지/다른 기본 태그 유지, `hashtagQuery`·`itemHasTag`·`passCommonFilter` 의 `#ASMR`·`#asmr`·`#기념`·`#朝活`·`#멘겐`·`#콜라보`·`#`만·공백 변형. 12/28 데이터 동기화로 지난 12/27 라디오 일정이 1건만 남아 잔존 기준을 `>= 1` 로 완화), `scripts/test-search.mjs` 98→102건(`hashtagQuery` 파싱). `npm run lint`·`npm test`·`npm run build` 통과.
 - **버전** — `v2.3.4`.
+
+## `#기념` グッズ紹介·티저PV · `#歌ってみた` Music Video Teaser/Reaction 오탐 수정 (v2.3.5)
+
+- **`#기념` グッズ紹介·티저 홍보물 제외 (`src/services/tags.js` `KINEN_HARD_PROMO_RE`·`isKinenPromo`)** — 제목에 `周年`·`ANNIVERSARY`·`お披露目`·`3D` 같은 진짜 기념 키워드가 섞여 있어 `KINEN_REAL_RE` 로 남던 상품·티저 홍보물을 `KINEN_REAL_RE` 보다 먼저 `KINEN_HARD_PROMO_RE`(`グッズ紹介`·`紹介PV`·`ティザーPV`·`ティーザーPV`·`teaser`)로 걸러 뺀다. `誕生日記念配信`·`○周年記念歌枠`·`3Dお披露目` 본편·`新衣装お披露目` 같은 진짜 기념 본방은 이 패턴에 걸리지 않아 그대로 유지된다.
+  - **실데이터 23,339건 전수 diff — `#기념` 802건 → 794건 (오탐 8건 제외)**: `Vj8WEdPZ_sQ`(ロトパンケーキの作り方動画🥞 #ChroNoiR8周年 グッズ紹介 #shorts → 잡담+콜라보), `jqql2y1b4rA`·`YBOjGIFdKd0`(「ChroNoiR 8th ANNIVERSARY」グッズ紹介PV → 잡담+콜라보), `4PrFqd2ioDY`(「ChroNoiR 7th ANNIVERSARY」グッズ紹介PV → 잡담+콜라보), `M7FYuiOziAw`(【グッズ紹介】ライブTシャツ衣装をお披露目するぞ！ → 잡담), `2uqHAHjK1I4`(【Speciale】3Dお披露目ティザーPV → 콜라보), `WZCnZItjFSU`(【グッズ紹介ソング】RELOAD!!!! - 3rd Anniversary ver. - → 잡담+콜라보), `k5zKz5uE_LY`(【VOLTACTION 2nd Anniversaryグッズ紹介】ニジナイトショッピング → 잡담+콜라보). 8건 모두 다른 기본 태그는 그대로이고 `게임` 으로 떨어지지 않는다.
+- **`#歌ってみた` Music Video Teaser/Reaction 제외 (`UTATTEMITA_NON_FULL_RE`·`isUtattemitaTalk`)** — `Music Video`·`Official MV` 에 `Teaser`·`Trailer`·`ティザー`·`トレーラー`·`Reaction`·`リアクション` 이 붙은 예고·반응 영상은 같은 곡의 커버·MV 본편이 아니므로 `UTATTEMITA_REAL_RE` 보다 먼저 걸러 뺀다.
+  - **실데이터 전수 diff — `#歌ってみた` 408건 → 406건 (오탐 2건 제외)**: `P81JnHnUUqk`(SKI:PHIX - Everlight Chaser [Music Video Reaction] → 노래+동시시청 유지), `z_G0dhvziDg`(SKI:PHIX - Everlight Chaser [Music Video Teaser] → 노래 유지). 진짜 커버(`【歌ってみた】…`)·`Official Music Video`·`Music Video(Short ver.)`·`Music Video Remix` 본편은 유지.
+- **검증** — 23,339건 Before/After 태그 전수 diff에서 바뀐 항목은 위 10건뿐(다른 항목·다른 태그 변화 0건, `동시시청` 131건 그대로). 진짜 기념 본방(`誕生日記念`·`7周年記念歌枠`·`3Dお披露目` 본편·`新衣装お披露目`) 오삭제 0건.
+- **테스트** — `scripts/test-tags.mjs` 537→579건(합성: `#기념` 유지 4·제외 6, `#歌ってみた` 제외 2·유지 4 / 실데이터: `#기념` 제외 8·유지 8, `#歌ってみた` 제외 2·유지 4, Reaction `동시시청` 유지). `npm run lint`·`npm test`·`npm run build` 통과.
+- **버전** — `v2.3.5`.

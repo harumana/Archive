@@ -981,6 +981,84 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   S.query = '';
 }
 
+/* ── v2.3.5: #기념 グッズ紹介·ティザーPV 오탐 + #歌ってみた Music Video Teaser/Reaction 오탐 ── */
+{
+  let seq = 0;
+  const T = (title, ch, extra) => getTags(Object.assign({ id: 'v235_' + (++seq), title, date: '2026-12-20', ch: ch || 'mana' }, extra || {}));
+
+  /* #기념 — 진짜 기념 본방은 유지 */
+  ok(T('【誕生日記念配信】今年もみんなでお祝い！', 'kanae', { duration: '1:30:00' }).includes('기념'), 'v235 誕生日記念配信 → 기념 유지');
+  ok(T('【 #町田ちま7周年 】周年記念歌枠 50曲耐久ッ!!!', 'collab', { duration: '4:58:06' }).includes('기념'), 'v235 7周年記念歌枠 → 기념 유지');
+  ok(T('【#五木左京3D】はじめまして3D！本日はよろしくお願い申し上げます！', 'collab', { duration: '1:09:27' }).includes('기념'), 'v235 3Dお披露目 本편 → 기념 유지');
+  ok(T('【新衣装お披露目】新ビジュアル公開', 'haru', { duration: '1:00:00' }).includes('기념'), 'v235 新衣装お披露目 → 기념 유지');
+
+  /* #기념 — 周年·お披露目 단어가 섞여도 グッズ紹介·紹介PV·ティザーPV 는 홍보물이라 제외 */
+  const g1 = T('「ChroNoiR 8th ANNIVERSARY」グッズ紹介PV', 'chronoir', { duration: '0:31' });
+  ok(!g1.includes('기념'), 'v235 ANNIVERSARY グッズ紹介PV → 기념 제외', JSON.stringify(g1));
+  ok(g1.includes('잡담') && g1.includes('콜라보') && !g1.includes('게임'), 'v235 グッズ紹介PV → 잡담+콜라보 유지·게임 기본값 없음', JSON.stringify(g1));
+  const g2 = T('【グッズ紹介】ライブTシャツ衣装をお披露目するぞ！【甲斐田晴/にじさんじ】', 'haru', { duration: '0:40' });
+  ok(!g2.includes('기념') && !g2.includes('게임'), 'v235 【グッズ紹介】…お披露目 → 기념 제외, 게임 기본값 없음', JSON.stringify(g2));
+  const g3 = T('【Speciale】3Dお披露目ティザーPV', 'speciale', { duration: '0:30' });
+  ok(!g3.includes('기념') && g3.includes('콜라보'), 'v235 3Dお披露目ティザーPV → 기념 제외, 콜라보 유지', JSON.stringify(g3));
+  const g4 = T('【グッズ紹介ソング】RELOAD!!!! - 3rd Anniversary ver. -', 'voltaction', { duration: '0:45' });
+  ok(!g4.includes('기념'), 'v235 グッズ紹介ソング 3rd Anniversary → 기념 제외', JSON.stringify(g4));
+  const g5 = T('【VOLTACTION 2nd Anniversaryグッズ紹介】ニジナイトショッピング', 'voltaction', { duration: '0:40' });
+  ok(!g5.includes('기념'), 'v235 2nd Anniversaryグッズ紹介 → 기념 제외', JSON.stringify(g5));
+  const g6 = T('「ChroNoiR 8th ANNIVERSARY」ティーザーPV', 'chronoir', { duration: '0:31' });
+  ok(!g6.includes('기념'), 'v235 ANNIVERSARY ティーザーPV → 기념 제외', JSON.stringify(g6));
+
+  /* #歌ってみた — Music Video Teaser·Reaction 은 제외, 실제 커버·MV 본편은 유지 */
+  const u1 = T('SKI:PHIX - Everlight Chaser [Music Video Reaction]', 'skiphix', { duration: '3:30' });
+  ok(!u1.includes('歌ってみた') && u1.includes('노래') && u1.includes('동시시청'), 'v235 [Music Video Reaction] → 歌ってみた 제외, 노래+동시시청 유지', JSON.stringify(u1));
+  const u2 = T('SKI:PHIX - Everlight Chaser [Music Video Teaser]', 'skiphix', { duration: '0:30' });
+  ok(!u2.includes('歌ってみた') && u2.includes('노래'), 'v235 [Music Video Teaser] → 歌ってみた 제외, 노래 유지', JSON.stringify(u2));
+  ok(T('【歌ってみた】Rumor / covered by 緋八マナ', 'mana', { duration: '3:40' }).includes('歌ってみた'), 'v235 【歌ってみた】cover → 유지');
+  ok(T('叶「アイ」Music Video', 'kanae', { duration: '3:20' }).includes('歌ってみた'), 'v235 Music Video 본편 → 유지');
+  ok(T('#ChroNoiR #リナリア Music Video(Short ver.) #叶 #葛葉 #Shorts', 'chronoir', { duration: '0:52' }).includes('歌ってみた'), 'v235 Music Video Short ver. → 유지');
+  ok(T('Shu Yamino × Sonny Brisko「INFINITY」Official Music Video【NIJI ENcounter】', 'collab', { duration: '3:07' }).includes('歌ってみた'), 'v235 Official Music Video 본편 → 유지');
+
+  /* 실데이터 전수 — #기념 8건·#歌ってみた 2건만 제외, 진짜 기념·커버는 유지 */
+  const allMap = new Map();
+  for (const dir of ['channels', 'guests']) {
+    for (const f of fs.readdirSync(new URL(`../data/${dir}`, import.meta.url))) {
+      if (!f.endsWith('.json')) continue;
+      (JSON.parse(fs.readFileSync(new URL(`../data/${dir}/${f}`, import.meta.url), 'utf8')).items || [])
+        .forEach(it => { if (!allMap.has(it.id)) allMap.set(it.id, it); });
+    }
+  }
+  const { S } = await import('../src/core/store.js');
+  const meta = JSON.parse(fs.readFileSync(new URL('../data/channels.json', import.meta.url), 'utf8'));
+  const chArr = meta.channels || meta;
+  S.channels = chArr;
+  S.chMap = {};
+  for (const c of chArr) S.chMap[c.id] = c;
+  S.items = allMap;
+  const realTag = id => { const it = allMap.get(id); return it ? getTags(it) : null; };
+  const KINEN_DROP = ['Vj8WEdPZ_sQ', 'jqql2y1b4rA', 'YBOjGIFdKd0', '4PrFqd2ioDY', 'M7FYuiOziAw', '2uqHAHjK1I4', 'WZCnZItjFSU', 'k5zKz5uE_LY'];
+  KINEN_DROP.forEach(id => {
+    const tags = realTag(id);
+    ok(!!tags && !tags.includes('기념'), `v235 실데이터 기념 오탐 ${id} → 기념 제외`, JSON.stringify(tags));
+  });
+  ok(realTag('M7FYuiOziAw').includes('잡담') && !realTag('M7FYuiOziAw').includes('게임'), 'v235 실데이터 グッズ紹介 → 잡담 유지·게임 기본값 없음', JSON.stringify(realTag('M7FYuiOziAw')));
+  ok(realTag('2uqHAHjK1I4').includes('콜라보'), 'v235 실데이터 3Dお披露目ティザーPV → 콜라보 유지', JSON.stringify(realTag('2uqHAHjK1I4')));
+  const KINEN_KEEP = ['pC15FA-FfRc', 'FfpESFgqPkk', 'Fvj9GBBiWC8', 'FMxOkyJDNrI', 'JEbBbsqis8E', 'VWrRUzsq6Ug', 'n_UA1fk8DW8', 'VRQcEE3KI-E'];
+  KINEN_KEEP.forEach(id => {
+    const tags = realTag(id);
+    ok(!!tags && tags.includes('기념'), `v235 실데이터 유지 ${id} → 기념`, JSON.stringify(tags));
+  });
+  const UTATTEMITA_DROP = ['P81JnHnUUqk', 'z_G0dhvziDg'];
+  UTATTEMITA_DROP.forEach(id => {
+    const tags = realTag(id);
+    ok(!!tags && !tags.includes('歌ってみた'), `v235 실데이터 歌ってみた 오탐 ${id} → 歌ってみた 제외`, JSON.stringify(tags));
+  });
+  ok(realTag('P81JnHnUUqk').includes('동시시청') && realTag('P81JnHnUUqk').includes('노래'), 'v235 실데이터 Reaction → 동시시청+노래 유지', JSON.stringify(realTag('P81JnHnUUqk')));
+  const UTATTEMITA_KEEP = ['f7bg5fDm0y8', '30quFnBCcrY', 'SKQFauN1esg', 'qlnzNfkYDvc'];
+  UTATTEMITA_KEEP.forEach(id => {
+    const tags = realTag(id);
+    ok(!!tags && tags.includes('歌ってみた'), `v235 실데이터 유지 ${id} → 歌ってみた`, JSON.stringify(tags));
+  });
+}
+
 if (fail.length) {
   console.error(`태그 테스트 실패 ${fail.length}건`);
   fail.forEach(f => console.error('  ✗ ' + f));
