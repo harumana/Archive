@@ -307,5 +307,66 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261229_kanae_vcr_union",
+    "ch": "kanae",
+    "targets": [
+      "kanae"
+    ],
+    "date": "2026-12-29",
+    "time": "21:00",
+    "title": "VCR STORY 후반 유니온 도전 (예고)",
+    "summary": "12/28 퍼시픽 은행 방송에서 카나에는 12/29 연습이 있어 낮 참여가 어렵고 21시쯤 귀가 예정이라, 전반 중형 범죄 후 후반에 유니온을 노리는 흐름이라고 예고했어요. 정확한 시작 시간은 미정이에요.",
+    "matchKeywords": [
+      "VCRSTORY",
+      "ユニオン",
+      "유니온"
+    ],
+    "url": "https://www.youtube.com/watch?v=yajY853Tl-s",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261230_reo_morning",
+    "ch": "reo",
+    "targets": [
+      "reo"
+    ],
+    "date": "2026-12-30",
+    "time": "미정",
+    "title": "아침부터 방송 (예고)",
+    "summary": "12/27 밤 스플래툰→잡담 방송에서 12/30 아침부터 방송할 예정이라 아침 활동 일정이 달라질 수 있다고 예고했어요. 정확한 시간은 미정이에요.",
+    "matchKeywords": [
+      "朝活",
+      "아침",
+      "雑談"
+    ],
+    "url": "https://www.youtube.com/watch?v=aeFNoBJ-gqI",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261231_reo_yearend",
+    "ch": "reo",
+    "targets": [
+      "reo"
+    ],
+    "date": "2026-12-31",
+    "time": "밤",
+    "title": "본가에서 해 넘기기 방송 (예고)",
+    "summary": "12/27 밤 스플래툰→잡담 방송에서 12/31 밤 본가에서 시청자들과 함께 해를 넘기는 방송을 하겠다고 예고했어요. 정확한 시간은 미정이에요.",
+    "matchKeywords": [
+      "年越し",
+      "해 넘기기",
+      "実家",
+      "본가"
+    ],
+    "url": "https://www.youtube.com/watch?v=aeFNoBJ-gqI",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
