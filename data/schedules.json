@@ -305,5 +305,27 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20270101_1730_abema_nijisanji_newyear",
+    "ch": "saikiittetsu",
+    "targets": [
+      "saikiittetsu"
+    ],
+    "date": "2027-01-01",
+    "time": "17:30",
+    "title": "아베마에 니지산지! 신춘 SP",
+    "summary": "17:30~19:00 ABEMA 독점 90분 생방송 『アベマでにじさんじ！新春SP』. 니지산지 소속 라이버 100명 이상 새해 인사 메시지 + 생방송 중 중대 발표 예고.\n종합 MC: 리제 헬에스타 / 홍팀: 시이나 유이카, 이시가미 노조미, 카도 미카루, 토가와 노노하 / 백팀: 마이모토 케이스케, 카가미 하야토, 사이키 잇테츠, 호시루베 쇼 (출연진은 비공식 위키 2026-12-28 20:49 기준)\n출처: https://x.com/Anime_ABEMA/status/2137474091875524952",
+    "matchKeywords": [
+      "アベマでにじさんじ",
+      "아베마",
+      "ABEMA",
+      "新春SP",
+      "신춘 SP"
+    ],
+    "url": "https://x.com/Anime_ABEMA/status/2137474091875524952",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
