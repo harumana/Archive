@@ -20,17 +20,17 @@
    · 쇼츠(#shorts, 65초 이하 영상)
    · 방송이 아니라 잘라낸 하이라이트·편집본: 15분 미만이면서 커버곡·MV·오리지널 곡이 아닌 영상,
      그리고 제목이 모음집·편집본(まとめ·NG集·総集編·ハイライト 등)이면서 30분 미만인 영상
-   · 참가자 10명 이상 대규모 합방(단순 태그 걸린 단체 방송)
+   · 참가자 12명 이상 대규모 합방(단순 태그 걸린 단체 방송) — 단 합창·노래 커버는 예외
    · 같은 합방(같은 날·같은 참가자·45분 이내)의 다른 시점(POV)들 → 대표 1건만
 4. 그 라이버가 같은 시각(±2시간)에 자기 채널 방송을 이미 켜고 있으면, 그 합방의 외부 시점은
    넣지 않는다 (마나가 직접 켠 파스모포비아에 다른 사람 시점 4개가 겹쳐 들어오는 것 방지).
    여러 명이 걸린 항목이면 자기 방송을 켠 사람만 guests 에서 빼고 남은 사람으로 넣는다.
 4-1. 니지산지 공식 채널(OFFICIAL_CHANNELS)의 방송은 통째로 버리지 않는다. 개인 라이버가
-   10명 미만으로 출연한 공식 특방·게스트 방송이면 위 안전 필터를 똑같이 거쳐 collab 에 넣는다.
+   12명 미만으로 출연한 공식 특방·게스트 방송이면 위 안전 필터를 똑같이 거쳐 collab 에 넣는다.
    출연자는 Holodex mentions 를 우선 쓰고, 없으면 제목의 라이버·유닛 이름으로 찾는다.
    이미 data/channels/*.json 에 들어 있는 영상 ID 는 다시 넣지 않는다.
 4-2. 공식 채널의 데뷔·특방·티저·PV 영상은 15분 미만이라도 남긴다(축하·신보·데뷔 PV 는 원래 짧다).
-   단 #shorts 세로 쇼츠·10명 이상 대규모 합방은 그대로 제외한다.
+   단 #shorts 세로 쇼츠·12명 이상 대규모 합방(합창·노래 커버는 예외)은 그대로 제외한다.
    이런 영상은 mentions 의 유닛 채널이 하나뿐이면 그 유닛 달력(data/channels/{unit}.json)에 넣는다.
    (앱이 유닛 달력을 소속 라이버 달력에 합쳐 보여주므로 라이버 달력에도 같이 뜬다.)
 5. 이미 collab.json 에 있는 항목의 koTitle·summary·bullets·quotes·status 등은 절대 덮지 않고,
@@ -42,7 +42,7 @@
    앱이 guests/mana.json 만 읽어서 마나 달력에 그 게스트 방송을 띄운다.
    · 출연 확인: Holodex collabs 의 mentions, 없으면 제목의 라이버·유닛 이름
    · 자기 채널(host == 본인) 제외, 유닛 채널의 자기 유닛 동료는 게스트로 보지 않음
-   · 기존 안전 필터를 그대로 적용: 10명 이상 대규모 합방 제외, 쇼츠·15분 미만 비음악 클립 제외,
+   · 기존 안전 필터를 그대로 적용: 12명 이상 대규모 합방 제외(합창·노래 커버는 예외), 쇼츠·15분 미만 비음악 클립 제외,
      본인 채널 ±2시간 동시 방송 제외(단 커버곡·MV 발매는 동시 방송이 아니므로 예외)
    · 이미 그 채널 파일(수집된 항목)에 들어 있는 영상만 연결한다(새 항목은 만들지 않음).
      지난 방송(past)뿐 아니라 예정(upcoming)·생방(live)도 시작 전부터 바로 연결한다.
@@ -94,7 +94,7 @@ MIN_YEAR = 2026         # 2026년 이전은 무조건 제외 (평상시)
 BACKFILL_MIN_YEAR = 2018        # --backfill: 니지산지 데뷔(2018)부터
 BACKFILL_MAX_PER_CHANNEL = 20000  # --backfill: 채널당 collabs 안전 상한 (실제로는 빈 페이지에서 끝난다)
 BACKFILL_PAGE = 1000             # --backfill: 페이지 크기 (API가 1000까지 받는다)
-MAX_PARTICIPANTS = 10   # 이 수 이상이면 대규모 합방으로 보고 제외
+MAX_PARTICIPANTS = 12   # 이 수 이상이면 대규모 합방으로 보고 제외 (합창·노래 커버는 예외)
 # 본인 방송과 같은 시각에 다른 등록 채널에 함께 출연한 POV — 규칙상 빠지지만 사용자가
 # 그 시점도 자기 달력에 보고 싶다고 지정한 영상(영상 id → [pid]). 3-1 단계에서
 # '본인 방송과 동시 시점' 제외만 건너뛰고, 나머지 안전 필터·기존 항목 보존은 그대로다.
@@ -106,7 +106,7 @@ CLIP_MAX_SEC = 900      # 15분 미만 + 노래·MV 아님 → 잘라낸 하이�
 COMPILATION_MAX_SEC = 1800  # 모음집·편집본(まとめ·NG集 등)은 30분 미만일 때만 클립으로 본다
 OFFICIAL_MAX_VIDEOS = 6000  # 공식 채널 훑기 안전 상한
 
-# 니지산지 공식 채널 — 여기 영상은 '개인 라이버 10명 미만 출연'일 때만 collab 에 넣는다.
+# 니지산지 공식 채널 — 여기 영상은 '개인 라이버 12명 미만 출연'일 때만 collab 에 넣는다.
 # (등록 채널·유닛 채널 자체의 영상은 fetch_rss.py 담당이라 여기서도 건드리지 않는다.)
 OFFICIAL_CHANNELS = {
     'UCX7YkU9nEeaoZbkVLVajcMg': 'にじさんじ',
@@ -184,6 +184,20 @@ OFFICIAL_PLAN_PATTERNS = [
     r'新衣装', r'同時視聴', r'新曲', r'リリース',
 ]
 OFFICIAL_PLAN_RE = re.compile('|'.join(OFFICIAL_PLAN_PATTERNS))
+
+# 대규모 합방 인원 제한 예외 — 합창·노래 커버 (리액션·티저·클립·모음집 제외)
+CHOIR_COVER_PATTERNS = [
+    r'合唱', r'chorus',
+    r'歌ってみた', r'歌みた', r'歌って踊ってみた', r'セルフカバー', r'カバー',
+    r'(?<![a-z])covers?(?![a-z])', r'covered\s+by',
+]
+CHOIR_COVER_EXCLUDE_PATTERNS = [
+    r'リアクション', r'reaction', r'ティザー', r'teaser', r'予告',
+    r'切り抜き', r'切り抜', r'(?<![a-z])clips?(?![a-z])', r'#shorts',
+    r'まとめ', r'ハイライト', r'ダイジェスト', r'compilation',
+]
+CHOIR_COVER_RE = re.compile('|'.join(CHOIR_COVER_PATTERNS), re.I)
+CHOIR_COVER_EXCLUDE_RE = re.compile('|'.join(CHOIR_COVER_EXCLUDE_PATTERNS), re.I)
 
 SONG_RE = re.compile('|'.join(SONG_PATTERNS), re.I)
 COMPILATION_RE = re.compile('|'.join(COMPILATION_PATTERNS), re.I)
@@ -396,6 +410,18 @@ def is_song_or_mv(title):
     """커버곡·MV·오리지널 곡인가 (짧아도 남긴다)."""
     low = str(title or '').lower()
     return bool(SONG_RE.search(low)) or any(h in low for h in SONG_TITLE_HINTS)
+
+
+def is_choir_or_cover(title):
+    """합창·노래 커버인가 — 대규모 합방 인원 제한(MAX_PARTICIPANTS) 예외.
+
+    합창·歌ってみた·cover·カバー·chorus 처럼 노래 영상으로 뚜렷한 제목만 예외로 본다.
+    리액션·티저·클립·모음집 제목에 커버 표시가 섞여 있으면 노래 영상이 아니므로 제외한다.
+    """
+    t = str(title or '')
+    if not t or CHOIR_COVER_EXCLUDE_RE.search(t):
+        return False
+    return bool(CHOIR_COVER_RE.search(t))
 
 
 def is_compilation(title):
@@ -826,7 +852,7 @@ def main():
             ment = [m.get('id') for m in (v.get('mentions') or []) if isinstance(m, dict) and m.get('id')]
             ours = [p for p in PERSONAL_IDS if yt_by_pid.get(p) in ment]
             units_hit = [yt_to_unit[x] for x in ment if x in yt_to_unit]
-            if len(ours) >= MAX_PARTICIPANTS:
+            if len(ours) >= MAX_PARTICIPANTS and not is_choir_or_cover(v.get('title')):
                 continue
             if not ment:
                 # 출연자 정보가 없으면 제목·(나중에)설명으로 찾는다
@@ -987,7 +1013,7 @@ def main():
                  | set(d.get('m') or [])
                  | set(kw_guests.get(vid) or []))
         parts.discard(None)
-        if len(parts) >= MAX_PARTICIPANTS:
+        if len(parts) >= MAX_PARTICIPANTS and not is_choir_or_cover(v.get('title')):
             skip['대규모 합방'] += 1
             continue
         guests = [p for p in PERSONAL_IDS if yt_by_pid.get(p) in parts]
@@ -1103,7 +1129,7 @@ def main():
         parts = set(rec['ment'])
         parts.add((v.get('channel') or {}).get('id'))
         parts.discard(None)
-        if len(parts) >= MAX_PARTICIPANTS:
+        if len(parts) >= MAX_PARTICIPANTS and not is_choir_or_cover(title):
             reg_skip['대규모 합방'] += 1
             continue
         song = is_song_or_mv(title)
@@ -1347,8 +1373,9 @@ def main():
                 skip['기존 항목과 중복'] += len(group)
                 continue
         # 4-3) 본인 채널에서 같은 시각대에 방송 중이면 그 사람은 외부 시점을 넣지 않는다
-        #      (공식 채널 특방·티저는 mentions 가 사실이므로 본인 방송 여부로 빼지 않는다)
-        if rep['official']:
+        #      (공식 채널 특방·티저는 mentions 가 사실이므로 본인 방송 여부로 빼지 않는다.
+        #       합창·노래 커버는 '동시 방송'이 아니라 발매 영상이라 그 시각에 본인 방송이 있어도 남긴다)
+        if rep['official'] or is_choir_or_cover(rep.get('title')):
             guests = list(union_guests)
             dropped = []
         else:

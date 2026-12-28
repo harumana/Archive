@@ -29,5 +29,41 @@ class TitleNamePidsTest(unittest.TestCase):
         self.assertEqual(fetch_holodex.detect_title_name_pids(''), set())
 
 
+class ChoirCoverExemptTest(unittest.TestCase):
+    def test_choir_and_cover_titles_are_exempt(self):
+        for title in (
+            '【合唱cover】 シルエット 【にじさんじJP+EN28名】',
+            '【歌ってみた】ココロオドル/nobodyknows+【叢雲カゲツ/佐伯イッテツ/宇佐美リト/にじさんじ】',
+            '✦Bad ∞ End ∞ Night / 歌ってみた【にじさんじ8名cover】',
+            'NØVA / Ur Style cover 【NIJISANJI EN】',
+            '夢幻 / MY FIRST STORY × HYDE【加賀美ハヤト × 葛葉 Cover】',
+            '【Kanaria×葛葉】アイデンティティ【セルフカバー】',
+            '合唱曲メドレー / covered by にじさんじ',
+            'Chorus cover song 【にじさんじ】',
+        ):
+            self.assertTrue(fetch_holodex.is_choir_or_cover(title), title)
+
+    def test_game_and_event_collabs_are_not_exempt(self):
+        for title in (
+            '【マリオカート8DX】みんなで大会【にじさんじ】',
+            '【AmongUs】インポスターだらけの10人コラボ',
+            '【VCR】大規模サーバー合宿',
+            '【大会】にじさんじ最強決定戦',
+            '【歌枠】みんなで歌う会',
+        ):
+            self.assertFalse(fetch_holodex.is_choir_or_cover(title), title)
+
+    def test_reaction_teaser_clip_compilation_are_not_exempt(self):
+        for title in (
+            '【渡会雲雀×セラフ・ダズルガーデン/リアクション】ありがとう！本家ファン歴10年が「閃光」カバーを初見リアクション【にじさんじ/リアクション動画】',
+            '【cover】ティザー公開【にじさんじ】',
+            '歌ってみた 切り抜き まとめ',
+            '【歌ってみた】ハイライト集【にじさんじ】',
+            '#shorts 团体合唱 cover',
+            '【歌ってみた】Clip',
+        ):
+            self.assertFalse(fetch_holodex.is_choir_or_cover(title), title)
+
+
 if __name__ == '__main__':
     unittest.main()
