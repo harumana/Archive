@@ -46,6 +46,15 @@ const SEARCH_SYN_EXTRA = [
 
 const squeezeQ = s => String(s || '').toLowerCase().replace(/\s+/g, '');
 
+/** `#태그` 검색 — 검색어가 `#`(전각 `＃` 포함)로 시작하면 앞 기호·공백을 뗀 태그 이름을 돌려준다.
+ *  `#`로 시작하지 않으면 null(일반 검색), `#`만 있으면 ''(방어 — 태그 필터도 일반 검색도 걸지 않고
+ *  전체 목록을 그대로 보여 준다). */
+export function hashtagQuery(q){
+    const s = String(q == null ? '' : q).trim();
+    if (!/^[#＃]/.test(s)) return null;
+    return s.replace(/^[#＃\s]+/, '').trim();
+  }
+
 let SEARCH_SYN_NORM = SEARCH_SYN_GROUPS.map(g => g.map(squeezeQ));
 
 let SEARCH_SYN_EXTRA_NORM = SEARCH_SYN_EXTRA.map(([k, v]) => [k.map(squeezeQ), v.map(squeezeQ)]);

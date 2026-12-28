@@ -650,7 +650,7 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   ok(cntOf.기념 >= 700, '기념 실데이터 건수', String(cntOf.기념));
   ok(cntOf.동시시청 >= 110, '동시시청 실데이터 건수', String(cntOf.동시시청));
   ok(cntOf.라디오 >= 80, '라디오 실데이터 건수', String(cntOf.라디오));
-  ok(cntOf.ASMR >= 25, 'ASMR 실데이터 건수', String(cntOf.ASMR));
+  ok(cntOf.ASMR >= 20, 'ASMR 실데이터 건수', String(cntOf.ASMR));
   ok(cntOf['凸待ち'] >= 12, '凸待ち 실데이터 건수', String(cntOf['凸待ち']));
   ok(cntOf['逆凸'] >= 12, '逆凸 실데이터 건수', String(cntOf['逆凸']));
   ok(cntOf['歌枠'] >= 150, '歌枠 실데이터 건수', String(cntOf['歌枠']));
@@ -882,6 +882,103 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   ok(!!realTag('f7bg5fDm0y8') && realTag('f7bg5fDm0y8').includes('歌ってみた'), 'v233 실데이터 마나 【歌ってみた】Rumor → 유지', JSON.stringify(realTag('f7bg5fDm0y8')));
   /* 실데이터 전수: 記念 상품·캠페인 홍보로 뺀 13건 중 노래·잡담·콜라보 등 다른 태그는 그대로 남는다 */
   ok(realTag('qERjUcXD4vA') && !realTag('qERjUcXD4vA').includes('게임'), 'v233 기념 홍보 항목은 기본값 게임으로 떨어지지 않음', JSON.stringify(realTag('qERjUcXD4vA')));
+}
+
+/* ── v2.3.4: #ASMR 오탐 가드 + `#태그` 검색(태그 칩 모아보기와 같은 기준) ── */
+{
+  let seq = 0;
+  const T = (title, ch, extra) => getTags(Object.assign({ id: 'v234_' + (++seq), title, date: '2026-12-20', ch: ch || 'mana' }, extra || {}));
+
+  /* #ASMR — 진짜 ASMR·바이노럴 본편은 유지 */
+  ok(T('バイノーラル雑談 30分', 'kanae', { duration: '30:00' }).includes('ASMR'), 'v234 바이노럴雑談 30분 → ASMR 유지');
+  ok(T('【ASMR】耳かき囁き', 'kanae', { duration: '45:00' }).includes('ASMR'), 'v234 ASMR 45분 → ASMR 유지');
+  ok(T('【 ASMR 】初めてのASMR', 'isumi', { duration: '1:59:50' }).includes('ASMR'), 'v234 이스미 ASMR 본편 → ASMR 유지');
+  ok(T('【ASMR】highly confidential ASMR trial', 'sunny', { duration: '2:08:33', mengen: true }).includes('ASMR'), 'v234 써니 멘겐 ASMR → ASMR 유지');
+
+  /* #ASMR — 보이스 홍보 PV·보이스 동시시청·클립·쇼츠·3분 편집본은 제외 */
+  const pv = T('【PV】「ダークメルヘンASMRボイス -セラフ・ダズルガーデン編-」', 'collab', { duration: '0:42' });
+  ok(!pv.includes('ASMR'), 'v234 PV·ボイス → ASMR 제외', JSON.stringify(pv));
+  ok(pv.includes('콜라보'), 'v234 PV → 콜라보 유지', JSON.stringify(pv));
+  const voice = T('【メン限】ボイス同時視聴！？ささやき＆ホワイトデーボイス。', 'tsubasa', { duration: '1:07:23', mengen: true });
+  ok(!voice.includes('ASMR'), 'v234 ボイス同時視聴 → ASMR 제외', JSON.stringify(voice));
+  ok(voice.includes('멘겐') && voice.includes('동시시청'), 'v234 ボイス同時視聴 → 멘겐+동시시청 유지', JSON.stringify(voice));
+  const clip = T('【耳舐めASMR!?】囁きおじさん地獄銭湯に現る【甲斐田晴/切り抜き】', 'haru', { duration: '2:12' });
+  ok(!clip.includes('ASMR') && clip.includes('클립'), 'v234 切り抜き → ASMR 제외, 클립 유지', JSON.stringify(clip));
+  const short = T('【 ゆるかわASMR 】納豆パスタを爆音で啜る', 'yuno', { duration: '0:21' });
+  ok(!short.includes('ASMR'), 'v234 0:21 쇼츠 → ASMR 제외', JSON.stringify(short));
+  const shortTag = T('ASMR挑戦してみた #shorts', 'yuno', { duration: '0:48', isShort: true, ytType: 'short' });
+  ok(!shortTag.includes('ASMR'), 'v234 #shorts → ASMR 제외', JSON.stringify(shortTag));
+  const edit = T('これはASMRなのか？', 'seitokai', { duration: '3:00' });
+  ok(!edit.includes('ASMR') && edit.includes('콜라보'), 'v234 3분 편집본 → ASMR 제외, 콜라보 유지', JSON.stringify(edit));
+
+  /* 실데이터 — 31건 중 오탐 10건 제외·진짜 21건 유지 */
+  const allMap = new Map();
+  for (const dir of ['channels', 'guests']) {
+    for (const f of fs.readdirSync(new URL(`../data/${dir}`, import.meta.url))) {
+      if (!f.endsWith('.json')) continue;
+      (JSON.parse(fs.readFileSync(new URL(`../data/${dir}/${f}`, import.meta.url), 'utf8')).items || [])
+        .forEach(it => { if (!allMap.has(it.id)) allMap.set(it.id, it); });
+    }
+  }
+  const { S } = await import('../src/core/store.js');
+  const meta = JSON.parse(fs.readFileSync(new URL('../data/channels.json', import.meta.url), 'utf8'));
+  const chArr = meta.channels || meta;
+  S.channels = chArr;
+  for (const c of chArr) S.chMap[c.id] = c;
+  S.items = allMap;
+  const DROP = ['JOuFwtoAEPI', 'jQE4SHlmfN4', 'Prc1DQ2jeBA', 'JrRxfmSi_3c', '6UQwxSqoH5Y',
+    'yan7qSwo4p4', 'ELTwhSlU9kg', 'ExcC4k99h14', 'OsLieG-_djk', '-GcjQFIndcI'];
+  const KEEP = ['fcoF77gE9Tk', 'tN3CAtBaI4M', 'FFMsbTlvo20', 'jlnUx6Y63sU', '0U9YkfBFQzQ', 'jPEjNJ1DIWU',
+    'ZetTLoyH57U', 'i4g67tyzmN4', '9FPfezKatFo', 'KJDRfj4uIso', 'qvoUEzzs0ls', 'A5r4-7USqKg', 'HemS4kJnX14',
+    'NLCpXuPOpF8', '-2jfdl2UPTQ', 'WPgfgwNqU3A', 'bJOMX7xoXVA', 'nofrcYMwHes', 'iWnip3etUvk', 'ch5J9QY2VoE', 'nDm2bDjXuGs'];
+  DROP.forEach(id => {
+    const it = allMap.get(id);
+    const tags = it ? getTags(it) : null;
+    ok(!!tags && !tags.includes('ASMR'), `v234 실데이터 오탐 ${id} → ASMR 제외`, JSON.stringify(tags));
+  });
+  KEEP.forEach(id => {
+    const it = allMap.get(id);
+    const tags = it ? getTags(it) : null;
+    ok(!!tags && tags.includes('ASMR'), `v234 실데이터 유지 ${id} → ASMR`, JSON.stringify(tags));
+  });
+  ok(getTags(allMap.get('JOuFwtoAEPI')).includes('클립') && getTags(allMap.get('JOuFwtoAEPI')).includes('게임'),
+    'v234 클립 오탐 → 클립+기본값 게임', JSON.stringify(getTags(allMap.get('JOuFwtoAEPI'))));
+  ok(getTags(allMap.get('JrRxfmSi_3c')).includes('콜라보') && getTags(allMap.get('JrRxfmSi_3c')).includes('잡담'),
+    'v234 PV 오탐 → 콜라보+잡담 유지', JSON.stringify(getTags(allMap.get('JrRxfmSi_3c'))));
+  ok(getTags(allMap.get('ELTwhSlU9kg')).includes('멘겐') && getTags(allMap.get('ELTwhSlU9kg')).includes('동시시청'),
+    'v234 보이스 동시시청 오탐 → 멘겐+동시시청 유지', JSON.stringify(getTags(allMap.get('ELTwhSlU9kg'))));
+
+  /* `#태그` 검색 — 태그 칩 모아보기(getTags 실제 태그)와 같은 기준, `#` 없으면 기존 일반 검색 */
+  const { hashtagQuery } = await import('../src/services/search.js');
+  const { passCommonFilter } = await import('../src/features/filters.js');
+  const { itemHasTag } = await import('../src/services/tags.js');
+  ok(hashtagQuery('ASMR') === null && hashtagQuery('朝活') === null, 'v234 # 없는 검색어 → 일반 검색(hashtagQuery null)');
+  ok(hashtagQuery('#ASMR') === 'ASMR' && hashtagQuery('  #  asmr  ') === 'asmr' && hashtagQuery('＃朝活') === '朝活',
+    'v234 #태그 → 앞 기호·공백 제거, 대소문자 유지', String(hashtagQuery('  #  asmr  ')));
+  ok(hashtagQuery('#') === '' && hashtagQuery('#   ') === '' && hashtagQuery('') === null, 'v234 #만 입력 → 빈 태그 이름(방어)');
+  ok(itemHasTag(allMap.get('nDm2bDjXuGs'), 'asmr') && itemHasTag(allMap.get('nDm2bDjXuGs'), '  ASMR ') && itemHasTag(allMap.get('nDm2bDjXuGs'), '#ASMR'),
+    'v234 itemHasTag 대소문자·공백·# 무시');
+  ok(itemHasTag(allMap.get('IMA8QE3Sz9g'), '朝活') && itemHasTag(allMap.get('xGPef2-kBSA'), '콜라보') && itemHasTag(allMap.get('ELTwhSlU9kg'), '멘겐'),
+    'v234 itemHasTag 朝活·콜라보·멘겐 실제 태그 일치');
+  ok(!itemHasTag(allMap.get('nDm2bDjXuGs'), '멘겐') && !itemHasTag(allMap.get('nDm2bDjXuGs'), ''), 'v234 itemHasTag 없는 태그·빈 이름 → false');
+
+  const matchAll = () => true;
+  const filt = (id, query) => { S.query = query; return passCommonFilter(allMap.get(id), S.query.trim().toLowerCase(), matchAll); };
+  const genuine = 'nDm2bDjXuGs';
+  const pvId = 'JrRxfmSi_3c';
+  const clipId = 'jQE4SHlmfN4';
+  const voiceId = 'ELTwhSlU9kg';
+  ok(filt(genuine, '#ASMR') && !filt(pvId, '#ASMR') && !filt(clipId, '#ASMR') && !filt(voiceId, '#ASMR'),
+    'v234 #ASMR → 진짜 ASMR만(PV·클립·보이스 동시시청 제외)');
+  ok(filt(genuine, '#asmr') && !filt(pvId, '#asmr'), 'v234 #asmr 소문자 → 같은 결과');
+  ok(filt(pvId, 'ASMR'), 'v234 # 없는 ASMR → 기존 일반 검색(제목에 ASMR 있는 PV도 걸림)');
+  ok(filt(genuine, '#기념') && !filt(clipId, '#기념'), 'v234 #기념 → 기념 태그 방송만');
+  ok(filt('IMA8QE3Sz9g', '#朝活') && !filt(genuine, '#朝活'), 'v234 #朝活 → 朝活 태그 방송만');
+  ok(filt(voiceId, '#멘겐') && !filt(genuine, '#멘겐'), 'v234 #멘겐 → 멘겐 태그 방송만');
+  ok(filt('xGPef2-kBSA', '#콜라보') && !filt(genuine, '#콜라보'), 'v234 #콜라보 → 콜라보 태그 방송만');
+  ok(filt(genuine, '#') && filt(pvId, '#') && filt(clipId, '#'), 'v234 #만 입력 → 필터 없음(빈 결과 아님)');
+  ok(filt(genuine, '  #  기념 ') && !filt(clipId, '  #  기념 '), 'v234 앞뒤 공백 있는 #기념 → 같은 결과');
+  S.query = '';
 }
 
 if (fail.length) {

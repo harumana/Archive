@@ -3,7 +3,7 @@
  * Nothing in here reads or writes runtime state.
  */
 
-export const APP_VERSION = 'v2.3.3';
+export const APP_VERSION = 'v2.3.4';
 
 export const APP_VER = appVerNumOf(APP_VERSION);
 

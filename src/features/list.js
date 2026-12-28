@@ -15,6 +15,7 @@ import { chLabel, isUpcoming } from '../services/channel-model.js';
 import { extractHashtags, findItemById, getMemo, isPrivateItem, isStar, isTodo, isWatched, privateBadgeHtml, scrapColorOf, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
 import { ensurePublicSummary, hasPublicSummary, hasSummary, itemTitle, summaryText } from '../services/summaries.js';
 import { cardTagBadgesHtml, getTags } from '../services/tags.js';
+import { hashtagQuery } from '../services/search.js';
 import { pickTagFilter } from './filters.js';
 import { isTweetImg, tweetFirstLine } from '../services/x-post.js';
 import { requestRender } from '../core/bus.js';
@@ -189,7 +190,9 @@ function showMoreList(){
 export function renderList(items){
     const sorted = items.slice().sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
     listCountEl.textContent = `${sorted.length}건`;
-    setListTitle(S.curHash ? `${S.curHash} 모아보기` : (S.query.trim() ? '검색 결과' : ((S.tab === 'cal' && S.zoom === 'year') ? `${S.curMonth.slice(0, 4)}년 목록` : `${Number(S.curMonth.slice(5))}월 목록`)));
+    const hq = hashtagQuery(S.query);
+    const plainQ = S.query.trim() && hq === null;
+    setListTitle(S.curHash ? `${S.curHash} 모아보기` : (hq ? `${hq} 모아보기` : (plainQ ? '검색 결과' : ((S.tab === 'cal' && S.zoom === 'year') ? `${S.curMonth.slice(0, 4)}년 목록` : `${Number(S.curMonth.slice(5))}월 목록`))));
 
     if (!sorted.length) {
       listSorted = []; listKey = ''; listShown = LIST_PAGE;
@@ -212,8 +215,10 @@ export function renderList(items){
 export function renderMemoList(entries, opt){
     const o = opt || {};
     const q = S.query.trim();
+    const hq = hashtagQuery(q);
+    const plainQ = q && hq === null;
     listCountEl.textContent = `${entries.length}건`;
-    setListTitle(S.curHash ? `${S.curHash} 모아보기` : (q ? '스크랩 검색 결과' : (o.byMonth ? `${(S.curMonth || TODAY).slice(0, 4)}년 스크랩` : '내 스크랩')));
+    setListTitle(S.curHash ? `${S.curHash} 모아보기` : (hq ? `${hq} 모아보기` : (plainQ ? '스크랩 검색 결과' : (o.byMonth ? `${(S.curMonth || TODAY).slice(0, 4)}년 스크랩` : '내 스크랩'))));
     /* 팍투르즈(FAC2RS) 채널일 때만 — 스크랩 멤버 필터 칩 (전체 · 뤼에르 · 로뷔스트). */
     const facPick = getFac2rsPick();
     const facBar = (S.tab === 'scrap' && S.curCh === FAC2RS_CH_ID) ? fac2rsFilterHtml(facPick) : '';

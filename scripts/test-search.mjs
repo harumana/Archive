@@ -34,7 +34,7 @@ globalThis.fetch = (u) => {
   return Promise.resolve({ ok: false, json: () => Promise.resolve(null) });
 };
 
-const { applySongSearchIndex, hitSearch, searchTermsCached, songReadingHay, songIndexLoaded, songTitlesMatching, loadSearchSynonyms } =
+const { applySongSearchIndex, hashtagQuery, hitSearch, searchTermsCached, songReadingHay, songIndexLoaded, songTitlesMatching, loadSearchSynonyms } =
   await import('../src/services/search.js');
 
 const INDEX = JSON.parse(fs.readFileSync(new URL('../data/setlist-search-index.json', import.meta.url), 'utf8'));
@@ -55,6 +55,17 @@ ok(INDEX.rows.length > 4000, '인덱스 항목 수', String(INDEX.rows.length));
 /* 카드 검색 hay 와 같은 모양 — 제목·원곡 + 읽기 */
 const hay = (title, orig) => [title, orig || '', songReadingHay(title), songReadingHay(orig)].join(' ');
 const hit = (q, title, orig) => hitSearch(hay(title, orig), searchTermsCached(q));
+
+/* ── `#태그` 검색 파싱 (v2.3.4) — `#` 시작이면 태그 이름, `#`만이면 빈 문자열(방어), 아니면 null ── */
+{
+  ok(hashtagQuery('ASMR') === null && hashtagQuery('朝活') === null && hashtagQuery('') === null && hashtagQuery(null) === null,
+    '# 없는 검색어 → null', JSON.stringify(hashtagQuery('ASMR')));
+  ok(hashtagQuery('#ASMR') === 'ASMR' && hashtagQuery('#기념') === '기념' && hashtagQuery('#朝活') === '朝活' && hashtagQuery('#멘겐') === '멘겐',
+    '#태그 → 태그 이름', String(hashtagQuery('#ASMR')));
+  ok(hashtagQuery('#asmr') === 'asmr' && hashtagQuery('  #  ASMR  ') === 'ASMR' && hashtagQuery('＃朝活') === '朝活' && hashtagQuery('##기념') === '기념',
+    '# 앞뒤 공백·전각·반복 기호 처리', JSON.stringify(hashtagQuery('  #  ASMR  ')));
+  ok(hashtagQuery('#') === '' && hashtagQuery('#   ') === '' && hashtagQuery('＃') === '', '#만 입력 → 빈 문자열(방어)', JSON.stringify(hashtagQuery('#')));
+}
 
 /* ── 태그 검색 동의어 (v2.3.1) — search.js 기본 묶음 → data/search-synonyms.json 둘 다 ── */
 {

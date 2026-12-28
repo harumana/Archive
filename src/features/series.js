@@ -12,9 +12,9 @@ import { openDetail } from './detail.js';
 import { renderSetlistBrowse } from './setlist.js';
 import { chObj, isShortOrClip, matchItem, shortName } from '../services/channel-model.js';
 import { allItems, favSeries, findItemById, isStar, isWatched, pinIcon, toggleFavSeries, toggleStar, toggleWatched } from '../services/library.js';
-import { hitSearch, searchTermsCached } from '../services/search.js';
+import { hashtagQuery, hitSearch, searchTermsCached } from '../services/search.js';
 import { itemTitle } from '../services/summaries.js';
-import { extractSeriesKey } from '../services/tags.js';
+import { extractSeriesKey, itemHasTag } from '../services/tags.js';
 import { requestRender } from '../core/bus.js';
 import { store } from '../core/storage.js';
 export { MECHA_KO } from '../core/constants.js';
@@ -39,9 +39,12 @@ function renderSeries(){
     const sortBy = S.seriesSort || (S.seriesSort = store.getItem('bg_series_sort') || 'recent');
     const sortDir = S.seriesSortDir || (S.seriesSortDir = store.getItem('bg_series_sort_dir') || (sortBy === 'name' ? 'asc' : 'desc'));
     const dirMul = sortDir === 'asc' ? -1 : 1;
-    const q = S.query.trim().toLowerCase();
+    /* `#태그` 검색 — 그 시리즈 안에 그 태그가 붙은 방송이 하나라도 있으면 보여 준다(`#`만이면 필터 없음). */
+    const hq = hashtagQuery(S.query);
+    const q = hq === null ? S.query.trim().toLowerCase() : '';
     const favs = new Set(favSeries());
     const list = Object.values(groups).filter(g => g.items.length >= 2).filter(g => {
+      if (hq !== null) return !hq || g.items.some(it => itemHasTag(it, hq));
       if (!q) return true;
       const qVid = ytVideoIdOf(S.query.trim());
       if (qVid) return g.items.some(it => it.id === qVid);
@@ -59,8 +62,9 @@ function renderSeries(){
     });
 
     if (!list.length) {
-      seriesBox.innerHTML = q
-        ? `<div class="empty-state">“${esc(S.query.trim().slice(0, 20))}”에 맞는 시리즈가 없어요.</div>`
+      const shownQ = hq !== null ? (hq ? `#${hq}` : '') : S.query.trim();
+      seriesBox.innerHTML = shownQ
+        ? `<div class="empty-state">“${esc(shownQ.slice(0, 20))}”에 맞는 시리즈가 없어요.</div>`
         : '<div class="empty-state">묶을 수 있는 2화 이상 시리즈가 없어요.</div>';
       return;
     }

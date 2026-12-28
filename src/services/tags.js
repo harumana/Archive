@@ -24,7 +24,7 @@ CAT_ORDER.forEach(k => { BASE_KEY[CAT_LABEL[k]] = k; });
 
 const UNIT_CH_IDS = ['oriens', 'rofmao', 'vdlz', 'rhyzygy', 'chronoir', 'seitokai', 'voltaction', 'speciale', 'skm', 'splare'];
 
-function normTagKey(s){ return String(s == null ? '' : s).toLowerCase().replace(/[\s·・.,|/()\[\]{}【】『』「」\-_～~!?！？]/g, ''); }
+export function normTagKey(s){ return String(s == null ? '' : s).toLowerCase().replace(/[\s·・.,|/()\[\]{}【】『』「」\-_～~!?！？#＃]/g, ''); }
 
 /* 시리즈 묶기용 정규화 키 — NFKC·소문자, 앞 기호 제거, 띄어쓰기와 콜론(`:`·`：`) 무시.
    그래서 `LoL`/`LOL`/`lol`, `Deadlock`/`DEADLOCK`, `PoE2`/`POE2`, `KZHCUPinLoL`/`KZHCUPinLOL` 처럼
@@ -287,6 +287,25 @@ function isKinenPromoItem(it){
     return isKinenPromo(raw);
   }
 
+/* `#ASMR` — 실제 ASMR·바이노럴 본편이 아니라 보이스 홍보 PV·보이스 동시시청·클립·쇼츠
+   같은 짧은 편집본에는 태그를 달지 않는다. 제목에 `PV`·`ボイス` 가 있거나(보이스 제품·
+   동시시청), 클립·쇼츠이거나, 5분 미만의 짧은 편집본이면 제외한다. */
+const ASMR_PROMO_RE = /(?:^|[^a-z])pv(?:[^a-z]|$)|ボイス/i;
+const ASMR_EDIT_MAX_SECS = 5 * 60;
+
+function asmrDurationSecs(it){
+    const p = String((it && it.duration) || '').split(':').map(Number);
+    if (p.length !== 2 || isNaN(p[0]) || isNaN(p[1])) return null;
+    return p[0] * 60 + p[1];
+  }
+
+function isAsmrNoise(it, raw){
+    if (isClip(it) || isShortItem(it)) return true;
+    if (ASMR_PROMO_RE.test(raw)) return true;
+    const sec = asmrDurationSecs(it);
+    return sec != null && sec < ASMR_EDIT_MAX_SECS;
+  }
+
 /* 기념·동시시청·라디오·ASMR·凸待ち·逆凸 — 제목(한국어 제목 포함)에 키워드가 있으면
    subKw 의 키 순서대로 표시 이름을 돌려준다. */
 function subTagsOf(it){
@@ -299,6 +318,7 @@ function subTagsOf(it){
       if (label === '大会' && isTournamentTalk(raw)) return;
       if (label === '歌ってみた' && isUtattemitaTalk(it, raw)) return;
       if (label === '기념' && isKinenPromo(raw)) return;
+      if (label === 'ASMR' && isAsmrNoise(it, raw)) return;
       out.push(label);
     });
     return out;
@@ -453,6 +473,15 @@ export function getTags(it){
       out.unshift(CAT_LABEL.song);
     }
     return out;
+  }
+
+/* `#태그` 검색 — 이 항목의 실제 태그(getTags: 자동 태그·사용자 태그 포함)에 검색어와 같은
+   태그가 붙어 있는지. 대소문자·공백·기호 차이는 normTagKey 로 무시한다(태그 칩 모아보기와
+   같은 기준 — 칩을 누른 것과 같은 방송이 걸린다). */
+export function itemHasTag(it, name){
+    const nk = normTagKey(name);
+    if (!nk) return false;
+    return getTags(it).some(t => normTagKey(t) === nk);
   }
 
 export function tagKeysOf(it){

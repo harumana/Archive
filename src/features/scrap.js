@@ -6,9 +6,9 @@ import { S } from '../core/store.js';
 import { FAC2RS_CH_ID, fac2rsMembersIn } from '../core/fac2rs.js';
 import { isUpcoming, matchItem } from '../services/channel-model.js';
 import { allItems, extractHashtags, getMemo, isStar, isTodo, isWatched } from '../services/library.js';
-import { hitSearch, searchTermsCached } from '../services/search.js';
+import { hashtagQuery, hitSearch, searchTermsCached } from '../services/search.js';
 import { hasSummary } from '../services/summaries.js';
-import { tagKeysOf, getTags } from '../services/tags.js';
+import { tagKeysOf, getTags, itemHasTag } from '../services/tags.js';
 
 export function isMemoMode(){ return S.tab === 'scrap'; }
 
@@ -93,8 +93,11 @@ export function memoEntriesViewed(opt){
     let list = memoEntries();
 
     if (o.prefix) list = list.filter(e => (e.date || '').startsWith(o.prefix));
-    const q = S.query.trim().toLowerCase();
-    if (q) { const terms = searchTermsCached(q); list = list.filter(e => hitSearch([e.title, e.note, e.url].join(' '), terms)); }
+    /* `#태그` 검색은 태그 칩 모아보기와 같은 기준(그 스크랩이 걸린 방송의 getTags)으로 거른다. */
+    const hq = hashtagQuery(S.query);
+    const q = hq === null ? S.query.trim().toLowerCase() : '';
+    if (hq) list = list.filter(e => !e.item || e.item.isCustom || itemHasTag(e.item, hq));
+    else if (q) { const terms = searchTermsCached(q); list = list.filter(e => hitSearch([e.title, e.note, e.url].join(' '), terms)); }
     if (S.curHash) list = list.filter(e => extractHashtags(e.note).includes(S.curHash));
 
     if (S.curFilter === 'watched') list = list.filter(e => isWatched(e.id));
