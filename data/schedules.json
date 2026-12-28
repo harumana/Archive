@@ -305,5 +305,30 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261229_2100_amongus_lain",
+    "ch": "yt_UCRm6lqtdxs_Qo6HeL-SRQ-w",
+    "targets": [
+      "usamirito",
+      "ryuichiro",
+      "yt_UCRm6lqtdxs_Qo6HeL-SRQ-w"
+    ],
+    "date": "2026-12-29",
+    "time": "21:00",
+    "title": "레인 패터슨 주최 어몽어스 콜라보",
+    "summary": "21:00~ 레인 패터슨 주최 Among Us 콜라보 「【AmongUs】久々の宇宙旅行いっくぞ～～～🚀」. 참가자 10명: 레인 패터슨, 이츠키 사쿄, 우사미 리토, 에루, 카이세이, 사카키 네스, 도라, 푸린 라라모드, 야마다 류이치로, 루이스 캐미. 최애 중 우사미 리토·야마다 류이치로가 참가해요.",
+    "matchKeywords": [
+      "AmongUs",
+      "어몽어스",
+      "宇宙旅行",
+      "レイン・パターソン"
+    ],
+    "url": "https://www.youtube.com/live/WMhpH4k6tC4",
+    "sourceUrl": "https://x.com/Lain_Paterson/status/2137488668281700643",
+    "videoId": "WMhpH4k6tC4",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
