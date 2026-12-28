@@ -40,6 +40,7 @@ class ChoirCoverExemptTest(unittest.TestCase):
             '【Kanaria×葛葉】アイデンティティ【セルフカバー】',
             '合唱曲メドレー / covered by にじさんじ',
             'Chorus cover song 【にじさんじ】',
+            '【歌ってみた】予告【甲斐田晴/にじさんじ】',
         ):
             self.assertTrue(fetch_holodex.is_choir_or_cover(title), title)
 
@@ -57,6 +58,8 @@ class ChoirCoverExemptTest(unittest.TestCase):
         for title in (
             '【渡会雲雀×セラフ・ダズルガーデン/リアクション】ありがとう！本家ファン歴10年が「閃光」カバーを初見リアクション【にじさんじ/リアクション動画】',
             '【cover】ティザー公開【にじさんじ】',
+            '合唱 cover 予告編',
+            '歌ってみた Trailer',
             '歌ってみた 切り抜き まとめ',
             '【歌ってみた】ハイライト集【にじさんじ】',
             '#shorts 团体合唱 cover',

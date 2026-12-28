@@ -192,7 +192,8 @@ CHOIR_COVER_PATTERNS = [
     r'(?<![a-z])covers?(?![a-z])', r'covered\s+by',
 ]
 CHOIR_COVER_EXCLUDE_PATTERNS = [
-    r'リアクション', r'reaction', r'ティザー', r'teaser', r'予告',
+    r'リアクション', r'reaction', r'ティザー', r'teaser', r'予告編',
+    r'(?<![a-z])trailers?(?![a-z])',
     r'切り抜き', r'切り抜', r'(?<![a-z])clips?(?![a-z])', r'#shorts',
     r'まとめ', r'ハイライト', r'ダイジェスト', r'compilation',
 ]
