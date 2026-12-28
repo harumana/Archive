@@ -678,5 +678,5 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
   - `itemHasTag(it, name)` — `getTags(it)` 의 각 태그를 `normTagKey`(소문자·공백·기호·`#` 무시)로 비교한다. 그래서 `#asmr`·`# ASMR `·`#ASMR` 모두 `ASMR` 태그 방송만, `#기념`·`#朝活`·`#멘겐`·`#콜라보` 도 칩 모아보기와 같은 결과다. `#`에는 동의어 확장을 하지 않는다(칩과 같은 정확한 태그).
   - `passCommonFilter` 에서 태그 검색도 달 구분을 풀고(wide) 현재 채널·종류·쇼츠 숨김 같은 다른 필터는 그대로 쓴다. `S.query` 에 `#태그` 가 있으면 목록 제목은 `태그 모아보기`. 스크랩 목록(`features/scrap.js` → `memoEntriesViewed`)은 그 스크랩의 방송 `getTags` 기준, 시리즈 탭(`features/series.js`)은 그 시리즈 안에 해당 태그 방송이 있는 시리즈를 보여 준다. 달력·잔디(`features/calendar.js` `renderGrass`)는 `passCommonFilter` 를 그대로 써서 같이 적용된다.
   - 검색 입력창(`app/events.js`)은 기존처럼 입력값을 `S.query` 로 넘기고, `#태그` 검색도 전체 채널 로딩(`ensureAll`)을 탄다.
-- **테스트** — `scripts/test-tags.mjs` 482→543건(`#ASMR` 가드 합성·실데이터 10건 제외/21건 유지/다른 기본 태그 유지, `hashtagQuery`·`itemHasTag`·`passCommonFilter` 의 `#ASMR`·`#asmr`·`#기념`·`#朝活`·`#멘겐`·`#콜라보`·`#`만·공백 변형), `scripts/test-search.mjs` 98→102건(`hashtagQuery` 파싱). `npm run lint`·`npm test`·`npm run build` 통과.
+- **테스트** — `scripts/test-tags.mjs` 537건(`#ASMR` 가드 합성·실데이터 10건 제외/21건 유지/다른 기본 태그 유지, `hashtagQuery`·`itemHasTag`·`passCommonFilter` 의 `#ASMR`·`#asmr`·`#기념`·`#朝活`·`#멘겐`·`#콜라보`·`#`만·공백 변형. 12/28 데이터 동기화로 지난 12/27 라디오 일정이 1건만 남아 잔존 기준을 `>= 1` 로 완화), `scripts/test-search.mjs` 98→102건(`hashtagQuery` 파싱). `npm run lint`·`npm test`·`npm run build` 통과.
 - **버전** — `v2.3.4`.

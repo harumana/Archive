@@ -53,7 +53,7 @@ function ok(cond, name, extra) {
 
 /* ── 12/27 라디오 릴레이 예고 — v2.3.1 부터 잡담이 아닌 독립 `라디오` 태그 ── */
 const radio = SCHEDULES.filter(s => s && String(s.id || '').includes('20261227'));
-ok(radio.length >= 3, '12/27 라디오 일정 존재', String(radio.length));
+ok(radio.length >= 1, '12/27 라디오 일정 존재', String(radio.length));
 radio.filter(sc => !sc.isCustom).forEach(sc => {
   const tags = getTags(sc);
   ok(tags.includes('라디오'), `${sc.id} → 라디오`, JSON.stringify(tags));
