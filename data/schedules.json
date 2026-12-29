@@ -46,9 +46,9 @@
       "taiga"
     ],
     "date": "2027-01-01",
-    "time": "미정",
+    "time": "아침",
     "title": "신년 방송 (카미나가 신사)",
-    "summary": "12/19 멘겐 작업 방송에서 1월 1일에는 카미나가 신사를 시청자를 위해 빌려준다고 하며, 2027년 첫날부터 모두와 만날 수 있다고 예고했어요. 구체적인 시간과 형식은 말하지 않았어요.",
+    "summary": "12/19 멘겐 작업 방송에서 1월 1일에는 카미나가 신사를 시청자를 위해 빌려준다고 하며, 2027년 첫날부터 모두와 만날 수 있다고 예고했어요. 12/29 아사카츠에서는 1월 1일 아침부터 새해 인사를 하고 싶다고 덧붙였어요. 구체적인 형식은 아직 말하지 않았어요.",
     "matchKeywords": [
       "新年",
       "2027年",
@@ -447,6 +447,71 @@
       "방송 재개"
     ],
     "url": "https://www.youtube.com/watch?v=xSDac1CQ7SI",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261229_2200_taiga_night",
+    "ch": "taiga",
+    "targets": [
+      "taiga"
+    ],
+    "date": "2026-12-29",
+    "time": "22:00",
+    "title": "밤 방송 (예고)",
+    "summary": "12/29 아사카츠 방송 끝부분에서 오늘 밤 10시쯤 방송하겠다고 예고했어요. 정확한 시각과 내용은 따로 밝히지 않았어요. (원문: 「今日の夜も多分どっかで配信するので多分10時ぐらい」)",
+    "matchKeywords": [
+      "夜",
+      "밤",
+      "잡담",
+      "雑談"
+    ],
+    "url": "https://www.youtube.com/watch?v=_o0IaWJLVfE",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261230_0700_taiga_asakatsu55",
+    "ch": "taiga",
+    "targets": [
+      "taiga"
+    ],
+    "date": "2026-12-30",
+    "time": "07:00",
+    "title": "올해 마지막 아사카츠 (연말 스페셜)",
+    "summary": "12/29 아사카츠에서 12/30 아침 7시부터 올해 마지막 아사카츠를 하겠다고 예고했어요. 못 읽은 편지까지 포함해 시청자 편지를 읽고 올해 방송을 돌아보는 연말 스페셜 형식이며, 보내고 싶은 이야기는 개요란 폼으로 받는다고 했어요.",
+    "matchKeywords": [
+      "朝活",
+      "아사카츠",
+      "아침 방송",
+      "편지",
+      "年末スペシャル"
+    ],
+    "url": "https://www.youtube.com/watch?v=_o0IaWJLVfE",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261231_taiga_yearend_greet",
+    "ch": "taiga",
+    "targets": [
+      "taiga"
+    ],
+    "date": "2026-12-31",
+    "time": "밤",
+    "title": "연말 인사 또는 마지막 멤버십 (고민 중)",
+    "summary": "12/29 아사카츠에서 12/31 밤에 잠깐 인사하러 오거나 올해 마지막 멤버십 방송을 할지 고민 중이라고 했어요. 1월 1일에 모두를 만날 예정이라 그 전에 인사하거나 새해가 되기 전에 끝내 버릴까 하는 생각이었고, 정확한 시간은 미정이에요.",
+    "matchKeywords": [
+      "挨拶",
+      "인사",
+      "メン限",
+      "멤버십",
+      "免言"
+    ],
+    "url": "https://www.youtube.com/watch?v=_o0IaWJLVfE",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
