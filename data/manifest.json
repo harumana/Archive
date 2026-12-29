@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-29T15:51:18+09:00",
- "generated": "2026-12-29T15:51:18+09:00",
- "total": 23514,
+ "updated": "2026-12-29T16:31:29+09:00",
+ "generated": "2026-12-29T16:31:29+09:00",
+ "total": 23515,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -89,7 +89,7 @@
   },
   "reo": {
    "name": "스메라기 레오",
-   "count": 608
+   "count": 609
   },
   "yuno": {
    "name": "시노미야 유노",
@@ -175,7 +175,7 @@
   "yuno": 42,
   "kuzuha": 1339,
   "tsubasa": 25,
-  "nagisatrout": 244,
+  "nagisatrout": 245,
   "skiphix": 0,
   "usamirito": 36,
   "saikiittetsu": 25,
