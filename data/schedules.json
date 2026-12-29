@@ -409,7 +409,8 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true,
-    "isLive": true
+    "isLive": false,
+    "durationSec": 9184
   },
   {
     "id": "sched_20261229_seraph_stream",
