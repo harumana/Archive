@@ -288,26 +288,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261230_reo_morning",
-    "ch": "reo",
-    "targets": [
-      "reo"
-    ],
-    "date": "2026-12-30",
-    "time": "미정",
-    "title": "아침부터 방송 (예고)",
-    "summary": "12/27 밤 스플래툰→잡담 방송에서 12/30 아침부터 방송할 예정이라 아침 활동 일정이 달라질 수 있다고 예고했어요. 정확한 시간은 미정이에요.",
-    "matchKeywords": [
-      "朝活",
-      "아침",
-      "雑談"
-    ],
-    "url": "https://www.youtube.com/watch?v=aeFNoBJ-gqI",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20261231_reo_yearend",
     "ch": "reo",
     "targets": [
@@ -389,6 +369,28 @@
       "免言"
     ],
     "url": "https://www.youtube.com/watch?v=_o0IaWJLVfE",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261230_1200_sporea_group",
+    "ch": "reo",
+    "targets": [
+      "reo"
+    ],
+    "date": "2026-12-30",
+    "time": "12:00",
+    "title": "스포레아 단체 방송 (아침·밤 개인 방송 휴방)",
+    "summary": "12/29 무민 방송 말미에 12/30 12시부터 스포레아 단체 방송이 있어 내일 아침 활동과 밤 개인 방송은 쉰다고 예고했어요. (12/27의 아침부터 방송 예고를 대체)",
+    "matchKeywords": [
+      "스포레아",
+      "すぽれあ",
+      "スポレア",
+      "团体",
+      "単体"
+    ],
+    "url": "https://www.youtube.com/watch?v=4p_8jBqaRc4",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
