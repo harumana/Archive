@@ -39,7 +39,8 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true,
-    "videoId": "OEjsSr_AKrE"
+    "videoId": "OEjsSr_AKrE",
+    "isLive": false
   },
   {
     "id": "sched_20270101_newyear_taiga",
@@ -419,6 +420,7 @@
     "videoId": "hhsTbUSvurQ",
     "kind": "etc",
     "isCustom": true,
-    "isSchedule": true
+    "isSchedule": true,
+    "isLive": false
   }
 ]
