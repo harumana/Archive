@@ -368,5 +368,87 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20261229_ryuichiro_game",
+    "ch": "ryuichiro",
+    "targets": [
+      "ryuichiro"
+    ],
+    "date": "2026-12-29",
+    "time": "18:00",
+    "title": "게임 방송 (예고)",
+    "summary": "12/28 포켓몬 리프그린 방송 끝에서 12/29 18시부터 약 2시간 게임 방송을 예고했어요. 종목은 미정으로 스플래툰이나 에이펙스 등을 고민 중이라고 했어요.",
+    "matchKeywords": [
+      "ゲーム",
+      "게임",
+      "스플래툰",
+      "에이펙스"
+    ],
+    "url": "https://www.youtube.com/watch?v=688Lbb3ngNo",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261229_ryuichiro_amongus",
+    "ch": "ryuichiro",
+    "targets": [
+      "ryuichiro"
+    ],
+    "date": "2026-12-29",
+    "time": "21:00",
+    "title": "어몽어스 콜라보 (예고)",
+    "summary": "12/28 방송에서 12/29 21시부터 선배들과 어몽어스 콜라보를 예고했어요. 레인 패터슨 채널의 어몽어스 방송과 같은 일정으로 보여요.",
+    "matchKeywords": [
+      "AmongUs",
+      "アモングアス",
+      "어몽어스"
+    ],
+    "url": "https://www.youtube.com/watch?v=WMhpH4k6tC4",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261229_seraph_stream",
+    "ch": "seraph",
+    "targets": [
+      "seraph"
+    ],
+    "date": "2026-12-29",
+    "time": "미정",
+    "title": "방송 예정 (예고)",
+    "summary": "12/28 No Visitors Allowed 방송 끝에서 12/29에도 뭔가 방송하겠다고 했어요. 시간과 종목은 미정이고, 지쳐 있을 수도 있다고 양해를 구했어요.",
+    "matchKeywords": [
+      "明日",
+      "내일",
+      "방송"
+    ],
+    "url": "https://www.youtube.com/watch?v=ytxreq3ljL0",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20270102_tsubasa_resume",
+    "ch": "tsubasa",
+    "targets": [
+      "tsubasa"
+    ],
+    "date": "2027-01-02",
+    "time": "미정",
+    "title": "방송 재개 (12/31·1/1 휴방)",
+    "summary": "12/28 VCR STORY 방송 끝에서 12/31과 1/1은 쉬고 1/2부터 방송이 있다고 예고했어요. 정확한 시간은 미정이에요.",
+    "matchKeywords": [
+      "休み",
+      "휴방",
+      "1月2日",
+      "방송 재개"
+    ],
+    "url": "https://www.youtube.com/watch?v=xSDac1CQ7SI",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
