@@ -124,24 +124,23 @@ ok(!!outA, 'OUTLIER 항목 존재');
 ok(MV.multiviewGroup(outA, POOL) === null, 'OUTLIER 7인 합방 제외');
 ok(MV.participantEstimate([{ ch: 'x', title: '【OUTLIER】VΔLZ＆すぷれあ' }]) > 4, '제목 유닛명(VΔLZ+すぷれあ) 인원 7 판정');
 
-/* ── 7) FAC2RS(팍투르즈) 멤버 — 같은 날 ±3시간 이내면 시작 시각이 달라도 묶음 ── */
-const facTaiga = byId('b0Hwk-z8tHA'); /* 2026-12-25 21:20 taiga */
-const facRayon = byId('WJeqLQ2AJ-c'); /* 2026-12-25 21:46 rayon */
-const facG = MV.multiviewGroup(facTaiga, POOL);
-ok(!!facG && facG.cells.length >= 2, 'FAC2RS 12/25 taiga 묶음 존재', facG ? facG.cells.map(c => c.ch).join(',') : 'null');
-if (facG) {
-  const chs = facG.cells.map(c => c.ch);
-  ok(chs.includes('taiga') && chs.includes('rayon_y4t4'), 'FAC2RS taiga×rayon 포함', chs.join(','));
-  ok(facG.cells.length <= 4, 'FAC2RS 최대 4시점 유지', String(facG.cells.length));
-  const times = facG.cells.map(c => c.time);
-  ok(times.join(',') === [...times].sort().join(','), 'FAC2RS 시작 시각 오름차순', times.join(','));
-  ok(/&offsets=[0,]+$/.test(MV.holodexMultiviewUrl(facG)), 'FAC2RS offsets 자리 수 일치', MV.holodexMultiviewUrl(facG));
-}
-const facG2 = MV.multiviewGroup(facRayon, POOL);
-ok(!!facG2 && facG2.cells.length === facG.cells.length, 'FAC2RS 양쪽 앵커 같은 묶음', facG2 ? String(facG2.cells.length) : 'null');
+/* ── 7) FAC2RS 12/25 각자 다른 솔로 방송은 오탐 제외, 12/21 쌍둥이 따로 시점은 묶음 ── */
+const facTaiga = byId('b0Hwk-z8tHA'); /* 2026-12-25 21:20 taiga 크리스마스 파티(솔로) */
+const facRayon = byId('WJeqLQ2AJ-c'); /* 2026-12-25 21:46 rayon 마리오 파티(솔로) */
+ok(MV.multiviewGroup(facTaiga, POOL) === null, 'FAC2RS 12/25 taiga 솔로 오탐 제외');
+ok(MV.multiviewGroup(facRayon, POOL) === null, 'FAC2RS 12/25 rayon 솔로 오탐 제외');
+
+const twinA = byId('aPDeV4nVCqM'); /* 2026-12-21 19:00 違う冬のぼくら リュール視点 */
+const twinB = byId('8AlSQS5JC88'); /* 2026-12-21 19:00 違う冬のぼくら ロビュスト視点 */
+ok(!!twinA && !!twinB, 'FAC2RS 쌍둥이 12/21 양쪽 시점 존재');
+const twinG = MV.multiviewGroup(twinA, POOL);
+ok(!!twinG && twinG.cells.length === 2, 'FAC2RS 쌍둥이 12/21 같은 채널 2시점 묶음', twinG ? twinG.cells.map(c => c.id).join(',') : 'null');
+const twinG2 = MV.multiviewGroup(twinB, POOL);
+ok(!!twinG2 && twinG2.cells.length === 2, 'FAC2RS 쌍둥이 12/21 반대 앵커 같은 묶음');
 
 /* ── 8) 레이아웃 인코딩 — 공식 프리셋 포맷 ── */
-ok(MV.encodeMultiviewLayout([{ id: 'AAAAAAAAAAA' }, { id: 'BBBBBBBBBBB' }]) === 'AAMYAAAAAAAAAAA,MAMYBBBBBBBBBBB', '2셀 좌우 프리셋 AAMY,MAMY');
+ok(MV.encodeMultiviewLayout([{ id: 'AAAAAAAAAAA' }, { id: 'BBBBBBBBBBB' }], false) === 'AAMYAAAAAAAAAAA,MAMYBBBBBBBBBBB', '2셀 가로 좌우 프리셋 AAMY,MAMY');
+ok(MV.encodeMultiviewLayout([{ id: 'AAAAAAAAAAA' }, { id: 'BBBBBBBBBBB' }], true) === 'AAYMAAAAAAAAAAA,AMYMBBBBBBBBBBB', '2셀 세로 위아래 프리셋 AAYM,AMYM');
 ok(MV.encodeMultiviewLayout([{ id: 'AAAAAAAAAAA' }, { id: 'BBBBBBBBBBB' }, { id: 'CCCCCCCCCCC' }, { id: 'DDDDDDDDDDD' }]) ===
   'AAMMAAAAAAAAAAA,AMMMBBBBBBBBBBB,MAMMCCCCCCCCCCC,MMMMDDDDDDDDDDD', '4셀 2x2 프리셋 AAMM,AMMM,MAMM,MMMM');
 ok(MV.encodeMultiviewLayout([{ id: 'AAAAAAAAAAA' }, { id: 'BBBBBBBBBBB' }, { id: 'CCCCCCCCCCC' }]) ===

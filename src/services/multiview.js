@@ -225,18 +225,39 @@ function collabEdge(a, b){
   return false;
 }
 
-/** FAC2RS(팍투르즈) 멤버끼리 — 같은 날 ±3시간 이내 또는 같은 시리즈. */
+/** FAC2RS(팍투르즈) 멤버끼리 — 같은 날 같은 시리즈이거나 교차 언급·guests 연결이 있을 때만
+ *  시작 시각이 달라도(엇박자) 묶는다. 단순히 ±3시간 안에 각자 다른 솔로 방송을 켠 것은 제외! */
 function facsEdge(a, b){
   if (!(FACS_CHS.has(a.ch) && FACS_CHS.has(b.ch))) return false;
   if (a.date !== b.date) return false;
   const ma = timeMinutes(a), mb = timeMinutes(b);
   if (ma == null || mb == null) return false;
-  if (Math.abs(ma - mb) <= 180) return true;
+  if (Math.abs(ma - mb) > 180) return false;
+  const ga = new Set(Array.isArray(a.guests) ? a.guests : []);
+  const gb = new Set(Array.isArray(b.guests) ? b.guests : []);
+  if (ga.has(b.ch) || gb.has(a.ch)) return true;
+  if (mentionsChannel(a.title, b.ch) || mentionsChannel(b.title, a.ch)) return true;
+  return sameSeries(a, b);
+}
+
+/** 같은 채널(예: 쌍둥이 공용 `facs`)에 올라온 서로 다른 개인 시점(`リュール視点` vs `ロビュスト視点`)인가. */
+function twinPovLabel(title){
+  const m = /(リュール|ロビュスト)\s*視点/.exec(String(title || ''));
+  return m ? m[1] : '';
+}
+
+function sameChannelTwinEdge(a, b){
+  if (a.ch !== b.ch || a.ch !== 'facs') return false;
+  if (a.date !== b.date) return false;
+  const pa = twinPovLabel(a.title), pb = twinPovLabel(b.title);
+  if (!pa || !pb || pa === pb) return false;
+  const ma = timeMinutes(a), mb = timeMinutes(b);
+  if (ma == null || mb == null || Math.abs(ma - mb) > 180) return false;
   return sameSeries(a, b);
 }
 
 function channelLinked(a, b){
-  return collabEdge(a, b) || facsEdge(a, b);
+  return sameChannelTwinEdge(a, b) || collabEdge(a, b) || facsEdge(a, b);
 }
 
 /** 실제 합방 참여 인원 추정 — 등록 채널·guests·제목의 유닛명(멤버 수)을 모두 본다. */
@@ -262,13 +283,15 @@ function dedupeByChannel(cells, anchor){
   const byCh = new Map();
   const ma = timeMinutes(anchor);
   cells.forEach(it => {
-    const cur = byCh.get(it.ch);
-    if (!cur) { byCh.set(it.ch, it); return; }
-    if (it.id === anchor.id) { byCh.set(it.ch, it); return; }
+    const pov = it.ch === 'facs' ? twinPovLabel(it.title) : '';
+    const key = pov ? `${it.ch}:${pov}` : it.ch;
+    const cur = byCh.get(key);
+    if (!cur) { byCh.set(key, it); return; }
+    if (it.id === anchor.id) { byCh.set(key, it); return; }
     if (cur.id === anchor.id) return;
     const dCur = Math.abs((timeMinutes(cur) ?? 0) - (ma ?? 0));
     const dNew = Math.abs((timeMinutes(it) ?? 0) - (ma ?? 0));
-    if (dNew < dCur) byCh.set(it.ch, it);
+    if (dNew < dCur) byCh.set(key, it);
   });
   return Array.from(byCh.values());
 }
@@ -299,7 +322,7 @@ export function multiviewGroup(anchor, pool){
     const cur = queue.shift();
     for (const other of list) {
       if (inComp.has(other.id)) continue;
-      if (other.ch === cur.ch) continue;
+      if (other.ch === cur.ch && !sameChannelTwinEdge(cur, other)) continue;
       if (channelLinked(cur, other)) {
         inComp.add(other.id);
         queue.push(other);
