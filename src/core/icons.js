@@ -27,6 +27,8 @@ export const REFRESH_SVG = SV('<path d="M20 12a8 8 0 0 0-13.6-5.7L4 8.6"/><path 
 export const PENCIL_SVG = SV('<path d="M4 20l1.1-4.2L15.3 5.6a1.9 1.9 0 0 1 2.6 0l.5.5a1.9 1.9 0 0 1 0 2.6L8.2 18.9z"/>');
 export const LIST_SVG = SV('<path d="M8.8 7h10.2M8.8 12h10.2M8.8 17h10.2"/><circle cx="4.9" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="4.9" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.9" cy="17" r="1" fill="currentColor" stroke="none"/>');
 export const DRAG_SVG = SV('<path d="M5 8h14M5 12h14M5 16h14"/>');
+/* Holodex 멀티뷰(2화면 싱크) — 나란한 두 셀 선 아이콘. */
+export const MV_SVG = SV('<rect x="3" y="5" width="7.5" height="14" rx="2"/><rect x="13.5" y="5" width="7.5" height="14" rx="2"/>');
 export const QUOTE_SVG = SV('<path d="M8.4 5.6 4.6 9.4l3.8 3.8"/><path d="M5 9.4h8.4a5 5 0 0 1 5 5v3.8"/>');
 export const CAL_SVG = SV('<rect x="3.4" y="5" width="17.2" height="15.2" rx="3.2"/><path d="M8 3v3.8M16 3v3.8M3.4 9.8h17.2"/>');
 export const FOLDER_SVG = SV('<path d="M3.4 7.4a2 2 0 0 1 2-2h4.2l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2H5.4a2 2 0 0 1-2-2z"/>');

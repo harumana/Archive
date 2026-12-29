@@ -5,7 +5,7 @@
 import { CAT_LABEL, KIND_LABEL } from '../core/constants.js';
 import { isItemLive } from '../core/live-now.js';
 import { $, sheetBack, sheetBody } from '../core/dom.js';
-import { BM_SVG, CHEV_D_SVG, CK_SVG, ED_SVG, EXT_SVG, LIST_SVG, PLACEHOLDER, PLAY_SVG, PLUS_SVG, QUOTE_SVG, STAR_SVG, YT_SVG, X_SVG } from '../core/icons.js';
+import { BM_SVG, CHEV_D_SVG, CK_SVG, ED_SVG, EXT_SVG, LIST_SVG, MV_SVG, PLACEHOLDER, PLAY_SVG, PLUS_SVG, QUOTE_SVG, STAR_SVG, YT_SVG, X_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { toast } from '../core/ui.js';
 import { esc, fmtClock, fmtDur, fmtTime, isExternalManual, isYtUrl, parseSegTime, parseTsSeconds, playableVideoId, ytUrlOf } from '../core/utils/format.js';
@@ -21,7 +21,8 @@ import { markGone } from '../services/backup.js';
 import { chLabel, chObj, isUpcoming } from '../services/channel-model.js';
 import { deleteCustomVideo } from '../services/custom-videos.js';
 import { scheduleSync } from '../services/drive.js';
-import { getMemo, getTs, isPrivateItem, isStar, isTodo, isWatched, memoShotsOf, privateBadgeHtml, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
+import { allItems, getMemo, getTs, isPrivateItem, isStar, isTodo, isWatched, memoShotsOf, privateBadgeHtml, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
+import { multiviewButtonHtml } from '../services/multiview.js';
 import { addToList, createPlaylist, customLists, isInList, loadPlaylists, playlistExists, playlistName, removeFromList } from '../services/playlists.js';
 import { parseScheduleLink, scheduleFormPayload, scheduleLinkHint, scheduleLinkOf, SCHED_SUMMARY_MAX, SCHED_TITLE_MAX } from '../core/schedule-edit.js';
 import { fac2rsBadgeHtml, fac2rsMembersOfItem } from '../core/fac2rs.js';
@@ -418,6 +419,8 @@ export function openDetail(it){
       bottomParts += `<button type="button" class="setlist-btn" id="setlistBtn" aria-expanded="false" aria-controls="setlistPanel" title="Setlist · 구간 반복"><span>Setlist${segCnt ? ` · ${segCnt}` : ''}</span>${CHEV_D_SVG}</button>`;
     }
     bottomParts += `<div class="act-right">`;
+    /* 같은 시간대 동시 합방(2~4시점)이면 Holodex 멀티뷰 싱크 바로가기를 선 아이콘 하나로 — 회색 박스 없이 기존 .btn-watch 선 스타일 그대로. */
+    if (!it.isCustom) bottomParts += multiviewButtonHtml(it, allItems(), MV_SVG);
 
     S.detailYtBase = ''; S.detailYtId = '';
     if (!it.isCustom && ytUrl && isYtUrl(ytUrl)) {

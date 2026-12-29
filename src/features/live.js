@@ -20,6 +20,7 @@ import { catalogAliasesOf, channelTextName, isChannelOn, myChannelLabel } from '
 import { isUnitChannel, liveMineChannels, liveSourceTag, matchLiveChannel, matchLiveChannels } from '../services/live-match.js';
 import { LIVER_DICT, dictSearch } from '../services/liver-dict.js';
 import { store } from '../core/storage.js';
+import { setCalendarExtLiveItems } from '../services/ext-live.js';
 
 const LIVE_TTL = 90 * 1000;
 const LIVE_TICK_MS = 30 * 1000;
@@ -262,6 +263,70 @@ export function externalLiveItems(d, skipIds){
     return out.sort((a, b) => rank(a.extChannelId) - rank(b.extChannelId) || String(a.id).localeCompare(String(b.id)));
   }
 
+/* Live Now > Favorites 에 이미 잡힌 외부 채널 커버·콜라보(예정/진행 중) 중
+   아직 달력(등록 채널·guests·일정)에 없는 영상을 달력용 항목으로 만든다.
+   - 이 프리셋의 즐겨찾기(S.fav) 채널 이름이 제목에 걸린 외부 영상만 (preset 별 기준)
+   - 같은 영상 id 가 이미 달력에 있으면 건너뜀 (수집기 반영 지연 보완 · 중복 0)
+   - 같은 즐겨찾기 채널의 본인 방송이 같은 날 같은 시각에 이미 있으면 건너뜀 */
+function calendarExtLiveFrom(d){
+    const favs = new Set(Array.isArray(S.fav) ? S.fav : []);
+    if (!favs.size || !d) return [];
+    const ownYt = new Set((liveMineChannels() || []).map(c => c.ytChannelId || c.channelId).filter(Boolean));
+    const knownIds = new Set();
+    const ownSlot = new Set();
+    if (S.items && typeof S.items.forEach === 'function') {
+      S.items.forEach((it, id) => {
+        if (id) knownIds.add(id);
+        if (it && it.id) knownIds.add(it.id);
+        if (it && it.date && it.time) ownSlot.add(it.ch + '|' + it.date + '|' + it.time);
+      });
+    }
+    (Array.isArray(S.schedules) ? S.schedules : []).forEach(sc => {
+      if (!sc) return;
+      const vid = sc.videoId || sc.id;
+      if (vid) knownIds.add(vid);
+      if (sc.date && sc.time) {
+        const chs = [sc.ch].concat(Array.isArray(sc.targets) ? sc.targets : []).filter(Boolean);
+        chs.forEach(ch => ownSlot.add(ch + '|' + sc.date + '|' + sc.time));
+      }
+    });
+    const out = [];
+    const seen = new Set();
+    [...((d && d.live) || []), ...((d && d.upcoming) || [])].forEach(x => {
+      if (!x || !x.id || !/^[A-Za-z0-9_-]{11}$/.test(String(x.id))) return;
+      if (knownIds.has(x.id) || seen.has(x.id)) return;
+      if (x.chId && ownYt.has(x.chId)) return; /* 즐겨찾기 본인 채널의 방송 — 외부가 아님 */
+      if (isAlwaysOnLive(x)) return;
+      const matched = matchLiveChannels(x).filter(c => c && c.id !== 'collab' && favs.has(c.id));
+      if (!matched.length) return;
+      const iso = x.actual || x.start || '';
+      const dt = new Date(iso);
+      if (isNaN(dt.getTime())) return;
+      const k = new Date(dt.getTime() + 9 * 3600 * 1000);
+      const date = `${k.getUTCFullYear()}-${pad2(k.getUTCMonth() + 1)}-${pad2(k.getUTCDate())}`;
+      const time = `${pad2(k.getUTCHours())}:${pad2(k.getUTCMinutes())}`;
+      const ch = matched[0].id;
+      if (ownSlot.has(ch + '|' + date + '|' + time)) return; /* 본인 방송과 동시 시점 중복 제외 */
+      seen.add(x.id);
+      const extras = matched.slice(1).map(c => c.id);
+      out.push({
+        id: x.id,
+        ch,
+        date,
+        time,
+        title: String(x.title || ''),
+        duration: '',
+        status: 'raw',
+        src: 'holodex_live',
+        ytType: 'live',
+        ...(extras.length ? { guests: extras } : {}),
+        extFavLive: true,
+        extChannelName: String(x.chName || '').trim(),
+      });
+    });
+    return out;
+  }
+
 /* When the next schedule window opens or closes (epoch ms), for the timer. */
 function nextScheduleBoundary(nowMs){
     let next = Infinity;
@@ -493,6 +558,7 @@ export function renderLiveStrip(){
     }
 
     const d = d0 || {live: [], upcoming: []};
+    if (setCalendarExtLiveItems(calendarExtLiveFrom(d))) setTimeout(requestRender, 0);
     const map = liveMyMap();
     const ids = liveMineIds(d, map);
     const schedLive = scheduleLiveItems(d, map, nowMs, ids);

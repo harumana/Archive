@@ -8,6 +8,7 @@ import { normHex } from '../core/utils/color.js';
 import { customFallbackThumb, isExternalManual } from '../core/utils/format.js';
 import { isItemLive } from '../core/live-now.js';
 import { customVideoById, liveCustomVideos, manualAugmentItem, manualItem } from './custom-videos.js';
+import { getCalendarExtLiveItems } from './ext-live.js';
 import { matchItem } from './channel-model.js';
 import { scheduleSync } from './drive.js';
 import { photoMap } from './photos.js';
@@ -178,7 +179,14 @@ export function allItems(){
     }
     const scheds = activeSchedules(base);
     const out = scheds.length ? base.concat(scheds) : base;
-    return memo.length ? out.concat(memo) : out;
+    const withMemo = memo.length ? out.concat(memo) : out;
+    /* Live Now > Favorites 에서 잡힌 외부 채널 커버·콜라보(예정/진행 중)를 달력에 임시 표시.
+       같은 영상 id 가 달력(등록 채널·guests·일정·커스텀)에 이미 있으면 넣지 않는다 — 중복 0. */
+    const ext = getCalendarExtLiveItems();
+    if (!ext || !ext.length) return withMemo;
+    const known = new Set(withMemo.map(x => x && x.id));
+    const add = ext.filter(x => x && x.id && !known.has(x.id));
+    return add.length ? withMemo.concat(add) : withMemo;
   }
 
 export function findItemById(id){
@@ -188,7 +196,10 @@ export function findItemById(id){
     if (v) return manualItem(v);
     const sched = (Array.isArray(S.schedules) ? S.schedules : []).find(x => x && x.id === id);
     if (sched) return sched;
-    return getCustomItems().find(x => x.id === id);
+    const own = getCustomItems().find(x => x.id === id);
+    if (own) return own;
+    const ext = getCalendarExtLiveItems().find(x => x && x.id === id);
+    return ext || undefined;
   }
 
 export function isWatched(id){ return store.getItem('watched_' + id) === '1'; }
