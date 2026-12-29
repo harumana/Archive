@@ -409,7 +409,7 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true,
-    "isLive": false
+    "isLive": true
   },
   {
     "id": "sched_20261229_seraph_stream",
