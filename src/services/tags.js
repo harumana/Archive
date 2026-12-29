@@ -2,13 +2,13 @@
  * Tagging: auto tags from title keywords, series detection, and user-defined tags.
  */
 
-import { CAT_LABEL, SHORT_NAMES, TAB_NAMES } from '../core/constants.js';
+import { CAT_LABEL, KIND_LABEL, SHORT_NAMES, TAB_NAMES } from '../core/constants.js';
 import { X_SVG } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { esc } from '../core/utils/format.js';
 import { scheduleSync } from './drive.js';
 import { allItems, getCustomItems } from './library.js';
-import { isClip, isShort as isShortItem } from './channel-model.js';
+import { chLabel, isClip, isShort as isShortItem } from './channel-model.js';
 import { hasSetlist } from './setlists.js';
 import { store } from '../core/storage.js';
 
@@ -318,6 +318,23 @@ function isAsmrNoise(it, raw){
     return sec != null && sec < ASMR_EDIT_MAX_SECS;
   }
 
+/* `#お披露目` — 新衣装·3D·2.0·3.0·にじ3D 가 제목에 들어간 발표·공개 방송만.
+   `お披露目` 단독은 원신 풀돌·오토바이·티셔츠·사진 자랑처럼 "첫 공개" 뜻의 일상 방송이 섞여서
+   (117건 중 35건) 그 키워드가 함께 있을 때만 붙인다. 상품·티저 PV 도 뺀다(v2.3.10). */
+const OHIROME_SCOPE_RE = /新衣装|3D|３Ｄ|2\.0|2\.０|3\.0|3\.０|にじ3D|にじ３D/i;
+const OHIROME_PROMO_RE = /(?:^|[^a-z])pv(?:[^a-z]|$)|ティザー|ティーザー|teaser/i;
+
+function isOhiromeOutOfScope(raw){
+    if (!OHIROME_SCOPE_RE.test(raw)) return true;
+    if (OHIROME_PROMO_RE.test(raw)) return true;
+    return isKinenPromo(raw);
+  }
+
+/* 공지·발표 전용 방송 제목 — `【告知】超　重　大　発　表`·`重大告知 | …`·`重大発表をさせて頂きます`·
+   `【茶番】重大発表の記者会見の様子`. `※告知あり`·`告知もあるぞ`·`告知とPUBG!` 처럼 게임·합방에
+   곁들인 告知는 걸지 않는다(줄 시작·`【`·공백 뒤의 `告知` 만 보고 뒤가 구분자일 때). */
+const ANNOUNCE_TALK_RE = /重大発表|重大告知|告知配信|(?:^|[【\s|｜])告知(?:[】\s|｜！!]|$)|お知らせがあります|お知らせ！/;
+
 /* 기념·동시시청·라디오·ASMR·凸待ち·逆凸 — 제목(한국어 제목 포함)에 키워드가 있으면
    subKw 의 키 순서대로 표시 이름을 돌려준다. */
 function subTagsOf(it){
@@ -331,6 +348,7 @@ function subTagsOf(it){
       if (label === '歌ってみた' && isUtattemitaTalk(it, raw)) return;
       if (label === '기념' && isKinenPromo(raw)) return;
       if (label === 'ASMR' && isAsmrNoise(it, raw)) return;
+      if (label === 'お披露目' && isOhiromeOutOfScope(raw)) return;
       out.push(label);
     });
     return out;
@@ -365,7 +383,13 @@ function baseTagsOf(it){
     /* 잡담에서 분리한 독립 태그(기념·동시시청·라디오·ASMR·凸待ち·逆凸)만 걸린 방송에는 기본값을
        억지로 붙이지 않는다 — 잡담은 雑談 같은 잡담 키워드가 함께 있을 때만. */
     const talkSplit = subTagsOf(it).some(t => TALK_SPLIT_TAGS.has(t)) || isKinenPromoItem(it);
-    if (!has.song && !has.talk && !has.game && !has.collab && !talkSplit) has[has.mengen || it.isCustomCh ? 'talk' : 'game'] = true;
+    /* 발표·공지 전용 방송(`【告知】超　重　大　発　表`·`重大告知 | …`·`重大発表をさせて頂きます`)은
+       게임 키워드가 없으면 기본값 `게임`이 아니라 `잡담`으로 둔다(v2.3.10). `※告知あり` 가 붙은
+       게임·합방은 이미 게임/콜라보 태그가 있어 여기까지 오지 않는다. */
+    const announceOnly = ANNOUNCE_TALK_RE.test((it.title || '') + ' ' + (it.koTitle || ''));
+    if (!has.song && !has.talk && !has.game && !has.collab && !talkSplit) {
+      has[announceOnly || has.mengen || it.isCustomCh ? 'talk' : 'game'] = true;
+    }
     return CAT_ORDER.filter(c => has[c]).map(c => CAT_LABEL[c]);
   }
 
@@ -509,19 +533,55 @@ export function tagKeysOf(it){
    사용자 태그)는 `#`을 붙여 보여 준다. 표시 전용이라 data-tag-pick 같은 키에는 `#`이 들어가지 않는다. */
 function chipText(t){ return (BASE_KEY[t] || t === CLIP_TAG) ? esc(t) : '#' + esc(t); }
 
-/* 태그 칩 — 누르면 그 태그가 붙은 방송만 모아 본다(data-tag-pick → pickTagFilter).
-   상세 시트의 편집 토글(data-tag-base)과는 다른 속성이라 서로 겹치지 않는다. */
-export function tagBadgesHtml(tags){
-    return (tags || []).map(t => `<button type="button" class="tag ${BASE_KEY[t] ? 'cat' : 'ser'} tag-pick" data-tag-pick="${esc(t)}" aria-label="${esc(t)} 태그 방송 모아보기">${chipText(t)}</button>`).join('');
-  }
-
-/* 피드 카드(방송 목록) 표시 칩 — 대분류 노래·잡담·게임은 카드에서 숨긴다(태그 키·종류 필터·검색엔 그대로).
-   멘겐·콜라보 배지(무 #)와 #태그·시리즈만 보여 주고, 칩이 많아도 최대 4개까지만. */
+/* 피드 카드(방송 목록) 표시 칩 — 대분류 노래·잡담·게임은 카드에서 숨긴다(태그 키·종류 필터·검색엔 그대로). */
 const CARD_HIDDEN_TAGS = new Set(['노래', '잡담', '게임']);
 
-export function cardTagBadgesHtml(tags){
-    const shown = (tags || []).filter(t => !CARD_HIDDEN_TAGS.has(t)).slice(0, 4);
-    return tagBadgesHtml(shown);
+/* 채널 배지(`chLabel` — `콜라보 · 마나`, 검색 중 `마나 · 리토`, 유닛 `Oriens`)에 이미 드러난
+   `콜라보` 나 항목 종류 배지(`멘겐` 등)와 같은 글자는 태그 칩으로 한 번 더 찍지 않는다.
+   필터·검색·태그 편집(getTags)에는 그대로 남고, 화면 표시만 겹치지 않게 한 곳에서 거른다. */
+function badgeHiddenSet(it, tags){
+    const hidden = new Set();
+    if (!it) return hidden;
+    const list = tags || [];
+    if (it.isCustom) {
+      const kindLabel = KIND_LABEL[it.kind] || '일정';
+      list.forEach(t => { if (normTagKey(t) === normTagKey(kindLabel)) hidden.add(t); });
+      return hidden;
+    }
+    const label = chLabel(it) || '';
+    const parts = label.split(/\s*·\s*/).map(x => x.trim()).filter(Boolean);
+    const chMeta = S.chMap[it.ch];
+    const unit = UNIT_CH_IDS.includes(it.ch) || !!(chMeta && chMeta.isUnit);
+    list.forEach(t => {
+      if (t !== '콜라보') return;
+      if (parts.includes(t) || parts.length > 1 || unit) hidden.add(t);
+    });
+    return hidden;
+  }
+
+/* 카드·상세 시트 공용 — 실제로 그릴 태그 칩 목록. `card` 면 카드 숨김(노래·잡담·게임)과
+   최대 4개 제한까지 같은 자리에서 적용한다. */
+export function visibleTagBadges(tags, it, opts){
+    const hidden = badgeHiddenSet(it, tags);
+    let shown = (tags || []).filter(t => !hidden.has(t));
+    if (opts && opts.card) shown = shown.filter(t => !CARD_HIDDEN_TAGS.has(t)).slice(0, 4);
+    return shown;
+  }
+
+function tagChipHtml(t){
+    return `<button type="button" class="tag ${BASE_KEY[t] ? 'cat' : 'ser'} tag-pick" data-tag-pick="${esc(t)}" aria-label="${esc(t)} 태그 방송 모아보기">${chipText(t)}</button>`;
+  }
+
+/* 태그 칩 — 누르면 그 태그가 붙은 방송만 모아 본다(data-tag-pick → pickTagFilter).
+   상세 시트의 편집 토글(data-tag-base)과는 다른 속성이라 서로 겹치지 않는다. */
+export function tagBadgesHtml(tags, it){
+    return visibleTagBadges(tags, it).map(tagChipHtml).join('');
+  }
+
+/* 피드 카드(방송 목록) 표시 칩 — 멘겐·콜라보 배지(무 #)와 #태그·시리즈만 보여 주고,
+   칩이 많아도 최대 4개까지만(중복 배지 제외는 visibleTagBadges 한 곳에서). */
+export function cardTagBadgesHtml(tags, it){
+    return visibleTagBadges(tags, it, { card: true }).map(tagChipHtml).join('');
   }
 
 export function tagEditBoxHtml(it, tags, isMine){

@@ -39,7 +39,7 @@ globalThis.fetch = (u) => {
   return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve(null) });
 };
 
-const { loadTagRules, getTags, extractSeriesKey, tagBadgesHtml, cardTagBadgesHtml } = await import('../src/services/tags.js');
+const { loadTagRules, getTags, extractSeriesKey, tagBadgesHtml, cardTagBadgesHtml, visibleTagBadges } = await import('../src/services/tags.js');
 await loadTagRules();
 
 const SCHEDULES = JSON.parse(fs.readFileSync(new URL('../data/schedules.json', import.meta.url), 'utf8'));
@@ -1058,6 +1058,127 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
     ok(!!tags && tags.includes('歌ってみた'), `v235 실데이터 유지 ${id} → 歌ってみた`, JSON.stringify(tags));
   });
 }
+
+/* ── v2.3.10: #お披露目 · #参加型 분리 · 告知 발표 전용 기본값 잡담 · 중복 배지 헬퍼 ── */
+{
+  const rules = JSON.parse(fs.readFileSync(new URL('../data/tag-rules.json', import.meta.url), 'utf8'));
+  ok(Array.isArray(rules.subKw['お披露目']) && rules.subKw['お披露目'].includes('お披露目'), 'subKw お披露目 정의');
+  ok(Array.isArray(rules.subKw['参加型']) && rules.subKw['参加型'].includes('参加型'), 'subKw 参加型 정의');
+  ['参加型', '視聴者参加型', '新衣装お披露目', '3Dお披露目', 'にじ3Dお披露目', '3.0お披露目']
+    .forEach(k => ok(rules.seriesJunk.includes(k), `seriesJunk 에 ${k}`));
+  ok(rules.seriesJunk.includes('お披露目'), 'seriesJunk 에 お披露目(사진 공개 시리즈 잔재 제거)');
+
+  const T = (id, title, extra) => getTags(Object.assign({ id, title, date: '2026-12-20', ch: 'kanae', time: '21:00' }, extra || {}));
+  const has = (t, k) => t.includes(k);
+
+  /* #お披露目 — 新衣装·3D·2.0·3.0·にじ3D 가 함께 있을 때만 (お披露目 단독·사진 공개·PV 제외) */
+  const o1 = T('v2310_o1', '【新衣装お披露目】お待たせしました');
+  ok(has(o1, 'お披露目') && has(o1, '기념'), '新衣装お披露目 → 기념+お披露目', JSON.stringify(o1));
+  ok(has(T('v2310_o2', '【3Dお披露目】はじめまして'), 'お披露目'), '3Dお披露目 → お披露目');
+  ok(has(T('v2310_o3', '【 2.0お披露目 】おい！？こいつ動くぞ'), 'お披露目'), '2.0お披露目 → お披露目');
+  ok(has(T('v2310_o4', '3.0お披露目 | 未来が変わった世界線'), 'お披露目'), '3.0お披露目 → お披露目');
+  ok(has(T('v2310_o5', '【にじ3Dお披露目】やりたかったあれ'), 'お披露目'), 'にじ3Dお披露目 → お披露目');
+  ok(has(T('v2310_o6', '【 新衣装おひろめリレー 】どう？かわいい？'), 'お披露目'), '新衣装おひろめ → お披露目');
+  ok(!has(T('v2310_o7', '【 原神 】完凸ニィロウお披露目配信'), 'お披露目'), 'ニィロウお披露目 → お披露目 아님');
+  ok(!has(T('v2310_o8', '【お披露目】煌めき宣材写真公開するぞ'), 'お披露目'), '宣材写真お披露目 → お披露目 아님(기념만)');
+  ok(has(T('v2310_o8b', '【お披露目】煌めき宣材写真公開するぞ'), '기념'), '宣材写真お披露目 → 기념 유지');
+  ok(!has(T('v2310_o9', '【Speciale】3Dお披露目ティザーPV'), 'お披露目'), '3Dお披露目ティザーPV → お披露目 아님');
+  ok(!has(T('v2310_o10', '#3SKM新衣装お披露目 告知PV #3SKM'), 'お披露目'), '新衣装お披露目 告知PV → お披露目 아님');
+
+  /* #参加型 — 독립 태그(게임·노래 등 기본 태그는 유지), 視聴者参加·リスナー参加 포함 */
+  const p1 = T('v2310_p1', '【マリオカート8DX】参加型でみんなとマリカ！');
+  ok(has(p1, '参加型') && has(p1, '게임'), '参加型 → 게임+参加型', JSON.stringify(p1));
+  ok(has(T('v2310_p2', '【雀魂】視聴者参加型！卓を囲もう'), '参加型'), '視聴者参加型 → 参加型');
+  ok(has(T('v2310_p3', '【視聴者参加自由！】なんか'), '参加型'), '視聴者参加 → 参加型');
+  ok(has(T('v2310_p4', '【Gartic Phone】リスナー参加型!?描いて繋げ'), '参加型'), 'リスナー参加型 → 参加型');
+  ok(!has(T('v2310_p5', '【#にじパチ部】告知もあるぞ！スマスロ北斗の拳をリベンジだ！！'), '参加型'), '参加型 아닌 제목 → 参加型 없음');
+
+  /* 告知 발표 전용 — 기본값 게임이 아니라 잡담 */
+  const a1 = T('v2310_a1', '【告知】超　重　大　発　表【甲斐田晴/にじさんじ】', { ch: 'haru' });
+  ok(has(a1, '잡담') && !has(a1, '게임'), '【告知】超重大発表 → 잡담(게임 아님)', JSON.stringify(a1));
+  const a2 = T('v2310_a2', '重大告知 | みなさんにお知らせがあります【にじさんじ/叶】');
+  ok(has(a2, '잡담') && !has(a2, '게임'), '重大告知 | … → 잡담', JSON.stringify(a2));
+  const a3 = T('v2310_a3', '【6/30 22:00~】重大告知とお土産話！');
+  ok(has(a3, '잡담') && !has(a3, '게임'), '重大告知とお土産話 → 잡담', JSON.stringify(a3));
+  const a4 = T('v2310_a4', '【告知あり】【APEX】スクリム');
+  ok(has(a4, '게임') && !has(a4, '잡담'), '告知あり APEX → 게임 유지', JSON.stringify(a4));
+  const a5 = T('v2310_a5', '【#にじパチ部】告知もあるぞ！スマスロ北斗の拳をリベンジだ！！');
+  ok(has(a5, '게임') && !has(a5, '잡담'), '告知もあるぞ 게임 → 게임 유지', JSON.stringify(a5));
+
+  /* 중복 배지 헬퍼 — 채널 배지에 이미 보이는 콜라보·종류 배지는 태그 칩에서 숨김(한 헬퍼) */
+  const { S } = await import('../src/core/store.js');
+  const meta = JSON.parse(fs.readFileSync(new URL('../data/channels.json', import.meta.url), 'utf8'));
+  const chArr = meta.channels || meta;
+  S.channels = chArr;
+  S.chMap = {};
+  for (const c of chArr) S.chMap[c.id] = c;
+  const allMap = new Map();
+  for (const dir of ['channels', 'guests']) {
+    for (const f of fs.readdirSync(new URL(`../data/${dir}`, import.meta.url))) {
+      if (!f.endsWith('.json')) continue;
+      (JSON.parse(fs.readFileSync(new URL(`../data/${dir}/${f}`, import.meta.url), 'utf8')).items || [])
+        .forEach(it => { if (!allMap.has(it.id)) allMap.set(it.id, it); });
+    }
+  }
+  S.items = allMap;
+  const collabIt = allMap.get('hhsTbUSvurQ');
+  ok(!!collabIt && getTags(collabIt).includes('콜라보'), '실데이터 hhsTbUSvurQ 콜라보 태그 유지');
+  ok(!visibleTagBadges(getTags(collabIt), collabIt).includes('콜라보'), '콜라보 채널 배지 → 콜라보 칩 중복 제거');
+  ok(tagBadgesHtml(getTags(collabIt), collabIt).includes('data-tag-pick="콜라보"') === false, '콜라보 채널 상세 칩에서 콜라보 숨김');
+  ok(tagBadgesHtml(getTags(collabIt)).includes('data-tag-pick="콜라보"'), 'it 없이 부르면 기존대로 콜라보 칩');
+  ok(cardTagBadgesHtml(getTags(collabIt), collabIt).includes('data-tag-pick="콜라보"') === false, '콜라보 채널 카드에서 콜라보 배지 숨김');
+  const unitIt = allMap.get('VtZGLoL-Rlg');
+  ok(!!unitIt && unitIt.ch === 'oriens' && getTags(unitIt).includes('콜라보'), '실데이터 Oriens VtZGLoL-Rlg 콜라보 태그 유지');
+  ok(!visibleTagBadges(getTags(unitIt), unitIt).includes('콜라보'), '유닛 채널 Oriens → 콜라보 칩 중복 제거');
+  const manaCollab = allMap.get('zM7oZxKvqdc');
+  ok(!!manaCollab && visibleTagBadges(getTags(manaCollab), manaCollab).includes('콜라보'), '개인 채널 콜라보 방송 → 콜라보 배지 유지');
+  const customMengen = { id: 'v2310_cm', isCustom: true, kind: 'mengen', title: '멘겐 일정', date: '2026-12-30', ch: 'kanae' };
+  ok(visibleTagBadges(getTags(customMengen), customMengen).length === 0, '커스텀 멘겐 → 종류 배지와 중복인 멘겐 칩 숨김', JSON.stringify(visibleTagBadges(getTags(customMengen), customMengen)));
+
+  /* 실데이터 전수 — お披露目 81건 안팎, 전부 기념 동반·범위 밖(풀돌/사진/PV) 없음 */
+  const ohiReal = Array.from(allMap.values()).filter(it => getTags(it).includes('お披露目'));
+  ok(ohiReal.length >= 75 && ohiReal.length <= 95, '실데이터 お披露目 건수', String(ohiReal.length));
+  ok(ohiReal.every(it => getTags(it).includes('기념')), '実데이터 お披露目 전부 기념 동반');
+  const OHI_SCOPE = /新衣装|3D|３Ｄ|2\.0|2\.０|3\.0|3\.０|にじ3D|にじ３D/i;
+  const OHI_PROMO = /(?:^|[^a-z])pv(?:[^a-z]|$)|ティザー|ティーザー|teaser/i;
+  const ohiBad = ohiReal.filter(it => {
+    const raw = (it.title || '') + ' ' + (it.koTitle || '');
+    return !(raw.includes('お披露目') || raw.includes('おひろめ')) || !OHI_SCOPE.test(raw) || OHI_PROMO.test(it.title || '');
+  });
+  ok(ohiBad.length === 0, '실데이터 お披露目 범위 밖 0건', ohiBad.slice(0, 3).map(it => it.id).join(','));
+  const niles = allMap.get('pwl1kX0a9pY');
+  ok(!!niles && !getTags(niles).includes('お披露目'), '実데이터 닐루 풀돌(pwl1kX0a9pY) → お披露目 아님');
+  const photo = allMap.get('drrhx_JuaH4');
+  ok(!!photo && !getTags(photo).includes('お披露目') && getTags(photo).includes('기념'), '実데이터 宣材写真(drrhx_JuaH4) → お披露目 아님·기념 유지');
+  const teaser = allMap.get('2uqHAHjK1I4');
+  ok(!!teaser && !getTags(teaser).includes('お披露目'), '実데이터 3Dお披露目ティザーPV(2uqHAHjK1I4) → お披露目 아님');
+  const revealReal = allMap.get('yazLkvXBzcQ');
+  ok(!!revealReal && getTags(revealReal).includes('お披露目'), '実데이터 마나 3Dお披露目(yazLkvXBzcQ) → お披露目');
+
+  /* 실데이터 전수 — 参加型 89건 안팎, 옛 시리즈(視聴者参加型) 잔재 0 */
+  const sankaReal = Array.from(allMap.values()).filter(it => getTags(it).includes('参加型'));
+  ok(sankaReal.length >= 80, '실데이터 参加型 건수', String(sankaReal.length));
+  ok(sankaReal.every(it => { const raw = (it.title || '') + ' ' + (it.koTitle || ''); return raw.includes('参加型') || raw.includes('視聴者参加') || raw.includes('リスナー参加'); }), '실데이터 参加型 제목 범위 일치');
+  const sankaSeriesLeft = Array.from(allMap.values()).filter(it => getTags(it).includes('視聴者参加型'));
+  ok(sankaSeriesLeft.length === 0, '실데이터 視聴者参加型 시리즈 잔재 0');
+  const sankaNoDup = sankaReal.filter(it => getTags(it).filter(t => t === '参加型').length !== 1);
+  ok(sankaNoDup.length === 0, '실데이터 参加型 중복 0', sankaNoDup.slice(0, 3).map(it => it.id).join(','));
+
+  /* 실데이터 전수 — 告知 발표 전용 6건이 게임에서 잡담으로 */
+  const ANNOUNCE_TO_TALK = ['V-LOSpNqejs', '9Aj9P7aV6TA', 'jviY6fvnjkM', '4JRBdzw5vx4', 'uMg6spXvLVk', 'k3ZFq3S19ho'];
+  ANNOUNCE_TO_TALK.forEach(id => {
+    const it = allMap.get(id), tags = it ? getTags(it) : null;
+    ok(!!tags && tags.includes('잡담') && !tags.includes('게임'), `실데이터 告知 발표 ${id} → 잡담`, JSON.stringify(tags));
+  });
+  const STILL_GAME = ['H-GVLT1PdrA', 'bm0Jt6gw_e0', 'oCZbFpcrrCs', 'wB1injFql1Q', 'Ah4H8cktI3Q'];
+  STILL_GAME.forEach(id => {
+    const it = allMap.get(id), tags = it ? getTags(it) : null;
+    ok(!!tags && tags.includes('게임') && !tags.includes('잡담'), `실데이터 告知 게임·기타 ${id} → 게임 유지`, JSON.stringify(tags));
+  });
+  const noLjyo = allMap.get('NoLjyoSx780');
+  ok(!noLjyo, 'NoLjyoSx780 데이터에서 제거됨');
+}
+
 
 if (fail.length) {
   console.error(`태그 테스트 실패 ${fail.length}건`);

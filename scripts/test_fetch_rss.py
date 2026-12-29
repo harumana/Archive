@@ -1011,5 +1011,57 @@ class YtTypePlaylistTest(unittest.TestCase):
             self.assertNotIn('ytType', doc['items'][0])
 
 
+
+class ExcludedVideoTest(unittest.TestCase):
+    """제외 목록(EXCLUDED_VIDEO_IDS) 영상은 새로 넣지 않고, 이미 있으면 저장할 때 함께 뺀다."""
+
+    EMPTY_FEED = '''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015"></feed>'''.encode('utf-8')
+    FEED = '''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015">
+  <entry><yt:videoId>NoLjyoSx780</yt:videoId><title>「ChroNoiR 6th Anniversary」グッズ告知PV</title><published>2024-07-08T12:15:00+09:00</published></entry>
+  <entry><yt:videoId>keepVid0001</yt:videoId><title>새 방송</title><published>2026-12-29T21:00:00+09:00</published></entry>
+</feed>'''.encode('utf-8')
+
+    def _setup(self, tmp):
+        data = Path(tmp) / 'data'
+        (data / 'channels').mkdir(parents=True)
+        (data / 'channels.json').write_text(json.dumps({
+            'updated': '2026-12-29T00:00:00+09:00',
+            'channels': [{'id': 'chronoir', 'name': '크로노아', 'ytChannelId': 'UCz1w6ijPkbo1LdR5sxdWJqg'}],
+        }, ensure_ascii=False), encoding='utf-8')
+        (data / 'channels' / 'chronoir.json').write_text(json.dumps({
+            'id': 'chronoir',
+            'items': [
+                {'id': 'NoLjyoSx780', 'ch': 'chronoir', 'date': '2024-07-08', 'time': '12:15',
+                 'title': '「ChroNoiR 6th Anniversary」グッズ告知PV', 'duration': '0:31', 'status': 'done'},
+                {'id': 'oldVid0001', 'ch': 'chronoir', 'date': '2024-07-01', 'time': '',
+                 'title': '기존 방송', 'duration': '1:00:00', 'status': 'raw', 'src': 'rss'},
+            ],
+        }, ensure_ascii=False), encoding='utf-8')
+        return data
+
+    def test_excluded_id_removed_and_not_added(self):
+        self.assertIn('NoLjyoSx780', fetch_rss.EXCLUDED_VIDEO_IDS)
+        with tempfile.TemporaryDirectory() as tmp:
+            data = self._setup(tmp)
+
+            def fake_watch(vid):
+                return ('2026-12-29', '21:00', '1:00:00', False, None)
+
+            with mock.patch.object(fetch_rss, 'DATA', data), \
+                 mock.patch.object(fetch_rss, 'fetch_feed', return_value=self.FEED), \
+                 mock.patch.object(fetch_rss, 'fetch_playlist_feed', return_value=self.EMPTY_FEED), \
+                 mock.patch.object(fetch_rss, 'fetch_watch_info', side_effect=fake_watch), \
+                 mock.patch.object(sys, 'argv', ['fetch_rss.py', '--channel', 'chronoir']):
+                self.assertEqual(fetch_rss.main(), 0)
+
+            doc = json.loads((data / 'channels' / 'chronoir.json').read_text(encoding='utf-8'))
+            ids = [it['id'] for it in doc['items']]
+            self.assertNotIn('NoLjyoSx780', ids)
+            self.assertIn('keepVid0001', ids)
+            self.assertIn('oldVid0001', ids)
+
+
 if __name__ == '__main__':
     unittest.main()

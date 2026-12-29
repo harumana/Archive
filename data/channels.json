@@ -337,18 +337,6 @@
    "from": "subs:jjoo"
   },
   {
-   "id": "cc_test",
-   "name": "커스텀 채널",
-   "ja": "커스텀 채널",
-   "emoji": "📺",
-   "color": "#00C853",
-   "unit": "",
-   "ytChannelId": "UCtest",
-   "core": false,
-   "avatar": "",
-   "from": "subs:jjoo"
-  },
-  {
    "id": "lucakaneshiro",
    "name": "루카 카네시로",
    "ja": "Luca Kaneshiro",

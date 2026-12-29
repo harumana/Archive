@@ -54,6 +54,10 @@ LENGTH_RE = re.compile(r'"lengthSeconds"\s*:\s*"?(\d+)"?')
 OFFICIAL_CHANNEL = 'UCX7YkU9nEeaoZbkVLVajcMg'
 OFFICIAL_CATEGORY = 'collab'
 
+# 아카이브에 넣지 않는 영상 id — 방송이 아니라 상품 PV 등.
+# NoLjyoSx780: 「ChroNoiR 6th Anniversary」グッズ告知PV (2024-07-08) — 굿즈 PV 라 제외(v2.3.10).
+EXCLUDED_VIDEO_IDS = {'NoLjyoSx780'}
+
 # 시작된 적 없는 빈 예약 라이브 대기실: 유튜브가 생방 예약 시 기본 제목 '…のライブ配信' 으로 만드는
 # 자리표시자. 방송이 실제로 시작돼 다시보기가 남으면 duration 이 채워지고, 시작 시각이 예정 시각보다
 # 미래면 date 가 미래다. 두 조건을 모두 벗어나 게시일(예정일) 기준 이 기간이 지나도 비어 있으면 정리한다.
@@ -597,9 +601,18 @@ def main():
     # 채널별 방송 로드
     store = {}
     existing_by_id = {}
+    pruned_excluded = []
     for c in channels:
         doc = load_json(DATA / 'channels' / (c['id'] + '.json')) or {}
         items_list = list(doc.get('items') or [])
+        if EXCLUDED_VIDEO_IDS:
+            kept_list = []
+            for it in items_list:
+                if it.get('id') in EXCLUDED_VIDEO_IDS:
+                    pruned_excluded.append(it)
+                else:
+                    kept_list.append(it)
+            items_list = kept_list
         store[c['id']] = items_list
         for it in items_list:
             if it.get('id'):
@@ -721,6 +734,8 @@ def main():
 
         n = 0
         for ent in entries:
+            if ent['id'] in EXCLUDED_VIDEO_IDS:
+                continue
             yt_type = type_map.get(ent['id'], '')
             if ent['id'] in known_ids:
                 old = existing_by_id.get(ent['id'])
@@ -801,7 +816,7 @@ def main():
         if args.verbose:
             print(f'  · {cid}: RSS {len(entries)}건 중 신규 {n}건')
 
-    if not added and not updated_existing and not removed:
+    if not added and not updated_existing and not removed and not pruned_excluded:
         print('새 영상 없음. 변경하지 않습니다.')
         if errors:
             print('실패한 채널: ' + '; '.join(errors), file=sys.stderr)
@@ -811,6 +826,10 @@ def main():
     for cid in list(store):
         store[cid] = sort_items(store[cid])
 
+    if pruned_excluded:
+        print(f'제외 목록 영상 {len(pruned_excluded)}건 제거')
+        for it in pruned_excluded:
+            print(f"    {it.get('date')} [{it.get('ch')}] {it.get('title')}")
     if removed:
         print(f'빈 라이브 대기실 {len(removed)}건 제거')
         for it in removed:

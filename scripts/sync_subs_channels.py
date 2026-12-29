@@ -28,6 +28,9 @@ SUBS_URL = ('https://script.google.com/macros/s/'
             'AKfycbz7O2IU-3v-fSvmzrHx7Tq9nNaBNDNmHxIDOLUmsR7tc6l6wfR7b9GgGfkYdeTw-p8/'
             'exec?action=subs')
 KST = timezone(timedelta(hours=9))
+# 시트의 테스트·더미 채널(cc_test/UCtest)은 channels.json 에 다시 넣지 않는다(v2.3.10).
+IGNORED_YT_IDS = {'UCtest'}
+
 
 
 def now_kst():
@@ -161,7 +164,7 @@ def main():
             if c.get('isUnit'):
                 continue
             yt = str(c.get('channelId') or '').strip()
-            if not yt:
+            if not yt or yt in IGNORED_YT_IDS:
                 continue
             wanted.append((who, c, yt))
 

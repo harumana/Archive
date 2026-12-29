@@ -1,7 +1,7 @@
 {
  "updated": "2026-12-29T23:00:57+09:00",
  "generated": "2026-12-29T23:00:57+09:00",
- "total": 23543,
+ "total": 23542,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -41,7 +41,7 @@
   },
   "chronoir": {
    "name": "ChroNoiR",
-   "count": 1260
+   "count": 1259
   },
   "rofmao": {
    "name": "로후마오",
@@ -123,10 +123,6 @@
    "name": "아카기 웬",
    "count": 41
   },
-  "cc_test": {
-   "name": "커스텀 채널",
-   "count": 0
-  },
   "lucakaneshiro": {
    "name": "루카 카네시로",
    "count": 31
@@ -180,7 +176,6 @@
   "usamirito": 37,
   "saikiittetsu": 25,
   "akagiwen": 19,
-  "cc_test": 0,
   "lucakaneshiro": 20,
   "sakakiness": 121,
   "tsukaharadaichi_y4t4": 4,

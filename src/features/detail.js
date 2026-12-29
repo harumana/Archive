@@ -369,7 +369,7 @@ export function openDetail(it){
     const dStr = fmtDur(it.duration);
     const isMemo = it.isCustom && it.kind === 'memo';
     const isXPost = isMemo && (!!it.tweet || /https?:\/\/(x|twitter)\.com\//i.test(ytUrl));
-    const catBadges = isMemo ? '' : tagBadgesHtml(getTags(it));
+    const catBadges = isMemo ? '' : tagBadgesHtml(getTags(it), it);
     const tagOpen = !isMemo && S.tagEditOpenId === it.id;
 
     let h = `<div class="sheet-head">` +
