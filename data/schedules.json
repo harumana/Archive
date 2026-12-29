@@ -139,27 +139,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261229_1500_facs_zelda",
-    "ch": "facs",
-    "targets": [
-      "facs"
-    ],
-    "date": "2026-12-29",
-    "time": "15:00",
-    "title": "젤다의 전설 시간의 오카리나",
-    "summary": "공식 주간 편성표(12/27~1/2, @poyo_4_23 이미지) 기준 — 12/29(화) 15:00~ 「젤다의 전설 시간의 오카리나」.",
-    "matchKeywords": [
-      "ゼルダ",
-      "젤다",
-      "時のオカリナ",
-      "오카리나"
-    ],
-    "url": "",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20261230_2100_facs_yearend_talk",
     "ch": "facs",
     "targets": [
@@ -309,26 +288,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261229_kanae_vcr_union",
-    "ch": "kanae",
-    "targets": [
-      "kanae"
-    ],
-    "date": "2026-12-29",
-    "time": "21:00",
-    "title": "VCR STORY 후반 유니온 도전 (예고)",
-    "summary": "12/28 퍼시픽 은행 방송에서 카나에는 12/29 연습이 있어 낮 참여가 어렵고 21시쯤 귀가 예정이라, 전반 중형 범죄 후 후반에 유니온을 노리는 흐름이라고 예고했어요. 정확한 시작 시간은 미정이에요.",
-    "matchKeywords": [
-      "VCRSTORY",
-      "ユニオン",
-      "유니온"
-    ],
-    "url": "https://www.youtube.com/watch?v=yajY853Tl-s",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20261230_reo_morning",
     "ch": "reo",
     "targets": [
@@ -370,69 +329,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261229_ryuichiro_game",
-    "ch": "ryuichiro",
-    "targets": [
-      "ryuichiro"
-    ],
-    "date": "2026-12-29",
-    "time": "18:00",
-    "title": "게임 방송 (예고)",
-    "summary": "12/28 포켓몬 리프그린 방송 끝에서 12/29 18시부터 약 2시간 게임 방송을 예고했어요. 종목은 미정으로 스플래툰이나 에이펙스 등을 고민 중이라고 했어요.",
-    "matchKeywords": [
-      "ゲーム",
-      "게임",
-      "스플래툰",
-      "에이펙스"
-    ],
-    "url": "https://www.youtube.com/watch?v=688Lbb3ngNo",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261229_ryuichiro_amongus",
-    "ch": "ryuichiro",
-    "targets": [
-      "ryuichiro"
-    ],
-    "date": "2026-12-29",
-    "time": "21:00",
-    "title": "어몽어스 콜라보 (예고)",
-    "summary": "12/28 방송에서 12/29 21시부터 선배들과 어몽어스 콜라보를 예고했어요. 레인 패터슨 채널의 어몽어스 방송과 같은 일정으로 보여요.",
-    "matchKeywords": [
-      "AmongUs",
-      "アモングアス",
-      "어몽어스"
-    ],
-    "url": "https://www.youtube.com/watch?v=WMhpH4k6tC4",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true,
-    "isLive": false,
-    "durationSec": 9184
-  },
-  {
-    "id": "sched_20261229_seraph_stream",
-    "ch": "seraph",
-    "targets": [
-      "seraph"
-    ],
-    "date": "2026-12-29",
-    "time": "미정",
-    "title": "방송 예정 (예고)",
-    "summary": "12/28 No Visitors Allowed 방송 끝에서 12/29에도 뭔가 방송하겠다고 했어요. 시간과 종목은 미정이고, 지쳐 있을 수도 있다고 양해를 구했어요.",
-    "matchKeywords": [
-      "明日",
-      "내일",
-      "방송"
-    ],
-    "url": "https://www.youtube.com/watch?v=ytxreq3ljL0",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20270102_tsubasa_resume",
     "ch": "tsubasa",
     "targets": [
@@ -449,27 +345,6 @@
       "방송 재개"
     ],
     "url": "https://www.youtube.com/watch?v=xSDac1CQ7SI",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261229_2200_taiga_night",
-    "ch": "taiga",
-    "targets": [
-      "taiga"
-    ],
-    "date": "2026-12-29",
-    "time": "22:00",
-    "title": "밤 방송 (예고)",
-    "summary": "12/29 아사카츠 방송 끝부분에서 오늘 밤 10시쯤 방송하겠다고 예고했어요. 정확한 시각과 내용은 따로 밝히지 않았어요. (원문: 「今日の夜も多分どっかで配信するので多分10時ぐらい」)",
-    "matchKeywords": [
-      "夜",
-      "밤",
-      "잡담",
-      "雑談"
-    ],
-    "url": "https://www.youtube.com/watch?v=_o0IaWJLVfE",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
