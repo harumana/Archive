@@ -338,10 +338,22 @@ function cellBlock(x, y, w, h, id){
   return B64[x] + B64[y] + B64[w] + B64[h] + id;
 }
 
-/** 셀 개수별 공식 프리셋 레이아웃 문자열(encodeLayout 결과). */
-export function encodeMultiviewLayout(cells){
+function isPortraitViewport(){
+  if (typeof window === 'undefined') return false;
+  return Number(window.innerHeight) > Number(window.innerWidth);
+}
+
+/** 셀 개수별 공식 프리셋 레이아웃 문자열(encodeLayout 결과).
+ *  세로(모바일 포트레이트) 화면에서는 2셀 좌우 분할이 길쭉하게 찌그러지므로
+ *  위아래 2단(`AAYM,AMYM` = 24×12)으로 쌓고, 가로/PC에서는 좌우(`AAMY,MAMY` = 12×24)를 쓴다. */
+export function encodeMultiviewLayout(cells, portrait = isPortraitViewport()){
   const ids = (cells || []).map(c => c && c.id).filter(id => YT_ID_RE.test(String(id || '')));
-  if (ids.length === 2) return cellBlock(0, 0, 12, 24, ids[0]) + ',' + cellBlock(12, 0, 12, 24, ids[1]);
+  if (ids.length === 2) {
+    if (portrait) {
+      return cellBlock(0, 0, 24, 12, ids[0]) + ',' + cellBlock(0, 12, 24, 12, ids[1]);
+    }
+    return cellBlock(0, 0, 12, 24, ids[0]) + ',' + cellBlock(12, 0, 12, 24, ids[1]);
+  }
   if (ids.length === 3) {
     return [
       cellBlock(0, 0, 12, 12, ids[0]),
@@ -360,9 +372,9 @@ export function encodeMultiviewLayout(cells){
   return '';
 }
 
-export function holodexMultiviewUrl(group){
+export function holodexMultiviewUrl(group, portrait){
   if (!group || !Array.isArray(group.cells) || group.cells.length < 2) return '';
-  const layout = encodeMultiviewLayout(group.cells);
+  const layout = encodeMultiviewLayout(group.cells, portrait);
   if (!layout) return '';
   return `https://holodex.net/multiview/${encodeURIComponent(layout)}?t=${group.t}&offsets=${group.offsets.join(',')}`;
 }
