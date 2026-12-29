@@ -23,21 +23,23 @@
     "id": "sched_20261230_karaoke_mana",
     "ch": "mana",
     "targets": [
-      "mana"
+      "mana",
+      "haru"
     ],
     "date": "2026-12-30",
-    "time": "밤",
+    "time": "21:00",
     "title": "노래방 [호바세]",
-    "summary": "시간 미정(노래방 시트 표기 夜). 원문: 歌枠[呼ばせ]. 시트 비고에 히바치 1·3월 歌枠 확정, 2월은 자리 대기로 적혀 있어요.",
+    "summary": "21:00 확정 노래방 [호바세] (원문: 歌枠[呼ばせ]). 출연: 히바치 마나·카이다 하루·베리. 시트 비고에 히바치 1·3월 歌枠 확정, 2월은 자리 대기로 적혀 있어요.",
     "matchKeywords": [
       "歌枠",
       "호바세",
       "呼ばせ"
     ],
-    "url": "",
+    "url": "https://www.youtube.com/watch?v=OEjsSr_AKrE",
     "kind": "etc",
     "isCustom": true,
-    "isSchedule": true
+    "isSchedule": true,
+    "videoId": "OEjsSr_AKrE"
   },
   {
     "id": "sched_20270101_newyear_taiga",
@@ -391,6 +393,30 @@
       "単体"
     ],
     "url": "https://www.youtube.com/watch?v=4p_8jBqaRc4",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20261230_1800_petra_3d_hangout",
+    "ch": "sunny",
+    "targets": [
+      "sunny",
+      "lucakaneshiro"
+    ],
+    "date": "2026-12-30",
+    "time": "18:00",
+    "title": "페트라 구린 채널 3D 행아웃 출연",
+    "summary": "18:00 페트라 구린 채널 3D 행아웃에 써니 브리스코·루카 카네시로 출연.",
+    "matchKeywords": [
+      "Petra",
+      "페트라",
+      "3D",
+      "hangout",
+      "행아웃"
+    ],
+    "url": "https://www.youtube.com/watch?v=hhsTbUSvurQ",
+    "videoId": "hhsTbUSvurQ",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
