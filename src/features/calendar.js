@@ -14,7 +14,7 @@ import { passCommonFilter } from './filters.js';
 import { openAddForm } from './forms.js';
 import { gotoTodayInCalendar } from './layout.js';
 import { dayHasMemo, isMemoMode, layoutScrapMasonry, memoEntriesViewed } from './scrap.js';
-import { chLabel, channelTextName, coverOf, isChannelOn, isShort, tabName, watchUnitIds } from '../services/channel-model.js';
+import { chLabel, channelTextName, coverOf, isChannelOn, isClip, isShort, tabName, watchUnitIds } from '../services/channel-model.js';
 import { allItems, findItemById, getMemo, hasRealThumb, isCalOnlyItem, isPrivateItem, isSchedFallbackThumb, isStar, isWatched, memoShotsOf, privateBadgeHtml, schedColorOf, scrapColorOf, thumbSrc, toggleWatched } from '../services/library.js';
 import { hasSummary, itemTitle } from '../services/summaries.js';
 import { requestRender, requestZoom } from '../core/bus.js';
@@ -67,14 +67,14 @@ export function renderAnni(){
     anniStripEl.style.display = 'none';
   }
 
-/* 방송 달력 상하 2분할(시안 A) — 그날 실제 썸네일이 있는 실제 방송에서 쇼츠(isShort·ytType 'short')를
-   뺀 뒤 시각 오름차순(빈 시각은 뒤, 같으면 id 순)으로 thumbSrc 중복 없이 최대 2장을 고른다.
-   쇼츠가 실제 방송을 밀어내지 않게 하는 것이 핵심이다. */
+/* 방송 달력 상하 2분할(시안 A) — 그날 실제 썸네일이 있는 실제 방송에서 쇼츠(isShort·ytType 'short')와
+   클립(切り抜き)을 뺀 뒤 시각 오름차순(빈 시각은 뒤, 같으면 id 순)으로 thumbSrc 중복 없이 최대 2장을 고른다.
+   쇼츠·클립이 실제 방송을 밀어내지 않게 하는 것이 핵심이다. */
 function calSplitPhotos(visualList){
     const seen = new Set();
     const photos = [];
     const sorted = visualList
-      .filter(it => it && !isShort(it) && it.ytType !== 'short')
+      .filter(it => it && !isShort(it) && it.ytType !== 'short' && !isClip(it))
       .slice()
       .sort((a, b) => {
         const ta = String(a.time || '').trim();
@@ -93,6 +93,22 @@ function calSplitPhotos(visualList){
     }
     return photos;
 }
+
+/* 일별 스트립 정렬 — 실제 방송(쇼츠·클립 아님)을 먼저, 클립·쇼츠는 뒤. 같은 그룹 안에서는
+   시각 오름차순, 빈 시각은 뒤, 같으면 id 순(방송 달력 2분할 calSplitPhotos 와 같은 기준). */
+function dayLivesSorted(list){
+    const group = it => (isShort(it) || isClip(it)) ? 1 : 0;
+    return list.slice().sort((a, b) => {
+      const ga = group(a), gb = group(b);
+      if (ga !== gb) return ga - gb;
+      const ta = String(a.time || '').trim();
+      const tb = String(b.time || '').trim();
+      if (!ta && tb) return 1;
+      if (ta && !tb) return -1;
+      if (ta !== tb) return ta.localeCompare(tb);
+      return String(a.id || '').localeCompare(String(b.id || ''));
+    });
+  }
 
 function renderDayLives(sourceItems, forceDate){
     const el = $('dayLives');
@@ -139,7 +155,7 @@ function renderDayLives(sourceItems, forceDate){
       });
       return;
     }
-    const list = sourceItems.filter(x => x.date === ds).sort((x, y) => (x.time || '').localeCompare(y.time || ''));
+    const list = dayLivesSorted(sourceItems.filter(x => x.date === ds));
     const mm = Number(ds.slice(5, 7)), dd = Number(ds.slice(8, 10));
     const md = ds.slice(5);
     const dayAnnis = ANNIS.filter(a => a.md === md && (S.curCh === 'all' || a.ch === S.curCh || watchUnitIds(S.curCh).includes(a.ch)));

@@ -1170,11 +1170,18 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
     const it = allMap.get(id), tags = it ? getTags(it) : null;
     ok(!!tags && tags.includes('잡담') && !tags.includes('게임'), `실데이터 告知 발표 ${id} → 잡담`, JSON.stringify(tags));
   });
-  const STILL_GAME = ['H-GVLT1PdrA', 'bm0Jt6gw_e0', 'oCZbFpcrrCs', 'wB1injFql1Q', 'Ah4H8cktI3Q'];
+  const STILL_GAME = ['H-GVLT1PdrA', 'bm0Jt6gw_e0', 'oCZbFpcrrCs', 'wB1injFql1Q'];
   STILL_GAME.forEach(id => {
     const it = allMap.get(id), tags = it ? getTags(it) : null;
     ok(!!tags && tags.includes('게임') && !tags.includes('잡담'), `실데이터 告知 게임·기타 ${id} → 게임 유지`, JSON.stringify(tags));
   });
+  /* v2.3.12 — 세라프 2023-01-05 수학 공부방(`受験生応援 一緒に数学しよう`)은 게임이 아니라 잡담 */
+  const mathTalk = allMap.get('Ah4H8cktI3Q');
+  const mathTags = mathTalk ? getTags(mathTalk) : null;
+  ok(!!mathTags && mathTags.includes('잡담') && !mathTags.includes('게임'),
+    '실데이터 Ah4H8cktI3Q 수학 공부방 → 잡담', JSON.stringify(mathTags));
+  ok(!getTags({ id: 'test_math', title: '【受験生応援】一緒に数学しよう。解答・解説もします！', date: '2023-01-05', ch: 'seraph' }).includes('게임'),
+    '合成 수학 공부방 → 게임 아님');
   const noLjyo = allMap.get('NoLjyoSx780');
   ok(!noLjyo, 'NoLjyoSx780 데이터에서 제거됨');
 }

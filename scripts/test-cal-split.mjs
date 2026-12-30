@@ -147,5 +147,51 @@ const i10 = imgsOf(c10);
 ok(i10.length === 2 && i10[0] === 'https://example.com/a.jpg' && i10[1] === 'https://example.com/b.jpg',
   '스크랩 달력: g2 두 장 순서 그대로', i10);
 
+/* ── 6. 클립(切り抜き)도 2분할 후보에서 제외 (v2.3.12) ── */
+S.tab = 'cal';
+const d19 = [
+  { id: 'clipTen', ch: 'mana', date: '2026-12-19', time: '10:00', title: '【マナ/にじさんじ/切り抜き】面白いシーン', duration: '0:40' },
+  { id: 'liverOne', ch: 'mana', date: '2026-12-19', time: '20:00', title: '단독 방송', duration: '1:00:00', ytType: 'live' }
+];
+renderCalendar(d19);
+const c19 = cellOf(EL.calGrid.innerHTML, '2026-12-19');
+ok(!c19.includes('split-v'), '12/19: 실제 방송 1개 + 클립이면 분할하지 않음', c19);
+const i19 = imgsOf(c19);
+ok(i19.length === 1 && i19[0] === ytid('liverOne'), '12/19: 단일 썸네일 = 실제 방송(클립 아님)', i19);
+const d18 = [
+  { id: 'clipTen2', ch: 'mana', date: '2026-12-18', time: '10:00', title: '【マナ/にじさんじ/切り抜き】하이라이트', duration: '0:40' },
+  { id: 'liverB', ch: 'mana', date: '2026-12-18', time: '21:00', title: '밤 방송', duration: '1:00:00', ytType: 'live' },
+  { id: 'liverA', ch: 'haru', date: '2026-12-18', time: '14:00', title: '낮 방송', duration: '1:00:00', ytType: 'live' }
+];
+renderCalendar(d18);
+const c18 = cellOf(EL.calGrid.innerHTML, '2026-12-18');
+const i18 = imgsOf(c18);
+ok(c18.includes('split-v') && i18.length === 2, '12/18: 실제 방송 2개면 클립과 무관하게 분할', i18);
+ok(i18[0] === ytid('liverA') && i18[1] === ytid('liverB'), '12/18: 클립을 뺀 실제 방송 2장이 시각 순', i18);
+
+/* ── 7. 일별 스트립 정렬 — 실제 방송 먼저, 클립·쇼츠는 뒤, 시각 오름차순·빈 시각 후순위·id 순 ── */
+const idsIn = (html) => [...html.matchAll(/class="dl-card" data-id="([^"]+)"/g)].map(m => m[1]);
+S.selectedDay = '2026-12-30';
+renderCalendar(d30);
+const dl30 = idsIn(EL.dayLives.innerHTML);
+ok(dl30.length === 4, '12/30 스트립: 카드 4개', dl30);
+ok(dl30[0] === 'a0dsQXIVFE0' && dl30[1] === 'OEjsSr_AKrE',
+  '12/30 스트립: 실제 방송 2개가 시각 순으로 먼저(14:00 → 21:00)', dl30);
+ok(dl30[2] === 'P8AaWocur4I' && dl30[3] === 'rrMjakq2pZI',
+  '12/30 스트립: 시간 없는 쇼츠 2개는 뒤(id 순)', dl30);
+const d20 = [
+  { id: 'clipB', ch: 'mana', date: '2026-12-20', time: '09:00', title: '【마나/切り抜き】아침 클립', duration: '0:40' },
+  { id: 'liverZ', ch: 'mana', date: '2026-12-20', time: '21:00', title: '밤 방송', duration: '1:00:00', ytType: 'live' },
+  { id: 'shortZ', ch: 'haru', date: '2026-12-20', time: '', title: '쇼츠', duration: '0:16', isShort: true, ytType: 'short' },
+  { id: 'liverY', ch: 'haru', date: '2026-12-20', time: '14:00', title: '낮 방송', duration: '1:00:00', ytType: 'live' },
+  { id: 'clipA', ch: 'haru', date: '2026-12-20', time: '21:00', title: '【하루/切り抜き】밤 클립', duration: '0:40' }
+];
+S.selectedDay = '2026-12-20';
+renderCalendar(d20);
+const dl20 = idsIn(EL.dayLives.innerHTML);
+ok(JSON.stringify(dl20) === JSON.stringify(['liverY', 'liverZ', 'clipB', 'clipA', 'shortZ']),
+  '12/20 스트립: 실제 방송(시각 순) → 클립·쇼츠(시각 순, 빈 시각은 맨 뒤)', dl20);
+S.selectedDay = '';
+
 console.log(`cal-split: ${pass} passed, ${fail.length} failed`);
 if (fail.length) { fail.forEach(f => console.log('  ✗ ' + f)); process.exit(1); }

@@ -735,3 +735,13 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
   - `cnt-badge`(`2`, `3`… — `list.length` 그대로)·`LIVE`·`done-dot`·`star-mark`·`w-mark`·날짜 숫자·`cal-emoji-mark`·`memo-mark` 는 기존과 동일하게 겹쳐 표시된다.
 - **테스트** — `scripts/test-cal-split.mjs` 14건(12/30 쇼츠 제외·시각순 상하 2분할·cnt-badge 4 유지, 1개+쇼츠면 실제 방송 단일 썸네일, 같은 시각 `id` 순·빈 `time` 후순위·최대 2장, `thumbSrc` 중복 제거, 스크랩 달력 `g2` 무변경). `npm run lint`·`npm run build` 통과, `npm test` 중 `scripts/test-search.mjs` 만 기존 한자 곡명 인덱스 누락으로 실패(이번 변경과 무관 — `search-index` 데이터 이슈).
 - **버전** — `v2.3.11`.
+
+## 일별 스트립 정렬 · 2분할 클립 제외 · 수학 공부방 태그 · 곡 읽기 인덱스 · 카나에 클립 2건 복구 (v2.3.12)
+
+- **일별 스트립 정렬 (`src/features/calendar.js` `dayLivesSorted` · `renderDayLives`)** — 달력 아래 `12/30 · 4개` 목록을 **실제 방송(쇼츠·클립 아님) → 클립·쇼츠** 순으로 묶고, 같은 그룹 안에서는 `time` 오름차순(빈 `time` 은 뒤, 같은 시각은 `id` 순)으로 정렬한다(달력 2분할 `calSplitPhotos` 와 같은 기준). 12/30 처럼 시간 없는 쇼츠 2개가 실제 방송 2개보다 먼저 나오던 것을 바로 잡았다. `LIVE` 딱지·겹침 표시는 그대로다.
+- **2분할 후보에서 클립 제외 (`calSplitPhotos`)** — 쇼츠(`isShort`·`ytType === 'short'`)에 이어 클립(`isClip` · 제목 `切り抜き`)도 후보에서 뺀다. 쇼츠·클립뿐인 날은 기존 `coverOf` 폴백을 그대로 탄다.
+- **수학 공부방 `잡담` (`data/tag-rules.json` `catKw.talk`)** — `受験生応援`·`一緒に数学` 키워드를 talk 에 넣어 세라프 `Ah4H8cktI3Q`(2023-01-05 수학 공부방)가 기본값 `게임`이 아니라 `잡담`이 된다. 실데이터에서 이 두 키워드가 걸리는 제목은 이 1건뿐이라 다른 방송의 태그는 바뀌지 않는다.
+- **곡 검색 읽기 인덱스 재생성 (`data/setlist-search-index.json`)** — 12/27 이후 `setlists.json` 에 새로 들어온 곡 123개(한자 곡명 74개 포함)가 인덱스에 빠져 `test-search.mjs` 가 실패하고 있었다. `scripts/build_song_readings.py` 로 재생성 — 기존 6,067행은 한 글자도 바뀌지 않고 123행만 추가(6,190행), 한자 곡명 2,192개·아티스트 767개 한국어 읽기 100%.
+- **카나에 2024-06 클립 2건 복구 (`scripts/fetch_holodex.py` `is_own_broadcast_item`)** — `self_dt`(본인 방송 동시 시점 ±2시간) 계산에서 쇼츠뿐 아니라 **클립(제목 `切り抜き`·짧은 클립)** 도 제외한다. 카나에 본인 채널의 2024-06-14 17:00 `4iGs1Gw7jFo`(22:25 切り抜き)와 06-17 17:00 짧은 클립 3개가 각각 19:00 `j7qv4yS1nr8`(dtto. 律可杯)·`BW04JcAZyT4`(魁星 にじGTA DAY3)을 막고 있었다. 두 날 카나에 실제 본방은 없음을 Holodex(`/channels/{yt}/videos` 2024-06)로 확인했고, 두 항목을 `collab.json`·`guests/kanae.json` 에 복구했다.
+- **테스트** — `scripts/test-cal-split.mjs` 14→22건(클립 제외·일별 스트립 정렬), `scripts/test-tags.mjs` 641→642건(`Ah4H8cktI3Q` → 잡담·게임 아님), `scripts/test_fetch_holodex.py` 7→11건(`is_own_broadcast_item`), `scripts/test-search.mjs` 102건 통과. `npm run lint`·`npm test`·`npm run build` 통과.
+- **버전** — `v2.3.12`.

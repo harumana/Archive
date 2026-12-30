@@ -68,5 +68,44 @@ class ChoirCoverExemptTest(unittest.TestCase):
             self.assertFalse(fetch_holodex.is_choir_or_cover(title), title)
 
 
+class OwnBroadcastItemTest(unittest.TestCase):
+    """self_dt(본인 방송 동시 시점) 판단 — 쇼츠뿐 아니라 클립(切り抜き)도 뺀다 (v2.3.12)."""
+
+    def test_kanai_2024_clip_is_not_own_broadcast(self):
+        # 2024-06-14 17:00 카나에 채널의 22:25 切り抜き — 이 클립이 ±2시간 경계에 걸려
+        # dtto. 律可杯(j7qv4yS1nr8) 시점을 막고 있었다.
+        it = {'id': '4iGs1Gw7jFo', 'date': '2024-06-14', 'time': '17:00',
+              'title': 'AIを尋問するゲームでAIを洗脳し始める叶【にじさんじ/叶/切り抜き/ドキドキAI尋問ゲーム】',
+              'duration': '22:25', 'isShort': None, 'ytType': None}
+        self.assertFalse(fetch_holodex.is_own_broadcast_item(it))
+
+    def test_kanae_2024_gta_highlights_are_not_own_broadcast(self):
+        # 2024-06-17 17:00 の 0:38/0:51/0:41 짧은 클립과 13:00 의 1:12:59 切り抜き
+        for it in (
+            {'title': '【#にじGTA】事故ダウンで号泣してしまう樋口院長', 'duration': '0:38'},
+            {'title': '【#にじGTA】神の力によってサルに襲われるレオス', 'duration': '0:51'},
+            {'title': '【#にじGTA】 2日目｜にじさんじGTA 叶視点【にじさんじ/叶/切り抜き】', 'duration': '1:12:59'},
+        ):
+            self.assertFalse(fetch_holodex.is_own_broadcast_item(it), it['title'])
+
+    def test_shorts_are_not_own_broadcast(self):
+        self.assertFalse(fetch_holodex.is_own_broadcast_item(
+            {'title': '【踊ってみた】', 'duration': '0:16', 'isShort': True, 'ytType': 'short'}))
+        self.assertFalse(fetch_holodex.is_own_broadcast_item(
+            {'title': '새 쇼츠', 'duration': 30, 'ytType': 'short'}))
+        self.assertFalse(fetch_holodex.is_own_broadcast_item(
+            {'title': '【#にじGTA】人質の声量がヤバすぎた', 'duration': '0:58'}))
+
+    def test_real_broadcast_is_own_broadcast(self):
+        self.assertTrue(fetch_holodex.is_own_broadcast_item(
+            {'title': '연말 호바세', 'duration': '2:31:56', 'ytType': 'live'}))
+        # Holodex 응답은 duration 이 초(숫자)
+        self.assertTrue(fetch_holodex.is_own_broadcast_item(
+            {'title': 'スト6 | 律可杯本番', 'duration': 23511, 'type': 'stream'}))
+        # 예정 대기실(duration 0)은 방송 시각으로 남긴다
+        self.assertTrue(fetch_holodex.is_own_broadcast_item(
+            {'title': '예정 방송', 'duration': 0, 'type': 'stream'}))
+
+
 if __name__ == '__main__':
     unittest.main()

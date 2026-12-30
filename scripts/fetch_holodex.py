@@ -468,6 +468,25 @@ def is_short(title, dur_sec):
     return False
 
 
+def is_own_broadcast_item(it):
+    """본인 채널 항목이 '실제 방송'인가 — 쇼츠·클립은 방송 시각으로 치지 않는다.
+
+    self_dt(본인 방송 동시 시점) 판단에서 쇼츠(isShort·ytType short·#shorts·65초 이하)와
+    클립(제목 切り抜き·짧은 클립)을 빼는 기준. 로컬 채널 JSON 은 duration 이 'm:ss' 문자열,
+    Holodex 응답은 초(숫자)라 둘 다 받는다.
+    """
+    if not isinstance(it, dict):
+        return False
+    if it.get('isShort') or it.get('ytType') == 'short':
+        return False
+    title = it.get('title') or ''
+    if is_clip_title(title):
+        return False
+    d = it.get('duration')
+    secs = int(d) if isinstance(d, (int, float)) else parse_duration(d)
+    return not is_short(title, secs)
+
+
 def sort_items(items):
     return sorted(items, key=lambda it: (it.get('date') or '', it.get('time') or it.get('pub') or '',
                                          it.get('id') or ''), reverse=True)
@@ -729,9 +748,10 @@ def main():
             d = it.get('date') or ''
             if not d:
                 continue
-            # 쇼츠는 방송이 아니다 — 같은 날 쇼츠(시각 없음 포함)가 '본인 방송과 동시 시점'으로
-            # 게스트 연결을 날짜째 막지 않게 뺀다 (12/30 마나×하루 호바세가 이 경우)
-            if it.get('isShort') or it.get('ytType') == 'short':
+            # 쇼츠·클립은 방송이 아니다 — 같은 날 쇼츠(시각 없음 포함)나 切り抜き이 '본인 방송과
+            # 동시 시점'으로 게스트 연결을 막지 않게 뺀다 (12/30 마나×하루 호바세 쇼츠,
+            # 2024-06-14/17 카나에 본인 채널의 切り抜き·짧은 클립 2건)
+            if not is_own_broadcast_item(it):
                 continue
             mm = minutes_of(it.get('time'))
             if mm is None:
@@ -773,8 +793,8 @@ def main():
         n = 0
         appended = []
         for v in (own or []):
-            # 쇼츠는 방송이 아니다 — 짧은 영상이 ±2시간 '본인 방송'으로 잡히지 않게 뺀다
-            if is_short(v.get('title'), v.get('duration') or 0):
+            # 쇼츠·클립은 방송이 아니다 — 짧은 영상·切り抜き이 ±2시간 '본인 방송'으로 잡히지 않게 뺀다
+            if not is_own_broadcast_item(v):
                 continue
             st = parse_dt(v.get('start_scheduled') or v.get('available_at') or v.get('published_at'))
             if st:
