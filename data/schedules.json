@@ -20,30 +20,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261230_karaoke_mana",
-    "ch": "mana",
-    "targets": [
-      "mana",
-      "haru"
-    ],
-    "date": "2026-12-30",
-    "time": "21:00",
-    "title": "노래방 [호바세]",
-    "summary": "21:00 확정 노래방 [호바세] (원문: 歌枠[呼ばせ]). 출연: 히바치 마나·카이다 하루·베리. 시트 비고에 히바치 1·3월 歌枠 확정, 2월은 자리 대기로 적혀 있어요.",
-    "matchKeywords": [
-      "歌枠",
-      "호바세",
-      "呼ばせ"
-    ],
-    "url": "https://www.youtube.com/watch?v=OEjsSr_AKrE",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true,
-    "videoId": "OEjsSr_AKrE",
-    "isLive": false,
-    "durationSec": 8633
-  },
-  {
     "id": "sched_20270101_newyear_taiga",
     "ch": "taiga",
     "targets": [
@@ -138,27 +114,6 @@
       "2026年のトレンド"
     ],
     "url": "https://www.youtube.com/watch?v=wh3hVSeKON0",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261230_2100_facs_yearend_talk",
-    "ch": "facs",
-    "targets": [
-      "facs"
-    ],
-    "date": "2026-12-30",
-    "time": "21:00",
-    "title": "연말 회고 잡담",
-    "summary": "공식 주간 편성표(12/27~1/2, @poyo_4_23 이미지) 기준 — 12/30(수) 21:00~ 연말 회고 잡담.",
-    "matchKeywords": [
-      "연말",
-      "회고",
-      "잡담",
-      "振り返り"
-    ],
-    "url": "",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
@@ -376,54 +331,6 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
-  },
-  {
-    "id": "sched_20261230_1200_sporea_group",
-    "ch": "reo",
-    "targets": [
-      "reo"
-    ],
-    "date": "2026-12-30",
-    "time": "12:00",
-    "title": "스포레아 단체 방송 (아침·밤 개인 방송 휴방)",
-    "summary": "12/29 무민 방송 말미에 12/30 12시부터 스포레아 단체 방송이 있어 내일 아침 활동과 밤 개인 방송은 쉰다고 예고했어요. (12/27의 아침부터 방송 예고를 대체)",
-    "matchKeywords": [
-      "스포레아",
-      "すぽれあ",
-      "スポレア",
-      "团体",
-      "単体"
-    ],
-    "url": "https://www.youtube.com/watch?v=4p_8jBqaRc4",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261230_1800_petra_3d_hangout",
-    "ch": "sunny",
-    "targets": [
-      "sunny",
-      "lucakaneshiro"
-    ],
-    "date": "2026-12-30",
-    "time": "18:00",
-    "title": "페트라 구린 채널 3D 행아웃 출연",
-    "summary": "18:00 페트라 구린 채널 3D 행아웃에 써니 브리스코·루카 카네시로 출연.",
-    "matchKeywords": [
-      "Petra",
-      "페트라",
-      "3D",
-      "hangout",
-      "행아웃"
-    ],
-    "url": "https://www.youtube.com/watch?v=hhsTbUSvurQ",
-    "videoId": "hhsTbUSvurQ",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true,
-    "isLive": false,
-    "durationSec": 11067
   },
   {
     "id": "sched_20261231_2000_haru_yoake_cover",
