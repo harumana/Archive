@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-30T19:20:35+09:00",
- "generated": "2026-12-30T19:20:35+09:00",
- "total": 23572,
+ "updated": "2026-12-30T19:30:45+09:00",
+ "generated": "2026-12-30T19:30:45+09:00",
+ "total": 23574,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -113,7 +113,7 @@
   },
   "usamirito": {
    "name": "우사미 리토",
-   "count": 40
+   "count": 41
   },
   "saikiittetsu": {
    "name": "사이키 잇테츠",
@@ -141,7 +141,7 @@
   },
   "nagaokei": {
    "name": "나가오 케이",
-   "count": 31
+   "count": 32
   },
   "genzukitojiro": {
    "name": "겐즈키 토지로",
