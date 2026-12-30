@@ -40,7 +40,8 @@
     "isCustom": true,
     "isSchedule": true,
     "videoId": "OEjsSr_AKrE",
-    "isLive": true
+    "isLive": false,
+    "durationSec": 8633
   },
   {
     "id": "sched_20270101_newyear_taiga",
