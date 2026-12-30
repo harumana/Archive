@@ -1085,6 +1085,7 @@ def main():
     reg_touched = {}      # host 채널 id -> [영상 id]
     reg_skip = Counter()
     reg_guest_rows = []   # (vid, host, [pid]) — 보고용
+    reg_dropped = []      # (vid, host, [pid]) — 본인 방송과 시각이 겹쳐 뺀 중복 guests
     for vid, rec in reg_guest.items():
         host = rec['host']
         v = rec['row']
@@ -1135,6 +1136,7 @@ def main():
             continue
         song = is_song_or_mv(title)
         guests = []
+        same_time_blocked = set()   # 지금은 본인 방송과 시각이 겹쳐 게스트로 못 남기는 pid
         for pid in sorted(rec['pids']):
             yt = yt_by_pid.get(pid)
             if not yt:
@@ -1150,30 +1152,53 @@ def main():
             # 커버곡·MV 는 '동시 방송'이 아니라 발매다 — 그 시각에 본인 방송이 있어도 남긴다
             if not song and not forced and self_on_air(pid, start, exact=(status in ('upcoming', 'live'))):
                 reg_skip['본인 방송과 동시 시점'] += 1
+                # 기존 guests 를 뺄 때는 날짜만 같은 항목(시각 없는 쇼츠)까지 보지 않고
+                # 실제 본인 방송 시각이 ±2시간 안에 겹칠 때만 뺀다(오탐 방지).
+                if self_on_air(pid, start, exact=True):
+                    same_time_blocked.add(pid)
                 continue
             guests.append(pid)
-        if not guests:
-            continue
         cur = item.get('guests') if isinstance(item.get('guests'), list) else []
-        add = [p for p in guests if p not in cur]
-        if not add:
+        # 대기실이 먼저 열린 채로 게스트가 먼저 기록된 뒤 본인이 같은 시각에 방송을 켜면,
+        # 3-1 은 guests 를 더하기만 해서 지우지 못했다. 지금 규칙(본인 방송 동시 시점 제외)으로
+        # 다시 걸리는 기존 guests 는 그 채널 파일에서 뺀다.
+        drop = [p for p in cur if p in same_time_blocked]
+        keep_cur = [p for p in cur if p not in same_time_blocked]
+        add = [p for p in guests if p not in keep_cur]
+        if not drop and not guests:
+            continue
+        if not drop and not add:
             reg_skip['이미 연결됨'] += 1
             continue
+        new_guests = keep_cur + add
         if args.dry_run:
             reg_touched.setdefault(host, []).append(vid)
-            reg_guest_rows.append((vid, host, cur + add))
+            if add:
+                reg_guest_rows.append((vid, host, new_guests))
+            if drop:
+                reg_dropped.append((vid, host, drop))
             continue
-        item['guests'] = cur + add
+        if new_guests:
+            item['guests'] = new_guests
+        else:
+            item.pop('guests', None)
         doc = host_docs[host]
         doc['items'] = sort_items(doc.get('items') or [])
         reg_touched.setdefault(host, []).append(vid)
-        reg_guest_rows.append((vid, host, item['guests']))
-    if reg_guest_rows or reg_skip:
-        print(f'등록 채널 간 게스트 연결 {len(reg_guest_rows)}건 :: '
-              + ', '.join(f'{k} {n}' for k, n in reg_skip.most_common()))
+        if add:
+            reg_guest_rows.append((vid, host, item['guests']))
+        if drop:
+            reg_dropped.append((vid, host, drop))
+    if reg_guest_rows or reg_dropped or reg_skip:
+        print(f'등록 채널 간 게스트 연결 {len(reg_guest_rows)}건'
+              + (f' · 중복 해제 {len(reg_dropped)}건' if reg_dropped else '')
+              + ' :: ' + ', '.join(f'{k} {n}' for k, n in reg_skip.most_common()))
     if args.verbose and reg_guest_rows:
         for vid, host, pids in sorted(reg_guest_rows, key=lambda r: r[0]):
             print(f"  + [{host}] [{','.join(pids)}] {vid} {(host_items.get(host, {}).get(vid) or {}).get('title', '')[:70]}")
+    if args.verbose and reg_dropped:
+        for vid, host, pids in sorted(reg_dropped, key=lambda r: r[0]):
+            print(f"  − [{host}] [{','.join(pids)}] {vid} {(host_items.get(host, {}).get(vid) or {}).get('title', '')[:70]}")
 
     # ── 4) 같은 합방(같은 날·같은 참가자·45분 이내) → 대표 1건 ─────────
     by_session = {}
