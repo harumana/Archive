@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-30T20:20:37+09:00",
- "generated": "2026-12-30T20:20:37+09:00",
- "total": 23579,
+ "updated": "2026-12-30T21:10:36+09:00",
+ "generated": "2026-12-30T21:10:36+09:00",
+ "total": 23580,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -145,7 +145,7 @@
   },
   "genzukitojiro": {
    "name": "겐즈키 토지로",
-   "count": 31
+   "count": 32
   },
   "kagamihayato": {
    "name": "카가미 하야토",

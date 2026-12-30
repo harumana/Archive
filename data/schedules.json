@@ -421,6 +421,7 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true,
-    "isLive": true
+    "isLive": false,
+    "durationSec": 11072
   }
 ]
