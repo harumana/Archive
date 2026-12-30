@@ -25,6 +25,8 @@
 4. 그 라이버가 같은 시각(±2시간)에 자기 채널 방송을 이미 켜고 있으면, 그 합방의 외부 시점은
    넣지 않는다 (마나가 직접 켠 파스모포비아에 다른 사람 시점 4개가 겹쳐 들어오는 것 방지).
    여러 명이 걸린 항목이면 자기 방송을 켠 사람만 guests 에서 빼고 남은 사람으로 넣는다.
+   이미 collab.json 에 들어 있는 항목도 매 실행 다시 봐서(3-3) 본인 방송과 겹치는 게스트는
+   빼고, 게스트가 모두 빠지면 항목을 지운다(공식 채널 영상·합창/커버·수동 항목은 예외).
 4-1. 니지산지 공식 채널(OFFICIAL_CHANNELS)의 방송은 통째로 버리지 않는다. 개인 라이버가
    12명 미만으로 출연한 공식 특방·게스트 방송이면 위 안전 필터를 똑같이 거쳐 collab 에 넣는다.
    출연자는 Holodex mentions 를 우선 쓰고, 없으면 제목의 라이버·유닛 이름으로 찾는다.
@@ -110,6 +112,9 @@ OFFICIAL_CHANNELS = {
     'UCX7YkU9nEeaoZbkVLVajcMg': 'にじさんじ',
     'UC-JSeFfovhNsEhftt1WHMvg': 'NIJISANJI EN',
 }
+# 공식 채널 영상의 chName(clean_channel_name 결과) — 이미 들어 있는 collab 항목을 다시
+# 거를 때 공식 영상(출연 mentions 가 사실인 특방·티저·MV)은 4-3 단계와 같이 건드리지 않는다.
+OFFICIAL_CHANNEL_NAMES = {'にじさんじ', 'にじさんじ公式', 'NIJISANJI EN Official'}
 
 # 제목에서 출연자를 찾는 이름표 (Holodex mentions 가 비어 있는 공식 영상용)
 TITLE_NAME_KEYWORDS = {
@@ -1316,6 +1321,59 @@ def main():
                 print(f"  − [{why}] {it.get('date')} {it.get('time') or '     '} "
                       f"[{','.join(it.get('guests') or [])}] {it.get('chName', '')} | {str(it.get('title', ''))[:70]}")
 
+    # ── 3-3) 기존 collab 항목도 본인 방송과 시각이 겹치는 게스트는 뺀다 ─────
+    # 3-1 은 등록 채널 파일의 guests 만 다시 봤다. collab.json 에 이미 들어 있는 항목은
+    # 다시 거르지 않아, 본인 방송이 ±2시간 안에 이미 있는데도 guests 에 남아 guests/*.json
+    # 에 계속 실리던 것(12/15 OUTLIER 겐즈키 시점 PkiPT5YAObM 등)을 추가할 때(4-3)와 같은
+    # 기준으로 정리한다. 게스트가 모두 빠지면 항목 자체를 뺀다.
+    # · 공식 채널 영상·합창/커버(발매 영상)·수동 항목(guestUrls 등 손으로 채운 값)은 예외
+    collab_pruned = []    # (item, [pid]) — 게스트가 다 빠져 항목 자체를 뺀 것
+    collab_trimmed = []   # (item, [pid]) — guests 에서 일부만 뺀 것
+    kept_collab = []
+    for it in existing_items:
+        guests = it.get('guests')
+        if (it.get('ch') != OFFICIAL_CATEGORY or it.get('ph')
+                or not isinstance(guests, list) or not guests
+                or it.get('src') == 'manual' or it.get('guestUrls')
+                or str(it.get('chName') or '') in OFFICIAL_CHANNEL_NAMES
+                or is_choir_or_cover(it.get('title'))):
+            kept_collab.append(it)
+            continue
+        mm = minutes_of(it.get('time'))
+        st = None
+        if it.get('date') and mm is not None:
+            try:
+                st = datetime.strptime(it['date'], '%Y-%m-%d').replace(
+                    hour=mm // 60, minute=mm % 60, tzinfo=KST)
+            except ValueError:
+                st = None
+        if not st:
+            kept_collab.append(it)
+            continue
+        keep = [p for p in guests if not self_on_air(p, st, exact=True)]
+        if keep == guests:
+            kept_collab.append(it)
+            continue
+        drop = [p for p in guests if p not in keep]
+        if keep:
+            collab_trimmed.append((it, drop))
+            if not args.dry_run:
+                it['guests'] = keep
+            kept_collab.append(it)
+        else:
+            collab_pruned.append((it, drop))
+    if collab_pruned or collab_trimmed:
+        existing_items = kept_collab
+        existing_by_id = {it['id']: it for it in existing_items if it.get('id')}
+        print(f'collab 시점 정리: 본인 방송과 겹쳐 항목 제거 {len(collab_pruned)}건 · '
+              f'게스트 제외 {len(collab_trimmed)}건')
+        for it, drop in sorted(collab_pruned, key=lambda x: (x[0].get('date') or '', x[0].get('time') or '')):
+            print(f"  − [항목 제거] {it.get('date')} {it.get('time') or '     '} "
+                  f"[{','.join(drop)}] {it.get('chName', '')} | {str(it.get('title', ''))[:70]}")
+        for it, drop in sorted(collab_trimmed, key=lambda x: (x[0].get('date') or '', x[0].get('time') or '')):
+            print(f"  − [게스트 제외] {it.get('date')} {it.get('time') or '     '} "
+                  f"[{','.join(drop)}] {it.get('chName', '')} | {str(it.get('title', ''))[:70]}")
+
     existing_slots = []
     for it in existing_items:
         mm = minutes_of(it.get('time'))
@@ -1556,7 +1614,8 @@ def main():
         return 0
 
     if (not added and not merged and not removed and not trimmed and not unit_added
-            and not reg_touched and not ph_removed and not refreshed):
+            and not reg_touched and not ph_removed and not refreshed
+            and not collab_pruned and not collab_trimmed):
         print('변경 없음.')
         missing_idx = [p for p in PERSONAL_IDS if not (DATA / 'guests' / (p + '.json')).exists()]
         if args.rebuild or missing_idx:

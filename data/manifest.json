@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-31T01:10:38+09:00",
- "generated": "2026-12-31T01:10:38+09:00",
- "total": 23583,
+ "updated": "2026-12-31T01:20:04+09:00",
+ "generated": "2026-12-31T01:20:04+09:00",
+ "total": 23554,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -77,7 +77,7 @@
   },
   "collab": {
    "name": "공식·타 채널 콜라보",
-   "count": 2580
+   "count": 2551
   },
   "isumi": {
    "name": "시로세 이스미",
@@ -157,30 +157,30 @@
   }
  },
  "guests": {
-  "mana": 135,
-  "haru": 153,
-  "taiga": 37,
-  "sunny": 281,
-  "kanae": 423,
-  "kanato": 195,
-  "seraph": 232,
+  "mana": 134,
+  "haru": 152,
+  "taiga": 36,
+  "sunny": 279,
+  "kanae": 420,
+  "kanato": 190,
+  "seraph": 229,
   "facs": 3,
-  "isumi": 41,
-  "ryuichiro": 10,
-  "reo": 31,
-  "yuno": 40,
+  "isumi": 40,
+  "ryuichiro": 9,
+  "reo": 30,
+  "yuno": 39,
   "kuzuha": 1340,
-  "tsubasa": 25,
-  "nagisatrout": 246,
+  "tsubasa": 24,
+  "nagisatrout": 242,
   "skiphix": 0,
-  "usamirito": 35,
-  "saikiittetsu": 24,
+  "usamirito": 28,
+  "saikiittetsu": 22,
   "akagiwen": 19,
-  "lucakaneshiro": 20,
-  "sakakiness": 122,
+  "lucakaneshiro": 17,
+  "sakakiness": 120,
   "tsukaharadaichi_y4t4": 4,
   "rayon_y4t4": 8,
-  "nagaokei": 7,
+  "nagaokei": 6,
   "genzukitojiro": 14,
   "kagamihayato": 11,
   "fuwaminato": 5
