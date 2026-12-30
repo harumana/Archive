@@ -724,6 +724,10 @@ def main():
             d = it.get('date') or ''
             if not d:
                 continue
+            # 쇼츠는 방송이 아니다 — 같은 날 쇼츠(시각 없음 포함)가 '본인 방송과 동시 시점'으로
+            # 게스트 연결을 날짜째 막지 않게 뺀다 (12/30 마나×하루 호바세가 이 경우)
+            if it.get('isShort') or it.get('ytType') == 'short':
+                continue
             mm = minutes_of(it.get('time'))
             if mm is None:
                 dates.add(d)
@@ -764,6 +768,9 @@ def main():
         n = 0
         appended = []
         for v in (own or []):
+            # 쇼츠는 방송이 아니다 — 짧은 영상이 ±2시간 '본인 방송'으로 잡히지 않게 뺀다
+            if is_short(v.get('title'), v.get('duration') or 0):
+                continue
             st = parse_dt(v.get('start_scheduled') or v.get('available_at') or v.get('published_at'))
             if st:
                 appended.append(st)
