@@ -423,5 +423,98 @@
     "isSchedule": true,
     "isLive": false,
     "durationSec": 11067
+  },
+  {
+    "id": "sched_20261231_2000_haru_yoake_cover",
+    "ch": "haru",
+    "targets": [
+      "haru"
+    ],
+    "date": "2026-12-31",
+    "time": "20:00",
+    "title": "커버곡 [요아케토 호타루] 프리미어 공개",
+    "summary": "12/31(목) 20:00 프리미어로 공개되는 카이다 하루의 커버곡이에요. 유튜브 예약 영상 제목은 夜明けと蛍 / 甲斐田晴 (cover) 【歌ってみた】.",
+    "matchKeywords": [
+      "夜明けと蛍",
+      "요아케토 호타루",
+      "Yoake to Hotaru",
+      "歌ってみた"
+    ],
+    "url": "https://www.youtube.com/watch?v=8DtlDuhJUck",
+    "videoId": "8DtlDuhJUck",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true,
+    "isLive": false
+  },
+  {
+    "id": "sched_20261231_seraph_last_stream",
+    "ch": "seraph",
+    "targets": [
+      "seraph"
+    ],
+    "date": "2026-12-31",
+    "time": "미정",
+    "title": "올해 마지막 방송 (잡담 위주, 예고)",
+    "summary": "12/30 하이신 공포 게임 방송을 마치며 내일(12/31) 올해 마지막 방송을 한다고 예고했어요. 게임은 쉬고 잡담 위주로 진행할 예정이고, 아침에 할지 밤에 할지는 아직 고민 중이라 시간은 미정이에요.",
+    "matchKeywords": [
+      "最後の配信",
+      "最後の枠",
+      "年末",
+      "雑談",
+      "잡담"
+    ],
+    "url": "https://www.youtube.com/watch?v=knaT4lR-0BQ",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20270102_splare_card_open",
+    "ch": "splare",
+    "targets": [
+      "splare",
+      "reo",
+      "yuno",
+      "isumi"
+    ],
+    "date": "2027-01-02",
+    "time": "미정",
+    "title": "니지산지 카드 개봉 방송 (예고)",
+    "summary": "12/30 스푸레아 R.E.P.O. 방송 마무리에서 1월 2일 니지산지 카드 개봉 방송을 예고했어요. 정확한 시간은 아직 정해지지 않았어요.",
+    "matchKeywords": [
+      "カード",
+      "개봉",
+      "開封",
+      "니지산지 카드"
+    ],
+    "url": "https://www.youtube.com/watch?v=kTdseqmKD6M",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20270103_splare_newyear",
+    "ch": "splare",
+    "targets": [
+      "splare",
+      "reo",
+      "yuno",
+      "isumi"
+    ],
+    "date": "2027-01-03",
+    "time": "미정",
+    "title": "새해 스푸레아 방송 (노래 있을지도, 예고)",
+    "summary": "12/30 스푸레아 R.E.P.O. 방송 마무리에서 1월 3일 새해 분위기의 스푸레아 방송을 예고했어요. 노래가 있을지도 모른다고 했고, 정확한 시간은 아직 정해지지 않았어요.",
+    "matchKeywords": [
+      "新年",
+      "새해",
+      "歌枠",
+      "스푸레아"
+    ],
+    "url": "https://www.youtube.com/watch?v=kTdseqmKD6M",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
