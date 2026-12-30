@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-30T12:20:39+09:00",
- "generated": "2026-12-30T12:20:39+09:00",
- "total": 23552,
+ "updated": "2026-12-30T13:10:36+09:00",
+ "generated": "2026-12-30T13:10:36+09:00",
+ "total": 23554,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -97,7 +97,7 @@
   },
   "kuzuha": {
    "name": "쿠즈하",
-   "count": 998
+   "count": 999
   },
   "tsubasa": {
    "name": "하나카고 츠바사",
@@ -113,7 +113,7 @@
   },
   "usamirito": {
    "name": "우사미 리토",
-   "count": 39
+   "count": 40
   },
   "saikiittetsu": {
    "name": "사이키 잇테츠",
