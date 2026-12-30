@@ -14,7 +14,7 @@ import { passCommonFilter } from './filters.js';
 import { openAddForm } from './forms.js';
 import { gotoTodayInCalendar } from './layout.js';
 import { dayHasMemo, isMemoMode, layoutScrapMasonry, memoEntriesViewed } from './scrap.js';
-import { chLabel, channelTextName, coverOf, isChannelOn, tabName, watchUnitIds } from '../services/channel-model.js';
+import { chLabel, channelTextName, coverOf, isChannelOn, isShort, tabName, watchUnitIds } from '../services/channel-model.js';
 import { allItems, findItemById, getMemo, hasRealThumb, isCalOnlyItem, isPrivateItem, isSchedFallbackThumb, isStar, isWatched, memoShotsOf, privateBadgeHtml, schedColorOf, scrapColorOf, thumbSrc, toggleWatched } from '../services/library.js';
 import { hasSummary, itemTitle } from '../services/summaries.js';
 import { requestRender, requestZoom } from '../core/bus.js';
@@ -66,6 +66,33 @@ export function renderAnni(){
     }
     anniStripEl.style.display = 'none';
   }
+
+/* 방송 달력 상하 2분할(시안 A) — 그날 실제 썸네일이 있는 실제 방송에서 쇼츠(isShort·ytType 'short')를
+   뺀 뒤 시각 오름차순(빈 시각은 뒤, 같으면 id 순)으로 thumbSrc 중복 없이 최대 2장을 고른다.
+   쇼츠가 실제 방송을 밀어내지 않게 하는 것이 핵심이다. */
+function calSplitPhotos(visualList){
+    const seen = new Set();
+    const photos = [];
+    const sorted = visualList
+      .filter(it => it && !isShort(it) && it.ytType !== 'short')
+      .slice()
+      .sort((a, b) => {
+        const ta = String(a.time || '').trim();
+        const tb = String(b.time || '').trim();
+        if (!ta && tb) return 1;
+        if (ta && !tb) return -1;
+        if (ta !== tb) return ta.localeCompare(tb);
+        return String(a.id || '').localeCompare(String(b.id || ''));
+      });
+    for (const it of sorted) {
+      const src = thumbSrc(it);
+      if (!src || seen.has(src)) continue;
+      seen.add(src);
+      photos.push(src);
+      if (photos.length >= 2) break;
+    }
+    return photos;
+}
 
 function renderDayLives(sourceItems, forceDate){
     const el = $('dayLives');
@@ -202,6 +229,8 @@ export function renderCalendar(items){
       const cover = coverOf(visualList);
 
       const isScrapCal = isMemoMode();
+      // 일반 방송 달력: 실제 방송 썸네일 시각 순 최대 2장(쇼츠 제외). 스크랩 달력은 기존 g2/g3/g4 그대로.
+      const calPhotos = isScrapCal ? [] : calSplitPhotos(visualList);
       const dayPhotos = [];
       if (isScrapCal && list.length) {
         const seen = new Set();
@@ -211,7 +240,7 @@ export function renderCalendar(items){
           if (s && !seen.has(s) && dayPhotos.length < 4) { seen.add(s); dayPhotos.push(s); }
         });
       }
-      const coverSrc = dayPhotos[0] || (!isScrapCal && cover ? thumbSrc(cover) : '');
+      const coverSrc = dayPhotos[0] || (!isScrapCal ? (calPhotos[0] || (cover ? thumbSrc(cover) : '')) : '');
 
       const hasDone = list.some(x => hasSummary(x));
       const hasStar = list.some(x => isStar(x.id));
@@ -256,6 +285,10 @@ export function renderCalendar(items){
           const gCls = dayPhotos.length === 2 ? 'g2' : (dayPhotos.length === 3 ? 'g3' : 'g4');
           html += `<div class="cal-photo-grid ${gCls}">` +
             dayPhotos.map(s => `<img src="${esc(safeImgUrl(s))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`).join('') +
+            `</div>`;
+        } else if (!isScrapCal && calPhotos.length >= 2) {
+          html += `<div class="cal-photo-grid split-v">` +
+            calPhotos.slice(0, 2).map(s => `<img src="${esc(safeImgUrl(s))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`).join('') +
             `</div>`;
         } else {
           html += `<img src="${esc(safeImgUrl(coverSrc))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;

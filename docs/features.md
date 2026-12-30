@@ -725,3 +725,13 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **Live Now > Favorites 외부 커버·콜라보 달력 임시 표시 (`src/services/ext-live.js` · `src/features/live.js` `calendarExtLiveFrom` · `src/services/library.js`)** — Holodex `/holodex/live` 의 `live`·`upcoming` 중 이 프리셋 즐겨찾기(`S.fav`) 채널 이름이 제목에 걸린 외부 채널 영상이 아직 달력 데이터에 없으면 그 날짜·시각에 달력 카드로 추가한다(수집기 `/collabs` 반영 지연 보완). 같은 영상 id 가 등록 채널·guests·일정·커스텀에 이미 있으면 넣지 않고(중복 0), 같은 즐겨찾기 채널의 본인 방송이 같은 날 같은 시각에 이미 있으면 건너뛴다. `?preset=jjoo`·`?preset=ogu` 각자의 즐겨찾기 기준으로만 표시.
 - **테스트** — `scripts/test-tags.mjs` 579→641건(`#お披露目`·`#参加型`·공지 기본값·중복 배지 헬퍼·실데이터 회귀), `scripts/test-multiview.mjs` 43건(실측 3쌍·제외 3종·OUTLIER 7인·FAC2RS·레이아웃 인코딩·offsets·ext-live), `scripts/test_fetch_rss.py` 59→60건(`NoLjyoSx780` 제외 목록), `npm run lint`·`npm test`·`npm run build` 통과.
 - **버전** — `v2.3.10`.
+
+## 방송 달력 상하 2분할 (v2.3.11)
+
+- **방송 달력 2분할 (`src/features/calendar.js` `calSplitPhotos` · `src/styles/base.css` `.cal-photo-grid.split-v`)** — 일반 방송 달력(`!isScrapCal`)에서 그날 실제 썸네일이 있는 방송이 2개 이상이면 달력 칸을 **상하 2분할**(시안 A)로 보여 준다. 기존에는 대표 썸네일 1장만 나왔다(12/30 하루 달력의 가가미 100만 내구 14:00 + 마나×하루 연말 호바세 21:00).
+  - 후보는 `visualList`(실제 썸네일이 있는 항목) 중 **쇼츠(`isShort`·`ytType === 'short'`)를 뺀 실제 방송**을 `time` 오름차순(빈 `time` 은 뒤, 같은 시각은 `id` 순)으로 정렬 → `thumbSrc` 중복 제거 → 최대 2장. 쇼츠를 보이게 둔 기본 설정에서도 시간 없는 쇼츠(`P8AaWocur4I`·`rrMjakq2pZI`)가 실제 방송을 밀어내지 않는다.
+  - 2장 이상이면 `<div class="cal-photo-grid split-v">` 로 위(이른 시각)·아래(늦은 시각) 2장을 그린다. **기존 스크랩 달력의 `.cal-photo-grid.g2/.g3/.g4` 는 그대로**이고 방송 달력 전용 `split-v` 클래스만 쓴다. 1장이면 기존처럼 단일 썸네일(실제 방송 후보 1장이 우선, 후보가 없으면 종전 `coverOf` 폴백).
+  - `split-v` 는 `grid-template-columns:1fr; grid-template-rows:1fr 1fr; gap:1px`, 구분선 배경은 다크 `#0e1014`·라이트 `var(--bg)`. 16:9 썸네일이 칸(390px 기준 약 42×30)에 거의 그대로 들어가 얼굴·제목이 잘리지 않는다.
+  - `cnt-badge`(`2`, `3`… — `list.length` 그대로)·`LIVE`·`done-dot`·`star-mark`·`w-mark`·날짜 숫자·`cal-emoji-mark`·`memo-mark` 는 기존과 동일하게 겹쳐 표시된다.
+- **테스트** — `scripts/test-cal-split.mjs` 14건(12/30 쇼츠 제외·시각순 상하 2분할·cnt-badge 4 유지, 1개+쇼츠면 실제 방송 단일 썸네일, 같은 시각 `id` 순·빈 `time` 후순위·최대 2장, `thumbSrc` 중복 제거, 스크랩 달력 `g2` 무변경). `npm run lint`·`npm run build` 통과, `npm test` 중 `scripts/test-search.mjs` 만 기존 한자 곡명 인덱스 누락으로 실패(이번 변경과 무관 — `search-index` 데이터 이슈).
+- **버전** — `v2.3.11`.
