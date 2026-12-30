@@ -421,6 +421,6 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true,
-    "isLive": false
+    "isLive": true
   }
 ]
