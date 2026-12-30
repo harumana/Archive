@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-30T19:30:45+09:00",
- "generated": "2026-12-30T19:30:45+09:00",
- "total": 23574,
+ "updated": "2026-12-30T20:04:30+09:00",
+ "generated": "2026-12-30T20:04:30+09:00",
+ "total": 23577,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -29,7 +29,7 @@
   },
   "seraph": {
    "name": "세라프 다즐가든",
-   "count": 1156
+   "count": 1157
   },
   "facs": {
    "name": "팍투르즈",
@@ -109,7 +109,7 @@
   },
   "skiphix": {
    "name": "스키픽스",
-   "count": 30
+   "count": 31
   },
   "usamirito": {
    "name": "우사미 리토",
@@ -117,7 +117,7 @@
   },
   "saikiittetsu": {
    "name": "사이키 잇테츠",
-   "count": 41
+   "count": 42
   },
   "akagiwen": {
    "name": "아카기 웬",
@@ -158,7 +158,7 @@
  },
  "guests": {
   "mana": 135,
-  "haru": 152,
+  "haru": 151,
   "taiga": 37,
   "sunny": 281,
   "kanae": 423,
