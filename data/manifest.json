@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-30T18:10:57+09:00",
- "generated": "2026-12-30T18:10:57+09:00",
- "total": 23560,
+ "updated": "2026-12-30T18:20:37+09:00",
+ "generated": "2026-12-30T18:20:37+09:00",
+ "total": 23564,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -45,7 +45,7 @@
   },
   "rofmao": {
    "name": "로후마오",
-   "count": 626
+   "count": 627
   },
   "oriens": {
    "name": "오리엔스",
@@ -85,7 +85,7 @@
   },
   "ryuichiro": {
    "name": "야마다 류이치로",
-   "count": 190
+   "count": 191
   },
   "reo": {
    "name": "스메라기 레오",
@@ -105,7 +105,7 @@
   },
   "nagisatrout": {
    "name": "나기사 트라우트",
-   "count": 40
+   "count": 41
   },
   "skiphix": {
    "name": "스키픽스",
@@ -153,7 +153,7 @@
   },
   "fuwaminato": {
    "name": "후와 미나토",
-   "count": 31
+   "count": 32
   }
  },
  "guests": {
