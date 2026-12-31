@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-31T12:20:40+09:00",
- "generated": "2026-12-31T12:20:40+09:00",
- "total": 23561,
+ "updated": "2026-12-31T17:00:54+09:00",
+ "generated": "2026-12-31T17:00:54+09:00",
+ "total": 23569,
  "channels": {
   "mana": {
    "name": "히바치 마나",
-   "count": 1178
+   "count": 1179
   },
   "haru": {
    "name": "카이다 하루",
@@ -21,7 +21,7 @@
   },
   "kanae": {
    "name": "카나에",
-   "count": 5306
+   "count": 5310
   },
   "kanato": {
    "name": "후우라 카나토",
@@ -33,7 +33,7 @@
   },
   "facs": {
    "name": "팍투르즈",
-   "count": 47
+   "count": 48
   },
   "voltaction": {
    "name": "볼텍션",
@@ -117,7 +117,7 @@
   },
   "saikiittetsu": {
    "name": "사이키 잇테츠",
-   "count": 42
+   "count": 43
   },
   "akagiwen": {
    "name": "아카기 웬",
@@ -125,7 +125,7 @@
   },
   "lucakaneshiro": {
    "name": "루카 카네시로",
-   "count": 31
+   "count": 32
   },
   "sakakiness": {
    "name": "사카키 네스",
