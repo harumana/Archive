@@ -331,7 +331,8 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true,
-    "isLive": true
+    "isLive": false,
+    "durationSec": 298
   },
   {
     "id": "sched_20261231_seraph_last_stream",
