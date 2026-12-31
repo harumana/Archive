@@ -289,28 +289,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261230_0700_taiga_asakatsu55",
-    "ch": "taiga",
-    "targets": [
-      "taiga"
-    ],
-    "date": "2026-12-30",
-    "time": "07:00",
-    "title": "올해 마지막 아사카츠 (연말 스페셜)",
-    "summary": "12/29 아사카츠에서 12/30 아침 7시부터 올해 마지막 아사카츠를 하겠다고 예고했어요. 못 읽은 편지까지 포함해 시청자 편지를 읽고 올해 방송을 돌아보는 연말 스페셜 형식이며, 보내고 싶은 이야기는 개요란 폼으로 받는다고 했어요.",
-    "matchKeywords": [
-      "朝活",
-      "아사카츠",
-      "아침 방송",
-      "편지",
-      "年末スペシャル"
-    ],
-    "url": "https://www.youtube.com/watch?v=_o0IaWJLVfE",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20261231_taiga_yearend_greet",
     "ch": "taiga",
     "targets": [
