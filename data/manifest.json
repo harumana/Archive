@@ -1,7 +1,7 @@
 {
- "updated": "2027-01-01T00:20:58+09:00",
- "generated": "2027-01-01T00:20:58+09:00",
- "total": 23588,
+ "updated": "2027-01-01T00:50:37+09:00",
+ "generated": "2027-01-01T00:50:37+09:00",
+ "total": 23591,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -33,7 +33,7 @@
   },
   "facs": {
    "name": "팍투르즈",
-   "count": 48
+   "count": 49
   },
   "voltaction": {
    "name": "볼텍션",
@@ -121,7 +121,7 @@
   },
   "akagiwen": {
    "name": "아카기 웬",
-   "count": 42
+   "count": 43
   },
   "lucakaneshiro": {
    "name": "루카 카네시로",
@@ -149,7 +149,7 @@
   },
   "kagamihayato": {
    "name": "카가미 하야토",
-   "count": 30
+   "count": 31
   },
   "fuwaminato": {
    "name": "후와 미나토",
