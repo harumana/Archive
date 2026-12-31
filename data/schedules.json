@@ -93,7 +93,7 @@
     "isCustom": true,
     "isSchedule": true,
     "videoId": "HBLuL8XS-8U",
-    "isLive": false
+    "isLive": true
   },
   {
     "id": "sched_20261231_2030_skiphix_radio",
@@ -331,7 +331,7 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true,
-    "isLive": false
+    "isLive": true
   },
   {
     "id": "sched_20261231_seraph_last_stream",
