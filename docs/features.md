@@ -745,3 +745,9 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **카나에 2024-06 클립 2건 복구 (`scripts/fetch_holodex.py` `is_own_broadcast_item`)** — `self_dt`(본인 방송 동시 시점 ±2시간) 계산에서 쇼츠뿐 아니라 **클립(제목 `切り抜き`·짧은 클립)** 도 제외한다. 카나에 본인 채널의 2024-06-14 17:00 `4iGs1Gw7jFo`(22:25 切り抜き)와 06-17 17:00 짧은 클립 3개가 각각 19:00 `j7qv4yS1nr8`(dtto. 律可杯)·`BW04JcAZyT4`(魁星 にじGTA DAY3)을 막고 있었다. 두 날 카나에 실제 본방은 없음을 Holodex(`/channels/{yt}/videos` 2024-06)로 확인했고, 두 항목을 `collab.json`·`guests/kanae.json` 에 복구했다.
 - **테스트** — `scripts/test-cal-split.mjs` 14→22건(클립 제외·일별 스트립 정렬), `scripts/test-tags.mjs` 641→642건(`Ah4H8cktI3Q` → 잡담·게임 아님), `scripts/test_fetch_holodex.py` 7→11건(`is_own_broadcast_item`), `scripts/test-search.mjs` 102건 통과. `npm run lint`·`npm test`·`npm run build` 통과.
 - **버전** — `v2.3.12`.
+
+## `#お披露目` — `はじめまして3D` 3D 데뷔 제목 (v2.3.13)
+
+- **`#お披露目` 키워드에 `はじめまして3D` 추가 (`data/tag-rules.json` `subKw.お披露目`)** — 五木左京 3D 데뷔 `JEbBbsqis8E`(2026-12-11, `【 #五木左京3D 】はじめまして3D！本日はよろしくお願い申し上げます！【にじさんじ / 五木左京】`)는 제목에 `お披露目` 대신 `はじめまして3D` 만 써서 `#기념` 만 붙고 `#お披露目` 가 빠졌다. `subKw.お披露目` 에 `はじめまして3d` 를 넣어 이 제목도 `#기념`+`#お披露目` 가 된다. 기존 범위 가드(`OHIROME_SCOPE_RE` — `3D` 포함, `OHIROME_PROMO_RE` PV·티저 제외, `isKinenPromo`)는 그대로다. 실데이터 81→82건(새로 붙는 건 `JEbBbsqis8E` 1건뿐, 다른 방송 변화 0건).
+- **테스트** — `scripts/test-tags.mjs` 642→645건(`はじめまして3D` 3D 데뷔 → 기념+お披露目, `はじめまして3D` 가 아닌 제목은 お披露目 아님, 실데이터 `JEbBbsqis8E` 회귀). `npm run lint`·`npm test`·`npm run build` 통과.
+- **버전** — `v2.3.13`.

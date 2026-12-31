@@ -1084,6 +1084,10 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   ok(has(T('v2310_o8b', '【お披露目】煌めき宣材写真公開するぞ'), '기념'), '宣材写真お披露目 → 기념 유지');
   ok(!has(T('v2310_o9', '【Speciale】3Dお披露目ティザーPV'), 'お披露目'), '3Dお披露目ティザーPV → お披露目 아님');
   ok(!has(T('v2310_o10', '#3SKM新衣装お披露目 告知PV #3SKM'), 'お披露目'), '新衣装お披露目 告知PV → お披露目 아님');
+  /* v2.3.13 — 제목에 `お披露目` 없이 `はじめまして3D` 로만 쓴 3D 데뷔 (五木左京 2026-12-11) */
+  const o11 = T('v2313_o11', '【 #五木左京3D 】はじめまして3D！本日はよろしくお願い申し上げます！【にじさんじ / 五木左京】', { ch: 'collab', guests: ['mana'] });
+  ok(has(o11, 'お披露目') && has(o11, '기념'), 'はじめまして3D 3D 데뷔 → 기념+お披露目', JSON.stringify(o11));
+  ok(!has(T('v2313_o12', '【3D】はじめまして！雑談'), 'お披露目'), 'はじめまして3D 아니면 お披露目 아님');
 
   /* #参加型 — 독립 태그(게임·노래 등 기본 태그는 유지), 視聴者参加·リスナー参加 포함 */
   const p1 = T('v2310_p1', '【マリオカート8DX】参加型でみんなとマリカ！');
@@ -1143,9 +1147,11 @@ ok(getTags({ id: 't_talk', title: '雑談配信', date: '2026-12-22', ch: 'taiga
   const OHI_PROMO = /(?:^|[^a-z])pv(?:[^a-z]|$)|ティザー|ティーザー|teaser/i;
   const ohiBad = ohiReal.filter(it => {
     const raw = (it.title || '') + ' ' + (it.koTitle || '');
-    return !(raw.includes('お披露目') || raw.includes('おひろめ')) || !OHI_SCOPE.test(raw) || OHI_PROMO.test(it.title || '');
+    return !(raw.includes('お披露目') || raw.includes('おひろめ') || /はじめまして\s*3D/i.test(raw)) || !OHI_SCOPE.test(raw) || OHI_PROMO.test(it.title || '');
   });
   ok(ohiBad.length === 0, '실데이터 お披露目 범위 밖 0건', ohiBad.slice(0, 3).map(it => it.id).join(','));
+  const sakyo3d = allMap.get('JEbBbsqis8E');
+  ok(!!sakyo3d && getTags(sakyo3d).includes('お披露目') && getTags(sakyo3d).includes('기념'), '実데이터 五木左京 3Dデビュー(JEbBbsqis8E) → 기념+お披露目', sakyo3d ? JSON.stringify(getTags(sakyo3d)) : '');
   const niles = allMap.get('pwl1kX0a9pY');
   ok(!!niles && !getTags(niles).includes('お披露目'), '実데이터 닐루 풀돌(pwl1kX0a9pY) → お披露目 아님');
   const photo = allMap.get('drrhx_JuaH4');
