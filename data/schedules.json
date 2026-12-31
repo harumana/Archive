@@ -66,36 +66,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261231_2000_nijigaku24",
-    "ch": "kanae",
-    "targets": [
-      "kanae",
-      "kanato",
-      "akagiwen",
-      "saikiittetsu",
-      "rofmao",
-      "voltaction",
-      "skm",
-      "speciale"
-    ],
-    "date": "2026-12-31",
-    "time": "20:00",
-    "title": "니지산지 학원24시 최강 클래스 결정전 IN 체육제",
-    "summary": "20:00~24:15 니지산지 공식 유튜브 무료 본방송(연말 특집 30인 출연). 카나에·카나토(클래스 E), 아카기 웬·사이키 잇테츠·카이세이(클래스 C), 카가미 하야토·사카키 네스·타마노이 나나(클래스 D), 와타라이 히바리·나나세 스즈나(클래스 A), 사카요리 소마(MC).\n특설 사이트: https://www.nijisanji.jp/events/2026-2027/",
-    "matchKeywords": [
-      "にじさんじ学院24時",
-      "体育祭",
-      "학원24시",
-      "체육제"
-    ],
-    "url": "https://www.youtube.com/live/HBLuL8XS-8U",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true,
-    "videoId": "HBLuL8XS-8U",
-    "isLive": true
-  },
-  {
     "id": "sched_20261231_2030_skiphix_radio",
     "ch": "skiphix",
     "targets": [
@@ -114,27 +84,6 @@
       "2026年のトレンド"
     ],
     "url": "https://www.youtube.com/watch?v=wh3hVSeKON0",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261231_1930_facs_niji_yearend",
-    "ch": "facs",
-    "targets": [
-      "facs"
-    ],
-    "date": "2026-12-31",
-    "time": "19:30",
-    "title": "니지산지 연말 특방 동시시청",
-    "summary": "공식 주간 편성표(12/27~1/2, @poyo_4_23 이미지) 기준 — 12/31(목) 19:30~ 니지산지 연말 특방 동시시청.",
-    "matchKeywords": [
-      "동시시청",
-      "同時視聴",
-      "연말",
-      "니지산지"
-    ],
-    "url": "",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
@@ -183,48 +132,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261231_haru_year_review",
-    "ch": "haru",
-    "targets": [
-      "haru"
-    ],
-    "date": "2026-12-31",
-    "time": "미정",
-    "title": "올해 회고 방송 (예정)",
-    "summary": "12/25 신의상 공개 방송에서 올해 연말은 일이 빡빡하지 않아 12/31에 방송할 수 있을 것 같다며, 올해 회고 같은 방송을 하려고 생각 중이라고 예고했어요. 시간은 미정이에요.",
-    "matchKeywords": [
-      "振り返り",
-      "年末",
-      "雑談",
-      "회고"
-    ],
-    "url": "https://www.youtube.com/watch?v=XmmJO1lDb30",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261231_taiga_violin",
-    "ch": "taiga",
-    "targets": [
-      "taiga"
-    ],
-    "date": "2026-12-31",
-    "time": "미정",
-    "title": "연말 바이올린 연주 방송 (예고)",
-    "summary": "12/25 크리스마스 파티 방송에서 12월 들어 朝活·잡담에 언급했던 '연주枠'을 연말에 제대로 하려던 참이라며, 크리스마스 당일 시간이 넘쳐 짧게만 켠 연주도 그 방송에 넣겠다고 말했어요. 정확한 날짜와 시간은 미정이에요.",
-    "matchKeywords": [
-      "演奏",
-      "バイオリン",
-      "연주",
-      "年末"
-    ],
-    "url": "https://www.youtube.com/watch?v=b0Hwk-z8tHA",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20270101_1730_abema_nijisanji_newyear",
     "ch": "saikiittetsu",
     "targets": [
@@ -247,27 +154,6 @@
     "isSchedule": true
   },
   {
-    "id": "sched_20261231_reo_yearend",
-    "ch": "reo",
-    "targets": [
-      "reo"
-    ],
-    "date": "2026-12-31",
-    "time": "밤",
-    "title": "본가에서 해 넘기기 방송 (예고)",
-    "summary": "12/27 밤 스플래툰→잡담 방송에서 12/31 밤 본가에서 시청자들과 함께 해를 넘기는 방송을 하겠다고 예고했어요. 정확한 시간은 미정이에요.",
-    "matchKeywords": [
-      "年越し",
-      "해 넘기기",
-      "実家",
-      "본가"
-    ],
-    "url": "https://www.youtube.com/watch?v=aeFNoBJ-gqI",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
     "id": "sched_20270102_tsubasa_resume",
     "ch": "tsubasa",
     "targets": [
@@ -284,74 +170,6 @@
       "방송 재개"
     ],
     "url": "https://www.youtube.com/watch?v=xSDac1CQ7SI",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261231_taiga_yearend_greet",
-    "ch": "taiga",
-    "targets": [
-      "taiga"
-    ],
-    "date": "2026-12-31",
-    "time": "밤",
-    "title": "연말 인사 또는 마지막 멤버십 (고민 중)",
-    "summary": "12/29 아사카츠에서 12/31 밤에 잠깐 인사하러 오거나 올해 마지막 멤버십 방송을 할지 고민 중이라고 했어요. 1월 1일에 모두를 만날 예정이라 그 전에 인사하거나 새해가 되기 전에 끝내 버릴까 하는 생각이었고, 정확한 시간은 미정이에요.",
-    "matchKeywords": [
-      "挨拶",
-      "인사",
-      "メン限",
-      "멤버십",
-      "免言"
-    ],
-    "url": "https://www.youtube.com/watch?v=_o0IaWJLVfE",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true
-  },
-  {
-    "id": "sched_20261231_2000_haru_yoake_cover",
-    "ch": "haru",
-    "targets": [
-      "haru"
-    ],
-    "date": "2026-12-31",
-    "time": "20:00",
-    "title": "커버곡 [요아케토 호타루] 프리미어 공개",
-    "summary": "12/31(목) 20:00 프리미어로 공개되는 카이다 하루의 커버곡이에요. 유튜브 예약 영상 제목은 夜明けと蛍 / 甲斐田晴 (cover) 【歌ってみた】.",
-    "matchKeywords": [
-      "夜明けと蛍",
-      "요아케토 호타루",
-      "Yoake to Hotaru",
-      "歌ってみた"
-    ],
-    "url": "https://www.youtube.com/watch?v=8DtlDuhJUck",
-    "videoId": "8DtlDuhJUck",
-    "kind": "etc",
-    "isCustom": true,
-    "isSchedule": true,
-    "isLive": false,
-    "durationSec": 298
-  },
-  {
-    "id": "sched_20261231_seraph_last_stream",
-    "ch": "seraph",
-    "targets": [
-      "seraph"
-    ],
-    "date": "2026-12-31",
-    "time": "미정",
-    "title": "올해 마지막 방송 (잡담 위주, 예고)",
-    "summary": "12/30 하이신 공포 게임 방송을 마치며 내일(12/31) 올해 마지막 방송을 한다고 예고했어요. 게임은 쉬고 잡담 위주로 진행할 예정이고, 아침에 할지 밤에 할지는 아직 고민 중이라 시간은 미정이에요.",
-    "matchKeywords": [
-      "最後の配信",
-      "最後の枠",
-      "年末",
-      "雑談",
-      "잡담"
-    ],
-    "url": "https://www.youtube.com/watch?v=knaT4lR-0BQ",
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
