@@ -1,7 +1,7 @@
 {
- "updated": "2027-01-01T19:20:37+09:00",
- "generated": "2027-01-01T19:20:37+09:00",
- "total": 23608,
+ "updated": "2027-01-01T19:41:38+09:00",
+ "generated": "2027-01-01T19:41:38+09:00",
+ "total": 23610,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -77,7 +77,7 @@
   },
   "collab": {
    "name": "공식·타 채널 콜라보",
-   "count": 2557
+   "count": 2558
   },
   "isumi": {
    "name": "시로세 이스미",
@@ -141,7 +141,7 @@
   },
   "nagaokei": {
    "name": "나가오 케이",
-   "count": 33
+   "count": 34
   },
   "genzukitojiro": {
    "name": "겐즈키 토지로",
@@ -180,7 +180,7 @@
   "sakakiness": 121,
   "tsukaharadaichi_y4t4": 5,
   "rayon_y4t4": 9,
-  "nagaokei": 6,
+  "nagaokei": 7,
   "genzukitojiro": 14,
   "kagamihayato": 12,
   "fuwaminato": 5
