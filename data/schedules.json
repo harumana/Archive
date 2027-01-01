@@ -244,5 +244,50 @@
     "kind": "etc",
     "isCustom": true,
     "isSchedule": true
+  },
+  {
+    "id": "sched_20270106_2100_taiga_jinjin_werewolf",
+    "ch": "taiga",
+    "targets": [
+      "taiga"
+    ],
+    "date": "2027-01-06",
+    "time": "21:00",
+    "title": "니지산지 신인 인랑 2027",
+    "summary": "1/1 13:30 니지산지 신인 一橋綾人(@Aya10_1tsubashi)이 「#にじさんじ新人人狼2027」 방송을 공지했어요 — 1/6 21:00부터, 유튜브 대기소 공개. 타이가가 1/1 19:50 이 공지를 인용해 「참가합니다!」라고 알렸어요(「옆자리 파트너와는 입꼬리가 정반대」).",
+    "matchKeywords": [
+      "新人人狼",
+      "人狼",
+      "인랑",
+      "늑대인간",
+      "니지산지 인랑"
+    ],
+    "url": "https://www.youtube.com/watch?v=SwMgSY7SX_s",
+    "videoId": "SwMgSY7SX_s",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
+  },
+  {
+    "id": "sched_20270109_1300_taiga_mahjong",
+    "ch": "taiga",
+    "targets": [
+      "taiga"
+    ],
+    "date": "2027-01-09",
+    "time": "13:00",
+    "title": "니지산지 마작배 2027 예선 리그 DAY1 (H조)",
+    "summary": "12/30 21:10 니지산지 공식(@nijisanji_app)이 #にじさんじ麻雀杯2027 조 추첨 결과를 공개했고, 타이가가 1/1 19:55 이를 인용해 「Day1 H조로 참가합니다!」라고 알렸어요. 공식 안내상 본선은 1/9(토)·1/10(일)·1/11(월·공휴일) 3일간이며, DAY1 H조는 神永タイガ·ロビュスト・ファクトゥール·酒寄颯馬·渋谷ハジメ 4명이에요. 1/9 시작 시각 13:00은 공개 편성 정보 기준(공식 트윗 인용문에는 날짜만 표기).",
+    "matchKeywords": [
+      "麻雀杯",
+      "마작배",
+      "니지산지 마작배",
+      "작혼",
+      "じゃんたま"
+    ],
+    "url": "https://x.com/Taiga_Kaminaga/status/2138952157617643542",
+    "kind": "etc",
+    "isCustom": true,
+    "isSchedule": true
   }
 ]
