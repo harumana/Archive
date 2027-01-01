@@ -751,3 +751,14 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **`#お披露目` 키워드에 `はじめまして3D` 추가 (`data/tag-rules.json` `subKw.お披露目`)** — 五木左京 3D 데뷔 `JEbBbsqis8E`(2026-12-11, `【 #五木左京3D 】はじめまして3D！本日はよろしくお願い申し上げます！【にじさんじ / 五木左京】`)는 제목에 `お披露目` 대신 `はじめまして3D` 만 써서 `#기념` 만 붙고 `#お披露目` 가 빠졌다. `subKw.お披露目` 에 `はじめまして3d` 를 넣어 이 제목도 `#기념`+`#お披露目` 가 된다. 기존 범위 가드(`OHIROME_SCOPE_RE` — `3D` 포함, `OHIROME_PROMO_RE` PV·티저 제외, `isKinenPromo`)는 그대로다. 실데이터 81→82건(새로 붙는 건 `JEbBbsqis8E` 1건뿐, 다른 방송 변화 0건).
 - **테스트** — `scripts/test-tags.mjs` 642→645건(`はじめまして3D` 3D 데뷔 → 기념+お披露目, `はじめまして3D` 가 아닌 제목은 お披露目 아님, 실데이터 `JEbBbsqis8E` 회귀). `npm run lint`·`npm test`·`npm run build` 통과.
 - **버전** — `v2.3.13`.
+
+## Live Now — Holodex 에 빠진 내 채널 대기실·생방 보강 (v2.3.14)
+
+- **원인** — 2027-01-01 20:00 `skiphix` 대기실(`hdOKrnnFg84`, `【あけおめ】2027年餅つき初め…【 #SKIPHIX 】`)은 RSS 로 `data/channels/skiphix.json` 에 들어와 달력에는 잡혔지만, Holodex `/holodex/live` 응답(`live`·`upcoming`)에는 통째로 빠져 있어 `Live Now` 시트 Favorites·상단 LIVE 줄에 뜨지 않았다. 워커 `/video?id=hdOKrnnFg84` 는 실제로 `status: "upcoming"`(20:00 KST)을 돌려줬다.
+- **보강 (`src/core/live-supplement.js` · `src/features/live.js`)** — `loadLive()` 가 Holodex 목록을 받을 때 내 채널 문서(`ensureAll()`)도 함께 읽어 두고, Holodex 목록·일정 병합(`schedules.json`)에 없는 영상만 추려 워커 `/video?ids=…` **한 번의 배치 요청**(일정 연동 영상 id 와 합쳐서)으로 실제 상태를 확인한 뒤 `LIVE.data.live`/`LIVE.data.upcoming` 에 합친다. 합쳐진 항목은 기존 `liveMineIds`·`sortMineLive`/`sortMineUp`·`liveFavRank`(저장한 즐겨찾기 순서 `bg_fav_ch`)를 그대로 타서 Favorites·LIVE 바·레일 빨간 점·미리보기 시트에 같은 규칙으로 뜬다. `All Streams` 필터와 유닛 채널 켜짐/꺼짐 규칙(`liveMineChannels`)은 그대로다.
+- **후보 필터** — 11자 유튜브 id, 내 줄에 오르는 채널(`liveMineChannels` — 커스텀 미러 `yt_…` 는 카탈로그 id 별칭·유튜브 채널 ID 로 매칭)의 항목, 쇼츠(`ytType: short`·`isShort`·`#shorts`)·클립(`切り抜き` 제목) 아님, `duration` 없는 항목(길이가 확정된 완료 방송 제외), 외부 생방(`isLive: true`·`manualUrl`·트위캐스/트위치 — `externalLiveItems` 담당) 제외, 시작 시각이 지금부터 **-24시간 ~ +24시간** 안(시각이 비면 오늘·어제 항목만).
+- **중복 방지** — Holodex `live`·`upcoming` 에 이미 있는 id, 같은 실행의 일정 병합에 걸린 영상 id(`scheduleCandidates`)는 후보에서 뺀다. 같은 id 가 두 번 들어와도 한 번만.
+- **원격 상태 반영** — `/video` 응답 `status: live` → 생방(`actualStartTime`·`liveViewers` 있으면 views), `upcoming` → 예정(`scheduledStartTime`, **-10분 ~ +24시간** 안일 때만). `past`·`none`·`actualEndTime` 지난 `live` 는 유령 LIVE 방지로 뺀다. 원격이 `live`/`upcoming` 이면 `duration` 이 확정된 항목이어도 예외로 남긴다.
+- **워커 실패 fallback** — `/video` 요청이 실패하거나 응답에서 id 가 빠지면 시작 시각이 **미래**(-10분 허용 ~ +24시간)인 항목만 예정으로 올리고, 이미 시작한 항목·시각 없는 항목은 올리지 않는다. Holodex 자체가 실패하면 기존처럼 `다시 시도` UI 를 유지한다.
+- **테스트** — `scripts/test-live-supplement.mjs` 71건(실데이터 `skiphix` `hdOKrnnFg84` 대기실·생방, 중복 id·일정 id 제외, 쇼츠·클립·외부 생방·duration·과거·먼 미래 제외, 원격 live/upcoming/past, duration 예외, 워커 실패 fallback, Holodex 실패 UI 유지, 실제 `live.js` 렌더 통합 — LIVE 바 알약·레일 점·Live Now Favorites 카드). `npm run lint`·`npm run build` 통과(로컬 `npm test` 는 기존 `scripts/test-search.mjs` 한자 곡명 인덱스 2건만 실패 — 이번 변경과 무관).
+- **버전** — `v2.3.14`.

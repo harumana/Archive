@@ -7,6 +7,7 @@ import { $, sheetBack, sheetBody } from '../core/dom.js';
 import { CHEV_R_SVG, EXT_SVG, GEAR_SVG, GLOBE_SVG, PLACEHOLDER, STAR_SVG, X_SVG, YT_SVG } from '../core/icons.js';
 import { normalizeBlocked, toggleLiveBlock, visibleLiveStreams } from '../core/live-block.js';
 import { setLiveNowIds } from '../core/live-now.js';
+import { supplementCandidates, supplementLiveItems } from '../core/live-supplement.js';
 import { isMineStation, stationYtIds } from '../core/live-station.js';
 import { requestRender } from '../core/bus.js';
 import { capGuestLive, liveGuestLabel, liveNameList } from '../core/live-title.js';
@@ -17,6 +18,7 @@ import { safeImgUrl, safeUrl } from '../core/utils/url.js';
 import { closeSheet } from './sheet.js';
 import { proxyBase } from '../services/custom-videos.js';
 import { catalogAliasesOf, channelTextName, isChannelOn, myChannelLabel } from '../services/channel-model.js';
+import { ensureAll } from '../services/channels.js';
 import { isUnitChannel, liveMineChannels, liveSourceTag, matchLiveChannel, matchLiveChannels } from '../services/live-match.js';
 import { LIVER_DICT, dictSearch } from '../services/liver-dict.js';
 import { store } from '../core/storage.js';
@@ -438,40 +440,69 @@ function liveImg(item){
     return liveThumb(item && item.id);
   }
 
+/* Holodex 목록에 빠진 내 채널(data/channels/*.json)의 대기실·생방 후보를 찾는 기준 —
+   내 줄(Favorites)에 오르는 채널과 그 별칭(커스텀 미러면 카탈로그 id 포함)·유튜브 채널 ID. */
+function liveSupplementChannels(){
+    return liveMineChannels().map(c => ({
+      id: c.id,
+      ytId: c.ytChannelId || c.channelId || '',
+      aliases: catalogAliasesOf(c.id),
+      branch: c.branch || 'JP',
+      photo: c.avatar || ''
+    }));
+  }
+
 async function loadLive(force){
     if (LIVE.loading) return;
     if (!force && LIVE.at && Date.now() - LIVE.at < LIVE_TTL) return;
     LIVE.loading = true;
     if (!LIVE.data && !LIVE.sched) renderLiveStrip();
     const now = Date.now();
-    const videoIds = Array.from(new Set(scheduleCandidates(now).map(scheduleVideoId).filter(Boolean)));
     const base = proxyBase();
     const liveReq = fetch(`${base}/holodex/live?org=Nijisanji&hours=24&limit=250`, {cache: 'no-store'})
       .then(res => { if (!res.ok) throw new Error('live ' + res.status); return res.json(); })
       .then(d => { if (!d || !d.ok) throw new Error('live payload'); return {live: d.live || [], upcoming: d.upcoming || []}; });
-    const schedReq = videoIds.length
-      ? fetch(`${base}/video?ids=${encodeURIComponent(videoIds.join(','))}`, {cache: 'no-store'})
-        .then(res => { if (!res.ok) throw new Error('video ' + res.status); return res.json(); })
-        .then(d => {
-          if (!d || !d.ok) throw new Error('video payload');
-          const byId = {};
-          (d.videos || []).forEach(v => { if (v && v.id) byId[v.id] = v; });
-          return byId;
-        })
-      : Promise.resolve({});
-    const [hx, vd] = await Promise.allSettled([liveReq, schedReq]);
-    if (hx.status === 'fulfilled') {
-      LIVE.data = hx.value;
+    /* 내 채널 문서(data/channels/*.json)를 모두 읽어 둔 뒤, Holodex 에 빠진 대기실·생방을 보강한다. */
+    const docsReq = ensureAll().catch(err => { console.warn('channel docs load fail', err); });
+    const [hx] = await Promise.allSettled([liveReq, docsReq]);
+    const hxData = hx.status === 'fulfilled' ? hx.value : null;
+    if (hxData) {
       LIVE.err = '';
     } else {
       LIVE.err = '생방 목록을 불러오지 못했어요';
       console.warn('live load fail', hx.reason);
     }
-    if (vd.status === 'fulfilled') {
-      LIVE.sched = {at: Date.now(), byId: vd.value || {}, err: ''};
-    } else {
+
+    const schedIds = Array.from(new Set(scheduleCandidates(now).map(scheduleVideoId).filter(Boolean)));
+    const skip = new Set(schedIds);
+    if (hxData) {
+      hxData.live.forEach(x => { if (x && x.id) skip.add(x.id); });
+      hxData.upcoming.forEach(x => { if (x && x.id) skip.add(x.id); });
+    }
+    const suppCands = hxData ? supplementCandidates(S.items, {
+      channels: liveSupplementChannels(),
+      nowMs: now,
+      skipIds: skip
+    }) : [];
+    const videoIds = Array.from(new Set(schedIds.concat(suppCands.map(c => c.item.id))));
+    let videoById = null;
+    try {
+      if (videoIds.length) {
+        const res = await fetch(`${base}/video?ids=${encodeURIComponent(videoIds.join(','))}`, {cache: 'no-store'});
+        if (!res.ok) throw new Error('video ' + res.status);
+        const d = await res.json();
+        if (!d || !d.ok) throw new Error('video payload');
+        videoById = {};
+        (d.videos || []).forEach(v => { if (v && v.id) videoById[v.id] = v; });
+      }
+      LIVE.sched = {at: Date.now(), byId: videoById || {}, err: ''};
+    } catch (err) {
       LIVE.sched = {at: Date.now(), byId: (LIVE.sched && LIVE.sched.byId) || {}, err: 'video'};
-      console.warn('schedule video load fail', vd.reason);
+      console.warn('schedule video load fail', err);
+    }
+    if (hxData) {
+      const sup = supplementLiveItems(suppCands, videoById || {}, now);
+      LIVE.data = {live: hxData.live.concat(sup.live), upcoming: hxData.upcoming.concat(sup.upcoming)};
     }
     LIVE.at = Date.now();
     LIVE.loading = false;
