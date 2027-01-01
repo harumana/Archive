@@ -266,7 +266,8 @@
     "videoId": "SwMgSY7SX_s",
     "kind": "etc",
     "isCustom": true,
-    "isSchedule": true
+    "isSchedule": true,
+    "isLive": false
   },
   {
     "id": "sched_20270109_1300_taiga_mahjong",
