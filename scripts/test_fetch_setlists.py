@@ -144,6 +144,7 @@ class DedupeAndCanonicalTitleTest(unittest.TestCase):
 
     def test_manual_fix_video_is_protected(self):
         self.assertTrue(fetch_setlists.is_manual_fixed('I8WpTr4ic-Q'))
+        self.assertTrue(fetch_setlists.is_manual_fixed('EdmDEnkkJRQ'))
         self.assertFalse(fetch_setlists.is_manual_fixed('other_vid'))
         sl = {'videos': {'I8WpTr4ic-Q': [
             {'title': '怪物', 'orig': 'YOASOBI', 'start': 133, 'end': 339,
@@ -474,6 +475,21 @@ class Song2434SourceTest(unittest.TestCase):
         self.assertEqual(rows[0]['m'], [0])
         self.assertEqual(rows[0]['end'], 350)
         self.assertEqual(rows[1]['orig'], '원래')      # 기존 orig 는 덮어쓰지 않는다
+
+    def test_manual_fixed_edm_video_is_not_re_polluted_by_2434song(self):
+        sl = {'members': ['緋八マナ', '皇れお'], 'videos': {'EdmDEnkkJRQ': [
+            {'title': 'AIZO', 'orig': 'King Gnu', 'start': 0, 'end': None,
+             'singers': '星導ショウ, 宇佐美リト', 'm': [0, 4]},
+        ]}, 'meta': {}}
+        parsed = {'EdmDEnkkJRQ': {'d': '2026-07-26', 'rows': [
+            {'title': 'HOT LIMIT', 'orig': 'T.M.Revolution', 'start': 119},
+            {'title': '怪獣の花唄', 'orig': 'Vaundy', 'start': 503},
+        ]}}
+        av, asg, filled, skipped, touched = fetch_setlists.merge_song2434_source(
+            sl, '皇れお', parsed)
+        self.assertEqual((av, asg, filled, touched), (0, 0, 0, []))
+        self.assertEqual(skipped, 2)
+        self.assertEqual([r['title'] for r in sl['videos']['EdmDEnkkJRQ']], ['AIZO'])
 
     def test_sync_due_throttle_sources_and_all_or_partial_fetch(self):
         self.assertEqual(set(fetch_setlists.SONG2434_SOURCES),

@@ -99,7 +99,9 @@ SKIP_VIDS = {'SNXZlOdKqpE'}
 
 # ── 수동 교정 보호 · 외부 소스 우선순위 · 표기 통일 (v2.2.25) ──────────────
 # 유튜브 댓글 등으로 사람이 직접 교정한 영상 — 자동 수집·재정리(--recheck)가 덮어쓰지 않는다.
-MANUAL_FIX_VIDS = {'I8WpTr4ic-Q'}
+#   EdmDEnkkJRQ: 2434song.com 이 2026-07-25 마나 歌枠(z144NXwqSR0)의 곡들을 이 AIZO 커버
+#   영상으로 잘못 링크해 둬서, 병합이 남의 방송 곡을 다시 붙이지 않도록 보호한다.
+MANUAL_FIX_VIDS = {'I8WpTr4ic-Q', 'EdmDEnkkJRQ'}
 
 # 외부 세트리스트 소스 병합 우선순위 (낮을수록 우선). 메챠츠에(MECHATU-A) 전용 아카이브
 # mechatu-ne-archive 가 가장 정확하므로 기준(base)으로 삼고, 2434song.com·seto.li 같은
