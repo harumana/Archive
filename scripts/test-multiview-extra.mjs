@@ -1,0 +1,234 @@
+/**
+ * v2.4.3 실측 보강 멀티뷰 (`data/multiview-extra.json`) — 4인·3인 합방 누락 시점 반영 테스트.
+ *
+ * - data/multiview-extra.json 규격: 실측(actualStartSec) 그룹 24개(4인 16 · 3인 8) · 누락 항목 40개 · 5인 2건 excluded
+ * - 11.28 Phasmophobia 4시점(마나·아유무·리리·야마다) · 12.25 Phasmophobia 4시점(VOLTACTION)
+ * - VOLTACTION 4인 합방 13건 전부 cells.length === 4 (MH Wilds 46분 편차 포함)
+ * - 제목 인원 명시 4인 2건(06.09 風雷叶鬼 · 2022.10.22 幻塔) → 4시점, ch='collab' 2건 개별 채널 승격
+ * - 3인 보너스 8건 → 3시점, 실측 시작 시각 t·offsets·exact
+ * - 5인 2건(OW · カメレオン)은 넣지 않음
+ *
+ * Run: npm test  (node scripts/test-multiview-extra.mjs)
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const readJSON = rel => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+
+/* ── 브라우저 없이 services 를 부르기 위한 최소 스텁 ── */
+const stubEl = () => ({
+  id: '', value: '', textContent: '', innerHTML: '', style: {}, dataset: {},
+  classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+  setAttribute() {}, getAttribute() { return null; }, appendChild() {},
+  addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; },
+  remove() {}, focus() {}, click() {}
+});
+globalThis.document = {
+  getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
+  addEventListener() {}, createElement: () => stubEl(),
+  body: stubEl(), documentElement: stubEl(), head: stubEl(),
+};
+globalThis.window = globalThis;
+globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
+const LS = new Map();
+globalThis.localStorage = {
+  getItem: k => (LS.has(k) ? LS.get(k) : null),
+  setItem: (k, v) => { LS.set(k, String(v)); },
+  removeItem: k => { LS.delete(k); },
+  key: i => Array.from(LS.keys())[i] ?? null,
+  get length() { return LS.size; },
+};
+globalThis.fetch = (u) => {
+  const s = String(u);
+  if (s.includes('tag-rules.json')) return Promise.resolve({ ok: true, json: () => Promise.resolve(readJSON('data/tag-rules.json')) });
+  if (s.includes('nijisanji-livers.json')) return Promise.resolve({ ok: true, json: () => Promise.resolve(readJSON('data/nijisanji-livers.json')) });
+  if (s.includes('multiview-extra.json')) return Promise.resolve({ ok: true, json: () => Promise.resolve(readJSON('data/multiview-extra.json')) });
+  const m = s.match(/data\/(channels|guests)\/([^?]+\.json)/);
+  if (m) {
+    const f = path.join(ROOT, 'data', m[1], m[2]);
+    if (fs.existsSync(f)) return Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(fs.readFileSync(f, 'utf8'))) });
+  }
+  return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve(null) });
+};
+
+const { loadTagRules } = await import('../src/services/tags.js');
+const { loadLiverDict } = await import('../src/services/liver-dict.js');
+const { S } = await import('../src/core/store.js');
+const MV = await import('../src/services/multiview.js');
+await loadTagRules();
+await loadLiverDict();
+
+let pass = 0;
+const fail = [];
+function ok(cond, name, extra) {
+  if (cond) pass++;
+  else fail.push(name + (extra !== undefined ? ' — ' + JSON.stringify(extra) : ''));
+}
+
+const EXTRA = readJSON('data/multiview-extra.json');
+
+/* 실제 아카이브 데이터 전체를 pool 로 적재 */
+const chMeta = readJSON('data/channels.json');
+S.channels = chMeta.channels;
+S.chMap = {};
+chMeta.channels.forEach(c => { S.chMap[c.id] = c; });
+const poolMap = new Map();
+for (const dir of ['channels', 'guests']) {
+  for (const f of fs.readdirSync(path.join(ROOT, 'data', dir))) {
+    if (!f.endsWith('.json')) continue;
+    const doc = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', dir, f), 'utf8'));
+    (doc.items || []).forEach(it => { if (it && it.id && !poolMap.has(it.id)) poolMap.set(it.id, it); });
+  }
+}
+S.items = poolMap;
+const POOL = Array.from(poolMap.values());
+const byId = id => poolMap.get(id);
+
+/* ── 1) 보강 파일 규격 ── */
+ok(Array.isArray(EXTRA.groups) && EXTRA.groups.length === 24, '1-a 실측 묶음 24개(4인 16 + 3인 8)', EXTRA.groups && EXTRA.groups.length);
+const four = EXTRA.groups.filter(g => g.videos.length === 4);
+const three = EXTRA.groups.filter(g => g.videos.length === 3);
+ok(four.length === 16, '1-b 4인 묶음 16개', four.length);
+ok(three.length === 8, '1-c 3인 묶음 8개', three.length);
+ok(EXTRA.items.length === 40, '1-d 누락 영상 항목 40개(44건 중 5인 4건 제외)', EXTRA.items.length);
+ok(Object.keys(EXTRA.starts).length === 88, '1-e 실측 시작 시각 88개(기존+누락 전 시점)', Object.keys(EXTRA.starts).length);
+ok(EXTRA.excluded.length === 2 && EXTRA.excluded.some(x => x.id === 'mv-2026-02-22-ow-fullparty') && EXTRA.excluded.some(x => x.id === 'mv-2026-06-21-chameleon-5in'), '1-f 5인 2건은 excluded 로만', EXTRA.excluded.map(x => x.id));
+ok(!EXTRA.groups.some(g => g.id === 'mv-2026-02-22-ow-fullparty' || g.id === 'mv-2026-06-21-chameleon-5in'), '1-g 5인 2건은 그룹에 없음');
+ok(!EXTRA.groups.some(g => g.date === '2026-05-30'), '1-h 2026-05-30 にじパブジ大運動会(팀 혼합 오탐) 미포함');
+ok(EXTRA.items.every(it => it.src === 'mv_extra' && it.ytType === 'live' && it.ch && it.ch !== 'collab' && it.ch !== 'manual'), '1-i 누락 항목 전부 src=mv_extra · ytType=live · 개별 ch');
+ok(EXTRA.items.every(it => Number.isFinite(it.actualStartSec) && it.actualStartSec > 0 && it.durationSec >= 600), '1-j 누락 항목 전부 actualStartSec 실측 · 10분 이상');
+ok(EXTRA.items.every(it => EXTRA.starts[it.id] === it.actualStartSec), '1-k starts[id] === actualStartSec');
+ok(EXTRA.groups.every(g => g.videos.length >= 2 && g.videos.length <= 4), '1-l 모든 묶음 2~4시점');
+
+/* ── 2) 보강 로더 ── */
+await MV.loadMultiviewExtra();
+ok(MV.multiviewExtraReady() === true, '2-a 보강 데이터 준비 true');
+ok(MV.multiviewExtraItems().length === 40, '2-b 보강 항목 40개 노출');
+const chHibari = MV.multiviewExtraChannel('watarai_hibari');
+const chRiri = MV.multiviewExtraChannel('yuuhi_riri');
+const chQpi = MV.multiviewExtraChannel('kaminari_qpi');
+ok(!!chHibari && chHibari.name === '와타라이 히바리', '2-c 히바리 표시 이름', chHibari);
+ok(!!chRiri && chRiri.name === '유우히 리리', '2-d 유우히 리리 표시 이름', chRiri);
+ok(!!chQpi && chQpi.name === '카미나리 큐피', '2-e 카미나리 큐피(사전 밖) 표시 이름', chQpi);
+ok(MV.multiviewExtraChannel('kanato') === null, '2-f 아카이브 채널(kanato)은 보강 채널 아님');
+ok(MV.multiviewGroup(byId('NOPE_NOT_EXIST'), POOL) === null, '2-g 없는 앵커는 null');
+
+/* ── 3) 2026-11-28 Phasmophobia 4시점 ── */
+const ph1128 = MV.multiviewGroup(byId('wERLturgriE'), POOL);
+ok(!!ph1128 && ph1128.cells.length === 4, '3-a 11.28 Phasmophobia 4시점', ph1128 && ph1128.cells.map(c => c.id).join(','));
+if (ph1128) {
+  ok(ph1128.cells.map(c => c.id).join(',') === 'wERLturgriE,BW7vbshlzp4,Y6DcesOVcg0,Ee7agF80d_Q', '3-b 11.28 시작 시각 순 4시점 id', ph1128.cells.map(c => c.id).join(','));
+  ok(ph1128.cells.map(c => c.ch).join(',') === 'mana,senri_ayumu,yuuhi_riri,ryuichiro', '3-c 11.28 시점별 ch(마나·아유무·리리·야마다)', ph1128.cells.map(c => c.ch).join(','));
+  ok(ph1128.starts.map(s => s.sec).join(',') === '1795867502,1795867509,1795867580,1795867730', '3-d 11.28 실측 시작 초', ph1128.starts.map(s => s.sec).join(','));
+  ok(ph1128.starts.every(s => s.exact === true) && ph1128.exact === true, '3-e 11.28 전부 실측(exact)');
+  ok(ph1128.t === 1795867502 && ph1128.offsets.join(',') === '0,0,0,0', '3-f 11.28 ?t=·offsets', [ph1128.t, ph1128.offsets]);
+  const u = MV.holodexMultiviewUrl(ph1128);
+  ok(u === 'https://holodex.net/multiview/' + encodeURIComponent('AAMMwERLturgriE,AMMMBW7vbshlzp4,MAMMY6DcesOVcg0,MMMMEe7agF80d_Q') + '?t=1795867502&offsets=0,0,0,0', '3-g 11.28 Holodex 4시점 URL', u);
+  ok(MV.multiviewMembers(ph1128).join(',') === 'mana,senri_ayumu,yuuhi_riri,ryuichiro', '3-h 11.28 멤버 4명', MV.multiviewMembers(ph1128));
+  ok(MV.multiviewGroupInRail(ph1128, 'mana') === true && MV.multiviewGroupInRail(ph1128, 'ryuichiro') === true, '3-i 레일 마나·야마다에 걸림');
+}
+
+/* ── 4) 2026-12-25 Phasmophobia 4시점 (VOLTACTION) ── */
+const ph1225 = MV.multiviewGroup(byId('_lWfZdrDgJ8'), POOL);
+ok(!!ph1225 && ph1225.cells.length === 4, '4-a 12.25 Phasmophobia 4시점', ph1225 && ph1225.cells.map(c => c.id).join(','));
+if (ph1225) {
+  ok(ph1225.cells.map(c => c.id).join(',') === '_lWfZdrDgJ8,MdwJn-TKUBQ,Z9Warcmb3lo,FTk0jFUwbME', '4-b 12.25 4시점 id 순서', ph1225.cells.map(c => c.id).join(','));
+  ok(ph1225.cells.map(c => c.ch).join(',') === 'kanato,seraph,watarai_hibari,shikinagi_akira', '4-c 12.25 카나토·세라프·히바리·아키라', ph1225.cells.map(c => c.ch).join(','));
+  ok(ph1225.t === 1798196487 && ph1225.exact === true, '4-d 12.25 t·exact', [ph1225.t, ph1225.exact]);
+}
+
+/* ── 5) VOLTACTION 4인 합방 13건 전부 4시점 ── */
+const VOLTA13 = [
+  ['2026-12-25', 'mv-2026-12-25-phasmophobia', '_lWfZdrDgJ8'],
+  ['2026-12-03', 'mv-2026-12-03-splatoon3-volta', 'oYiDdNm2ibw'],
+  ['2026-11-24', 'mv-2026-11-24-meikyuu-kousha', 'ENj9s93VHnc'],
+  ['2026-11-15', 'mv-2026-11-15-peak', 'RSXjzvydke4'],
+  ['2026-07-10', 'mv-2026-07-10-dbd-volta', 'aSjOSm3upJs'],
+  ['2026-04-13', 'mv-2026-04-13-dbd-volta', 'Tzfls_L_Hg4'],
+  ['2025-02-28', 'mv-2025-02-28-mhwilds-volta', 'Xc4vQgaerMU'],
+  ['2024-10-27', 'mv-2024-10-27-minecraft-hc-day2', 'MPcCr6pvdtc'],
+  ['2024-10-26', 'mv-2024-10-26-minecraft-hc-day1', 'JoGdqdus7MI'],
+  ['2024-07-13', 'mv-2024-07-13-apex-4nin', 'nQvyJBWx6xU'],
+  ['2024-02-16', 'mv-2024-02-16-lethal-company', 'p0_WNIGxmlw'],
+  ['2022-09-15', 'mv-2022-09-15-pubg-volta', 'bxX8_Acq2ds'],
+  ['2022-07-23', 'mv-2022-07-23-minecraft-volta', 'ONVGqz1KE2w'],
+];
+VOLTA13.forEach(([date, gid, anchorId]) => {
+  const gdef = EXTRA.groups.find(x => x.id === gid);
+  const g = MV.multiviewGroup(byId(anchorId), POOL);
+  ok(!!gdef && !!g && g.cells.length === 4, `5 ${date} ${gid} 4시점`, g ? g.cells.length : null);
+  if (g && gdef) {
+    ok(g.cells.map(c => c.id).join(',') === gdef.videos.join(','), `5 ${date} 셀 id = 실측 묶음 id`, g.cells.map(c => c.id).join(','));
+    ok(new Set(g.cells.map(c => c.ch)).size === 4, `5 ${date} 시점 4명 서로 다른 채널`, g.cells.map(c => c.ch));
+    ok(g.exact === true && g.offsets.join(',') === '0,0,0,0', `5 ${date} exact·offsets`, [g.exact, g.offsets]);
+    ok(g.t === Math.min(...g.starts.map(s => s.sec)), `5 ${date} t = 가장 이른 실측 시작`, g.t);
+  }
+});
+
+/* MH Wilds 46분 편차 — 18:00/18:30/18:30/18:46 그대로 4시점 */
+const mhw = MV.multiviewGroup(byId('Xc4vQgaerMU'), POOL);
+ok(!!mhw && mhw.cells.map(c => c.id).join(',') === 'Xc4vQgaerMU,OSir2TIZvV0,R6cA3C9ftnE,Fz2wcSY9uDI', '6-a MH Wilds 46분 편차 4시점 유지', mhw && mhw.cells.map(c => c.id).join(','));
+ok(!!mhw && mhw.starts.map(s => s.sec).join(',') === '1740733223,1740735038,1740735043,1740735977', '6-b MH Wilds 실측 시작 초', mhw && mhw.starts.map(s => s.sec).join(','));
+ok(!!mhw && mhw.t === 1740733223, '6-c MH Wilds t = 카나토 18:00:23', mhw && mhw.t);
+
+/* ── 6) 제목 인원 명시 4인 2건 ── */
+const sf6 = MV.multiviewGroup(byId('WPOyxWd8x1Q'), POOL);
+ok(!!sf6 && sf6.cells.length === 4, '7-a 2026-06-09 風雷叶鬼 4시점', sf6 && sf6.cells.map(c => c.id).join(','));
+if (sf6) {
+  ok(sf6.cells.map(c => c.ch).join(',') === 'kanato,kaminari_qpi,onigaya_ten,kanae', '7-b 風雷叶鬼 4명(카나토·큐피·텐·카나에)', sf6.cells.map(c => c.ch).join(','));
+  ok(sf6.cells.some(c => c.id === '7YrquUK2CXA' && c.ch === 'kaminari_qpi'), '7-c collab.json ch=collab 이던 神成きゅぴ를 개별 채널로 승격');
+  ok(sf6.t === 1780997517, '7-d 風雷叶鬼 t = 카나토 18:31:57', sf6.t);
+}
+const tower = MV.multiviewGroup(byId('n5CRQUx_DAk'), POOL);
+ok(!!tower && tower.cells.length === 4, '7-e 2022-10-22 幻塔 4시점', tower && tower.cells.map(c => c.id).join(','));
+if (tower) {
+  ok(tower.cells.map(c => c.ch).join(',') === 'haru,kanae,ibrahim,kuzuha', '7-f 幻塔 4명(하루·카나에·이브라힘·쿠즈하)', tower.cells.map(c => c.ch).join(','));
+  ok(tower.cells.some(c => c.id === '68Za1XZRQ1c' && c.ch === 'ibrahim'), '7-g collab.json ch=collab 이던 イブラヒム을 개별 채널로 승격');
+}
+
+/* ── 7) 3인 보너스 8건 ── */
+const THREE = [
+  ['mv-2026-06-23-apex-fullparty', 'fM9vVt75Yf0', 'mana,inami_rai,reo'],
+  ['mv-2026-08-23-howtofish-3in', 'NF4gPi9PfV0', 'kanato,reo,watarai_hibari'],
+  ['mv-2026-03-10-apex-3in', 'tTkv62yt3D0', 'kanato,reo,watarai_hibari'],
+  ['mv-2025-09-14-thefinals-3in', 're3l-rAHJjk', 'kanato,seraph,watarai_hibari'],
+  ['mv-2025-01-07-tarkov-3in', 'fRskG41U_Xg', 'kanato,seraph,watarai_hibari'],
+  ['mv-2026-06-07-eldenring-3in', 'e2Z1ZawJ55g', 'haru,kitami_yusei,reo'],
+  ['mv-2026-01-14-zenless-3in', 'p85utQZxzFY', 'haru,kuzuha,shiina_yuika'],
+  ['mv-2020-05-09-apex-3in', 'Xc7suzYdT-M', 'haru,kanae,naraka'],
+];
+THREE.forEach(([gid, anchorId, chs]) => {
+  const g = MV.multiviewGroup(byId(anchorId), POOL);
+  ok(!!g && g.cells.length === 3, `8 ${gid} 3시점`, g ? g.cells.length : null);
+  ok(!!g && g.cells.map(c => c.ch).sort().join(',') === chs.split(',').sort().join(','), `8 ${gid} 멤버`, g && g.cells.map(c => c.ch));
+});
+
+/* ── 8) multiviewGroups 전수 — 실측 묶음이 그대로 하나씩, 중복·혼합 없음 ── */
+const groups = MV.multiviewGroups(POOL);
+EXTRA.groups.forEach(gdef => {
+  const hits = groups.filter(g => g.cells.some(c => gdef.videos.includes(c.id)));
+  ok(hits.length === 1, `9 ${gdef.id} 목록에 정확히 1묶음`, hits.map(g => g.cells.map(c => c.id).join('+')).join(' / '));
+  if (hits.length === 1) {
+    ok(hits[0].cells.map(c => c.id).sort().join(',') === gdef.videos.slice().sort().join(','), `9 ${gdef.id} 다른 시점 섞임 없음`, hits[0].cells.map(c => c.id).join(','));
+  }
+});
+ok(!groups.some(g => g.cells.some(c => c.id === 'BW7vbshlzp4' && g.cells.length !== 4)), '9-b 11.28 누락 시점이 4시점 아닌 묶음에 안 끼임');
+
+/* ── 9) 전체 카탈로그 로더 — 보강 항목 병합 + collab 승격 ── */
+S.manifest = readJSON('data/manifest.json');
+const catalog = await MV.loadMultiviewCatalog();
+const catById = new Map(catalog.map(x => [x.id, x]));
+ok(catalog.length > 23000, '10-a 전체 카탈로그 > 23,000건', catalog.length);
+ok(catById.has('BW7vbshlzp4') && catById.get('BW7vbshlzp4').ch === 'senri_ayumu' && catById.get('BW7vbshlzp4').src === 'mv_extra', '10-b 카탈로그에 보강 누락 시점 병합', catById.get('BW7vbshlzp4') && catById.get('BW7vbshlzp4').ch);
+ok(catById.has('7YrquUK2CXA') && catById.get('7YrquUK2CXA').ch === 'kaminari_qpi', '10-c 카탈로그에서 collab → kaminari_qpi 승격', catById.get('7YrquUK2CXA') && catById.get('7YrquUK2CXA').ch);
+ok(Array.isArray(catById.get('7YrquUK2CXA').guests) && catById.get('7YrquUK2CXA').guests.includes('kanato'), '10-d 승격 뒤에도 guests:kanato 유지(레일 걸림)', catById.get('7YrquUK2CXA').guests);
+const gsCat = MV.multiviewGroups(catalog);
+const phCat = gsCat.filter(g => g.cells.some(c => c.id === 'wERLturgriE'));
+ok(phCat.length === 1 && phCat[0].cells.length === 4, '10-e 카탈로그 풀에서 11.28 Phasmophobia 4시점', phCat.map(g => g.cells.length));
+ok(gsCat.length >= 144, '10-f 전체 묶음 144 이상', gsCat.length);
+
+console.log(fail.length
+  ? `실측 보강 멀티뷰 테스트 FAILED: ${fail.length}건\n  ` + fail.join('\n  ')
+  : `실측 보강 멀티뷰 테스트 통과 — ${pass}건`);
+process.exit(fail.length ? 1 : 0);

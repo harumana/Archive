@@ -39,6 +39,7 @@ globalThis.fetch = (u) => {
   const s = String(u);
   if (s.includes('tag-rules.json')) return Promise.resolve({ ok: true, json: () => Promise.resolve(readJSON('data/tag-rules.json')) });
   if (s.includes('nijisanji-livers.json')) return Promise.resolve({ ok: true, json: () => Promise.resolve(readJSON('data/nijisanji-livers.json')) });
+  if (s.includes('multiview-extra.json')) return Promise.resolve({ ok: true, json: () => Promise.resolve(readJSON('data/multiview-extra.json')) });
   const m = s.match(/data\/(channels|guests)\/([^?]+\.json)/);
   if (m) {
     const f = path.join(ROOT, 'data', m[1], m[2]);
@@ -53,6 +54,7 @@ const { S } = await import('../src/core/store.js');
 const MV = await import('../src/services/multiview.js');
 await loadTagRules();
 await loadLiverDict();
+await MV.loadMultiviewExtra();
 
 let pass = 0;
 const fail = [];
@@ -79,14 +81,15 @@ S.items = poolMap;
 const POOL = Array.from(poolMap.values());
 const byId = id => poolMap.get(id);
 
-/* ── 1) 자동 묶음 키 ↔ 영상 id (id 안의 `_`·`-` 포함) ── */
-const phA = byId('_lWfZdrDgJ8'), phB = byId('MdwJn-TKUBQ');
-ok(!!phA && !!phB, '1-a Phasmophobia 두 영상 존재');
+/* ── 1) 자동 묶음 키 ↔ 영상 id (id 안의 `_`·`-` 포함) ──
+   v2.4.3 실측 보강 뒤에도 2시점인 묶음 — 2026-12-13 Portal 2 (하루 × 마나) ── */
+const phA = byId('JWg_fyOxiFI'), phB = byId('zM7oZxKvqdc');
+ok(!!phA && !!phB, '1-a Portal 2 두 영상 존재');
 const phG = MV.multiviewGroup(phA, POOL);
-ok(!!phG && phG.cells.length === 2, '1-b Phasmophobia 2시점 자동 묶음');
+ok(!!phG && phG.cells.length === 2, '1-b Portal 2(하루×마나) 2시점 자동 묶음');
 const phKey = MV.multiviewKeyOf(phG.cells);
-ok(phKey === 'mv_MdwJn-TKUBQ__lWfZdrDgJ8', '1-c 키 = mv_ + 정렬 id (밑줄 포함 id)', phKey);
-ok(eq(MV.videoIdsFromMultiviewKey(phKey).sort(), ['MdwJn-TKUBQ', '_lWfZdrDgJ8'].sort()), '1-d 키에서 영상 id 복원', MV.videoIdsFromMultiviewKey(phKey));
+ok(phKey === 'mv_JWg_fyOxiFI_zM7oZxKvqdc', '1-c 키 = mv_ + 정렬 id (밑줄 포함 id)', phKey);
+ok(eq(MV.videoIdsFromMultiviewKey(phKey).sort(), ['JWg_fyOxiFI', 'zM7oZxKvqdc'].sort()), '1-d 키에서 영상 id 복원', MV.videoIdsFromMultiviewKey(phKey));
 const epIds = ['Fct_LKOhUdU', 'UQZouTH1qpg', 'iBU7cK-AE5k', 'NM-MjIpA1eE'];
 const epKey = MV.multiviewKeyOf(epIds.map(id => ({ id })));
 ok(eq(MV.videoIdsFromMultiviewKey(epKey).sort(), epIds.slice().sort()), '1-e 4개 id(밑줄·하이픈 섞임) 복원', MV.videoIdsFromMultiviewKey(epKey));
@@ -96,7 +99,7 @@ ok(eq(MV.videoIdsFromMultiviewKey(''), []), '1-h 빈 키는 []');
 
 /* ── 2) 즐겨찾기 클립 → 자동 묶음 재구성 (시트 열기용) ── */
 const phG2 = MV.multiviewGroupFromItems([phB, phA]);
-ok(!!phG2 && eq(phG2.cells.map(c => c.id), ['_lWfZdrDgJ8', 'MdwJn-TKUBQ']), '2-a 항목 2개 → 시작 시각 오름차순 묶음', phG2 && phG2.cells.map(c => c.id));
+ok(!!phG2 && eq(phG2.cells.map(c => c.id), ['JWg_fyOxiFI', 'zM7oZxKvqdc']), '2-a 항목 2개 → 시작 시각 오름차순 묶음', phG2 && phG2.cells.map(c => c.id));
 ok(phG2.t === phG.t && phG2.exact === phG.exact && eq(phG2.offsets, [0, 0]), '2-b t·exact·offsets 가 자동 묶음과 같다', [phG2.t, phG2.exact]);
 ok(MV.multiviewGroupFromItems([phA]) === null, '2-c 1개면 null');
 ok(MV.multiviewGroupFromItems([phA, phA, phB]) && MV.multiviewGroupFromItems([phA, phA, phB]).cells.length === 2, '2-d 같은 id 중복 제거');
@@ -150,19 +153,19 @@ ok(st0.mode === 'none' && st0.disabled === true && st0.label === '2개 이상 �
 /* ── 5) 자동 묶음 오프셋 저장 + URL ?offsets= 반영 ── */
 LS.delete(MV.AUTO_MV_OFFSET_KEY);
 ok(eq(MV.multiviewOffsetsOf(phKey), {}), '5-a 처음엔 저장된 오프셋 없음');
-ok(MV.adjustMultiviewOffset(phKey, 'MdwJn-TKUBQ', 10) === 10, '5-b +10초 저장');
-ok(MV.adjustMultiviewOffset(phKey, 'MdwJn-TKUBQ', -1) === 9, '5-c −1초 → 9');
-ok(MV.adjustMultiviewOffset(phKey, 'MdwJn-TKUBQ', 1) === 10, '5-d +1초 → 10');
-ok(MV.adjustMultiviewOffset(phKey, '_lWfZdrDgJ8', -10) === -10, '5-e 다른 셀 −10초');
-ok(MV.multiviewOffsetsOf(phKey)['_lWfZdrDgJ8'] === -10 && MV.multiviewOffsetsOf(phKey)['MdwJn-TKUBQ'] === 10, '5-f 영상별 저장', MV.multiviewOffsetsOf(phKey));
+ok(MV.adjustMultiviewOffset(phKey, 'zM7oZxKvqdc', 10) === 10, '5-b +10초 저장');
+ok(MV.adjustMultiviewOffset(phKey, 'zM7oZxKvqdc', -1) === 9, '5-c −1초 → 9');
+ok(MV.adjustMultiviewOffset(phKey, 'zM7oZxKvqdc', 1) === 10, '5-d +1초 → 10');
+ok(MV.adjustMultiviewOffset(phKey, 'JWg_fyOxiFI', -10) === -10, '5-e 다른 셀 −10초');
+ok(MV.multiviewOffsetsOf(phKey)['JWg_fyOxiFI'] === -10 && MV.multiviewOffsetsOf(phKey)['zM7oZxKvqdc'] === 10, '5-f 영상별 저장', MV.multiviewOffsetsOf(phKey));
 const phUrlAdj = MV.autoMultiviewUrl(phG);
-ok(phUrlAdj === `https://holodex.net/multiview/${encodeURIComponent('AAMY_lWfZdrDgJ8,MAMYMdwJn-TKUBQ')}?t=1798196487&offsets=-10,10`, '5-g 자동 묶음 URL 에 저장 오프셋', phUrlAdj);
+ok(phUrlAdj === `https://holodex.net/multiview/${encodeURIComponent('AAMYJWg_fyOxiFI,MAMYzM7oZxKvqdc')}?t=1797166886&offsets=-10,10`, '5-g 자동 묶음 URL 에 저장 오프셋', phUrlAdj);
 const phCellsAdj = phCells.map(c => ({ ...c, offset: MV.multiviewOffsetsOf(phKey)[c.id] || 0 }));
-ok(MV.selectedMultiviewUrl(phCellsAdj, new Set(['MdwJn-TKUBQ', '_lWfZdrDgJ8'])) === phUrlAdj, '5-h 시트 선택 URL 도 같은 오프셋');
-ok(MV.adjustMultiviewOffset(phKey, 'MdwJn-TKUBQ', -10) === 0 && !('MdwJn-TKUBQ' in MV.multiviewOffsetsOf(phKey)), '5-i 0 되면 항목 제거');
-for (let i = 0; i < 100; i++) MV.adjustMultiviewOffset(phKey, 'MdwJn-TKUBQ', 10);
-ok(MV.multiviewOffsetsOf(phKey)['MdwJn-TKUBQ'] === MV.CUSTOM_MV_OFFSET_LIMIT, '5-j 오프셋 상한 고정', MV.multiviewOffsetsOf(phKey)['MdwJn-TKUBQ']);
-ok(MV.adjustMultiviewOffset('', 'MdwJn-TKUBQ', 1) === null && MV.adjustMultiviewOffset(phKey, '', 1) === null, '5-k 빈 키·id 는 null');
+ok(MV.selectedMultiviewUrl(phCellsAdj, new Set(['zM7oZxKvqdc', 'JWg_fyOxiFI'])) === phUrlAdj, '5-h 시트 선택 URL 도 같은 오프셋');
+ok(MV.adjustMultiviewOffset(phKey, 'zM7oZxKvqdc', -10) === 0 && !('zM7oZxKvqdc' in MV.multiviewOffsetsOf(phKey)), '5-i 0 되면 항목 제거');
+for (let i = 0; i < 100; i++) MV.adjustMultiviewOffset(phKey, 'zM7oZxKvqdc', 10);
+ok(MV.multiviewOffsetsOf(phKey)['zM7oZxKvqdc'] === MV.CUSTOM_MV_OFFSET_LIMIT, '5-j 오프셋 상한 고정', MV.multiviewOffsetsOf(phKey)['zM7oZxKvqdc']);
+ok(MV.adjustMultiviewOffset('', 'zM7oZxKvqdc', 1) === null && MV.adjustMultiviewOffset(phKey, '', 1) === null, '5-k 빈 키·id 는 null');
 /* 다른 묶음 키는 섞이지 않는다 */
 MV.adjustMultiviewOffset(epKey, 'Fct_LKOhUdU', 5);
 ok(!('Fct_LKOhUdU' in MV.multiviewOffsetsOf(phKey)), '5-l 묶음 키별로 분리 저장');

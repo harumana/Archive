@@ -48,6 +48,95 @@ export const VERIFIED_START_ACTUAL = Object.freeze({
   lZgTd8YSU7w: 1737716541, /* 11:02:21Z = 20:02:21 KST */
 });
 
+/* ── 실측 보강 데이터 (data/multiview-extra.json · v2.4.3) ─────────────────
+   자동 수집(data/channels/*)이 덮어쓰지 않는 정적 보강 파일. YouTube Data API
+   `actualStartTime` 으로 실측 확인한 4인·3인 합방의 누락 개인 시점 메타(items)와
+   같은 세션 묶음(groups)을 담는다. starts 는 기존 아카이브 항목까지 포함한
+   영상별 실제 시작 시각(Unix 초)이다. 5인 합방 2건은 excluded 로만 남긴다. */
+let MV_EXTRA = null;
+let MV_EXTRA_PROMISE = null;
+
+function secToDuration(sec){
+  const n = Math.floor(Number(sec) || 0);
+  const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = n % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function emptyMultiviewExtra(){
+  return {starts: {}, channels: new Map(), items: [], itemById: new Map(), groups: [], groupById: new Map(), byVideo: new Map()};
+}
+
+function normalizeMultiviewExtra(doc){
+  const ex = emptyMultiviewExtra();
+  if (!doc || typeof doc !== 'object') return ex;
+  const starts = (doc.starts && typeof doc.starts === 'object') ? doc.starts : {};
+  Object.keys(starts).forEach(id => {
+    const sec = Number(starts[id]);
+    if (Number.isFinite(sec) && sec > 0) ex.starts[id] = Math.floor(sec);
+  });
+  const chs = (doc.channels && typeof doc.channels === 'object') ? doc.channels : {};
+  Object.keys(chs).forEach(id => {
+    const c = chs[id] || {};
+    if (c.name) ex.channels.set(id, {name: String(c.name), ja: String(c.ja || '')});
+  });
+  (Array.isArray(doc.items) ? doc.items : []).forEach(raw => {
+    if (!raw || !raw.id || !YT_ID_RE.test(String(raw.id))) return;
+    const it = Object.assign({}, raw);
+    /* 실측 시작 시각 — actualStartOf 가 읽는 startActual 로도 올린다 */
+    if (it.startActual == null && it.actualStartSec != null) it.startActual = Number(it.actualStartSec);
+    if (!it.duration && it.durationSec != null) it.duration = secToDuration(it.durationSec);
+    ex.items.push(it);
+    ex.itemById.set(it.id, it);
+  });
+  (Array.isArray(doc.groups) ? doc.groups : []).forEach(raw => {
+    if (!raw || !raw.id || !Array.isArray(raw.videos)) return;
+    const videos = raw.videos.map(String).filter(id => YT_ID_RE.test(id));
+    if (videos.length < 2 || videos.length > 4) return;
+    const g = {
+      id: String(raw.id), category: String(raw.category || ''), date: String(raw.date || ''),
+      time: String(raw.time || ''), tags: Array.isArray(raw.tags) ? raw.tags.slice() : [], videos,
+    };
+    ex.groups.push(g);
+    ex.groupById.set(g.id, g);
+    videos.forEach(id => { if (!ex.byVideo.has(id)) ex.byVideo.set(id, g.id); });
+  });
+  return ex;
+}
+
+/** 보강 데이터가 올라왔나. */
+export function multiviewExtraReady(){ return !!MV_EXTRA; }
+
+/** 보강 데이터를 비운다(테스트·재로드용). */
+export function resetMultiviewExtra(){ MV_EXTRA = null; MV_EXTRA_PROMISE = null; }
+
+/** 보강 누락 시점 항목들(복사본). */
+export function multiviewExtraItems(){ return MV_EXTRA ? MV_EXTRA.items.slice() : []; }
+
+/** 실측 보강에만 있는 채널(프리셋·카탈로그 밖: 히바리·아키라·리리·아유무 등)의 표시 정보. */
+export function multiviewExtraChannel(ch){
+  if (!MV_EXTRA || !ch) return null;
+  const info = MV_EXTRA.channels.get(String(ch));
+  if (!info) return null;
+  const lk = LIVER_DICT.liverByKey && LIVER_DICT.liverByKey.get(String(ch));
+  return {id: String(ch), name: info.name || (lk && lk.ko) || String(ch), color: (lk && lk.color) || '#8b93a3'};
+}
+
+/** data/multiview-extra.json 읽기 — 한 번만 읽고 캐시한다. */
+export function loadMultiviewExtra(){
+  if (MV_EXTRA) return Promise.resolve(MV_EXTRA);
+  if (MV_EXTRA_PROMISE) return MV_EXTRA_PROMISE;
+  MV_EXTRA_PROMISE = fetchJSON('data/multiview-extra.json')
+    .then(doc => { MV_EXTRA = normalizeMultiviewExtra(doc); MV_EXTRA_PROMISE = null; return MV_EXTRA; })
+    .catch(err => {
+      MV_EXTRA_PROMISE = null;
+      MV_EXTRA = emptyMultiviewExtra();
+      try { console.warn('multiview extra load fail', err); } catch (e) {}
+      return MV_EXTRA;
+    });
+  return MV_EXTRA_PROMISE;
+}
+
 /* VCR · VALORANT · Among Us — 자유 플레이/각자 시간대가 많아 멀티뷰 묶음에서 뺀다. */
 export const MV_BLOCK_RE = /(?:^|[^A-Za-z])VCR(?![A-Za-z])|VALORANT|ヴァロラント|ヴァロ|발로란트|Among\s*Us|AmongUs|アモアス|어몽어스/i;
 
@@ -162,6 +251,12 @@ export function actualStartOf(it){
   if (!it) return null;
   const direct = Number(it.startActual != null ? it.startActual : (it.start_actual != null ? it.start_actual : NaN));
   if (Number.isFinite(direct) && direct > 0) return { sec: Math.floor(direct), exact: true };
+  if (it.actualStartSec != null) {
+    const asec = Number(it.actualStartSec);
+    if (Number.isFinite(asec) && asec > 0) return { sec: Math.floor(asec), exact: true };
+  }
+  const esec = MV_EXTRA && MV_EXTRA.starts[it.id];
+  if (Number.isFinite(esec) && esec > 0) return { sec: Math.floor(esec), exact: true };
   const v = VERIFIED_START_ACTUAL[it.id];
   if (Number.isFinite(v)) return { sec: v, exact: true };
   const sec = kstSecondsOf(it.date, it.time);
@@ -479,12 +574,72 @@ function dedupeByChannel(cells, anchor){
   return Array.from(byCh.values());
 }
 
+/* ── 실측 보강 묶음 (v2.4.3) ─────────────────────────────────────────────
+   data/multiview-extra.json 의 groups 는 YouTube Data API actualStartTime 으로
+   실측 확인한 같은 세션의 시점 묶음이다. 제목·시리즈 추정 없이도 4시점이 확실히
+   묶이도록, 묶음에 든 영상은 이 실측 묶음을 그대로 돌려준다. */
+/* 보강 누락 시점 항목(own)을 풀 항목(base) 위에 얹는다 — ch·src·시각은 보강 값,
+   게스트 목록은 합집합(collab.json 에 ch='collab' 으로 있던 영상도 개별 채널로 승격). */
+function extraCellItem(vid, pool){
+  const ex = MV_EXTRA;
+  const own = (ex && ex.itemById.get(vid)) || null;
+  let base = null;
+  for (let i = 0; i < (pool ? pool.length : 0); i++) {
+    const x = pool[i];
+    if (x && x.id === vid) { base = x; break; }
+  }
+  if (!own) return base;
+  if (!base) return own;
+  const merged = Object.assign({}, base, own);
+  const guests = [];
+  (Array.isArray(base.guests) ? base.guests : []).concat(Array.isArray(own.guests) ? own.guests : [])
+    .forEach(g => { if (g && guests.indexOf(g) < 0) guests.push(g); });
+  if (guests.length) merged.guests = guests;
+  return merged;
+}
+
+/** anchor 가 실측 보강 묶음에 속하면 그 묶음(2~4시점 · 실측 시작 시각 순)을 돌려준다. */
+function extraGroupFor(anchorId, pool){
+  const ex = MV_EXTRA;
+  if (!ex || !anchorId || !ex.byVideo.has(anchorId)) return null;
+  const def = ex.groupById.get(ex.byVideo.get(anchorId));
+  if (!def) return null;
+  const cells = [];
+  const seen = new Set();
+  for (const vid of def.videos) {
+    if (seen.has(vid)) continue;
+    seen.add(vid);
+    const it = extraCellItem(vid, pool);
+    if (!it || !multiviewEligible(it)) continue;
+    cells.push(it);
+  }
+  if (cells.length < 2 || cells.length > 4) return null;
+  if (participantEstimate(cells) > 4) return null;
+  const timed = cells.map(it => ({it, st: actualStartOf(it)})).filter(x => x.st && x.st.sec);
+  if (timed.length < 2) return null;
+  timed.sort((a, b) => a.st.sec - b.st.sec || String(a.it.id).localeCompare(String(b.it.id)));
+  const allExact = timed.every(x => x.st.exact);
+  const minSec = timed[0].st.sec;
+  return {
+    cells: timed.map(x => x.it),
+    starts: timed.map(x => x.st),
+    t: minSec + (allExact ? 0 : 60),
+    offsets: timed.map(() => 0),
+    exact: allExact,
+    session: def.id,
+  };
+}
+
 /**
  * 앵커 방송과 같은 시간대 합방 묶음을 찾는다.
  * 조건을 만족하지 않으면 null. 조건을 만족하면 시작 시각 오름차순의 2~4시점 cells 와
  * Holodex `?t=`·`?offsets=` 계산값을 담은 객체를 반환한다.
  */
 export function multiviewGroup(anchor, pool){
+  if (!anchor) return null;
+  /* 실측 보강 묶음에 든 영상이면 그 묶음으로 — 제목 추정 없이 확정 */
+  const extraG = extraGroupFor(anchor.id, pool);
+  if (extraG) return extraG;
   if (!multiviewEligible(anchor)) return null;
   if (timeMinutes(anchor) == null) return null;
   const list = [anchor];
@@ -492,6 +647,8 @@ export function multiviewGroup(anchor, pool){
   (pool || []).forEach(x => {
     if (!x || seen.has(x.id)) return;
     if (x.date !== anchor.date) return;
+    /* 실측 보강 묶음의 시점은 그 묶음으로만 — 다른 방송의 추정 묶음에 끌려오지 않게 */
+    if (MV_EXTRA && MV_EXTRA.byVideo.has(x.id)) return;
     if (!multiviewEligible(x)) return;
     if (timeMinutes(x) == null) return;
     const dt = Math.abs(timeMinutes(x) - timeMinutes(anchor));
@@ -636,6 +793,10 @@ export async function loadMultiviewCatalog(){
     await Promise.all(jobs.map(url => fetchJSON(url)
       .then(doc => { (doc.items || []).forEach(put); })
       .catch(() => {})));
+    /* 실측 보강 누락 시점(data/multiview-extra.json)을 풀에 병합 — 마지막에 얹어
+       collab.json 에 ch='collab' 으로 있던 영상도 개별 채널 키로 승격된다. */
+    if (!MV_EXTRA) { try { await loadMultiviewExtra(); } catch (e) {} }
+    if (MV_EXTRA && MV_EXTRA.items.length) MV_EXTRA.items.forEach(put);
     CATALOG_POOL = map;
     CATALOG_PROMISE = null;
     return Array.from(map.values());
@@ -698,7 +859,7 @@ export function multiviewButtonHtml(it, pool, iconSvg){
   if (!g) return '';
   const url = holodexMultiviewUrl(g);
   if (!url) return '';
-  const names = g.cells.map(c => TAB_NAMES[c.ch] || SHORT_NAMES[c.ch] || c.ch).filter(Boolean);
+  const names = g.cells.map(c => TAB_NAMES[c.ch] || SHORT_NAMES[c.ch] || (multiviewExtraChannel(c.ch) || {}).name || c.ch).filter(Boolean);
   const title = `Holodex 멀티뷰 · ${g.cells.length}시점 싱크${names.length ? ' (' + names.join(', ') + ')' : ''}`;
   const est = g.exact ? '' : ' · 분 단위 추정 시각';
   return `<a class="btn-watch state link-mv" id="linkMvBtn" href="${esc(url)}" target="_blank" rel="noopener" ` +

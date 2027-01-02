@@ -36,6 +36,7 @@ globalThis.fetch = (u) => {
   const s = String(u);
   if (s.includes('tag-rules.json')) return Promise.resolve({ ok: true, json: () => Promise.resolve(readJSON('data/tag-rules.json')) });
   if (s.includes('nijisanji-livers.json')) return Promise.resolve({ ok: true, json: () => Promise.resolve(readJSON('data/nijisanji-livers.json')) });
+  if (s.includes('multiview-extra.json')) return Promise.resolve({ ok: true, json: () => Promise.resolve(readJSON('data/multiview-extra.json')) });
   const m = s.match(/data\/(channels|guests)\/([^?]+\.json)/);
   if (m) {
     const f = path.join(ROOT, 'data', m[1], m[2]);
@@ -51,6 +52,7 @@ const MV = await import('../src/services/multiview.js');
 const EXT = await import('../src/services/ext-live.js');
 await loadTagRules();
 await loadLiverDict();
+await MV.loadMultiviewExtra();
 
 /* 실제 아카이브 데이터 전체를 pool 로 적재 (즐겨찾기가 아닌 등록 채널 전체 기준) */
 const chMeta = readJSON('data/channels.json');
@@ -76,19 +78,21 @@ function ok(cond, name, extra) {
   else fail.push(name + (extra ? ' — ' + extra : ''));
 }
 
-/* ── 1) 실측 샘플: 2026-12-25 Phasmophobia (카나토 × 세라프) ── */
+/* ── 1) 실측 샘플: 2026-12-25 Phasmophobia (VOLTACTION 4인 — v2.4.3 실측 보강으로 4시점) ── */
 const phA = byId('_lWfZdrDgJ8');
 const phB = byId('MdwJn-TKUBQ');
 ok(!!phA && !!phB, 'Phasmophobia 두 영상 존재');
 const phG = MV.multiviewGroup(phA, POOL);
-ok(!!phG && phG.cells.length === 2, 'Phasmophobia 2시점 묶음', phG ? phG.cells.map(c => c.id).join(',') : 'null');
+ok(!!phG && phG.cells.length === 4, 'Phasmophobia 12/25 4시점 묶음(카나토·세라프·히바리·아키라)', phG ? phG.cells.map(c => c.id).join(',') : 'null');
 if (phG) {
-  ok(phG.cells[0].id === '_lWfZdrDgJ8' && phG.cells[1].id === 'MdwJn-TKUBQ', 'Phasmophobia 시작 시각 순서', phG.cells.map(c => c.id).join(','));
-  ok(phG.starts[0].sec === 1798196487 && phG.starts[1].sec === 1798196503, 'Phasmophobia start_actual 초 실측값', JSON.stringify(phG.starts));
+  ok(phG.cells.map(c => c.id).join(',') === '_lWfZdrDgJ8,MdwJn-TKUBQ,Z9Warcmb3lo,FTk0jFUwbME', 'Phasmophobia 시작 시각 순서 4시점', phG.cells.map(c => c.id).join(','));
+  ok(phG.cells.map(c => c.ch).join(',') === 'kanato,seraph,watarai_hibari,shikinagi_akira', 'Phasmophobia 시점별 ch(개별 채널 키)', phG.cells.map(c => c.ch).join(','));
+  ok(phG.starts[0].sec === 1798196487 && phG.starts[1].sec === 1798196503 && phG.starts[2].sec === 1798196531 && phG.starts[3].sec === 1798196534, 'Phasmophobia start_actual 초 실측값 4개', JSON.stringify(phG.starts));
   ok(phG.t === 1798196487, 'Phasmophobia ?t= = 가장 이른 start_actual', String(phG.t));
-  ok(phG.offsets.join(',') === '0,0', 'Phasmophobia offsets=0,0 (실시간 싱크)', phG.offsets.join(','));
+  ok(phG.offsets.join(',') === '0,0,0,0', 'Phasmophobia offsets=0,0,0,0 (실시간 싱크)', phG.offsets.join(','));
+  ok(phG.exact === true, 'Phasmophobia exact=true(실측)' );
   const url = MV.holodexMultiviewUrl(phG);
-  ok(url === 'https://holodex.net/multiview/AAMY_lWfZdrDgJ8%2CMAMYMdwJn-TKUBQ?t=1798196487&offsets=0,0', 'Phasmophobia Holodex URL', url);
+  ok(url === 'https://holodex.net/multiview/' + encodeURIComponent('AAMM_lWfZdrDgJ8,AMMMMdwJn-TKUBQ,MAMMZ9Warcmb3lo,MMMMFTk0jFUwbME') + '?t=1798196487&offsets=0,0,0,0', 'Phasmophobia Holodex URL 4시점 2×2', url);
 }
 
 /* ── 2) 2026-12-13 Portal 2 (하루 × 마나) ── */
@@ -209,11 +213,11 @@ ok(relayGs.length === 0, '초배신 릴레이 3건 어디에도 묶이지 않음
 
 /* ── 14) v2.3.16: 진짜 같은 방송은 유지·전체 색인에서 확장 ── */
 const phG2 = MV.multiviewGroup(byId('_lWfZdrDgJ8'), POOL);
-ok(!!phG2 && phG2.cells.length === 2, 'Phasmophobia 12/25 2시점 유지');
+ok(!!phG2 && phG2.cells.length === 4, 'Phasmophobia 12/25 4시점 유지(v2.4.3)', phG2 && phG2.cells.map(c => c.id).join(','));
 const meiG = MV.multiviewGroup(byId('ENj9s93VHnc'), POOL);
-ok(!!meiG && meiG.cells.map(c => c.id).sort().join(',') === '0PiLvMfeTRs,ENj9s93VHnc', '迷宮校舎 2시점 유지');
+ok(!!meiG && meiG.cells.map(c => c.id).join(',') === 'ENj9s93VHnc,oX0ngGVY_wU,tvgrwem5hvY,0PiLvMfeTRs', '迷宮校舎 4시점(VOLTACTION) 유지·확장', meiG && meiG.cells.map(c => c.id).join(','));
 const splG = MV.multiviewGroup(byId('oYiDdNm2ibw'), POOL);
-ok(!!splG && splG.cells.length === 2 && splG.cells.some(c => c.id === 'amR-zXbpnKQ'), 'Splatoon3(ヴォルタ) 2시점 유지');
+ok(!!splG && splG.cells.length === 4 && splG.cells.some(c => c.id === 'amR-zXbpnKQ') && splG.cells.some(c => c.id === 'j6HbkMi0cpg') && splG.cells.some(c => c.id === 'SkZbYKBHhHg'), 'Splatoon3(ヴォルタ) 4시점 유지·확장', splG && splG.cells.map(c => c.id).join(','));
 const epG = MV.multiviewGroup(byId('Fct_LKOhUdU'), POOL);
 ok(!!epG && epG.cells.length === 4 && ['Fct_LKOhUdU', 'UQZouTH1qpg', 'iBU7cK-AE5k', 'NM-MjIpA1eE'].every(id => epG.cells.some(c => c.id === id)),
   'にじエペさい2026 4시점 전부 묶임', epG && epG.cells.map(c => c.id).join(','));

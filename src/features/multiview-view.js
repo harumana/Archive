@@ -31,7 +31,7 @@ import {
   CUSTOM_MV_MAX, CUSTOM_MV_MIN, actualStartOf, adjustCustomMultiview, adjustMultiviewOffset,
   autoMultiviewUrl, customMultiviewFromVideos, customMultiviewInRail, customMultiviewRecord,
   customMultiviewUrl, extractYouTubeIds, isCustomMultiview, kstPartsOf,
-  loadMultiviewCatalog, multiviewGroupFromItems, multiviewGroupInRail, multiviewGroups,
+  loadMultiviewCatalog, multiviewExtraChannel, multiviewGroupFromItems, multiviewGroupInRail, multiviewGroups,
   multiviewKeyOf, multiviewMembers, multiviewOffsetsOf, multiviewOpenButtonState,
   selectedMultiviewUrl, videoIdsFromMultiviewKey
 } from '../services/multiview.js';
@@ -42,7 +42,7 @@ const DIR_LABEL = {desc: '최신순', asc: '오래된순'};
 function mvSortDir(){ return store.getItem(MV_SORT_DIR) === 'asc' ? 'asc' : 'desc'; }
 
 function channelOf(id){
-  return (S.chMap && S.chMap[id]) || catalogChannelById(id) || {id, name: id, color: '#8b93a3'};
+  return (S.chMap && S.chMap[id]) || catalogChannelById(id) || multiviewExtraChannel(id) || {id, name: id, color: '#8b93a3'};
 }
 
 function whenText(date){
