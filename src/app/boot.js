@@ -42,7 +42,7 @@ function readBootState(){
     try { store.removeItem('custom_ev_wp_mechatu_overdrive_20261010'); } catch (_) {}
     const legacy = sessionStorage.getItem('bg_mode') || '';
     const tab = sessionStorage.getItem('bg_tab') || store.getItem('bg_tab') || (legacy === 'series' ? 'series' : legacy === 'scrap' ? 'scrap' : 'cal');
-    S.tab = ['cal', 'series', 'scrap', 'inbox', 'ledger', 'settings'].includes(tab) ? tab : 'cal';
+    S.tab = ['cal', 'series', 'songs', 'scrap', 'inbox', 'ledger', 'settings'].includes(tab) ? tab : 'cal';
     const zoom = sessionStorage.getItem('bg_zoom') || (legacy === 'year' ? 'year' : 'month');
     S.zoom = zoom === 'year' ? 'year' : 'month';
 

@@ -1,0 +1,93 @@
+/**
+ * 리스트 탭 > 멀티뷰 — 자동·커스텀 묶음 목록, `+ 멀티뷰 만들기` 시트, 오프셋 보정 시트.
+ */
+
+/* 상단 — 왼쪽 N건 / 오른쪽 ＋ 멀티뷰 만들기 */
+.mv-head{display:flex;align-items:center;gap:8px;min-width:0;padding:0 2px}
+.mv-count{font-size:11px;font-weight:700;color:var(--ink3);letter-spacing:.01em;line-height:1.2}
+.mv-newbtn{
+  margin-left:auto;display:inline-flex;align-items:center;gap:4px;flex:none;
+  height:30px;padding:0 12px 0 9px;border-radius:999px;
+  background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);
+  font-size:12px;font-weight:800;letter-spacing:-.01em;line-height:1;
+  transition:transform 190ms var(--spring-tight),background-color 140ms var(--spring-tight);
+}
+.mv-newbtn svg{width:13px;height:13px;display:block}
+.mv-newbtn:active{transform:scale(.95);background:color-mix(in srgb,var(--ink) 13%,transparent)}
+
+/* 목록 행 — 2줄 메타: 윗줄 멀티뷰 · N시점 · MM.DD HH:MM / 아랫줄 멤버 */
+.mv-tab{display:flex;flex-direction:column;gap:8px;min-width:0}
+.mv-tab .pl-item{gap:8px;padding:8px 6px 8px 8px}
+.mv-tab .pl-ithumb{width:82px}
+.mv-tab .pl-mvstar{width:32px}
+.mv-tab .pl-iacts.is-mvacts .pl-chev{width:20px;height:36px;display:grid;place-items:center;flex:none;color:var(--ink3);opacity:.75}
+.mv-tab .pl-chev svg{width:15px;height:15px;display:block}
+.mv-tab .pl-ititle{font-size:12.5px}
+.mv-tab .pl-imeta{flex-wrap:wrap;white-space:normal;overflow:visible;row-gap:2px}
+.mv-tab .pl-imeta .pl-kind,.mv-tab .pl-imeta .pl-idt{white-space:nowrap}
+.mv-tab .pl-imem{flex:1 0 100%;display:inline-flex;align-items:center;gap:5px;min-width:0;overflow:hidden;white-space:nowrap}
+
+/* ── 멀티뷰 만들기 시트 ── */
+
+.mvc-form{display:flex;flex-direction:column}
+.mvc-input{
+  width:100%;min-height:92px;border:0;border-radius:13px;background:var(--bg2);
+  color:var(--ink);font-family:inherit;font-size:13px;font-weight:600;line-height:1.45;
+  padding:10px 11px;resize:none;outline:none;
+}
+.mvc-input::placeholder{color:var(--ink3);font-weight:600;opacity:1}
+.mvc-input:focus{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--ink) 26%,transparent)}
+.mvc-status{margin:8px 2px 0;font-size:11px;font-weight:700;color:var(--ink3);line-height:1.4}
+.mvc-status[hidden]{display:none}
+.mvc-status.is-err{color:var(--sun)}
+.mvc-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.mvc-list:empty{display:none}
+.mvc-row{display:flex;align-items:center;gap:9px;min-width:0;padding:7px;border-radius:13px;background:var(--bg2)}
+.mvc-thumb{flex:none;width:78px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--bg);display:grid;place-items:center}
+.mvc-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.mvc-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mvc-mid b{
+  font-size:12px;font-weight:700;line-height:1.3;color:var(--ink);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.mvc-mid small{font-size:10.5px;font-weight:600;color:var(--ink3);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mvc-submit{margin-top:14px}
+
+/* ── 멀티뷰 재생·오프셋 보정 시트 ── */
+
+.mvs{display:flex;flex-direction:column}
+.mvs-sub{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;padding:0 2px 4px;font-size:11px;font-weight:700;color:var(--ink3)}
+.mvs-kind{font-size:9.5px;font-weight:800;color:var(--ink2);background:var(--bg2);padding:2px 5px;border-radius:5px;line-height:1.1}
+.mvs-mem{display:inline-flex;align-items:center;gap:3px;color:var(--ink2);font-weight:800}
+.mvs-mem .cdot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.mvs-cells{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.mvs-cell{display:flex;align-items:flex-start;gap:9px;min-width:0;padding:8px;border-radius:14px;background:var(--bg2)}
+.mvs-thumb{flex:none;width:84px;aspect-ratio:16/10;border-radius:var(--tile-radius);overflow:hidden;background:var(--bg)}
+.mvs-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.mvs-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.mvs-title{
+  font-size:12px;font-weight:700;line-height:1.3;color:var(--ink);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.mvs-meta{font-size:10.5px;font-weight:600;color:var(--ink3);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mvs-adj{display:inline-flex;align-items:center;gap:4px;margin-top:3px}
+.mvs-step{
+  height:26px;min-width:30px;padding:0 6px;border-radius:8px;background:var(--bg);
+  font-size:10.5px;font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums;line-height:1;
+  transition:transform 180ms var(--spring-tight),background-color 140ms var(--spring-tight);
+}
+.mvs-step:active{transform:scale(.94);background:var(--bg3)}
+.mvs-off{min-width:40px;text-align:center;font-size:11px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1}
+.mvs-hint{margin:10px 2px 12px;font-size:10.5px;line-height:1.45;color:var(--ink3)}
+.mvs-open{width:100%}
+.mvs-foot{display:flex;align-items:center;gap:8px;margin-top:10px}
+.mvs-star{
+  display:inline-flex;align-items:center;gap:5px;height:38px;padding:0 14px;border-radius:12px;
+  background:var(--bg2);color:var(--ink2);font-size:12px;font-weight:800;line-height:1;
+}
+.mvs-star .st-svg{width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mvs-star.on{color:var(--star)}
+.mvs-star.on .st-svg{fill:currentColor}
+.mvs-del{margin-left:auto;height:38px;padding:0 12px;font-size:12px;font-weight:700;color:var(--ink3);border-radius:12px}
+.mvs-del.is-armed{color:var(--sun)}
+.mvs-del:active,.mvs-star:active{opacity:.65}

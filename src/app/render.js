@@ -15,7 +15,7 @@ import { renderLedgerPage } from '../features/ledger.js';
 import { renderList, renderMemoList } from '../features/list.js';
 import { renderLiveStrip } from '../features/live.js';
 import { memoEntriesViewed } from '../features/scrap.js';
-import { renderSeriesPage, seriesView } from '../features/series.js';
+import { renderSeriesPage } from '../features/series.js';
 import { isSubChannel, shortName, unitLabel } from '../services/channel-model.js';
 
 /** Screens and services ask for a repaint through the bus instead of importing this module. */
@@ -41,29 +41,20 @@ export function renderAll(){
       starTool.hidden = (S.tab === 'series');
     }
     const fltTool = $('toggleFilterBtn');
-    const hideFlt = (S.tab === 'series' || S.tab === 'scrap');
+    const hideFlt = (S.tab === 'series' || S.tab === 'songs' || S.tab === 'scrap');
     if (fltTool) fltTool.hidden = hideFlt;
     if (hideFlt && $('filterDrawer') && $('filterDrawer').classList.contains('open')) {
       $('filterDrawer').classList.remove('open');
       if (fltTool) fltTool.classList.remove('on');
     }
     const sortWrap = $('seriesSortWrap');
-    if (sortWrap) sortWrap.hidden = (S.tab !== 'series' || seriesView() === 'setlist');
-    const isSetlistView = (S.tab === 'series' && seriesView() === 'setlist');
-
-    const likeTool = $('toggleLikeSongsBtn');
-    if (likeTool) likeTool.hidden = !isSetlistView;
-    const slgPlayTool = $('slgPlayBtn'), slgShufTool = $('slgShufBtn');
-    if (slgPlayTool) slgPlayTool.hidden = !isSetlistView;
-    if (slgShufTool) slgShufTool.hidden = !isSetlistView;
+    /* 리스트 탭은 시리즈·멀티뷰 두 보기 모두 정렬 컨트롤을 쓴다(각 보기가 선택지를 다시 채운다). */
+    if (sortWrap) sortWrap.hidden = (S.tab !== 'series');
     const tsBtn = $('toggleSearchBtn');
     if (tsBtn) {
       tsBtn.hidden = false;
-      tsBtn.classList.toggle('on', isSetlistView ? !!(S.slSearchOpen || (S.slq || '').trim()) : ($('searchDrawer') && $('searchDrawer').classList.contains('open')));
-      tsBtn.classList.toggle('has-active', isSetlistView ? !!(S.slq || '').trim() : !!S.query.trim());
-    }
-    if (isSetlistView && $('searchDrawer') && $('searchDrawer').classList.contains('open')) {
-      $('searchDrawer').classList.remove('open');
+      tsBtn.classList.toggle('on', !!($('searchDrawer') && $('searchDrawer').classList.contains('open')));
+      tsBtn.classList.toggle('has-active', !!S.query.trim());
     }
     const anyFilter = S.curFilter !== 'all' || S.fTodo || S.curCat !== 'all' || !S.showShorts || S.doneOnly || !!S.curHash || !!S.tagPick || !!S.query.trim();
     $('toggleFilterBtn').classList.toggle('has-active', anyFilter);
@@ -79,7 +70,7 @@ export function renderAll(){
     $('zoomMonth').setAttribute('aria-pressed', S.zoom === 'month' ? 'true' : 'false');
     $('zoomYear').setAttribute('aria-pressed', S.zoom === 'year' ? 'true' : 'false');
     const zoomPill = $('zoomPill');
-    if (zoomPill) zoomPill.hidden = (S.tab === 'series' || S.tab === 'inbox' || S.tab === 'settings' || S.tab === 'ledger');
+    if (zoomPill) zoomPill.hidden = (S.tab === 'series' || S.tab === 'songs' || S.tab === 'inbox' || S.tab === 'settings' || S.tab === 'ledger');
     syncTimeEl.textContent = S.manifest ? fmtUpdated(S.manifest.updated) : '';
     const chN = $('monthChName');
     if (chN) {
@@ -112,7 +103,7 @@ export function renderAll(){
 
     syncPageFab(tab, hasCh);
     syncMonthToday(tab);
-    const calLike = (tab !== 'series' && !isPage);
+    const calLike = (tab !== 'series' && tab !== 'songs' && !isPage);
     if (calColEl) calColEl.style.display = isPage ? 'none' : '';
     if (inboxPageEl) inboxPageEl.hidden = (tab !== 'inbox');
     if (settingsPageEl) settingsPageEl.hidden = (tab !== 'settings');
@@ -135,14 +126,22 @@ export function renderAll(){
     }
     $('calBox').style.display = (calLike && zoom === 'month' && hasCh) ? '' : 'none';
     grassBox.style.display = (calLike && zoom === 'year' && hasCh) ? '' : 'none';
-    seriesBox.style.display = (tab === 'series' && hasCh) ? '' : 'none';
+    seriesBox.style.display = ((tab === 'series' || tab === 'songs') && hasCh) ? '' : 'none';
     const seriesViewEl = $('seriesViewSeg');
     if (seriesViewEl) seriesViewEl.hidden = !(tab === 'series' && hasCh);
     $('dayLives').style.display = (calLike && hasCh) ? '' : 'none';
-    if (sideColEl) sideColEl.style.display = (tab === 'series') ? 'none' : '';
+    if (sideColEl) sideColEl.style.display = (tab === 'series' || tab === 'songs') ? 'none' : '';
 
     const mrow = document.querySelector('.month-row');
-    if (mrow) mrow.classList.toggle('nav-off', tab === 'series');
+    if (mrow) {
+      mrow.classList.toggle('nav-off', tab === 'series');
+      /* 곡 탭은 월 줄 없이 검색창·카운트 줄이 맨 위에 선다 */
+      mrow.style.display = (tab === 'songs') ? 'none' : '';
+    }
+    if (tab === 'songs') {
+      const af = $('activeFilters');
+      if (af) af.hidden = true;
+    }
 
     if (!hasCh) { renderEmptyHome(); return; }
 
@@ -160,7 +159,7 @@ export function renderAll(){
       }
       return;
     }
-    if (tab === 'series') { renderSeriesPage(); return; }
+    if (tab === 'series' || tab === 'songs') { renderSeriesPage(); return; }
 
     if (zoom === 'year') {
       /* 그 해 목록을 한 번만 걸러 잔디·목록이 같이 쓴다 — 수천 건을 두 번 거르던 걸 줄인다. */

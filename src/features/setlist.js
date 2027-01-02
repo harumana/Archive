@@ -152,47 +152,37 @@ export function renderSetlistBrowse(){
        탭 제스처 안에서 바로 플레이어를 만들 수 있어야 iOS 자동재생이 막히지 않는다. */
     if (!ytIfReady()) loadYT().catch(() => {});
     const sort = S.slSort || (S.slSort = (() => { try { return store.getItem('bg_sl_sort') || 'recent'; } catch (e) { return 'recent'; } })());
-    const sortHtml =
-          `<span class="slg-sort-wrap" id="slgSortWrap">` +
-            `<button type="button" id="slgSortBtn" class="sr-sort-sel" aria-haspopup="listbox" aria-expanded="false">${sort === 'name' ? '가나다순' : (sort === 'count' ? '많이 부른 순' : '최신순')}<i class="sort-ar" aria-hidden="true">${CHEV_D_SVG}</i></button>` +
-            `<div class="sr-sort-menu" id="slgSortMenu" role="listbox" hidden>` +
-              `<button type="button" class="sr-sort-opt${sort === 'recent' ? ' on' : ''}" data-slsort="recent">최신순</button>` +
-              `<button type="button" class="sr-sort-opt${sort === 'name' ? ' on' : ''}" data-slsort="name">가나다순</button>` +
-              `<button type="button" class="sr-sort-opt${sort === 'count' ? ' on' : ''}" data-slsort="count">많이 부른 순</button>` +
-            `</div>` +
-          `</span>`;
-    const showSlSearch = !!(S.slSearchOpen || '');
-    const qChip = !showSlSearch && (S.slq || '').trim()
-      ? `<button type="button" class="slg-qchip" id="slgQChip" aria-label="검색어 지우기">“${esc((S.slq || '').trim())}”<b aria-hidden="true">${X_SVG}</b></button>`
-      : '';
+    const sortLabel = sort === 'name' ? '가나다순' : (sort === 'count' ? '많이 부른 순' : '최신순');
+    /* 곡 탭 상단은 딱 2줄 — 1줄: 100% 폭 검색창 / 2줄: 왼쪽 N종·M곡, 오른쪽 ♡ ▶ 🔀 최신순 ⌄
+       (♡ 는 반드시 ▶ 바로 왼쪽). */
     box.innerHTML =
-        `<div class="slg-tools" id="slgTools"${showSlSearch ? '' : ' hidden'}>` +
+        `<div class="slg-top">` +
           `<div class="slg-search"><span class="slg-search-ic" aria-hidden="true">${SEARCH_SVG}</span>` +
-          `<input type="text" id="slgQ" placeholder="곡 · 원곡 · 라이버 (한글 독음 OK)" autocomplete="off" enterkeyhint="search" value="${esc(S.slq || '')}">` +
+            `<input type="text" id="slgQ" placeholder="곡 · 원곡 · 라이버" autocomplete="off" enterkeyhint="search" value="${esc(S.slq || '')}">` +
+          `</div>` +
+          `<div class="slg-count-row">` +
+            `<span class="slg-count" id="slgCount"></span>` +
+            `<div class="slg-acts">` +
+              `<button type="button" class="like-tool" id="toggleLikeSongsBtn" aria-label="저장한 곡만 보기" title="저장한 곡" aria-pressed="false">${LIKE_SVG}</button>` +
+              `<button type="button" class="tool-btn" id="slgPlayBtn" aria-label="전체 재생" title="지금 결과 전체 재생">${PLAY_SVG}</button>` +
+              `<button type="button" class="tool-btn" id="slgShufBtn" aria-label="셔플 재생" title="지금 결과 셔플 재생">${SHUF_SVG}</button>` +
+              `<span class="slg-sort-wrap" id="slgSortWrap">` +
+                `<button type="button" id="slgSortBtn" class="sr-sort-sel" aria-haspopup="listbox" aria-expanded="false">${sortLabel}<i class="sort-ar" aria-hidden="true">${CHEV_D_SVG}</i></button>` +
+                `<div class="sr-sort-menu" id="slgSortMenu" role="listbox" hidden>` +
+                  `<button type="button" class="sr-sort-opt${sort === 'recent' ? ' on' : ''}" data-slsort="recent">최신순</button>` +
+                  `<button type="button" class="sr-sort-opt${sort === 'name' ? ' on' : ''}" data-slsort="name">가나다순</button>` +
+                  `<button type="button" class="sr-sort-opt${sort === 'count' ? ' on' : ''}" data-slsort="count">많이 부른 순</button>` +
+                `</div>` +
+              `</span>` +
+            `</div>` +
           `</div>` +
         `</div>` +
-      `<div class="slg-count-row">${qChip}<span class="slg-count" id="slgCount"></span>${sortHtml}</div>` +
       `<div class="slg-list" id="slgList"></div>`;
     const inp = $('slgQ');
     if (inp) {
       inp.oninput = () => { S.slq = inp.value; renderSlgList(); };
-
       inp.onkeydown = e => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          S.slq = inp.value;
-          inp.blur();
-          S.slSearchOpen = false;
-          renderSetlistBrowse();
-        }
-      };
-    }
-    const chipBtn = $('slgQChip');
-    if (chipBtn) {
-      chipBtn.onclick = () => {
-        S.slq = '';
-        renderSetlistBrowse();
-        renderSlgList();
+        if (e.key === 'Enter') { e.preventDefault(); S.slq = inp.value; inp.blur(); }
       };
     }
     const sBtn = $('slgSortBtn'), sMenu = $('slgSortMenu');

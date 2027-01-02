@@ -9,6 +9,7 @@ import { S } from '../core/store.js';
 import { esc } from '../core/utils/format.js';
 import { ytVideoIdOf } from '../core/utils/text.js';
 import { openDetail } from './detail.js';
+import { renderMultiviewBrowse } from './multiview-view.js';
 import { renderSetlistBrowse } from './setlist.js';
 import { chObj, isShortOrClip, matchItem, shortName } from '../services/channel-model.js';
 import { allItems, favSeries, findItemById, isStar, isWatched, pinIcon, toggleFavSeries, toggleStar, toggleWatched } from '../services/library.js';
@@ -100,15 +101,15 @@ function renderSeries(){
     }).join('');
 
     const sortLabels = {recent: '최신순', count: '편수 많은 순', remain: '미시청 남은 순', name: '가나다순'};
-    const sortAr = desc => `<i class="sort-ar${sortDir === 'asc' ? ' up' : ''}" aria-hidden="true">${CHEV_D_SVG}</i>`;
+    const sortAr = () => `<i class="sort-ar${sortDir === 'asc' ? ' up' : ''}" aria-hidden="true">${CHEV_D_SVG}</i>`;
     const sBtn = $('seriesSortBtn'), sMenu = $('seriesSortMenu');
     if (sBtn && sMenu) {
       sBtn.innerHTML = `${sortLabels[sortBy] || '최신순'}${sortAr()}`;
+      /* 멀티뷰 보기(renderMultiviewBrowse)가 같은 메뉴를 다시 채우므로 시리즈 선택지도 매번 새로 그린다 */
+      sMenu.innerHTML = ['recent', 'count', 'remain', 'name'].map(k =>
+        `<button type="button" class="sr-sort-opt${k === sortBy ? ' on' : ''}" data-ssort="${k}">${sortLabels[k]}${k === sortBy ? sortAr() : ''}</button>`).join('');
       sMenu.querySelectorAll('[data-ssort]').forEach(opt => {
         const k = opt.dataset.ssort;
-        const active = k === sortBy;
-        opt.classList.toggle('on', active);
-        opt.innerHTML = active ? `${sortLabels[k]}${sortAr()}` : sortLabels[k];
         opt.onclick = e => {
           e.stopPropagation();
           if (k === sortBy) {
@@ -217,12 +218,14 @@ export const MECHA_KO_FULL = {
 export function seriesView(){
     if (S.seriesView) return S.seriesView;
     let v = 'series';
-    try { v = store.getItem('bg_series_view') === 'setlist' ? 'setlist' : 'series'; } catch (e) {}
+    try { v = store.getItem('bg_series_view') === 'multiview' ? 'multiview' : 'series'; } catch (e) {}
     S.seriesView = v;
     return v;
   }
 
+/* 리스트 탭(시리즈 | 멀티뷰)과 곡 탭 — 곡은 탭을 하나 따로 쓰므로 여기서는 세그먼트 없이 곡 화면만 그린다. */
 export function renderSeriesPage(){
+    if (S.tab === 'songs') { renderSetlistBrowse(); return; }
     const view = seriesView();
     const seg = $('seriesViewSeg');
     if (seg) {
@@ -235,13 +238,13 @@ export function renderSeriesPage(){
         seg.dataset.bound = '1';
         seg.querySelectorAll('[data-sview]').forEach(b => {
           b.onclick = () => {
-            S.seriesView = b.dataset.sview === 'setlist' ? 'setlist' : 'series';
+            S.seriesView = b.dataset.sview === 'multiview' ? 'multiview' : 'series';
             try { store.setItem('bg_series_view', S.seriesView); } catch (e) {}
             requestRender();
           };
         });
       }
     }
-    if (view === 'setlist') renderSetlistBrowse();
+    if (view === 'multiview') renderMultiviewBrowse();
     else renderSeries();
   }

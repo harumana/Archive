@@ -20,8 +20,6 @@ import { openAddLinkSheet } from '../features/inbox.js';
 import { renderActiveFilters, shiftMonth, syncHeaderVar, watchHeaderSize } from '../features/layout.js';
 import { renderLedgerCal } from '../features/ledger.js';
 import { syncSegDockPos } from '../features/player.js';
-import { seriesView } from '../features/series.js';
-import { renderSetlistBrowse } from '../features/setlist.js';
 import { renderSettingsPage } from '../features/settings.js';
 import { closeSheet, closeYearMonthPicker, openYearMonthPicker, ymBack, ymSheetEl } from '../features/sheet.js';
 import { fetchJSON, registerItems } from '../services/api.js';
@@ -204,12 +202,13 @@ async function runRefresh(){
     ledger: '가계부',
     inbox: '보관함',
     series: '시리즈',
+    songs: '곡',
     settings: '설정'
   };
-  if (S.tab === 'scrap' || S.tab === 'ledger' || S.tab === 'inbox' || S.tab === 'series' || S.tab === 'settings') {
+  if (S.tab === 'scrap' || S.tab === 'ledger' || S.tab === 'inbox' || S.tab === 'series' || S.tab === 'songs' || S.tab === 'settings') {
     label = pageLabels[S.tab] || '페이지';
     syncTimeEl.textContent = `${label} 동기화 중…`;
-    if (S.tab === 'series' && builtinEnabled()) {
+    if ((S.tab === 'series' || S.tab === 'songs') && builtinEnabled()) {
       try {
         const man = await fetchJSON('data/manifest.json').catch(() => null);
         if (man) S.manifest = man;
@@ -623,13 +622,6 @@ export function bindEvents(){
     if (starBtn) starBtn.onclick = () => { S.fStar = !S.fStar; renderAll(); };
     const tsBtn = $('toggleSearchBtn'), tfBtn = $('toggleFilterBtn');
     tsBtn.onclick = () => {
-      if (S.tab === 'series' && seriesView() === 'setlist') {
-        S.slSearchOpen = !S.slSearchOpen;
-        tsBtn.classList.toggle('on', S.slSearchOpen);
-        renderSetlistBrowse();
-        if (S.slSearchOpen) { setTimeout(() => { const q = $('slgQ'); if (q) q.focus(); }, 50); }
-        return;
-      }
       const open = !searchDrawer.classList.contains('open');
       searchDrawer.classList.toggle('open', open);
       tsBtn.classList.toggle('on', open);
@@ -712,7 +704,7 @@ export function bindEvents(){
   }
 
 export async function setTab(t){
-    const TABS = ['cal', 'series', 'scrap', 'inbox', 'ledger', 'settings'];
+    const TABS = ['cal', 'series', 'songs', 'scrap', 'inbox', 'ledger', 'settings'];
     S.tab = TABS.includes(t) ? t : 'cal';
     sessionStorage.setItem('bg_tab', S.tab);
     try { store.setItem('bg_tab', S.tab); } catch (_) {}
@@ -724,7 +716,7 @@ export async function setTab(t){
       setLoading(false);
     }
     renderAll();
-    if (S.tab === 'inbox' || S.tab === 'settings' || S.tab === 'ledger') window.scrollTo({top: 0});
+    if (S.tab === 'inbox' || S.tab === 'settings' || S.tab === 'ledger' || S.tab === 'songs') window.scrollTo({top: 0});
   }
 
 export function setZoom(z){

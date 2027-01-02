@@ -70,11 +70,11 @@ export function renderChips(){
     renderRail();
   }
 
-/* ---- 초슬림 아바타 레일 (2안 · 52px, 이름 생략) — 방송·리스트·스크랩 탭 ---- */
+/* ---- 초슬림 아바타 레일 (2안 · 52px, 이름 생략) — 방송·리스트·곡·스크랩 탭 ---- */
 /* 라이버 채널을 고르는 탭이면 왼쪽 세로 레일을 쓴다. 보관함·가계부·설정은 칩 줄도 레일도 없다. */
 export function isRailTab(tab){
-    return tab === 'cal' || tab === 'series' || tab === 'scrap';
-}
+    return tab === 'cal' || tab === 'series' || tab === 'songs' || tab === 'scrap';
+  }
 
 let railLiveIds = new Set();
 let railReorderActive = false;

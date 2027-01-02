@@ -22,9 +22,10 @@
  * FAC2RS(팍투르즈) 멤버끼리는 같은 날 ±3시간 이내 또는 같은 시리즈면 시작 시각이 달라도 묶는다.
  */
 
-import { SHORT_NAMES, TAB_NAMES } from '../core/constants.js';
+import { SHORT_NAMES, TAB_NAMES, UNIT_MEMBERS } from '../core/constants.js';
 import { fetchJSON } from './api.js';
 import { S } from '../core/store.js';
+import { channelByToken, isSubChannel, unitOf } from './channel-model.js';
 import { TODAY, esc } from '../core/utils/format.js';
 import { LIVER_DICT } from './liver-dict.js';
 import { extractSeriesKey, normTagKey } from './tags.js';
@@ -701,4 +702,217 @@ export function multiviewButtonHtml(it, pool, iconSvg){
   const est = g.exact ? '' : ' · 분 단위 추정 시각';
   return `<a class="btn-watch state link-mv" id="linkMvBtn" href="${esc(url)}" target="_blank" rel="noopener" ` +
     `aria-label="Holodex 멀티뷰 싱크로 열기" title="${esc(title + est)}">${iconSvg || ''}</a>`;
+}
+
+/* ── 커스텀 멀티뷰 (v2.4.0) ──────────────────────────────────────────────
+   사용자가 붙여넣은 유튜브 링크 2~4개를 워커 `/video?ids=…` 로 조회해 제목·채널·
+   실제 시작 시각(actualStartTime, 없으면 scheduledStartTime)을 받아 시작 시각
+   오프셋을 자동 계산한다. 묶음은 보관함 링크(`bg_clips`) 레코드 하나로 저장해
+   기존 동기화·드라이브 백업(clips.items)을 그대로 탄다 — 즐겨찾기 별도 같은
+   레코드의 `playlists` 에 'star' 를 넣고 뺀다. */
+
+export const CUSTOM_MV_PREFIX = 'mvc_';
+export const CUSTOM_MV_MIN = 2;
+export const CUSTOM_MV_MAX = 4;
+export const CUSTOM_MV_OFFSET_LIMIT = 600;   /* 영상별 보정 오프셋 상한(초) */
+
+function pad2(n){ return String(n).padStart(2, '0'); }
+
+/** 붙여넣은 글에서 유튜브 영상 ID를 나온 순서대로(중복 제거) 뽑는다. */
+export function extractYouTubeIds(text){
+  const out = [];
+  const seen = new Set();
+  const push = id => {
+    if (!/^[A-Za-z0-9_-]{11}$/.test(id) || seen.has(id)) return;
+    seen.add(id);
+    out.push(id);
+  };
+  const s = String(text || '');
+  const re = /(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)\/[^\s]+/gi;
+  let m;
+  while ((m = re.exec(s))) {
+    const u = m[0];
+    let id = '';
+    const short = /youtu\.be\/([A-Za-z0-9_-]{11})/.exec(u);
+    if (short) id = short[1];
+    if (!id) { const v = /[?&]v=([A-Za-z0-9_-]{11})/.exec(u); if (v) id = v[1]; }
+    if (!id) { const p = /youtube(?:-nocookie)?\.com\/(?:shorts|live|embed|v)\/([A-Za-z0-9_-]{11})/.exec(u); if (p) id = p[1]; }
+    if (id) push(id);
+  }
+  /* 주소 없이 ID만 붙여넣은 토큰 */
+  s.split(/[\s,]+/).forEach(tok => { if (/^[A-Za-z0-9_-]{11}$/.test(tok)) push(tok); });
+  return out;
+}
+
+/** Unix 초 → KST 달력 조각 (date: YYYY-MM-DD, time: HH:MM, clock: HH:MM:SS) */
+export function kstPartsOf(sec){
+  const s = Number(sec);
+  if (!Number.isFinite(s)) return {date: '', time: '', clock: ''};
+  const d = new Date((Math.floor(s) + 9 * 3600) * 1000);
+  const hh = pad2(d.getUTCHours()), mm = pad2(d.getUTCMinutes()), ss = pad2(d.getUTCSeconds());
+  return {
+    date: `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}`,
+    time: `${hh}:${mm}`,
+    clock: `${hh}:${mm}:${ss}`
+  };
+}
+
+function isoSeconds(iso){
+  const ms = Date.parse(String(iso || ''));
+  return (Number.isFinite(ms) && ms > 0) ? Math.floor(ms / 1000) : null;
+}
+
+/**
+ * 워커 `/video?ids=` 응답의 videos[] → 커스텀 멀티뷰 묶음.
+ * 시작 시각은 actualStartTime 1순위, 없으면 scheduledStartTime(추정)이고, 둘 다 없으면
+ * 가장 이른 시작 시각으로 맞춘다(오프셋으로 보정). 셀은 시작 시각 오름차순 —
+ * Holodex `offsets` 배열도 그 순서(overlapVideos = available_at 오름차순)를 따른다.
+ */
+export function customMultiviewFromVideos(videos){
+  const list = (Array.isArray(videos) ? videos : []).filter(v => v && YT_ID_RE.test(String(v.id || '')));
+  if (list.length < CUSTOM_MV_MIN || list.length > CUSTOM_MV_MAX) return null;
+  const rows = list.map((v, i) => {
+    const actual = isoSeconds(v.actualStartTime);
+    const sched = isoSeconds(v.scheduledStartTime);
+    const sec = actual != null ? actual : sched;
+    return {v, i, sec, exact: actual != null};
+  });
+  const known = rows.map(r => r.sec).filter(x => x != null);
+  const minKnown = known.length ? Math.min(...known) : 0;
+  rows.forEach(r => { if (r.sec == null) r.sec = minKnown; });
+  rows.sort((a, b) => (a.sec - b.sec) || (a.i - b.i));
+  const allExact = rows.every(r => r.exact);
+  const minSec = rows[0].sec;
+  /* 자동 묶음과 같은 규칙 — 전부 실제 시작 시각이면 그대로, 추정이 섞이면 60초 여유 */
+  const t = minSec + (allExact ? 0 : 60);
+  const cells = rows.map(r => ({
+    id: r.v.id,
+    title: String(r.v.title || '').trim(),
+    chName: String(r.v.chName || '').trim(),
+    chId: String(r.v.chId || ''),
+    memberId: '',
+    start: r.sec,
+    exact: r.exact,
+    offset: 0
+  }));
+  const when = known.length ? kstPartsOf(minSec) : null;
+  return {
+    cells, t, exact: allExact, startKnown: !!when,
+    date: when ? when.date : '', time: when ? when.time : '', clock: when ? when.clock : ''
+  };
+}
+
+/** 커스텀 묶음 → 보관함 링크(bg_clips) 레코드. 같은 영상 묶음은 같은 id 하나로 모인다. */
+export function customMultiviewRecord(group, nowIso){
+  if (!group || !Array.isArray(group.cells) || group.cells.length < CUSTOM_MV_MIN) return null;
+  const now = nowIso || new Date().toISOString();
+  const ids = group.cells.map(c => c.id).slice().sort();
+  const first = group.cells[0];
+  return {
+    id: CUSTOM_MV_PREFIX + ids.join('_'),
+    url: '',
+    kind: 'multiview',
+    thumb: `https://i.ytimg.com/vi/${encodeURIComponent(first.id)}/mqdefault.jpg`,
+    title: '',
+    channel: '',
+    oshi: [],
+    note: '',
+    watched: false,
+    starred: false,
+    playlists: [],
+    addedAt: now,
+    updatedAt: now,
+    customMv: {
+      v: 1,
+      cells: group.cells.map(c => Object.assign({}, c)),
+      t: group.t,
+      exact: !!group.exact,
+      startKnown: !!group.startKnown,
+      date: group.date || now.slice(0, 10),
+      time: group.time || now.slice(11, 16),
+      clock: group.clock || 0
+    }
+  };
+}
+
+/** 저장 레코드가 커스텀 멀티뷰인가. */
+export function isCustomMultiview(rec){
+  return !!(rec && rec.customMv && Array.isArray(rec.customMv.cells) && rec.customMv.cells.length >= CUSTOM_MV_MIN);
+}
+
+/** 레코드 → Holodex 멀티뷰 URL 계산용 묶음(셀 id·t·보정 오프셋). */
+export function customMultiviewGroup(rec){
+  const cm = rec && rec.customMv;
+  if (!cm || !Array.isArray(cm.cells) || cm.cells.length < CUSTOM_MV_MIN) return null;
+  return {
+    cells: cm.cells.map(c => ({id: c.id})),
+    t: Number(cm.t) || 0,
+    offsets: cm.cells.map(c => Number(c.offset) || 0)
+  };
+}
+
+/** 커스텀 묶음의 Holodex 멀티뷰 URL — 영상별 보정 오프셋을 `?offsets=` 에 싣는다. */
+export function customMultiviewUrl(rec, portrait){
+  const g = customMultiviewGroup(rec);
+  if (!g) return '';
+  const layout = encodeMultiviewLayout(g.cells, portrait);
+  if (!layout) return '';
+  return `https://holodex.net/multiview/${encodeURIComponent(layout)}?t=${g.t}&offsets=${g.offsets.join(',')}`;
+}
+
+/** 영상 하나의 보정 오프셋을 delta(초)만큼 움직인다(±1초·±10초 버튼). 저장용 updatedAt·url 도 갱신. */
+export function adjustCustomMultiview(rec, idx, delta){
+  const cm = rec && rec.customMv;
+  const cell = cm && Array.isArray(cm.cells) ? cm.cells[idx] : null;
+  if (!cell) return false;
+  const cur = Number(cell.offset) || 0;
+  const next = Math.max(-CUSTOM_MV_OFFSET_LIMIT, Math.min(CUSTOM_MV_OFFSET_LIMIT, cur + (Number(delta) || 0)));
+  if (next === cur) return false;
+  cell.offset = next;
+  rec.updatedAt = new Date().toISOString();
+  rec.url = customMultiviewUrl(rec, true);
+  return true;
+}
+
+/* ── 레일(채널) 필터 — 고른 라이버가 이 묶음에 참여했나 ─────────────────── */
+
+function railIdSet(chId){
+  const ids = new Set();
+  if (!chId || chId === 'all') return ids;
+  unitOf(chId).forEach(id => ids.add(id));
+  const c = S.chMap && S.chMap[chId];
+  if (c && isSubChannel(c) && Array.isArray(c.members)) c.members.forEach(m => ids.add(m));
+  /* 유닛을 고르면 그 유닛 소속 라이버(UNIT_MEMBERS 기준)도 함께 — 유닛 채널 항목의 시점이 잡힌다 */
+  Object.keys(UNIT_MEMBERS).forEach(m => { if (m !== chId && (UNIT_MEMBERS[m] || []).includes(chId)) ids.add(m); });
+  (S.channels || []).forEach(sc => {
+    if (!isSubChannel(sc)) return;
+    if (Array.isArray(sc.members) && sc.members.includes(chId)) { ids.add(sc.id); return; }
+    if (sc.group) { const sub = channelByToken(sc.group); if (sub && sub.id === chId) ids.add(sc.id); }
+  });
+  return ids;
+}
+
+/** 자동 묶음(셀 항목)에 고른 라이버(또는 같은 유닛·게스트)가 있나. 'all' 이면 항상 true. */
+export function multiviewGroupInRail(g, chId){
+  if (!chId || chId === 'all') return true;
+  const ids = railIdSet(chId);
+  return (g && g.cells || []).some(cell => {
+    if (!cell) return false;
+    if (ids.has(cell.ch)) return true;
+    const guests = Array.isArray(cell.guests) ? cell.guests : [];
+    return guests.some(gid => ids.has(gid));
+  });
+}
+
+/** 커스텀 묶음에 고른 라이버가 있나 — 저장 당시 채널 id·유튜브 채널 id 로 본다. */
+export function customMultiviewInRail(rec, chId){
+  if (!chId || chId === 'all') return true;
+  const ids = railIdSet(chId);
+  const yts = new Set();
+  ids.forEach(id => {
+    const c = S.chMap && S.chMap[id];
+    if (c) { if (c.channelId) yts.add(c.channelId); if (c.ytChannelId) yts.add(c.ytChannelId); }
+  });
+  const cells = (rec && rec.customMv && rec.customMv.cells) || [];
+  return cells.some(cell => (cell.memberId && ids.has(cell.memberId)) || (cell.chId && yts.has(cell.chId)));
 }

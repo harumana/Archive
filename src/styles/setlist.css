@@ -13,44 +13,40 @@ font-weight:800;letter-spacing:.01em;
 #seriesViewSeg{background:var(--bg2);margin-right:auto}
 #seriesViewSeg .mode-btn{padding:4px 11px;font-size:11.5px}
 
-.slg-tools{display:block;margin-bottom:8px}
-.slg-tools[hidden]{display:none}
+/* 곡 탭 상단 — 딱 2줄. 1줄: 100% 폭 검색창(높이 38 · radius 12)
+   2줄: 왼쪽 N종·M곡 / 오른쪽 ♡ ▶ 🔀 최신순 ⌄ (♡ 는 ▶ 바로 왼쪽) */
+.slg-top{display:flex;flex-direction:column;gap:10px;min-width:0}
 .slg-search{
-width:100%;box-sizing:border-box;display:flex;align-items:center;gap:6px;
-height:34px;padding:0 10px;border-radius:10px;
+width:100%;box-sizing:border-box;display:flex;align-items:center;gap:8px;
+height:38px;padding:0 12px;border-radius:12px;
 background:var(--bg2);border:0;
 }
 .slg-search-ic{flex:none;display:inline-flex;color:var(--ink3)}
-.slg-search-ic svg{width:14px;height:14px;display:block}
+.slg-search-ic svg{width:15px;height:15px;display:block}
 .slg-search input{
 flex:1;min-width:0;border:0;background:transparent;color:var(--ink);
-font-size:16px;font-family:inherit;outline:none;
+font-size:13px;font-weight:600;line-height:1.2;font-family:inherit;outline:none;padding:0;
 }
+.slg-search input::placeholder{color:var(--ink3);font-weight:600;opacity:1}
 .slg-sort-wrap{position:relative;display:inline-flex;align-items:center;flex:none}
 .slg-sort-wrap .sr-sort-sel{height:auto;padding:2px 4px}
 .slg-sort-wrap .sr-sort-menu{left:auto;right:0;top:calc(100% + 4px)}
-.slg-chips{
-display:flex;gap:5px;overflow-x:auto;padding:0 0 8px;
--webkit-overflow-scrolling:touch;scrollbar-width:none;
+.slg-count-row{display:flex;align-items:center;gap:0;padding:0 2px;min-height:26px}
+.slg-count{font-size:11px;font-weight:700;color:var(--ink3);font-variant-numeric:tabular-nums;letter-spacing:.01em;line-height:1.2;margin-right:auto;padding:0}
+.slg-count-row .slg-acts{display:inline-flex;align-items:center;gap:0;flex:none;margin-left:auto}
+.slg-count-row .like-tool{
+flex:none;width:26px;height:26px;padding:0;margin:0;border-radius:8px;background:transparent;
+color:var(--ink3);display:inline-flex;align-items:center;justify-content:center;
 }
-.slg-chips::-webkit-scrollbar{display:none}
-.slg-chips .cpill{flex:none}
-.slg-count{font-size:11px;font-weight:700;color:var(--ink3);padding:0 2px 7px}
-.slg-count-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px 6px}
-.slg-count-row .slg-count{padding:0}
-
-.slg-count-row .slg-qchip{
-display:inline-flex;align-items:center;gap:4px;max-width:56%;flex:0 1 auto;min-width:0;
-height:22px;padding:0 7px 0 9px;border-radius:11px;
-background:color-mix(in srgb,var(--ink) 8%,transparent);
-color:var(--ink);font-size:11px;font-weight:700;line-height:1;
-white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+.slg-count-row .like-tool .ui-ic{width:15px;height:15px}
+.slg-count-row .like-tool.on{color:#ff5b7f;background:color-mix(in srgb,#ff5b7f 13%,transparent)}
+.slg-count-row .slg-acts .tool-btn{
+width:26px;height:26px;padding:0;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;
+color:var(--ink3);background:transparent;
 }
-.slg-count-row .slg-qchip span,.slg-count-row .slg-qchip{text-overflow:ellipsis}
-.slg-count-row .slg-qchip b{display:inline-flex;align-items:center;color:var(--ink3);padding-left:1px}
-.slg-count-row .slg-qchip b .ui-ic{width:11px;height:11px;display:block}
-.slg-count-row .slg-count{margin-right:auto}
-.slg-count-row .slg-qchip + .slg-count{margin-right:auto}
+.slg-count-row .slg-acts .tool-btn .ui-ic{width:15px;height:15px}
+.slg-count-row .slg-acts .slg-sort-wrap{margin-left:2px}
+.slg-count-row .slg-acts .sr-sort-sel{display:inline-flex;align-items:center;color:var(--ink);font-size:11px;font-weight:700;padding:3px 4px}
 .slg-card{background:var(--bg2);border-radius:11px;margin-bottom:6px;overflow:hidden}
 .slg-head{width:100%;display:flex;align-items:center;gap:6px;padding:8px 8px 8px 12px;text-align:left}
 .slg-head-main{flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left}
@@ -133,12 +129,6 @@ transition:transform 190ms var(--spring-tight),background-color 150ms var(--spri
 .tool-btn[disabled]{opacity:.34}
 
 #seriesViewSeg{margin-right:4px}
-.month-row .like-tool{margin-right:auto;
-position:relative;height:28px;padding:0 7px;border-radius:9px;flex:none;
-background:transparent;color:var(--ink3);display:inline-flex;align-items:center;
-}
-.month-row .like-tool .ui-ic{width:17px;height:17px}
-.month-row .like-tool.on{color:#ff5b7f;background:color-mix(in srgb,#ff5b7f 13%,transparent)}
 
 .seg-mini{gap:6px}
 @media (max-width:420px){

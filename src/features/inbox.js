@@ -9,7 +9,7 @@
 import { $, sheetBack, sheetBody, sheetEl } from '../core/dom.js';
 import {
   ARROW_L_SVG, BM_SVG, CHECK_CIRCLE_SVG, CHEV_R_SVG, CLIPBOARD_SVG, DOTS_SVG, EXT_SVG,
-  CK_SVG, LINK_FAV_FALLBACK, LINK_SVG, LOCK_SVG, MV_SVG, PLACEHOLDER, PLUS_SVG, REPLAY_SVG, SORT_SVG, STAR_SVG, X_SVG
+  CK_SVG, LINK_FAV_FALLBACK, LINK_SVG, LIST_SVG, LOCK_SVG, PLACEHOLDER, PLUS_SVG, REPLAY_SVG, SORT_SVG, STAR_SVG, X_SVG
 } from '../core/icons.js';
 import { S } from '../core/store.js';
 import { store } from '../core/storage.js';
@@ -25,7 +25,6 @@ import { chLabel, chObj, isSubChannel, memberShortName } from '../services/chann
 import { clipById, loadClips, saveClips, toggleClipWatched } from '../services/clips.js';
 import { allItems, findItemById, isStar, isTodo, isWatched, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
 import { backupMemberCounts, loadMengenBackup, mengenBackupItems, mengenBackupReady } from '../services/mengen-backup.js';
-import { holodexMultiviewUrl, loadMultiviewCatalog, multiviewGroups, multiviewMembers } from '../services/multiview.js';
 import { stripCardCreditTitle, stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { itemTitle } from '../services/summaries.js';
 import {
@@ -89,21 +88,6 @@ function pinnedCardHtml(id){
         `<span class="pl-card-title">${esc(playlistName(id))}</span>` +
         `<span class="pl-card-sub tabular">${esc(countText(counts))}</span>` +
       `</span>` +
-    `</button>`;
-  }
-
-function listRowHtml(l){
-    const counts = playlistCounts(l.id);
-    const entries = playlistEntries(l.id);
-    const thumbCls = entries.length === 0 ? 'pl-row-thumb is-empty'
-      : (entries.length === 1 ? 'pl-row-thumb is-one' : 'pl-row-thumb');
-    return `<button type="button" class="pl-row" data-plopen="${esc(l.id)}">` +
-      `<span class="${thumbCls}">${entries.length ? (entries.length === 1 ? entryCellHtml(entries[0]) : collageCells(entries)) : LINK_SVG}</span>` +
-      `<span class="pl-mid">` +
-        `<span class="pl-name">${esc(l.name)}</span>` +
-        `<span class="pl-sub tabular">${esc(countText(counts))}</span>` +
-      `</span>` +
-      `<span class="pl-chev">${CHEV_R_SVG}</span>` +
     `</button>`;
   }
 
@@ -177,13 +161,15 @@ function emptyText(listId){
     return '아직 비어 있어요';
   }
 
-/* ---------- 보관함 기본 폴더: 멘겐 백업 · 멀티뷰 모아보기 ---------- */
+/* ---------- 보관함 기본 폴더: 멘겐 백업 ---------- */
 
 export const FOLDER_MENGEN = 'mengen-backup';
+/* v2.3.x 보관함의 `멀티뷰 모아보기` 폴더 — v2.4.0 에서 리스트 > 멀티뷰로 옮겼다.
+   이미 저장된 링크(playlists 에 'multiview')의 호환이 깨지지 않게 id 만 남겨 둔다. */
 export const FOLDER_MULTIVIEW = 'multiview';
 
 export function isBuiltinFolder(id){
-    return id === FOLDER_MENGEN || id === FOLDER_MULTIVIEW;
+    return id === FOLDER_MENGEN;
   }
 
 /* 기본 폴더에 직접 담은 링크(클립 레코드 playlists 에 폴더 id 포함) — 최신 담은 순. */
@@ -248,59 +234,6 @@ function backupDisplayItems(){
     });
   }
 
-let mvMemo = {key: '', groups: []};
-let mvPool = null;      /* 전체 채널·게스트 색인 항목 — 한 번 불러오면 세션 동안 유지 */
-let mvPoolLoading = false;
-
-/* 멀티뷰 묶기 풀은 현재 프리셋이 아니라 아카이브의 전체 채널+게스트 색인에서 모은다.
-   표시는 현재 프리셋(S.chMap) 멤버가 1명 이상 포함된 묶음만. */
-function inboxMultiviewGroups(){
-    if (!mvPool) {
-      if (!mvPoolLoading) {
-        mvPoolLoading = true;
-        loadMultiviewCatalog().then(items => {
-          mvPool = items || [];
-          mvPoolLoading = false;
-          mvMemo = {key: '', groups: []};
-          if (S.tab === 'inbox' && (S.inboxList === FOLDER_MULTIVIEW || !S.inboxList)) renderInbox();
-        }).catch(() => { mvPoolLoading = false; });
-      }
-      return [];
-    }
-    const chKey = Object.keys(S.chMap || {}).sort().join(',');
-    const key = `${mvPool.length}|${chKey}|${(S.schedules || []).length}`;
-    if (mvMemo.key === key) return mvMemo.groups;
-    const mine = new Set(Object.keys(S.chMap || {}));
-    const groups = multiviewGroups(mvPool).filter(g => multiviewMembers(g).some(id => mine.has(id)));
-    mvMemo = {key, groups};
-    return groups;
-  }
-
-function mvGroupDisplay(g){
-    const members = multiviewMembers(g).map(id => {
-      const c = channelOf(id);
-      return {id, name: memberShortName(c), color: c.color || '#8b93a3'};
-    });
-    const first = (g.cells && g.cells[0]) || null;
-    let title = '';
-    if (first) {
-      const raw = itemTitle(first) || first.title || '';
-      title = stripCardCreditTitle(stripScrapTitlePrefix(raw, first)) || raw;
-    }
-    const when = first ? (whenText(first.date) + (first.time ? ' ' + String(first.time).slice(0, 5) : '')).trim() : '';
-    const key = 'mv_' + (g.cells || []).map(c => String(c && c.id || '')).sort().join('_');
-    return {
-      g,
-      key,
-      count: (g.cells || []).length,
-      url: holodexMultiviewUrl(g),
-      cells: (g.cells || []).map(c => ({thumb: thumbSrc(c)})),
-      members,
-      when,
-      title
-    };
-  }
-
 function collageFromThumbs(list){
     const cells = list.slice(0, 4).map(x =>
       `<span class="pl-cell"><img src="${esc(safeImgUrl(x && x.thumb))}" alt="" loading="lazy" decoding="async" data-fallback="${PLACEHOLDER}"></span>`);
@@ -322,13 +255,11 @@ function folderCardHtml(id, badge, title, sub, entries){
 
 const MG_SORT_KEY = 'bg_mg_sort_key';   /* date | updatedAt */
 const MG_SORT_DIR = 'bg_mg_sort_dir';   /* desc | asc */
-const MV_SORT_DIR = 'bg_mv_sort_dir';   /* desc | asc */
 
 function mgSortKey(){
     return store.getItem(MG_SORT_KEY) === 'updatedAt' ? 'updatedAt' : 'date';
   }
 function mgSortDir(){ return store.getItem(MG_SORT_DIR) === 'asc' ? 'asc' : 'desc'; }
-function mvSortDir(){ return store.getItem(MV_SORT_DIR) === 'asc' ? 'asc' : 'desc'; }
 
 const DIR_LABEL = {desc: '최신순', asc: '오래된순'};
 
@@ -362,55 +293,6 @@ function sortedMengenList(list){
     return arr;
   }
 
-function sortedMultiviewGroups(groups){
-    const dir = mvSortDir();
-    const arr = groups.slice();
-    const key = g => {
-      const c = (g && g.cells && g.cells[0]) || null;
-      return c ? `${c.date || ''} ${c.time || ''}` : '';
-    };
-    arr.sort((a, b) => {
-      const r = key(a).localeCompare(key(b)) || String(a.cells[0] && a.cells[0].id || '').localeCompare(String(b.cells[0] && b.cells[0].id || ''));
-      return dir === 'asc' ? r : -r;
-    });
-    return arr;
-  }
-
-/* ── 멀티뷰 즐겨찾기 — 보관함 링크(클립) 레코드 + 즐겨찾기 목록 그대로 사용 ── */
-function mvFavoriteOn(m){
-    const c = clipById(m.key);
-    return !!(c && Array.isArray(c.playlists) && c.playlists.includes('star'));
-  }
-
-function mvFavoriteTitle(m){
-    const names = m.members.map(x => x.name).filter(Boolean).join(' · ');
-    const t = `멀티뷰 ${m.when} · ${names}${m.title ? ' — ' + m.title : ''}`;
-    return t.length > 180 ? t.slice(0, 179) + '…' : t;
-  }
-
-function toggleMvFavorite(m){
-    if (!m || !m.url) return;
-    const key = 'c:' + m.key;
-    if (mvFavoriteOn(m)) {
-      removeFromList('star', key);
-      toast('즐겨찾기에서 뺐어요');
-      renderInbox();
-      return;
-    }
-    if (!clipById(m.key)) {
-      const now = new Date().toISOString();
-      S.clipItems.push({
-        id: m.key, url: m.url, title: mvFavoriteTitle(m),
-        addedAt: now, updatedAt: now, watched: false, starred: true, playlists: ['star']
-      });
-      saveClips();
-    } else {
-      addToList('star', key);
-    }
-    toast('즐겨찾기에 담았어요');
-    renderInbox();
-  }
-
 function replayPillHtml(b){
     return `<button type="button" class="pl-replay" data-mgreplay="${esc(b.id)}" aria-label="백업 재생" title="백업 재생">${REPLAY_SVG}재생</button>`;
   }
@@ -437,30 +319,6 @@ function backupRowHtml(b){
         `<button type="button" class="mini-act star${star ? ' on' : ''}" data-mgstar="${esc(b.id)}" aria-label="즐겨찾기 별" aria-pressed="${star ? 'true' : 'false'}" title="즐겨찾기">${STAR_SVG}</button>` +
         `<button type="button" class="mini-act bm${todo ? ' on' : ''}" data-mgtodo="${esc(b.id)}" aria-label="보관함 담기" aria-pressed="${todo ? 'true' : 'false'}" title="보관함 담기">${BM_SVG}</button>` +
         `<button type="button" class="mini-act chk${done ? ' on' : ''}" data-mgcheck="${esc(b.id)}" aria-label="시청 완료" aria-pressed="${done ? 'true' : 'false'}" title="시청 완료">${CK_SVG}</button>` +
-      `</div>` +
-    `</div>`;
-  }
-
-function mvRowHtml(m, idx){
-    const cells = m.cells.map(c =>
-      `<span class="pl-cell"><img src="${esc(safeImgUrl(c.thumb))}" alt="" loading="lazy" decoding="async" data-fallback="${PLACEHOLDER}"></span>`).join('');
-    const mems = m.members.map(x =>
-      `<span class="pl-ich"><i class="cdot" style="background:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('');
-    const star = mvFavoriteOn(m);
-    return `<div class="pl-item is-mv" data-mvrow="${idx}">` +
-      `<div class="pl-ithumb is-mv">${cells}</div>` +
-      `<div class="pl-imid">` +
-        `<div class="pl-imeta">` +
-          `<span class="pl-kind">멀티뷰</span>` +
-          (m.count ? `<span class="pl-idt tabular">${m.count}시점</span>` : '') +
-          (m.when ? `<span class="pl-idt tabular">${esc(m.when)}</span>` : '') +
-          mems +
-        `</div>` +
-        `<div class="pl-ititle">${esc(m.title)}</div>` +
-      `</div>` +
-      `<div class="pl-iacts is-mvacts">` +
-        `<button type="button" class="pl-mvstar${star ? ' on' : ''}" data-mvstar="${idx}" aria-label="즐겨찾기" aria-pressed="${star ? 'true' : 'false'}" title="${star ? '즐겨찾기 해제' : '즐겨찾기'}">${STAR_SVG}</button>` +
-        `<span class="pl-chev">${EXT_SVG}</span>` +
       `</div>` +
     `</div>`;
   }
@@ -509,15 +367,13 @@ function folderHeadHtml(title, total, controlsHtml){
     `</div>`;
   }
 
-function bindSortControls(page, onMengen){
+function bindSortControls(page){
     page.querySelectorAll('[data-mgsort]').forEach(b => {
       b.onclick = () => { store.setItem(MG_SORT_KEY, b.dataset.mgsort === 'updatedAt' ? 'updatedAt' : 'date'); renderInbox(); };
     });
     const d = $('plSortDir');
     if (d) d.onclick = () => {
-      const cur = onMengen ? mgSortDir() : mvSortDir();
-      const next = cur === 'asc' ? 'desc' : 'asc';
-      store.setItem(onMengen ? MG_SORT_DIR : MV_SORT_DIR, next);
+      store.setItem(MG_SORT_DIR, mgSortDir() === 'asc' ? 'desc' : 'asc');
       renderInbox();
     };
   }
@@ -560,51 +416,9 @@ function renderMengenFolder(page){
       (rowsHtml ? `<div class="pl-list">${rowsHtml}</div>`
         : `<div class="page-empty">${esc(active ? memberShortName(channelOf(active)) + ' 멘겐 백업이 없어요' : '백업해 둔 멘겐 방송이 없어요')}</div>`);
     bindFolderChrome(page);
-    bindSortControls(page, true);
+    bindSortControls(page);
     bindEntryRows(page);
     bindBackupRows(page);
-  }
-
-function renderMultiviewFolder(page){
-    const groups = inboxMultiviewGroups();
-    const added = folderAddedLinks(FOLDER_MULTIVIEW);
-    const counts = new Map();
-    groups.forEach(g => multiviewMembers(g).forEach(ch => counts.set(ch, (counts.get(ch) || 0) + 1)));
-    const memberIds = orderedMemberIds(Array.from(counts.keys()));
-    let active = S.inboxMember;
-    if (active && !counts.has(active)) { active = ''; S.inboxMember = ''; }
-    const shown = sortedMultiviewGroups(groups.filter(g => !active || multiviewMembers(g).includes(active)))
-      .map(mvGroupDisplay);
-    const addedShown = active ? [] : added;
-    const total = groups.length + added.length;
-    const chips = memberChipHtml('', '전체', total, '', !active) +
-      memberIds.map(id => {
-        const c = channelOf(id);
-        return memberChipHtml(id, memberShortName(c), counts.get(id) || 0, c.color, active === id);
-      }).join('');
-    const controls = sortDirHtml(mvSortDir(), 'plSortDir');
-    const rowsHtml = addedShown.map(entryHtml).join('') + shown.map(mvRowHtml).join('');
-    page.innerHTML =
-      folderHeadHtml('멀티뷰 모아보기', total, controls) +
-      `<div class="pl-filter" role="group" aria-label="멤버">${chips}</div>` +
-      (rowsHtml ? `<div class="pl-list">${rowsHtml}</div>`
-        : `<div class="page-empty">${esc(active ? memberShortName(channelOf(active)) + ' 멀티뷰 묶음이 없어요' : (mvPool ? '2~4시점으로 묶이는 합방이 없어요' : '멀티뷰 묶음을 불러오는 중…'))}</div>`);
-    bindFolderChrome(page);
-    bindSortControls(page, false);
-    bindEntryRows(page);
-    page.querySelectorAll('[data-mvrow]').forEach(row => {
-      row.onclick = () => {
-        const m = shown[Number(row.dataset.mvrow)];
-        const u = safeUrl(m && m.url);
-        if (u) window.open(u, '_blank', 'noopener');
-      };
-    });
-    page.querySelectorAll('[data-mvstar]').forEach(btn => {
-      btn.onclick = ev => {
-        ev.stopPropagation();
-        toggleMvFavorite(shown[Number(btn.dataset.mvstar)]);
-      };
-    });
   }
 
 /* ---------- inbox page ---------- */
@@ -627,37 +441,49 @@ export function renderInbox(){
     }
 
     if (S.inboxList === FOLDER_MENGEN) renderMengenFolder(page);
-    else if (S.inboxList === FOLDER_MULTIVIEW) renderMultiviewFolder(page);
     else if (S.inboxList) renderInboxList(page, S.inboxList);
     else renderInboxHome(page);
+  }
+
+function newListTileHtml(){
+    return `<button type="button" class="pl-card pl-newcard" id="plNewBtn">` +
+      `<span class="pl-collage is-new"><span class="pl-plus">${PLUS_SVG}</span></span>` +
+      `<span class="pl-card-body">` +
+        `<span class="pl-card-title">새 목록</span>` +
+        `<span class="pl-card-sub">목록 만들기</span>` +
+      `</span>` +
+    `</button>`;
+  }
+
+function listTileHtml(l){
+    const counts = playlistCounts(l.id);
+    const entries = playlistEntries(l.id);
+    return `<button type="button" class="pl-card" data-plopen="${esc(l.id)}">` +
+      `<span class="pl-collage"><span class="pl-cbadge">${LIST_SVG}</span>${collageCells(entries)}</span>` +
+      `<span class="pl-card-body">` +
+        `<span class="pl-card-title">${esc(l.name)}</span>` +
+        `<span class="pl-card-sub tabular">${esc(countText(counts))}</span>` +
+      `</span>` +
+    `</button>`;
   }
 
 function renderInboxHome(page){
     const lists = customLists();
     const backup = backupDisplayItems();
     const addedMengen = addedLinksCount(FOLDER_MENGEN);
-    const addedMv = addedLinksCount(FOLDER_MULTIVIEW);
     if (!mengenBackupReady()) {
       loadMengenBackup().then(() => { if (S.tab === 'inbox' && !S.inboxList) renderInbox(); });
     }
-    const mvGroups = inboxMultiviewGroups();
-    const mvThumbs = [];
-    for (const g of mvGroups) {
-      for (const c of (g.cells || [])) {
-        mvThumbs.push({thumb: thumbSrc(c)});
-        if (mvThumbs.length >= 4) break;
-      }
-      if (mvThumbs.length >= 4) break;
-    }
+    /* 단일 2열 그리드 — 1줄: 볼 예정 · 즐겨찾기 / 2줄~: 멘겐 백업 · 내 목록 … · 마지막 칸 + 새 목록 */
     page.innerHTML =
       `<div class="page-head"><h2>보관함</h2><span class="ph-sub tabular">${inboxTotalCount()}개</span></div>` +
-      `<div class="pl-pinned">${pinnedCardHtml('later')}${pinnedCardHtml('star')}` +
+      `<div class="pl-pinned">` +
+        pinnedCardHtml('later') +
+        pinnedCardHtml('star') +
         folderCardHtml(FOLDER_MENGEN, LOCK_SVG, '멘겐 백업', `방송 ${backup.length}` + (addedMengen ? ` · 링크 ${addedMengen}` : ''), backup) +
-        folderCardHtml(FOLDER_MULTIVIEW, MV_SVG, '멀티뷰 모아보기', `2~4시점 싱크 ${mvGroups.length}건` + (addedMv ? ` · 링크 ${addedMv}` : ''), mvThumbs) +
+        lists.map(listTileHtml).join('') +
+        newListTileHtml() +
       `</div>` +
-      `<div class="pl-sec-head"><b>내 목록</b><span class="tabular">${lists.length}</span></div>` +
-      (lists.length ? `<div class="pl-mylist">${lists.map(listRowHtml).join('')}</div>` : '') +
-      `<button type="button" class="pl-newrow" id="plNewBtn">${PLUS_SVG}<span>새 목록 만들기</span></button>` +
       (S.inboxLoading ? `<p class="cf-hint pl-loading">방송 정보를 불러오는 중…</p>` : '');
 
     page.querySelectorAll('[data-plopen]').forEach(b => {
@@ -887,7 +713,7 @@ export function openAddLinkSheet(opts){
     let seq = 0;
 
     const chipsHtml = () => {
-      const ids = ['later', 'star', FOLDER_MENGEN, FOLDER_MULTIVIEW].concat(customLists().map(l => l.id));
+      const ids = ['later', 'star', FOLDER_MENGEN].concat(customLists().map(l => l.id));
       return ids.map(id =>
           `<button type="button" class="pl-dchip${sel.has(id) ? ' on' : ''}" data-plchip="${esc(id)}" aria-pressed="${sel.has(id) ? 'true' : 'false'}">${esc(playlistName(id))}</button>`
         ).join('') +
@@ -1135,7 +961,7 @@ export function openClipSheet(clip){
     let busy = false;
 
     const listChipHtml = () => {
-      const ids = ['later', 'star', FOLDER_MENGEN, FOLDER_MULTIVIEW].concat(customLists().map(l => l.id)).filter(playlistExists);
+      const ids = ['later', 'star', FOLDER_MENGEN].concat(customLists().map(l => l.id)).filter(playlistExists);
       if (!ids.length) return '';
       return `<div class="form-group"><label>담긴 목록</label><div class="pl-chips" id="cfLists">` +
         ids.map(id => `<button type="button" class="pl-dchip${inLists.has(id) ? ' on' : ''}" data-cflist="${esc(id)}" aria-pressed="${inLists.has(id) ? 'true' : 'false'}">${esc(playlistName(id))}</button>`).join('') +
