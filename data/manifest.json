@@ -1,7 +1,7 @@
 {
- "updated": "2027-01-02T20:20:33+09:00",
- "generated": "2027-01-02T20:20:33+09:00",
- "total": 23633,
+ "updated": "2027-01-02T20:50:32+09:00",
+ "generated": "2027-01-02T20:50:32+09:00",
+ "total": 23635,
  "channels": {
   "mana": {
    "name": "히바치 마나",
@@ -141,11 +141,11 @@
   },
   "nagaokei": {
    "name": "나가오 케이",
-   "count": 34
+   "count": 35
   },
   "genzukitojiro": {
    "name": "겐즈키 토지로",
-   "count": 34
+   "count": 35
   },
   "kagamihayato": {
    "name": "카가미 하야토",
