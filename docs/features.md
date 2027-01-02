@@ -787,3 +787,10 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **FAC2RS 단일 멤버 표시 (`src/core/fac2rs.js` `fac2rsSoloMember`)** — 팍투르즈 항목에서 멤버가 정확히 한 명만 확인되면 `FAC2RS` 채널 이름 대신 그 멤버의 공식 색 뱃지만 쓴다(방송 카드·달력 일별 카드·상세 헤더). 01/09 H조 팍투르즈 = **로뷔스트(파랑 #AED8F9)**, 01/09 G조 = **뤼에르(핑크 #FFBDC2)**, 01/06 신인 인랑은 뤼에르·로뷔스트 둘 다 참가라 `FAC2RS` 유지(실제 방송 항목이 이미 잡혀 일정은 그 방송에 합쳐져 보인다).
 - **테스트** — `scripts/test-multiview.mjs` 48→84건(비생방송·MV·커버·쇼츠·짧은 영상·솔로 제외, 시간만 겹친 무관 방송 제외 회귀, 4시점 에페さい·GTA 3시점·프리셋 밖 게스트·전체 카탈로그 로더), `scripts/test-fac2rs.mjs` 38→53건(단일 멤버 뱃지·마작배 일정 분리·01/06 둘 다), `scripts/test-inbox-playlist.mjs` 37→50건(링크 전용 기본 목록), `scripts/test-mengen-backup.mjs` 10→13건·`scripts/test_rebuild_mengen_backup.py` updatedAt, `reset` 등 기존 전체 통과(로컬 `test-search.mjs` 한자 곡명 인덱스 2건은 기존 실패). 실배포 Playwright(390×844)로 보관함·멘겐 정렬/상세/재생/3버튼·멀티뷰 별·즐겨찾기·링크 담기·마작배 일정 표시를 검수.
 - **버전** — `v2.3.16`.
+
+## 채널 편집 시트 유닛 배지 중복 수정 (v2.3.17)
+
+- **원인 (`src/features/channels.js` `unitTagHtml`)** — 그룹 문자열(`c.group`)을 구분자로 쪼개지 않고 통째로 배지 토큰에 넣어(`if (c.group) push(c.group)`), 이어 `unitTokensOf(c)` 가 같은 그룹에서 뽑아낸 유닛 토큰까지 다시 넣었다. `normKey` 중복 제거는 `ATELIER FLOS · Speciale`(→ `atelierflosspeciale`)와 `Speciale`(→ `speciale`)을 다른 문자열로 봐서 통과 — 渚トラウト 채널에 `ATELIER FLOS · Speciale` 배지와 `Speciale` 배지가 나란히 표시됐다.
+- **수정** — `c.group` 을 `unitTokensOf`·그룹 편집 UI 와 같은 구분자(`· ・ | ,`)로 쪼개 토큰별로 넣는다(`ATELIER FLOS`, `Speciale` 각 1번). 매칭되는 유닛은 기존처럼 링크 버튼, 아니면 이름표 span. `normKey` 중복 제거·`nijisanji-livers.json` 사전은 그대로.
+- **테스트** — `scripts/test-channel-unit-tags.mjs` 23건 신규(제보 재현 `ATELIER FLOS · Speciale` → 각 1번·통문자열 없음, 구분자 5종 변형, 단일 유닛 `RhyZyGy` 1개, 두 유닛 나열, 매칭 없는 공백 포함 이름 통째로, 반복 토큰 1번, 그룹 없는 하루 기본 유닛 `ROF-MAO`·`VΔLZ`, 유닛 채널 자기 배지 없음). `npm run lint`·`npm run build` 통과, `test-channel-canon.mjs` 등 기존 테스트 통과(`test-search.mjs` 한자 곡명 인덱스 2건은 기존 실패).
+- **버전** — `v2.3.17`.

@@ -499,7 +499,7 @@ export function setSec(key, title, sub, body, open){
       `<div class="ss-body">${body}</div></details>`;
   }
 
-function unitTagHtml(id){
+export function unitTagHtml(id){
     const c = S.chMap[id] || S.channels.find(x => x.id === id);
     if (!c) return '';
     const toks = [];
@@ -508,7 +508,7 @@ function unitTagHtml(id){
       if (!k || toks.some(x => normKey(x) === k)) return;
       toks.push(t);
     };
-    if (c.group) push(c.group);
+    if (c.group) String(c.group).split(/\s*[·・|,]\s*/).map(s => s.trim()).filter(Boolean).forEach(push);
     unitTokensOf(c).forEach(push);
     const seen = new Set();
     const out = [];
