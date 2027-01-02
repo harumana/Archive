@@ -220,9 +220,11 @@ const meiG = MV.multiviewGroup(byId('ENj9s93VHnc'), POOL);
 ok(!!meiG && meiG.cells.map(c => c.id).join(',') === 'ENj9s93VHnc,oX0ngGVY_wU,tvgrwem5hvY,0PiLvMfeTRs', '迷宮校舎 4시점(VOLTACTION) 유지·확장', meiG && meiG.cells.map(c => c.id).join(','));
 const splG = MV.multiviewGroup(byId('oYiDdNm2ibw'), POOL);
 ok(!!splG && splG.cells.length === 4 && splG.cells.some(c => c.id === 'amR-zXbpnKQ') && splG.cells.some(c => c.id === 'j6HbkMi0cpg') && splG.cells.some(c => c.id === 'SkZbYKBHhHg'), 'Splatoon3(ヴォルタ) 4시점 유지·확장', splG && splG.cells.map(c => c.id).join(','));
+/* v2.4.7: にじエペさい2026 본선 4시점은 네 팀(セラフ·風楽奏斗·葛葉·叶)이 달라 한 묶음이 아니다 */
 const epG = MV.multiviewGroup(byId('Fct_LKOhUdU'), POOL);
-ok(!!epG && epG.cells.length === 4 && ['Fct_LKOhUdU', 'UQZouTH1qpg', 'iBU7cK-AE5k', 'NM-MjIpA1eE'].every(id => epG.cells.some(c => c.id === id)),
-  'にじエペさい2026 4시점 전부 묶임', epG && epG.cells.map(c => c.id).join(','));
+ok(epG === null, 'v2.4.7 にじエペさい2026 4시점(네 팀)은 묶지 않음', epG && epG.cells.map(c => c.id).join(','));
+ok(MV.multiviewGroup(byId('UQZouTH1qpg'), POOL) === null && MV.multiviewGroup(byId('iBU7cK-AE5k'), POOL) === null && MV.multiviewGroup(byId('NM-MjIpA1eE'), POOL) === null,
+  'v2.4.7 にじエペさい2026 다른 팀 시점 전부 묶음 없음');
 const oniG = MV.multiviewGroup(byId('AZYURNlGjdA'), POOL);
 ok(!!oniG && oniG.cells.length === 2 && oniG.cells.some(c => c.id === 'aiXq6mMHbmU' && c.ch === 'nagisatrout'),
   '프리셋 밖 채널(渚トラウト)도 전체 색인에서 함께 묶임', oniG && oniG.cells.map(c => c.id + ':' + c.ch).join(','));
@@ -254,6 +256,71 @@ ok(MV.multiviewEligible(mkMv('FFFFFFFFFFF', 'ラーメンマスターとして�
 ok(MV.multiviewEligible(byId('TcZaRt6gDKc')) === true, 'v2.4.4 실제 라멘 게임(メンマが美味しい) 후보 유지');
 const ramenG = MV.multiviewGroup(byId('TcZaRt6gDKc'), POOL);
 ok(!!ramenG && ramenG.cells.length === 2 && ramenG.cells.some(c => c.id === 'HyXIsTH102k'), 'v2.4.4 타이가×야마다 라멘 게임 2시점 묶음 유지', ramenG && ramenG.cells.map(c => c.id).join(','));
+
+/* ── 14-c) v2.4.7: 팀 태그 불일치 가드 · 전수 오탐 분리 · 04.04 好きだ！ルイス 3시점 ── */
+/* (1) 합성 — `#○○WIN` 팀 태그가 다르면 같은 해시태그·같은 세션이어도 절대 안 잇는다 */
+const mkTeamItem = (id, ch, title, time, dur) => ({id, ch, date: '2026-06-01', time, duration: dur, title, status: 'raw', ytType: 'live'});
+const tA = mkTeamItem('TeamAAAAAA1', 'kanato', '【#にじイカ祭り2026】本番！ #わんおぺWIN', '15:00', '1:30:00');
+const tB = mkTeamItem('TeamBBBBBB2', 'kanae', '【#にじイカ祭り2026】本番！ D4P4WIN', '15:02', '1:31:00');
+const tC = mkTeamItem('TeamCCCCCC3', 'seraph', '【#にじイカ祭り2026】本番！ #わんおぺWIN', '15:03', '1:29:00');
+ok(MV.teamTagKeysOf(tA).includes('わんおぺ') && MV.teamTagKeysOf(tB).includes('d4p4'), 'v2.4.7 제목의 #○○WIN·○○WIN 팀 태그 추출', [MV.teamTagKeysOf(tA), MV.teamTagKeysOf(tB)]);
+ok(MV.teamTagConflict(tA, tB) === true, 'v2.4.7 서로 다른 #○○WIN 팀 태그 → 충돌');
+ok(MV.teamTagConflict(tA, tC) === false, 'v2.4.7 같은 #○○WIN 팀 태그 → 충돌 아님');
+const teamG1 = MV.multiviewGroup(tA, [tA, tB, tC]);
+ok(!!teamG1 && teamG1.cells.map(c => c.id).sort().join(',') === 'TeamAAAAAA1,TeamCCCCCC3', 'v2.4.7 다른 #○○WIN 팀 분리 — 같은 팀 2시점만 묶임', teamG1 && teamG1.cells.map(c => c.id).join(','));
+ok(MV.multiviewGroup(tB, [tA, tB, tC]) === null, 'v2.4.7 다른 #○○WIN 팀 단독 시점은 묶음 없음');
+/* カニハンWIN → 제목의 「カニハンコ」 를 같은 팀으로 읽는다(세라프) */
+const tKan1 = mkTeamItem('Kanihanko01', 'seraph', '【#にじイカ祭り2025】今年はカニハンコで優勝らしいですよ', '15:44', '1:42:00');
+const tKan2 = mkTeamItem('Kanihanko02', 'mana', '【スプラ】#カニハンWIN #にじイカ祭り2025', '15:45', '1:50:00');
+const tKiru = mkTeamItem('Kirunipa001', 'sakakiness', '【#にじイカ祭り2025】#きるにぱ5WIN 大会DAY2', '15:47', '1:28:00');
+ok(MV.teamTagConflict(tKan1, tKiru, ['カニハン', 'きるにぱ5']) === true, 'v2.4.7 제목의 カニハンコ 로 カニハン팀 추정 → きるにぱ5와 충돌');
+const kanG = MV.multiviewGroup(tKan1, [tKan1, tKan2, tKiru]);
+ok(!!kanG && kanG.cells.map(c => c.id).join(',') === 'Kanihanko01,Kanihanko02', 'v2.4.7 #カニハンWIN 팀(セラフ+マナ) 유지 · #きるにぱ5WIN 제외', kanG && kanG.cells.map(c => c.id).join(','));
+/* (2) 실데이터 — 2025-12-14 / 12-13 にじイカ祭り2025: セラフ+マナ 2시점만, ネス·ハル 제외 */
+const ika14A = MV.multiviewGroup(byId('PkM5dGARr5w'), POOL);
+ok(!!ika14A && ika14A.cells.map(c => c.id).join(',') === 'PkM5dGARr5w,CUXivQ0OoLs', 'v2.4.7 12.14 Splatoon3 = 세라프 + 마나 2시점', ika14A && ika14A.cells.map(c => c.id).join(','));
+ok(MV.multiviewGroup(byId('CUXivQ0OoLs'), POOL).cells.map(c => c.id).join(',') === 'PkM5dGARr5w,CUXivQ0OoLs', 'v2.4.7 12.14 마나 앵커도 같은 2시점');
+ok(MV.multiviewGroup(byId('UcQ8uDXqftc'), POOL) === null, 'v2.4.7 12.14 네스(다른 팀 #きるにぱ5WIN) 제외');
+const ika13A = MV.multiviewGroup(byId('fTb5qs1N36Y'), POOL);
+ok(!!ika13A && ika13A.cells.map(c => c.id).join(',') === 'fTb5qs1N36Y,KEtnGVBgSwo', 'v2.4.7 12.13 DAY1 = 세라프 + 마나 2시점', ika13A && ika13A.cells.map(c => c.id).join(','));
+ok(MV.multiviewGroup(byId('lFEMJbQal4A'), POOL) === null && MV.multiviewGroup(byId('TloK5Y1HumA'), POOL) === null, 'v2.4.7 12.13 네스·하루(다른 팀) 제외');
+/* (3) 실데이터 — 블록으로 분리한 다른 팀 오탐 전부 0건 + 남는 같은 팀 묶음 */
+for (const [id, label] of [
+  ['9tdxXnNY-i0', '26.11.07 にじイカ祭り2026 ネス'], ['5_HW6rUxhaA', '26.11.07 にじイカ祭り2026 山田'],
+  ['RvZu4n9CML0', '26.11.07 にじイカ祭り2026 タイガ'], ['2HBuPEy-cvs', '26.11.07 にじイカ祭り2026 セラフ'],
+  ['gFI1Bb44M3g', '26.10.25 #にじEX_OW 奏斗'], ['nX3buhb--II', '26.10.25 #にじEX_OW 叶'],
+  ['DlnLG3f8tms', '26.08.21 サカフェス れお'],
+  ['3GoCB_mRYfQ', '26.05.30 パブジ れお'], ['wvbPH3zpD-E', '26.05.30 パブジ 奏斗'], ['1J_9-rpdPzw', '26.05.30 パブジ 葛葉'],
+  ['vTMQGNlFZkQ', '26.04.02 マリカ杯 연습 れお'], ['D-qOl9eZkjA', '26.04.02 マリカ杯 연습 ゆの'],
+  ['Fct_LKOhUdU', '26.03.14 エペさい セラフ'], ['UQZouTH1qpg', '26.03.14 エペさい 奏斗'], ['iBU7cK-AE5k', '26.03.14 エペさい 葛葉'], ['NM-MjIpA1eE', '26.03.14 エペさい 叶'],
+  ['HKTMUj9x1XY', '26.03.13 エペさい 奏斗'], ['QmE0CtV6QXg', '26.03.13 エペさい セラフ'],
+  ['CT_FSCpm83Y', '25.12.27 ロクフリ セラフ'], ['uPKVpkJF0fc', '25.12.27 ロクフリ 奏斗'], ['6A_K1wBrKVA', '25.12.27 ロクフリ ネス'],
+  ['Q0buRt_okPs', '25.12.21 KZHCUP 奏斗'], ['HBXSw3P3meM', '25.12.21 KZHCUP 叶'],
+  ['DSxiM-ybQ48', '25.05.22 占領戦 奏斗'], ['YUhP9n4MYeA', '25.05.22 占領戦 セラフ'],
+  ['KOk7sUNb9Nk', '25.05.21 占領戦 奏斗'], ['KsRfd73u4Co', '25.05.21 占領戦 ネス'],
+  ['_XMsdKsfqGA', '25.05.20 占領戦 ネス'], ['KGK_FnyozZs', '25.05.20 占領戦 セラフ'], ['DoSBpEoFVfU', '25.05.20 占領戦 奏斗'],
+  ['Z8NsLn7UEpw', '25.04.08 ARK 奏斗'], ['7QY_FhmntQw', '25.04.08 ARK はる'],
+  ['66xuBmu7LtA', '24.11.24 イカ祭り 奏斗'], ['oZRv5m2bAoQ', '24.11.24 イカ祭り はる'],
+  ['o0_JEFWBCk4', '24.11.22 イカ祭り セラフ'], ['m-5C7ErPHGc', '24.11.22 イカ祭り はる'],
+  ['jLi922y4-PU', '24.11.19 イカ祭り はる'], ['uu6T0Z4JzvY', '24.11.19 イカ祭り ネス'],
+  ['IfZceMr6GtQ', '24.01.12 エペさい 奏斗'], ['4zId4trsODw', '24.01.12 エペさい マナ'], ['C7awy9hBZmY', '24.01.12 エペさい セラフ'], ['rLiZ6NAf8dY', '24.01.12 エペさい 叶'],
+  ['pzTtoH5pcpk', '22.10.16 スプラ祭り はる'], ['bKUH09PMUAE', '22.10.16 スプラ祭り 奏斗'],
+  ['GNMVDa2WJ9E', '22.04.17 V最協S4 はる'], ['xdb9ON0BDF0', '22.04.17 V最協S4 叶'],
+]) ok(MV.multiviewGroup(byId(id), POOL) === null, `v2.4.7 다른 팀 오탐 분리 — ${label}`, byId(id) && MV.multiviewGroup(byId(id), POOL) && MV.multiviewGroup(byId(id), POOL).cells.map(c => c.ch).join(','));
+const sakafesG = MV.multiviewGroup(byId('zGn-XmBni5s'), POOL);
+ok(!!sakafesG && sakafesG.cells.map(c => c.id).join(',') === 'vhQxhg9HDac,zGn-XmBni5s', 'v2.4.7 26.08.21 サカフェス = いすみ+ゆの 2시점(れお 제외)', sakafesG && sakafesG.cells.map(c => c.id).join(','));
+const seichiG = MV.multiviewGroup(byId('d8ayq_PCFxE'), POOL);
+ok(!!seichiG && seichiG.cells.map(c => c.id).join(',') === 'd8ayq_PCFxE,wcDKYfzzu-c', 'v2.4.7 25.05.21 占領戦 = 叶+세라프(西팀) 2시점', seichiG && seichiG.cells.map(c => c.id).join(','));
+/* (4) 2026-04-04 好きだ！ルイス — 18:04 敗者復活 3시점(カナト·ルイス·ユノ) / 14:49 予選 4시점(차이카·루이스·유노·카나토) */
+const louisG = MV.multiviewGroup(byId('7zzKjKXIoeE'), POOL);
+ok(!!louisG && louisG.cells.map(c => c.id).join(',') === '7zzKjKXIoeE,VEYuBIgcgMI,Zxs88TzdfDg', 'v2.4.7 26.04.04 18:04 好きだ！ルイス = 카나토+루이스+유노 3시점', louisG && louisG.cells.map(c => c.id).join(','));
+ok(!!louisG && louisG.cells.map(c => c.ch).join(',') === 'kanato,luis_cammy,yuno', 'v2.4.7 04.04 18:04 시점별 ch(루이스 캐미 승격)', louisG && louisG.cells.map(c => c.ch).join(','));
+ok(!!louisG && louisG.t === 1775293449 && louisG.exact === true, 'v2.4.7 04.04 18:04 ?t= = 가장 이른 실측 시작(카나토 18:04:09)', louisG && louisG.t);
+const louisYosen = MV.multiviewGroup(byId('hgCAwkyhiXI'), POOL);
+ok(!!louisYosen && louisYosen.cells.map(c => c.id).join(',') === 'nMlBSKvT238,5Q-ngKmxyvs,Yd7Hn6q0gyQ,hgCAwkyhiXI', 'v2.4.7 26.04.04 14:49 予選 好きだ！ルイス = 차이카+루이스+유노+카나토 4시점', louisYosen && louisYosen.cells.map(c => c.id).join(','));
+const louisCh = MV.multiviewMembers(louisG).map(id => MV.multiviewExtraChannel(id));
+ok(MV.multiviewExtraChannel('luis_cammy').mvShort === '루이스' && MV.multiviewExtraChannel('hanabatake_chaika').mvShort === '차이카', 'v2.4.7 루이스·차이카 짧은 표시 이름', [MV.multiviewExtraChannel('luis_cammy'), MV.multiviewExtraChannel('hanabatake_chaika')]);
+ok(MV.multiviewGroup(byId('7zzKjKXIoeE'), POOL).cells.length === 3 && MV.participantEstimate(MV.multiviewGroup(byId('7zzKjKXIoeE'), POOL).cells) <= 4, 'v2.4.7 04.04 18:04 3시점 · 참여 인원 상한 4 이내');
 
 /* ── 15) v2.3.16: 전체 채널·게스트 색인 로더 ── */
 S.manifest = readJSON('data/manifest.json');

@@ -729,6 +729,71 @@ class HelperTest(unittest.TestCase):
         self.assertIsNone(m.record_from_holodex(_hx_row('VIDEO000007', 'YT_ALPHA', 'A', 'x', '2027-01-01T04:00:00Z', 3600, typ='clip'), livers, presets))
 
 
+# ── 8-b) v2.4.7 팀 태그 불일치 가드 ─────────────────────────────────────
+class TeamTagGuardTest(unittest.TestCase):
+    def setUp(self):
+        self.livers = livers_runtime()
+
+    def test_team_tag_keys(self):
+        self.assertIn('わんおぺ', m.team_tag_keys('【 #にじEX_OW 】 本番 #わんおぺWIN'))
+        self.assertIn('d4p4', m.team_tag_keys('いよいよ本番！一矢報いる D4P4WIN  | #にじEX_OW'))
+        self.assertIn('カニハン', m.team_tag_keys('【スプラ】 #カニハンWIN #にじイカ祭り2025'))
+        self.assertIn('きるにぱ5', m.team_tag_keys('【#にじイカ祭り2025】#きるにぱ5WIN 大会DAY2'))
+        self.assertIn('さんばが', m.team_tag_keys('【 APEX 】V最協本番、勝つ #さんばがWIN'))
+        self.assertIn('かぷちーの', m.team_tag_keys('【 #V最協S4 】V最協本番！かぷちーのWIN！'))
+        # 일반 단어(チーム練習) · 상대 팀(vsチーム7)은 팀 태그가 아니다
+        self.assertNotIn('練習', m.team_tag_keys('【雀魂】チーム練習！～イエロートパーズ🎻～'))
+        self.assertEqual(m.team_tag_keys('【スト6】vsチーム7, 8 それまでランクやら'), set())
+
+    def test_different_win_tags_never_link(self):
+        # 서로 언급(강한 신호)이 있어도 서로 다른 #○○WIN 팀이면 절대 잇지 않는다
+        a = rec(self.livers, 'AAAAAAAAAAA', 'zeta', '【#にじイカ祭り2025】#カニハンWIN 決勝', T0, mentions={'YT_ETA'})
+        b = rec(self.livers, 'BBBBBBBBBBB', 'eta', '【#にじイカ祭り2025】#きるにぱ5WIN 決勝', T0 + 30, mentions={'YT_ZETA'})
+        self.assertTrue(m.team_tag_conflict(a, b))
+        self.assertIsNone(m.match_pair(a, b, self.livers))
+
+    def test_same_win_tag_kept(self):
+        a = rec(self.livers, 'AAAAAAAAAAA', 'zeta', '【#にじイカ祭り2025】#カニハンWIN 決勝', T0, mentions={'YT_ETA'})
+        b = rec(self.livers, 'BBBBBBBBBBB', 'eta', '【#にじイカ祭り2025】#カニハンWIN 決勝', T0 + 30, mentions={'YT_ZETA'})
+        self.assertFalse(m.team_tag_conflict(a, b))
+        self.assertIsNotNone(m.match_pair(a, b, self.livers))
+
+    def test_team_name_in_title_makes_same_team(self):
+        # セラフ(「カニハンコ」) = マナ(#カニハンWIN) 같은 팀 · ネス(#きるにぱ5WIN)는 다른 팀
+        a = rec(self.livers, 'AAAAAAAAAAA', 'zeta', '【#にじイカ祭り2025】今年はカニハンコで優勝らしいですよ 黒川イータと', T0)
+        b = rec(self.livers, 'BBBBBBBBBBB', 'eta', '【#にじイカ祭り2025】#カニハンWIN 決勝 白鳥ゼータと一条ライと', T0 + 65, dur=3600, topic='splatoon3')
+        c = rec(self.livers, 'CCCCCCCCCCC', 'lam', '【#にじイカ祭り2025】#きるにぱ5WIN 大会DAY2 黒川イータと', T0 + 180, dur=3600, topic='splatoon3')
+        # b-c 는 해시태그·상호 언급이 같아 원래라면 이어지지만 팀 태그 충돌로 끊긴다
+        b_notag = dict(b); b_notag['team_tags'] = set()
+        c_notag = dict(c); c_notag['team_tags'] = set()
+        self.assertIsNotNone(m.match_pair(b_notag, c_notag, self.livers))
+        self.assertIsNone(m.match_pair(b, c, self.livers))
+        comps, _ = m.connected_components({'AAAAAAAAAAA': a, 'BBBBBBBBBBB': b, 'CCCCCCCCCCC': c}, self.livers)
+        groups = sorted(sorted(r['id'] for r in comp) for comp in comps)
+        self.assertEqual(groups, [['AAAAAAAAAAA', 'BBBBBBBBBBB'], ['CCCCCCCCCCC']])
+
+    def test_real_20251214_splatoon_seraph_mana_only(self):
+        """실제 제목으로 12.14 にじイカ祭り2025 — セラフ+マナ만 한 팀, ネス(#きるにぱ5WIN)는 다른 팀."""
+        livers = m.load_livers()
+        yt = {'seraph': 'UC5dJFf4m-mEcoyJRfhBljoA', 'mana': 'UCqXxS-9x9Ha_UiH6hG4kh5Q', 'sakakiness': 'UCyXBNgCulibV9pRm3ZKpmoQ'}
+        # Holodex mentions(실측) — セラフ↔マナ 서로 언급(같은 팀), ネス는 다른 팀원만 언급
+        rows = [
+            ('PkM5dGARr5w', 'seraph', 1765694658, 6176, '【#にじイカ祭り2025】今年はカニハンコで優勝らしいですよ【セラフ・ダズルガーデン/にじさんじ】', {'UCqXxS-9x9Ha_UiH6hG4kh5Q'}),
+            ('CUXivQ0OoLs', 'mana', 1765694723, 6603, '【スプラトゥーン3】決勝トーナメント！絶対優勝！ #カニハンWIN #にじイカ祭り2025　【にじさんじ / 緋八マナ】', {'UC5dJFf4m-mEcoyJRfhBljoA'}),
+            ('UcQ8uDXqftc', 'sakakiness', 1765694854, 5338, '【#にじイカ祭り2025】#きるにぱ5WIN 大会DAY2 最後ににぱするのは俺たちだ！【榊ネス/にじさんじ】', {'UCother0001'}),
+        ]
+        recs = {vid: m.make_record(vid, title, yt[key], key, key, sec, dur, livers, mentions=men, topic='Splatoon') for vid, key, sec, dur, title, men in rows}
+        bases = sorted({k for r in recs.values() for k in r['team_tags']})
+        self.assertIn('カニハン', bases)
+        self.assertIn('きるにぱ5', bases)
+        self.assertFalse(m.team_tag_conflict(recs['PkM5dGARr5w'], recs['CUXivQ0OoLs'], bases))
+        self.assertTrue(m.team_tag_conflict(recs['PkM5dGARr5w'], recs['UcQ8uDXqftc'], bases))
+        self.assertTrue(m.team_tag_conflict(recs['CUXivQ0OoLs'], recs['UcQ8uDXqftc'], bases))
+        comps, _ = m.connected_components(recs, livers)
+        groups = sorted(sorted(r['id'] for r in comp) for comp in comps)
+        self.assertEqual(groups, [['CUXivQ0OoLs', 'PkM5dGARr5w'], ['UcQ8uDXqftc']])
+
+
 # ── 9) 실데이터 — 실측 보강 보존 + 2027-01-01 볼택션 4시점 ────────────────
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -741,14 +806,64 @@ class RealDataTest(unittest.TestCase):
 
     def test_manual_24_preserved(self):
         manual = [g for g in self.extra['groups'] if not g.get('auto')]
-        self.assertEqual(len(manual), 24)
-        self.assertEqual(sum(1 for g in manual if len(g['videos']) == 4), 16)
-        self.assertEqual(sum(1 for g in manual if len(g['videos']) == 3), 8)
+        # v2.4.3 실측 24묶음 + v2.4.7 2026-04-04 好きだ！ルイス 검증 2묶음 = 26
+        self.assertEqual(len(manual), 26)
+        self.assertEqual([g['id'] for g in manual[:24] if g['id'] in ('mv-2026-11-28-phasmophobia', 'mv-2026-12-25-phasmophobia', 'mv-2026-12-03-splatoon3-volta', 'mv-2020-05-09-apex-3in')],
+                         ['mv-2026-11-28-phasmophobia', 'mv-2026-12-25-phasmophobia', 'mv-2026-12-03-splatoon3-volta', 'mv-2020-05-09-apex-3in'])
+        self.assertEqual(sum(1 for g in manual if len(g['videos']) == 4), 17)
+        self.assertEqual(sum(1 for g in manual if len(g['videos']) == 3), 9)
         self.assertEqual(manual[0]['id'], 'mv-2026-11-28-phasmophobia')
         self.assertEqual(manual[1]['id'], 'mv-2026-12-25-phasmophobia')
         self.assertEqual(manual[1]['videos'], ['_lWfZdrDgJ8', 'MdwJn-TKUBQ', 'Z9Warcmb3lo', 'FTk0jFUwbME'])
-        self.assertEqual(len([it for it in self.extra['items'] if not it.get('auto')]), 40)
+        self.assertEqual(len([it for it in self.extra['items'] if not it.get('auto')]), 43)
         self.assertEqual(self.extra['starts']['_lWfZdrDgJ8'], 1798196487)
+
+    def test_20260404_louis_team_groups(self):
+        """v2.4.7: 2026-04-04 好きだ！ルイス — 18:04 敗者復活 3시점(루이스 캐미 보강) · 14:49 予選 4시점."""
+        g3 = next((g for g in self.extra['groups'] if g['id'] == 'mv-2026-04-04-marioka-louis'), None)
+        self.assertIsNotNone(g3)
+        self.assertEqual(g3['videos'], ['7zzKjKXIoeE', 'VEYuBIgcgMI', 'Zxs88TzdfDg'])
+        g4 = next((g for g in self.extra['groups'] if g['id'] == 'mv-2026-04-04-marioka-yosen'), None)
+        self.assertIsNotNone(g4)
+        self.assertEqual(g4['videos'], ['nMlBSKvT238', '5Q-ngKmxyvs', 'Yd7Hn6q0gyQ', 'hgCAwkyhiXI'])
+        self.assertEqual([self.extra['starts'][v] for v in g3['videos']], [1775293449, 1775293633, 1775293801])
+        self.assertEqual([self.extra['starts'][v] for v in g4['videos']], [1775281743, 1775281749, 1775281826, 1775281865])
+        items = {it['id']: it for it in self.extra['items']}
+        for vid, ch, sec, dur in [('VEYuBIgcgMI', 'luis_cammy', 1775293633, 5001),
+                                  ('5Q-ngKmxyvs', 'luis_cammy', 1775281749, 6437),
+                                  ('nMlBSKvT238', 'hanabatake_chaika', 1775281743, 16863)]:
+            self.assertIn(vid, items)
+            self.assertEqual(items[vid]['ch'], ch)
+            self.assertEqual(items[vid]['actualStartSec'], sec)
+            self.assertEqual(items[vid]['durationSec'], dur)
+            self.assertNotEqual(items[vid]['ch'], 'collab')
+        self.assertEqual(self.extra['channels']['luis_cammy'], {'name': '루이스', 'ja': 'ルイス・キャミー'})
+        self.assertEqual(self.extra['channels']['hanabatake_chaika'], {'name': '차이카', 'ja': '花畑チャイカ'})
+
+    def test_team_blocks_partition_other_teams(self):
+        """v2.4.7: 검증된 팀 불일치 block 22개 — 다른 팀 시점은 같은 block의 다른 팀에 있다."""
+        blocks = self.extra.get('blocks') or []
+        self.assertEqual(len(blocks), 22)
+        self.assertTrue(all(len(b.get('teams') or []) >= 2 for b in blocks))
+        for b in blocks:
+            flat = [v for t in b['teams'] for v in t]
+            self.assertEqual(len(flat), len(set(flat)), b['id'])
+        def team_of(gid, vid):
+            b = next(x for x in blocks if x['id'] == gid)
+            for i, t in enumerate(b['teams']):
+                if vid in t:
+                    return i
+            return None
+        # 12.14: 세라프+마나 한 팀 · 네스 다른 팀
+        self.assertEqual(team_of('blk-2025-12-14-ikamatsuri2025', 'PkM5dGARr5w'), team_of('blk-2025-12-14-ikamatsuri2025', 'CUXivQ0OoLs'))
+        self.assertNotEqual(team_of('blk-2025-12-14-ikamatsuri2025', 'PkM5dGARr5w'), team_of('blk-2025-12-14-ikamatsuri2025', 'UcQ8uDXqftc'))
+        # 12.13: 세라프+마나 · 네스 · 하루 세 팀
+        t13 = [team_of('blk-2025-12-13-ikamatsuri2025', v) for v in ('fTb5qs1N36Y', 'KEtnGVBgSwo', 'lFEMJbQal4A', 'TloK5Y1HumA')]
+        self.assertEqual(t13[0], t13[1])
+        self.assertEqual(len({t13[1], t13[2], t13[3]}), 3)
+        # 이미 검증된 보강 묶음(multiview-extra groups)의 영상은 block 에 넣지 않는다
+        grouped = {v for g in self.extra['groups'] for v in g['videos']}
+        self.assertFalse(any(v in grouped for b in blocks for t in b['teams'] for v in t))
 
     def test_volta_20270101_4views(self):
         g = next((x for x in self.extra['groups'] if x['id'] == 'mv-2027-01-01-minecraft'), None)
@@ -847,7 +962,7 @@ class RealDataTest(unittest.TestCase):
         self.assertEqual(g['videos'], ['jCdR_uXwcDI', 'J2meC1Im6Ok', 'DFcE6bHZNwg', 'dgEkOz4nw_Q'])
         self.assertEqual([doc['starts'][v] for v in g['videos']], [1798776180, 1798776223, 1798776228, 1798776301])
         self.assertEqual(sorted(it['id'] for it in doc['items'] if it.get('auto')), sorted(auto_starts))
-        self.assertEqual(len([x for x in doc['groups'] if not x.get('auto')]), 24)
+        self.assertEqual(len([x for x in doc['groups'] if not x.get('auto')]), 26)
         self.assertTrue(auto_item_ids)  # 픽스처 sanity
         self.assertTrue(see['hx'])
 

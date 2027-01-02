@@ -69,7 +69,7 @@ function secToDuration(sec){
 }
 
 function emptyMultiviewExtra(){
-  return {starts: {}, channels: new Map(), items: [], itemById: new Map(), groups: [], groupById: new Map(), byVideo: new Map()};
+  return {starts: {}, channels: new Map(), items: [], itemById: new Map(), groups: [], groupById: new Map(), byVideo: new Map(), blocks: []};
 }
 
 function normalizeMultiviewExtra(doc){
@@ -106,7 +106,27 @@ function normalizeMultiviewExtra(doc){
     ex.groupById.set(g.id, g);
     videos.forEach(id => { if (!ex.byVideo.has(id)) ex.byVideo.set(id, g.id); });
   });
+  /* 팀 불일치 차단 목록 (v2.4.7) — teams 안의 같은 배열끼리만 같은 팀이다. 다른 배열의 영상끼리는
+     자동 묶음에서 절대 잇지 않는다(검증된 다른 팀·다른 조: 다인원 대회 오탐 0건). */
+  (Array.isArray(doc.blocks) ? doc.blocks : []).forEach(raw => {
+    if (!raw || !Array.isArray(raw.teams)) return;
+    const teams = raw.teams.map(t => (Array.isArray(t) ? t.map(String).filter(id => YT_ID_RE.test(id)) : [])).filter(t => t.length);
+    if (teams.length < 2) return;
+    const teamOf = new Map();
+    teams.forEach((t, i) => t.forEach(id => { if (!teamOf.has(id)) teamOf.set(id, i); }));
+    ex.blocks.push({id: String(raw.id || ''), date: String(raw.date || ''), reason: String(raw.reason || ''), teams, teamOf});
+  });
   return ex;
+}
+
+/** 검증된 팀 불일치 — a·b 가 같은 block 의 서로 다른 팀이면 true (절대 잇지 않는다). */
+export function multiviewTeamBlocked(aId, bId){
+  if (!MV_EXTRA || !aId || !bId) return false;
+  for (const b of MV_EXTRA.blocks) {
+    const ia = b.teamOf.get(String(aId)), ib = b.teamOf.get(String(bId));
+    if (ia != null && ib != null && ia !== ib) return true;
+  }
+  return false;
 }
 
 /** 보강 데이터가 올라왔나. */
@@ -443,6 +463,87 @@ function sameUnitMention(a, b){
   return shared.some(u => hits.has(u));
 }
 
+/* ── 팀 태그 불일치 가드 (v2.4.7) ─────────────────────────────────────────
+   다인원 대회·팀전(にじイカ祭り·エペさい·マリカ杯·V最協 등)에서 서로 다른 팀의 개인 시점이
+   같은 해시태그(#にじイカ祭り2025 등)·같은 세션만으로 한 멀티뷰 묶음에 섞이는 오탐을 막는다.
+   제목에 명시된 팀 태그(`#○○WIN` · `○○WIN` · `チーム○○` · `TEAM ○○`)가 서로 다르면 두 시점을
+   절대 잇지 않는다. 한쪽 제목에 다른 쪽 팀 태그의 이름(`カニハンWIN` → `カニハン`)이 보이면
+   같은 팀으로 본다 — 세라프의 「今年はカニハンコで優勝…」 = マナ의 `#カニハンWIN` 팀.
+   `vsチーム7` 같은 상대 팀 언급과 `チーム練習`·`チーム顔合わせ` 같은 일반 말은 팀 이름이 아니다. */
+const TEAM_ASCII_RE = /^[a-z0-9]+$/;
+const TEAM_GENERIC = new Set(['練習', 'れんしゅう', '顔合わせ', '顔合', '顔あわせ', '対決', '対戦', '戦', 'の', 'みんな', 'メンバー', '集合', '集会', '対抗', '対抗戦', '合同', '合同練習', '打ち上げ', '結成', '紹介']);
+
+function normTeamKey(s){
+  return String(s == null ? '' : s).normalize('NFKC').toLowerCase().replace(/[\s_\-・:：/／\\!?！？,.。·★☆♪\[\]【】()（）「」『』]/g, '');
+}
+
+/** 제목에 명시된 팀 태그 키(정규화) — `#○○WIN`·`○○WIN`·`チーム○○`·`TEAM ○○`. */
+export function teamTagKeysOf(it){
+  const title = String((it && it.title) || '');
+  if (!title) return [];
+  const t = title.normalize('NFKC');
+  const out = new Set();
+  let m;
+  /* 해시태그 토큰 전체가 …WIN 으로 끝난다 (#カニハンWIN · #きるにぱ5WIN · #3TCHWIN) */
+  const hashRe = /[#＃]([^\s#＃【】\[\]()（）{}「」『』,、。.!?！？]+)/g;
+  while ((m = hashRe.exec(t))) {
+    const h = m[1];
+    if (h.length >= 4 && /win$/i.test(h)) {
+      const k = normTeamKey(h.slice(0, -3));
+      if (k.length >= 2) out.add(k);
+    }
+  }
+  /* 해시태그 없이 쓴 ○○WIN 토큰 (D4P4WIN · かぷちーのWIN！ · ナイス大家族WIN！) */
+  const bareRe = /(^|[\s　、。,.!！?？|｜【\[（(「『~～・])([A-Za-z0-9ぁ-んァ-ヶー一-龠]{2,}?)(?:WIN|Win)(?=$|[\s　、。,.!！?？】\]）)」』|｜])/g;
+  while ((m = bareRe.exec(t))) {
+    const k = normTeamKey(m[2]);
+    if (k.length >= 2) out.add(k);
+  }
+  /* チーム○○ · TEAM ○○ — `vsチーム7`(상대 팀)과 일반 단어(チーム練習)는 뺀다 */
+  const teamRe = /(^|[\s　、。,.!！?？|｜【\[（(「『】\]])(vs|VS|対)?\s*(?:チーム|TEAM|Team)\s*[：:・]?\s*([A-Za-z0-9]{1,6}|[ァ-ヶー]{2,}|[一-龠]{2,})/g;
+  while ((m = teamRe.exec(t))) {
+    if (m[2]) continue;
+    const raw = m[3] || '';
+    if (TEAM_GENERIC.has(raw)) continue;
+    const k = normTeamKey(raw);
+    if (k.length >= 2 || /^[a-z0-9]$/.test(k)) out.add(k);
+  }
+  return Array.from(out);
+}
+
+function titleHasTeamBase(textLower, base){
+  if (!base) return false;
+  if (!TEAM_ASCII_RE.test(base)) return textLower.includes(base);
+  if (base.length < 3) return false;
+  let i = textLower.indexOf(base);
+  while (i >= 0) {
+    const before = i > 0 ? textLower.charAt(i - 1) : '';
+    const after = textLower.charAt(i + base.length);
+    if (!/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after)) return true;
+    i = textLower.indexOf(base, i + 1);
+  }
+  return false;
+}
+
+/** 이 후보가 속한 팀 키 집합 — 명시 태그 + (같은 후보군의 다른 팀 태그 이름이 제목에 보이면) 그 팀. */
+function teamKeysFor(it, baseList){
+  const set = new Set(teamTagKeysOf(it));
+  const title = String((it && it.title) || '').normalize('NFKC').toLowerCase();
+  (baseList || []).forEach(b => {
+    if (b.length >= 3 && titleHasTeamBase(title, b)) set.add(b);
+  });
+  return set;
+}
+
+/** 두 시점이 서로 다른 팀 태그를 달고 있나 — 양쪽 다 팀을 밝혔는데 겹치는 팀이 없으면 충돌. */
+export function teamTagConflict(a, b, baseList){
+  const ta = teamKeysFor(a, baseList);
+  const tb = teamKeysFor(b, baseList);
+  if (!ta.size || !tb.size) return false;
+  for (const k of ta) if (tb.has(k)) return false;
+  return true;
+}
+
 /* 같은 세션 — 시작 15분 이내이면서 끝난 시각도 20분 이내로 거의 같다. */
 function sameSession(a, b){
   const ma = timeMinutes(a), mb = timeMinutes(b);
@@ -549,6 +650,7 @@ function sameChannelTwinEdge(a, b){
 }
 
 function channelLinked(a, b){
+  if (multiviewTeamBlocked(a && a.id, b && b.id)) return false;
   return sameChannelTwinEdge(a, b) || collabEdge(a, b) || facsEdge(a, b);
 }
 
@@ -670,6 +772,10 @@ export function multiviewGroup(anchor, pool){
     seen.add(x.id);
     list.push(x);
   });
+  /* 이 후보군(같은 날 같은 시간대)에서 쓰인 팀 태그 이름 — 제목에 그 이름이 보이면 같은 팀으로 본다 */
+  const baseSet = new Set();
+  list.forEach(x => teamTagKeysOf(x).forEach(k => baseSet.add(k)));
+  const teamBases = Array.from(baseSet);
   const inComp = new Set([anchor.id]);
   const queue = [anchor];
   while (queue.length) {
@@ -677,6 +783,7 @@ export function multiviewGroup(anchor, pool){
     for (const other of list) {
       if (inComp.has(other.id)) continue;
       if (other.ch === cur.ch && !sameChannelTwinEdge(cur, other)) continue;
+      if (teamTagConflict(cur, other, teamBases)) continue;  /* 다른 팀 태그 — 절대 잇지 않는다 */
       if (channelLinked(cur, other)) {
         inComp.add(other.id);
         queue.push(other);
@@ -1102,6 +1209,36 @@ export function customMultiviewRecord(group, nowIso){
       clock: group.clock || 0
     }
   };
+}
+
+/** 보관함 즐겨찾기에 담아 둔 자동 묶음 제목(`멀티뷰 YY.MM.DD HH:MM · 이름 · 이름 — 제목`)을
+ *  시각·이름·제목으로 되살린다 — 항목을 아직 못 찾았을 때의 폴백 (v2.4.7). */
+export function parseMultiviewFavoriteTitle(text){
+  const s = String(text || '').trim();
+  const m = /^멀티뷰\s+((?:\d{2}\.)?\d{2}\.\d{2}\s+\d{2}:\d{2})\s+·\s+(.*)$/.exec(s);
+  if (!m) return {when: '', names: [], title: ''};
+  let rest = m[2];
+  let title = '';
+  const dash = rest.indexOf(' — ');
+  if (dash >= 0) { title = rest.slice(dash + 3); rest = rest.slice(0, dash); }
+  const names = rest.split('·').map(x => x.trim()).filter(Boolean);
+  return {when: m[1], names, title};
+}
+
+/** Holodex 멀티뷰 URL(`holodex.net/multiview/<layout>?t=…`)에서 영상 id 들을 꺼낸다 —
+ *  레이아웃 블록은 b64 4글자(좌표) + 11글자 영상 id. 홀로덱스 멀티뷰 주소가 아니면 []. */
+export function videoIdsFromHolodexMultiviewUrl(url){
+  const s = String(url || '');
+  const m = /holodex\.net\/multiview\/([^?#]+)/i.exec(s);
+  if (!m) return [];
+  let layout = m[1];
+  try { layout = decodeURIComponent(layout); } catch (e) {}
+  const out = [];
+  layout.split(',').forEach(blk => {
+    const id = String(blk || '').trim().slice(-11);
+    if (YT_ID_RE.test(id) && !out.includes(id)) out.push(id);
+  });
+  return out;
 }
 
 /** 저장 레코드가 커스텀 멀티뷰인가. */

@@ -34,7 +34,7 @@ import {
   loadMultiviewCatalog, multiviewExtraChannel, multiviewGroupFromItems, multiviewGroupInRail, multiviewGroups,
   multiviewKeyOf, multiviewLayoutState, multiviewLayoutsForCount, multiviewMembers, multiviewOffsetsOf,
   multiviewOpenButtonState, multiviewOrderedIds, resolveMultiviewLayout, saveMultiviewLayoutState,
-  selectedMultiviewUrl, videoIdsFromMultiviewKey
+  selectedMultiviewUrl, videoIdsFromMultiviewKey, videoIdsFromHolodexMultiviewUrl, parseMultiviewFavoriteTitle
 } from '../services/multiview.js';
 
 export const MV_SORT_DIR = 'bg_mv_sort_dir';
@@ -46,10 +46,11 @@ function channelOf(id){
   return (S.chMap && S.chMap[id]) || catalogChannelById(id) || multiviewExtraChannel(id) || {id, name: id, color: '#8b93a3'};
 }
 
+/* 날짜 표기 — 연도를 늘 보이게 `YY.MM.DD` (v2.4.7 · 목록 행·시트 헤더 공통, 예: 27.01.01). */
 function whenText(date){
   const d = String(date || '');
   if (!/^\d{4}-\d{2}-\d{2}/.test(d)) return '';
-  return d.slice(5, 10).replace('-', '.');
+  return d.slice(2, 4) + '.' + d.slice(5, 7) + '.' + d.slice(8, 10);
 }
 
 function thumbOfId(id){ return `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`; }
@@ -969,6 +970,67 @@ function lookupMultiviewItem(id){
   return null;
 }
 
+/** 전체 색인 풀이 아직 없으면 받아 둔 뒤 cb(true) — 보관함 멀티뷰 행의 이름·날짜를 채우는 데 쓴다. */
+export function primeMultiviewPool(cb){
+  if (mvPool) { if (cb) cb(true); return; }
+  loadMultiviewCatalog().then(items => { if (!mvPool) mvPool = items || []; if (cb) cb(true); })
+    .catch(() => { if (cb) cb(false); });
+}
+
+/* 예전에 담아 둔 자동 즐겨찾기 제목(`멀티뷰 12.25 20:01 · 카나토 · 세라프 — 제목`)에서
+   시각·이름·제목을 되살린다 — 항목을 아직 못 찾았을 때의 폴백. */
+const parseFavoriteTitle = parseMultiviewFavoriteTitle;
+
+function clipVideoIdsOf(rec){
+  const byKey = videoIdsFromMultiviewKey(rec && rec.id);
+  if (byKey.length >= CUSTOM_MV_MIN && byKey.length <= CUSTOM_MV_MAX) return byKey;
+  const byUrl = videoIdsFromHolodexMultiviewUrl(rec && rec.url);
+  if (byUrl.length >= CUSTOM_MV_MIN && byUrl.length <= CUSTOM_MV_MAX) return byUrl;
+  return [];
+}
+
+/** 보관함 목록에 담긴 멀티뷰 클립(커스텀 mvc_… · 자동 즐겨찾기 mv_… · holodex 멀티뷰 링크)이면
+ *  목록 행에 그대로 쓰는 표시 정보(ids·when·title·members)를, 아니면 null 을 돌려준다. */
+export function multiviewClipInfo(rec){
+  if (!rec) return null;
+  if (isCustomMultiview(rec)) {
+    const cm = rec.customMv;
+    const ids = cm.cells.map(c => c.id);
+    const when = (whenText(cm.date) + (cm.time ? ' ' + String(cm.time).slice(0, 5) : '')).trim();
+    return {kind: 'custom', ids, count: ids.length, when, title: (cm.cells[0] && cm.cells[0].title) || rec.title || '', members: customMembers(rec)};
+  }
+  const ids = clipVideoIdsOf(rec);
+  if (ids.length < CUSTOM_MV_MIN) return null;
+  /* 키에서 복원한 id 순서는 시작 시각과 무관(정렬된 id) — 실제 시작 시각 순으로 세운다 */
+  const foundRaw = ids.map(id => lookupMultiviewItem(id));
+  const ordered = foundRaw.map((it, i) => ({it, i, st: it ? actualStartOf(it) : null}))
+    .sort((a, b) => ((a.st && a.st.sec) || 0) - ((b.st && b.st.sec) || 0) || a.i - b.i);
+  const found = ordered.map(x => x.it);
+  const shownIds = ordered.map((x, i) => (x.it ? x.it.id : ids[x.i] || ids[i])).filter(Boolean);
+  const parsed = parseFavoriteTitle(rec.title);
+  const members = [];
+  const seen = new Set();
+  found.forEach(it => {
+    if (!it || !it.ch) return;
+    const c = channelOf(it.ch);
+    const name = memberShortName(c) || shortName(c) || String(it.ch);
+    if (!name || seen.has(name)) return;
+    seen.add(name);
+    members.push({id: it.ch, name, color: c.color || '#8b93a3'});
+  });
+  let when = '', title = '';
+  const first = found.find(Boolean);
+  if (first) {
+    when = (whenText(first.date) + (first.time ? ' ' + String(first.time).slice(0, 5) : '')).trim();
+    const raw = itemTitle(first) || first.title || '';
+    title = stripCardCreditTitle(stripScrapTitlePrefix(raw, first)) || raw;
+  }
+  if (!when && parsed.when) when = parsed.when;
+  if (!title && parsed.title) title = parsed.title;
+  if (!members.length && parsed.names.length) parsed.names.forEach(n => members.push({id: '', name: n, color: '#8b93a3'}));
+  return {kind: 'auto', ids: shownIds, count: ids.length, when, title: title || rec.title || '', members, resolved: foundRaw.every(Boolean)};
+}
+
 function openAutoSheetFromItems(items){
   const g = multiviewGroupFromItems(items);
   if (!g) return false;
@@ -988,7 +1050,7 @@ export function openMultiviewSheetForClip(rec){
     openMultiviewSheet(model);
     return true;
   }
-  const ids = videoIdsFromMultiviewKey(rec.id);
+  const ids = clipVideoIdsOf(rec);
   if (ids.length < 2 || ids.length > CUSTOM_MV_MAX) return false;
   const found = ids.map(lookupMultiviewItem);
   if (found.every(Boolean)) return openAutoSheetFromItems(found);

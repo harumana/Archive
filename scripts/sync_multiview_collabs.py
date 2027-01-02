@@ -219,6 +219,93 @@ def norm_series(text):
     return re.sub(r'[\s_\-・:：/／\\!?！？,.。·]+', '', s)
 
 
+# ── 팀 태그 불일치 가드 (v2.4.7) — 앱 `src/services/multiview.js` 와 같은 규칙 ──────
+# 다인원 대회·팀전에서 서로 다른 팀이 같은 해시태그(#にじイカ祭り2025 등)·같은 세션만으로 한 묶음에
+# 섞이는 오탐을 막는다. 제목에 명시된 팀 태그(#○○WIN·○○WIN·チーム○○·TEAM ○○)가 서로 다르면
+# 절대 잇지 않는다. 한쪽 제목에 다른 쪽 팀 태그 이름(カニハンWIN → カニハン)이 보이면 같은 팀으로 본다
+# — セラフ의 「今年はカニハンコで優勝」 = マナ의 #カニハンWIN 팀.
+TEAM_ASCII_RE = re.compile(r'^[a-z0-9]+$')
+TEAM_GENERIC = {
+    '練習', 'れんしゅう', '顔合わせ', '顔合', '顔あわせ', '対決', '対戦', '戦', 'の', 'みんな', 'メンバー',
+    '集合', '集会', '対抗', '対抗戦', '合同', '合同練習', '打ち上げ', '結成', '紹介',
+}
+TEAM_HASH_RE = re.compile(r'[#＃]([^\s#＃【】\[\]()（）{}「」『』,、。.!?！？]+)')
+TEAM_BARE_RE = re.compile(
+    r'(?:^|[\s　、。,.!！?？|｜【\[（(「『~～・])([A-Za-z0-9ぁ-んァ-ヶー一-龠]{2,}?)(?:WIN|Win)'
+    r'(?=$|[\s　、。,.!！?？】\]）)」』|｜])')
+TEAM_LABEL_RE = re.compile(
+    r'(?:^|[\s　、。,.!！?？|｜【\[（(「『】\]])(vs|VS|対)?\s*(?:チーム|TEAM|Team)\s*[：:・]?\s*'
+    r'([A-Za-z0-9]{1,6}|[ァ-ヶー]{2,}|[一-龠]{2,})')
+
+
+def norm_team_key(s):
+    s = unicodedata.normalize('NFKC', str(s or '')).lower()
+    return re.sub(r'[\s_\-・:：/／\\!?！？,.。·★☆♪\[\]【】()（）「」『』]', '', s)
+
+
+def team_tag_keys(title):
+    """제목에 명시된 팀 태그 키(정규화) — `#○○WIN`·`○○WIN`·`チーム○○`·`TEAM ○○`."""
+    t = unicodedata.normalize('NFKC', str(title or ''))
+    keys = set()
+    if not t:
+        return keys
+    for m in TEAM_HASH_RE.finditer(t):
+        h = m.group(1)
+        if len(h) >= 4 and h.lower().endswith('win'):
+            k = norm_team_key(h[:-3])
+            if len(k) >= 2:
+                keys.add(k)
+    for m in TEAM_BARE_RE.finditer(t):
+        k = norm_team_key(m.group(1))
+        if len(k) >= 2:
+            keys.add(k)
+    for m in TEAM_LABEL_RE.finditer(t):
+        if m.group(1):
+            continue  # vsチーム7 같은 상대 팀 언급
+        raw = m.group(2)
+        if raw in TEAM_GENERIC:
+            continue
+        k = norm_team_key(raw)
+        if len(k) >= 2 or re.fullmatch(r'[a-z0-9]', k):
+            keys.add(k)
+    return keys
+
+
+def _title_has_team_base(text_lower, base):
+    if not base:
+        return False
+    if not TEAM_ASCII_RE.match(base):
+        return base in text_lower
+    if len(base) < 3:
+        return False
+    for m in re.finditer(re.escape(base), text_lower):
+        i, j = m.start(), m.end()
+        before = text_lower[i - 1] if i > 0 else ''
+        after = text_lower[j] if j < len(text_lower) else ''
+        if not re.match(r'[a-z0-9]', before or '-') and not re.match(r'[a-z0-9]', after or '-'):
+            return True
+    return False
+
+
+def team_keys_for(rec, bases=None):
+    """이 시점이 속한 팀 키 집합 — 명시 태그 + (같은 후보군의 다른 팀 태그 이름이 제목에 보이면) 그 팀."""
+    keys = set(rec.get('team_tags') if rec.get('team_tags') is not None else team_tag_keys(rec.get('title')))
+    tl = unicodedata.normalize('NFKC', str(rec.get('title') or '')).lower()
+    for b in (bases or ()):
+        if len(b) >= 3 and _title_has_team_base(tl, b):
+            keys.add(b)
+    return keys
+
+
+def team_tag_conflict(a, b, bases=None):
+    """두 시점이 서로 다른 팀 태그를 달았나 — 양쪽 다 팀을 밝혔는데 겹치는 팀이 없으면 충돌."""
+    ta = team_keys_for(a, bases)
+    tb = team_keys_for(b, bases)
+    if not ta or not tb:
+        return False
+    return not (ta & tb)
+
+
 def norm_hashtag(tag):
     return norm_series(tag)
 
@@ -674,6 +761,7 @@ def make_record(vid, title, yt, liver_key, ch, start, dur, livers, mentions=None
         'ch': str(ch or liver_key or ''), 'start': int(start), 'dur': int(dur or 0),
         'mentions': set(mentions or ()), 'simulcasts': set(simulcasts or ()),
         'series': series_key_of(topic, title), 'hashtags': hashtags_of_title(title),
+        'team_tags': team_tag_keys(title),
         'tokens': livers['tokens'].get(liver_key) or name_tokens_of_liver(liver),
         'units': liver.get('units') or [],
     }
@@ -730,12 +818,15 @@ def shared_unit_in_titles(a, b, livers):
     return ''
 
 
-def match_pair(a, b, livers, window=WINDOW_SEC, max_views=MAX_VIEWS):
+def match_pair(a, b, livers, window=WINDOW_SEC, max_views=MAX_VIEWS, team_bases=None):
     """a·b 가 같은 합방의 다른 시점인가 → 신호 dict(통과) 또는 None."""
     if not a or not b or a['id'] == b['id']:
         return None
     dt = abs(a['start'] - b['start'])
     if dt > window:
+        return None
+    # 서로 다른 팀 태그(#○○WIN · ○○WIN · チーム○○) — 같은 해시태그·같은 세션이어도 절대 잇지 않는다
+    if team_tag_conflict(a, b, team_bases):
         return None
     dur_a, dur_b = int(a.get('dur') or 0), int(b.get('dur') or 0)
     end_diff = abs((a['start'] + dur_a) - (b['start'] + dur_b)) if (dur_a and dur_b) else None
@@ -792,13 +883,18 @@ def connected_components(records, livers, window=WINDOW_SEC):
     recs = sorted(records.values(), key=lambda r: (r['start'], r['id']))
     uf = _UF([r['id'] for r in recs])
     edges = []
+    # 이 후보군에서 쓰인 팀 태그 이름 — 제목에 그 이름이 보이면 같은 팀으로 본다
+    team_bases = set()
+    for r in recs:
+        team_bases.update(r.get('team_tags') if r.get('team_tags') is not None else team_tag_keys(r.get('title')))
+    bases = sorted(team_bases)
     for i in range(len(recs)):
         a = recs[i]
         for j in range(i + 1, len(recs)):
             b = recs[j]
             if b['start'] - a['start'] > window:
                 break
-            sig = match_pair(a, b, livers, window=window)
+            sig = match_pair(a, b, livers, window=window, team_bases=bases)
             if sig:
                 uf.union(a['id'], b['id'])
                 edges.append((a['id'], b['id'], sig))

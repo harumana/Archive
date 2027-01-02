@@ -105,22 +105,22 @@ const POOL = Array.from(poolMap.values());
 const byId = id => poolMap.get(id);
 
 /* ── 1) 보강 파일 규격 ── */
-ok(Array.isArray(EXTRA.groups) && EXTRA.groups.length === 27, '1-a 보강 묶음 27개 = 실측 24 + 자동 수집 3(v2.4.5)', EXTRA.groups && EXTRA.groups.length);
+ok(Array.isArray(EXTRA.groups) && EXTRA.groups.length === 29, '1-a 보강 묶음 29개 = 실측 24 + 자동 수집 3(v2.4.5) + 2026-04-04 검증 2(v2.4.7)', EXTRA.groups && EXTRA.groups.length);
 const MANUAL = EXTRA.groups.filter(g => !g.auto);
 const AUTO = EXTRA.groups.filter(g => g.auto);
-ok(MANUAL.length === 24, '1-a2 기존 실측 묶음 24개 보존', MANUAL.length);
+ok(MANUAL.length === 26 && MANUAL.slice(0, 24).every(g => !g.auto), '1-a2 기존 실측 묶음 24개 보존 + 2026-04-04 검증 묶음 2개(v2.4.7)', MANUAL.length);
 ok(AUTO.length === 3 && AUTO.map(g => g.id).sort().join(',') === 'mv-2026-12-27-horseracing,mv-2026-12-30-repo,mv-2027-01-01-minecraft', '1-a3 자동 수집 묶음 3개(v2.4.5)', AUTO.map(g => g.id));
 ok(AUTO.every(g => /^auto_[234]in$/.test(g.category) && g.auto === true), '1-a4 자동 묶음 category auto_Nin · auto:true', AUTO.map(g => g.category));
 const four = MANUAL.filter(g => g.videos.length === 4);
 const three = MANUAL.filter(g => g.videos.length === 3);
-ok(four.length === 16, '1-b 실측 4인 묶음 16개', four.length);
-ok(three.length === 8, '1-c 실측 3인 묶음 8개', three.length);
+ok(four.length === 17, '1-b 실측 4인 묶음 17개(16 + v2.4.7 04.04 予選 4시점)', four.length);
+ok(three.length === 9, '1-c 실측 3인 묶음 9개(8 + v2.4.7 04.04 敗者復活 3시점)', three.length);
 ok(AUTO.filter(g => g.videos.length === 4).length === 2 && AUTO.filter(g => g.videos.length === 3).length === 1, '1-c2 자동 4시점 2 · 3시점 1', AUTO.map(g => g.videos.length));
 const manualItems = EXTRA.items.filter(it => !it.auto);
 const autoItems = EXTRA.items.filter(it => it.auto);
-ok(manualItems.length === 40, '1-d 실측 누락 영상 항목 40개(44건 중 5인 4건 제외)', manualItems.length);
-ok(autoItems.length === 6 && EXTRA.items.length === 46, '1-d2 자동 항목 6개(1/1 4 + 12/27 2) — 12/30 은 아카이브 항목 그대로', autoItems.length);
-ok(Object.keys(EXTRA.starts).length === 99, '1-e 실측 시작 시각 99개 = 기존 88 + 자동 11', Object.keys(EXTRA.starts).length);
+ok(manualItems.length === 43, '1-d 실측 누락 영상 항목 43개(40 + v2.4.7 루이스·차이카 3)', manualItems.length);
+ok(autoItems.length === 6 && EXTRA.items.length === 49, '1-d2 자동 항목 6개(1/1 4 + 12/27 2) — 12/30 은 아카이브 항목 그대로', autoItems.length);
+ok(Object.keys(EXTRA.starts).length === 106, '1-e 실측 시작 시각 106개 = 기존 99 + v2.4.7 04.04 7', Object.keys(EXTRA.starts).length);
 ok(EXTRA.excluded.length === 2 && EXTRA.excluded.some(x => x.id === 'mv-2026-02-22-ow-fullparty') && EXTRA.excluded.some(x => x.id === 'mv-2026-06-21-chameleon-5in'), '1-f 5인 2건은 excluded 로만', EXTRA.excluded.map(x => x.id));
 ok(!EXTRA.groups.some(g => g.id === 'mv-2026-02-22-ow-fullparty' || g.id === 'mv-2026-06-21-chameleon-5in'), '1-g 5인 2건은 그룹에 없음');
 ok(!EXTRA.groups.some(g => g.date === '2026-05-30'), '1-h 2026-05-30 にじパブジ大運動会(팀 혼합 오탐) 미포함');
@@ -132,7 +132,7 @@ ok(EXTRA.groups.every(g => g.videos.length >= 2 && g.videos.length <= 4), '1-l �
 /* ── 2) 보강 로더 ── */
 await MV.loadMultiviewExtra();
 ok(MV.multiviewExtraReady() === true, '2-a 보강 데이터 준비 true');
-ok(MV.multiviewExtraItems().length === 46, '2-b 보강 항목 46개 노출(실측 40 + 자동 6)');
+ok(MV.multiviewExtraItems().length === 49, '2-b 보강 항목 49개 노출(실측 43 + 자동 6)');
 const chHibari = MV.multiviewExtraChannel('watarai_hibari');
 const chRiri = MV.multiviewExtraChannel('yuuhi_riri');
 const chQpi = MV.multiviewExtraChannel('kaminari_qpi');
@@ -254,7 +254,7 @@ ok(Array.isArray(catById.get('7YrquUK2CXA').guests) && catById.get('7YrquUK2CXA'
 const gsCat = MV.multiviewGroups(catalog);
 const phCat = gsCat.filter(g => g.cells.some(c => c.id === 'wERLturgriE'));
 ok(phCat.length === 1 && phCat[0].cells.length === 4, '10-e 카탈로그 풀에서 11.28 Phasmophobia 4시점', phCat.map(g => g.cells.length));
-ok(gsCat.length >= 140, '10-f 전체 묶음 140 이상 (v2.4.4 니지멘마 4묶음 제외 후)', gsCat.length);
+ok(gsCat.length === 124, '10-f 전체 묶음 124개 (v2.4.7 팀 불일치 오탐 22묶음 분리 후)', gsCat.length);
 ok(!gsCat.some(g => g.cells.some(c => MV.MV_NIJIMENMA_RE.test(`${c.title || ''} ${c.koTitle || ''}`))), '10-g 전체 카탈로그 묶음에 니지멘마 0개');
 
 /* ── 8-b) v2.4.4: 멀티뷰 목록·시트 멤버 이름 단축 (성 빼고 이름만) ── */
@@ -281,7 +281,7 @@ extraGroupsLong: for (const g of groups) {
   }
 }
 ok(longNames.length === 0, '8b-d 실측 보강 24묶음 멤버 이름 전부 4자 이내·공백 없음(말줄임 여유)', longNames.slice(0, 6));
-ok(extraGroupNames.length === 27, '8b-e 보강 27묶음(실측 24 + 자동 3) 전부 매칭', extraGroupNames.length);
+ok(extraGroupNames.length === 29, '8b-e 보강 29묶음(실측 24 + 자동 3 + v2.4.7 04.04 2) 전부 매칭', extraGroupNames.length);
 const mvCssSrc = fs.readFileSync(path.join(ROOT, 'src/styles/multiview.css'), 'utf8');
 ok(/\.mv-tab \.pl-imem\{[^}]*flex-wrap:wrap[^}]*white-space:normal/.test(mvCssSrc), '8b-f 목록 멤버 칩 줄바꿈 허용(flex-wrap)');
 ok(/\.mv-tab \.pl-imem \.pl-ich\{[^}]*overflow:visible[^}]*text-overflow:clip/.test(mvCssSrc), '8b-g 목록 멤버 칩 말줄임 해제');

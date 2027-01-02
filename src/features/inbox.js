@@ -19,7 +19,7 @@ import { esc } from '../core/utils/format.js';
 import { safeImgUrl, safeUrl } from '../core/utils/url.js';
 import { chipName, sheetHeadHtml } from './channels.js';
 import { openDetail } from './detail.js';
-import { openMultiviewSheetForClip } from './multiview-view.js';
+import { multiviewClipInfo, openMultiviewSheetForClip, primeMultiviewPool } from './multiview-view.js';
 import { closeSheet } from './sheet.js';
 import { allChannelIds, catalogChannelById, ensureAll } from '../services/channels.js';
 import { chLabel, chObj, isSubChannel, memberShortName } from '../services/channel-model.js';
@@ -128,6 +128,10 @@ function videoEntryHtml(e){
 function linkEntryHtml(e){
     const c = e.clip || {};
     const done = !!c.watched;
+    /* 보관함에 담긴 멀티뷰 링크(커스텀 mvc_… · 자동 즐겨찾기 mv_… · holodex 멀티뷰 주소)는
+       리스트 > 멀티뷰 행과 똑같이 — 분할 썸네일 · 멀티뷰 뱃지 · YY.MM.DD HH:MM · 짧은 이름들 (v2.4.7) */
+    const mv = multiviewClipInfo(c);
+    if (mv) return multiviewEntryHtml(e, mv, done);
     const dom = clipDomain(c) || clipSrcLabel(c);
     const when = clipDateText(c);
     const fav = clipFavUrl(c);
@@ -154,6 +158,39 @@ function linkEntryHtml(e){
 
 function entryHtml(e){
     return e.type === 'video' ? videoEntryHtml(e) : linkEntryHtml(e);
+  }
+
+/* 보관함 목록의 멀티뷰 링크 행 — 분할 썸네일(실제 시점들의 mqdefault) · 멀티뷰 뱃지 · N시점 ·
+   YY.MM.DD HH:MM · 짧은 이름 칩 · 제목. 행 본문 탭 = 멀티뷰 그리드 시트(openMultiviewSheetForClip). */
+function multiviewEntryHtml(e, mv, done){
+    const cells = mv.ids.map(id =>
+      `<span class="pl-cell"><img src="${esc(safeImgUrl(`https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`))}" alt="" loading="lazy" decoding="async" data-fallback="${PLACEHOLDER}"></span>`).join('');
+    const mems = (mv.members || []).map(x =>
+      `<span class="pl-ich"><i class="cdot" style="background:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('');
+    const c = e.clip || {};
+    return `<div class="pl-item is-mvrow${done ? ' done' : ''}" data-plrow="1" data-plkey="${esc(e.key)}" data-clip="${esc(c.id)}" data-mvclip="1">` +
+      `<div class="pl-ithumb is-mv">${cells}</div>` +
+      `<div class="pl-imid">` +
+        `<div class="pl-imeta">` +
+          `<span class="pl-kind">멀티뷰</span>` +
+          (mv.count ? `<span class="pl-idt tabular">${mv.count}시점</span>` : '') +
+          (mv.when ? `<span class="pl-idt tabular">${esc(mv.when)}</span>` : '') +
+          (mems ? `<span class="pl-imem">${mems}</span>` : '') +
+        `</div>` +
+        `<div class="pl-ititle">${esc(mv.title || c.title || c.url || '')}</div>` +
+      `</div>` +
+      `<div class="pl-iacts">` +
+        `<button type="button" class="pl-ck${done ? ' on' : ''}" data-plcheck="${esc(e.key)}" aria-label="완료" aria-pressed="${done ? 'true' : 'false'}" title="${done ? '완료 해제' : '완료'}">${CHECK_CIRCLE_SVG}</button>` +
+        `<button type="button" class="pl-im" data-plmenu="${esc(e.key)}" aria-label="더보기" title="더보기">${DOTS_SVG}</button>` +
+      `</div>` +
+    `</div>`;
+  }
+
+let mvPoolKicked = false;
+function kickMultiviewPool(){
+    if (mvPoolKicked) return;
+    mvPoolKicked = true;
+    primeMultiviewPool(ok => { if (ok) renderInbox(); });
   }
 
 function emptyText(listId){
@@ -537,6 +574,12 @@ function renderInboxList(page, listId){
     });
 
     bindEntryRows(page);
+    /* 아직 전체 색인을 못 읽어 이름·날짜가 비어 있는 멀티뷰 행이 있으면 색인을 받아 다시 그린다 */
+    if (shown.some(e => {
+      if (e.type !== 'link') return false;
+      const mv = multiviewClipInfo(e.clip);
+      return !!(mv && mv.kind === 'auto' && !mv.resolved);
+    })) kickMultiviewPool();
   }
 
 /* 목록 행(방송·링크) 탭/완료/더보기 바인딩 — 기본 목록과 폴더의 직접 담은 링크가 같이 쓴다. */
@@ -581,9 +624,10 @@ function openEntryMenu(key){
     if (!key) return;
     const listId = S.inboxList;
     const isVideo = key.indexOf('v:') === 0;
+    const mvInfo = isVideo ? null : multiviewClipInfo(clipById(key.slice(2)));
     const listNm = playlistName(listId);
     sheetBody.innerHTML =
-      sheetHeadHtml(isVideo ? '방송' : '링크', '') +
+      sheetHeadHtml(isVideo ? '방송' : (mvInfo ? '멀티뷰' : '링크'), '') +
       `<div class="pl-sheet-acts">` +
         (!isVideo ? `<button type="button" class="pl-sheet-act" id="plActEdit">${LINK_SVG}<span>링크 수정</span></button>` : '') +
         (!isVideo ? `<button type="button" class="pl-sheet-act" id="plActOpen">${EXT_SVG}<span>링크 열기</span></button>` : '') +

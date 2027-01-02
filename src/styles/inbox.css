@@ -113,6 +113,14 @@
 .pl-ithumb.is-link{display:grid;place-items:center;background:var(--bg)}
 .pl-ithumb.is-mv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:1px;background:var(--bg)}
 .pl-ithumb.is-mv .pl-cell{min-height:0;background:var(--bg2)}
+/* v2.4.7 보관함(inbox) 목록의 멀티뷰 링크 행 — 리스트 > 멀티뷰 행과 같은 메타
+   (멀티뷰 · N시점 · YY.MM.DD HH:MM / 짧은 이름들 두 번째 줄) */
+.pl-item.is-mvrow .pl-imeta{flex-wrap:wrap;white-space:normal;overflow:visible;row-gap:2px}
+.pl-item.is-mvrow .pl-imeta .pl-kind,.pl-item.is-mvrow .pl-imeta .pl-idt{white-space:nowrap}
+.pl-item.is-mvrow .pl-imem{flex:1 0 100%;display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0;white-space:normal}
+.pl-item.is-mvrow .pl-imem .pl-ich{flex:none;max-width:100%;overflow:visible;text-overflow:clip}
+.pl-item.is-mvrow .pl-ithumb.is-mv,.pl-item.is-mvrow .pl-ithumb.is-mv .pl-cell{background:#0c0e12}
+.pl-item.is-mvrow .pl-ithumb.is-mv .pl-cell img{object-fit:contain;background:#0c0e12}
 .pl-ithumb.is-link .fav{width:24px;height:24px;border-radius:5px;object-fit:contain}
 .pl-ithumb.is-link .pl-fav-fb{display:grid;place-items:center;color:var(--ink3)}
 .pl-ithumb.is-link .pl-fav-fb svg{width:18px;height:18px}

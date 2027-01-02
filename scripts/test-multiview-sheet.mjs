@@ -90,7 +90,8 @@ ok(!!phG && phG.cells.length === 2, '1-b Portal 2(하루×마나) 2시점 자동
 const phKey = MV.multiviewKeyOf(phG.cells);
 ok(phKey === 'mv_JWg_fyOxiFI_zM7oZxKvqdc', '1-c 키 = mv_ + 정렬 id (밑줄 포함 id)', phKey);
 ok(eq(MV.videoIdsFromMultiviewKey(phKey).sort(), ['JWg_fyOxiFI', 'zM7oZxKvqdc'].sort()), '1-d 키에서 영상 id 복원', MV.videoIdsFromMultiviewKey(phKey));
-const epIds = ['Fct_LKOhUdU', 'UQZouTH1qpg', 'iBU7cK-AE5k', 'NM-MjIpA1eE'];
+/* v2.4.7: にじエペさい2026 4시점은 다른 팀 오탐으로 분리돼 제외 — 4시점 픽스처를 2026-12-30 すぷれあ R.E.P.O. 로 교체 */
+const epIds = ['NPIrpNYlX8s', 'r3UhDvqKNLs', 'kTdseqmKD6M', '3BAElgggvms'];
 const epKey = MV.multiviewKeyOf(epIds.map(id => ({ id })));
 ok(eq(MV.videoIdsFromMultiviewKey(epKey).sort(), epIds.slice().sort()), '1-e 4개 id(밑줄·하이픈 섞임) 복원', MV.videoIdsFromMultiviewKey(epKey));
 ok(eq(MV.videoIdsFromMultiviewKey('mvc_' + epIds.join('_')), []), '1-f mvc_ 커스텀 키는 자동 키가 아니다');
@@ -103,8 +104,8 @@ ok(!!phG2 && eq(phG2.cells.map(c => c.id), ['JWg_fyOxiFI', 'zM7oZxKvqdc']), '2-a
 ok(phG2.t === phG.t && phG2.exact === phG.exact && eq(phG2.offsets, [0, 0]), '2-b t·exact·offsets 가 자동 묶음과 같다', [phG2.t, phG2.exact]);
 ok(MV.multiviewGroupFromItems([phA]) === null, '2-c 1개면 null');
 ok(MV.multiviewGroupFromItems([phA, phA, phB]) && MV.multiviewGroupFromItems([phA, phA, phB]).cells.length === 2, '2-d 같은 id 중복 제거');
-const epG = MV.multiviewGroup(byId('Fct_LKOhUdU'), POOL);
-ok(!!epG && epG.cells.length === 4, '2-e 에페さい 4시점 자동 묶음');
+const epG = MV.multiviewGroup(byId('NPIrpNYlX8s'), POOL);
+ok(!!epG && epG.cells.length === 4 && eq(epG.cells.map(c => c.id), epIds), '2-e 12.30 스플레아 R.E.P.O. 4시점 자동 묶음', epG && epG.cells.map(c => c.id));
 const epG2 = MV.multiviewGroupFromItems(epIds.map(byId));
 ok(!!epG2 && epG2.cells.length === 4 && eq(epG2.cells.map(c => c.id), epG.cells.map(c => c.id)), '2-f 4시점 재구성 순서 일치', epG2 && epG2.cells.map(c => c.id));
 
@@ -140,8 +141,8 @@ ok(MV.selectedMultiviewUrl(estCells, new Set([A, B])).includes('?t=2060&offsets=
 const phCells = phG.cells.map((it, i) => ({ id: it.id, start: phG.starts[i].sec, exact: phG.starts[i].exact, offset: 0 }));
 ok(MV.selectedMultiviewUrl(phCells, new Set(phCells.map(c => c.id))) === MV.holodexMultiviewUrl(phG), '3-i 실제 묶음: 전부 선택 = 기존 자동 URL');
 const epCells = epG.cells.map((it, i) => ({ id: it.id, start: epG.starts[i].sec, exact: epG.starts[i].exact, offset: 0 }));
-const epPick = MV.selectedMultiviewUrl(epCells, new Set(['NM-MjIpA1eE', 'Fct_LKOhUdU']));
-ok(epPick.includes(encodeURIComponent('AAMYFct_LKOhUdU,MAMYNM-MjIpA1eE')), '3-j 에페さい 4시점 중 첫·끝 선택 → 2시점', epPick);
+const epPick = MV.selectedMultiviewUrl(epCells, new Set(['3BAElgggvms', 'NPIrpNYlX8s']));
+ok(epPick.includes(encodeURIComponent('AAMYNPIrpNYlX8s,MAMY3BAElgggvms')), '3-j 4시점 중 첫·끝 선택 → 2시점', epPick);
 
 /* ── 4) 버튼 상태 — 전부(4) / 일부(2) / 1 / 0 ── */
 const st4 = MV.multiviewOpenButtonState(4), st2 = MV.multiviewOpenButtonState(2), st1 = MV.multiviewOpenButtonState(1), st0 = MV.multiviewOpenButtonState(0);
@@ -167,8 +168,8 @@ for (let i = 0; i < 100; i++) MV.adjustMultiviewOffset(phKey, 'zM7oZxKvqdc', 10)
 ok(MV.multiviewOffsetsOf(phKey)['zM7oZxKvqdc'] === MV.CUSTOM_MV_OFFSET_LIMIT, '5-j 오프셋 상한 고정', MV.multiviewOffsetsOf(phKey)['zM7oZxKvqdc']);
 ok(MV.adjustMultiviewOffset('', 'zM7oZxKvqdc', 1) === null && MV.adjustMultiviewOffset(phKey, '', 1) === null, '5-k 빈 키·id 는 null');
 /* 다른 묶음 키는 섞이지 않는다 */
-MV.adjustMultiviewOffset(epKey, 'Fct_LKOhUdU', 5);
-ok(!('Fct_LKOhUdU' in MV.multiviewOffsetsOf(phKey)), '5-l 묶음 키별로 분리 저장');
+MV.adjustMultiviewOffset(epKey, 'NPIrpNYlX8s', 5);
+ok(!('NPIrpNYlX8s' in MV.multiviewOffsetsOf(phKey)), '5-l 묶음 키별로 분리 저장');
 
 /* ── 6) 소스 — 자동 카드 본문 탭 → 시트, 우측 ↗ 는 바로 Holodex, 체크박스·openDetail ── */
 const mvView = readSrc('src/features/multiview-view.js');
@@ -185,9 +186,9 @@ ok(mvView.includes('selectedMultiviewUrl(model.cells, checked, undefined, effect
 ok(mvView.includes('openDetail(it)') && mvView.includes('findItemById(c.id)'), '6-i 카드 본문 탭 → 아카이브 방송이면 openDetail');
 ok(mvView.includes('adjustMultiviewOffset(model.key, c.id, delta)'), '6-j 자동 묶음 오프셋 보정 저장');
 ok(mvView.includes("model.kind === 'custom' ? `<button type=\"button\" class=\"mvs-del\" id=\"mvsDel\">삭제</button>` : ''"), '6-k 삭제는 커스텀만');
-ok(mvView.includes('export function openMultiviewSheetForClip(rec)') && mvView.includes('isCustomMultiview(rec)') && mvView.includes('videoIdsFromMultiviewKey(rec.id)'), '6-l 보관함 즐겨찾기 등 다른 곳에서 멀티뷰 클립 → 같은 시트');
+ok(mvView.includes('export function openMultiviewSheetForClip(rec)') && mvView.includes('isCustomMultiview(rec)') && mvView.includes('clipVideoIdsOf(rec)') && mvView.includes('videoIdsFromMultiviewKey(rec && rec.id)'), '6-l 보관함 즐겨찾기·holodex 멀티뷰 링크 → 같은 시트');
 const inbox = readSrc('src/features/inbox.js');
-ok(inbox.includes("import { openMultiviewSheetForClip } from './multiview-view.js';") && inbox.includes('if (c && openMultiviewSheetForClip(c)) return;'), '6-m 보관함 목록 행도 멀티뷰 클립이면 시트로');
+ok(inbox.includes("openMultiviewSheetForClip, primeMultiviewPool } from './multiview-view.js'") && inbox.includes('if (c && openMultiviewSheetForClip(c)) return;'), '6-m 보관함 목록 행도 멀티뷰 클립이면 시트로');
 const mvCss = readSrc('src/styles/multiview.css');
 ok(mvCss.includes('.mvg-check') && mvCss.includes('.mvg-cell.is-on .mvg-check .ui-ic') && mvCss.includes('.mvg-cell:not(.is-on) img'), '6-n 체크 토글·미선택 흐림 CSS');
 ok(mvCss.includes('.mvs-open:disabled'), '6-o 비활성 버튼 CSS');
@@ -265,6 +266,30 @@ ok(mvCss.includes('.mvg{') && mvCss.includes('aspect-ratio:16/9') && mvCss.inclu
 ok(mvCss.includes('.mvg-chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))'), '9-n CSS 레이아웃 칩 가로 5열');
 ok(mvCss.includes('.mvg-check{') && mvCss.includes('width:22px;height:22px') && mvCss.includes('.mvg-badge{') && mvCss.includes('.mvg-cell:not(.is-on) img'), '9-o CSS 22px 체크 토글 · 이름 뱃지 · 해제 dimmed');
 ok(mvCss.includes('.mvl-row{') && mvCss.includes('height:44px') && mvCss.includes('.mvl-thumb{') && mvCss.includes('width:56px'), '9-p CSS 44px 행 · 56px 썸네일');
+
+
+/* ── 10) v2.4.7: 연도 포함 날짜(YY.MM.DD HH:MM) · 미니 그리드 contain · 보관함 멀티뷰 행 ── */
+ok(mvView.includes("return d.slice(2, 4) + '.' + d.slice(5, 7) + '.' + d.slice(8, 10);"), '10-a whenText = YY.MM.DD (연도 포함)');
+const wWhen = (() => { const m = /function whenText\(date\)\{[\s\S]*?\n\}/.exec(mvView); return m ? m[0] : ''; })();
+ok(!!wWhen && wWhen.includes("slice(2, 4)"), '10-b 목록 행·시트 헤더 공통 whenText 가 YY.MM.DD 반환');
+ok(mvCss.includes('.mvg-cell img{width:100%;height:100%;object-fit:contain') && mvCss.includes('.mvg-cell-in{') && /\.mvg-cell-in\{[^}]*background:#0c0e12/.test(mvCss) && !/\.mvg-cell img\{[^}]*object-fit:cover/.test(mvCss),
+  '10-c 미니 그리드 칸 img = object-fit:contain + 다크(#0c0e12) 레터박스');
+const inboxSrc = readSrc('src/features/inbox.js');
+const inboxCss = readSrc('src/styles/inbox.css');
+ok(mvView.includes('export function multiviewClipInfo(rec)') && readSrc('src/services/multiview.js').includes('export function videoIdsFromHolodexMultiviewUrl(url)'), '10-d 보관함 멀티뷰 링크 판별(레코드·holodex 주소) 헬퍼');
+ok(inboxSrc.includes('function multiviewEntryHtml(e, mv, done)') && inboxSrc.includes("const mv = multiviewClipInfo(c);") && inboxSrc.includes('pl-ithumb is-mv') && inboxSrc.includes('mqdefault.jpg') && inboxSrc.includes('pl-kind\">멀티뷰</span>') && inboxSrc.includes('pl-imem'),
+  '10-e 보관함 멀티뷰 행 — 분할 썸네일 · 멀티뷰 뱃지 · 짧은 이름');
+ok(inboxSrc.includes("if (c && openMultiviewSheetForClip(c)) return;") && inboxSrc.includes('data-mvclip="1"'), '10-f 행 본문 탭 = 멀티뷰 그리드 시트(기존 완료·⋯ 버튼 유지)');
+ok(inboxSrc.includes('kickMultiviewPool()') && mvView.includes('export function primeMultiviewPool(cb)'), '10-g 전체 색인 준비되면 보관함 멀티뷰 행 다시 그림');
+ok(inboxCss.includes('.pl-item.is-mvrow .pl-imem{flex:1 0 100%') && inboxCss.includes('.pl-item.is-mvrow .pl-ithumb.is-mv .pl-cell img{object-fit:contain'), '10-h 보관함 멀티뷰 행 CSS — 이름 둘째 줄 · 썸네일 contain');
+ok(inboxSrc.includes("sheetHeadHtml(isVideo ? '방송' : (mvInfo ? '멀티뷰' : '링크'), '')"), '10-i ⋯ 메뉴 시트 제목도 멀티뷰');
+ok(MV.videoIdsFromHolodexMultiviewUrl('https://holodex.net/multiview/AAMYJWg_fyOxiFI%2CMAMYzM7oZxKvqdc?t=1797166886&offsets=0,0').join(',') === 'JWg_fyOxiFI,zM7oZxKvqdc', '10-j holodex 멀티뷰 URL → 영상 id 복원');
+ok(MV.videoIdsFromHolodexMultiviewUrl('https://example.com/x').length === 0, '10-k holodex 멀티뷰 주소가 아니면 []');
+const favP = MV.parseMultiviewFavoriteTitle('멀티뷰 26.12.13 22:01 · 하루 · 마나 — 【Portal2】 두 사람');
+ok(favP.when === '26.12.13 22:01' && favP.names.join(',') === '하루,마나' && favP.title === '【Portal2】 두 사람', '10-l 즐겨찾기 제목에서 연도 포함 시각·이름·제목 복원', favP);
+ok(MV.parseMultiviewFavoriteTitle('일반 제목').when === '' && MV.parseMultiviewFavoriteTitle('').names.length === 0, '10-m 멀티뷰 즐겨찾기 제목이 아니면 빈 값');
+ok(mvView.includes('export function multiviewClipInfo(rec)') && mvView.includes("when = (whenText(first.date) + (first.time ? ' ' + String(first.time).slice(0, 5) : '')).trim();") && mvView.includes("members.push({id: it.ch, name, color: c.color || '#8b93a3'})") && mvView.includes('sort((a, b) => ((a.st && a.st.sec) || 0) - ((b.st && b.st.sec) || 0)'), '10-n multiviewClipInfo — 시작 시각 순으로 연도 포함 시각·짧은 이름·제목 구성');
+ok(mvView.includes('mvg-lic') && mvCss.includes('object-position:center'), '10-o contain 정렬 center');
 
 console.log(fail.length
   ? 'FAILED\n  ' + fail.join('\n  ')
