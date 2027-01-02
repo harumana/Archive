@@ -56,6 +56,7 @@ const { loadTagRules } = await import('../src/services/tags.js');
 const { loadLiverDict } = await import('../src/services/liver-dict.js');
 const { S } = await import('../src/core/store.js');
 const MV = await import('../src/services/multiview.js');
+const CM = await import('../src/services/channel-model.js');
 await loadTagRules();
 await loadLiverDict();
 
@@ -108,9 +109,9 @@ ok(MV.multiviewExtraItems().length === 40, '2-b 보강 항목 40개 노출');
 const chHibari = MV.multiviewExtraChannel('watarai_hibari');
 const chRiri = MV.multiviewExtraChannel('yuuhi_riri');
 const chQpi = MV.multiviewExtraChannel('kaminari_qpi');
-ok(!!chHibari && chHibari.name === '와타라이 히바리', '2-c 히바리 표시 이름', chHibari);
-ok(!!chRiri && chRiri.name === '유우히 리리', '2-d 유우히 리리 표시 이름', chRiri);
-ok(!!chQpi && chQpi.name === '카미나리 큐피', '2-e 카미나리 큐피(사전 밖) 표시 이름', chQpi);
+ok(!!chHibari && chHibari.name === '히바리', '2-c 히바리 짧은 표시 이름', chHibari);
+ok(!!chRiri && chRiri.name === '리리', '2-d 리리 짧은 표시 이름', chRiri);
+ok(!!chQpi && chQpi.name === '큐피', '2-e 큐피(사전 밖) 짧은 표시 이름', chQpi);
 ok(MV.multiviewExtraChannel('kanato') === null, '2-f 아카이브 채널(kanato)은 보강 채널 아님');
 ok(MV.multiviewGroup(byId('NOPE_NOT_EXIST'), POOL) === null, '2-g 없는 앵커는 null');
 
@@ -226,7 +227,37 @@ ok(Array.isArray(catById.get('7YrquUK2CXA').guests) && catById.get('7YrquUK2CXA'
 const gsCat = MV.multiviewGroups(catalog);
 const phCat = gsCat.filter(g => g.cells.some(c => c.id === 'wERLturgriE'));
 ok(phCat.length === 1 && phCat[0].cells.length === 4, '10-e 카탈로그 풀에서 11.28 Phasmophobia 4시점', phCat.map(g => g.cells.length));
-ok(gsCat.length >= 144, '10-f 전체 묶음 144 이상', gsCat.length);
+ok(gsCat.length >= 140, '10-f 전체 묶음 140 이상 (v2.4.4 니지멘마 4묶음 제외 후)', gsCat.length);
+ok(!gsCat.some(g => g.cells.some(c => MV.MV_NIJIMENMA_RE.test(`${c.title || ''} ${c.koTitle || ''}`))), '10-g 전체 카탈로그 묶음에 니지멘마 0개');
+
+/* ── 8-b) v2.4.4: 멀티뷰 목록·시트 멤버 이름 단축 (성 빼고 이름만) ── */
+const shortNameOf = id => CM.memberShortName(Object.assign({id}, MV.multiviewExtraChannel(id) || {}));
+const SHORT_CASES = [
+  ['watarai_hibari', '히바리'], ['shikinagi_akira', '아키라'], ['yuuhi_riri', '리리'], ['senri_ayumu', '아유무'],
+  ['inami_rai', '라이'], ['kitami_yusei', '키타미'], ['kaminari_qpi', '큐피'], ['onigaya_ten', '텐'],
+  ['shiina_yuika', '유이카'], ['naraka', '나라카'], ['ibrahim', '이브라힘'],
+  ['nagisatrout', '나기사'], ['tsubasa', '츠바사'],
+  ['mana', '마나'], ['haru', '하루'], ['taiga', '타이가'], ['kanato', '카나토'], ['seraph', '세라프'],
+  ['ryuichiro', '야마다'], ['kanae', '카나에'], ['reo', '레오'], ['isumi', '이스미'], ['yuno', '유노'], ['kuzuha', '쿠즈하']
+];
+const badShort = SHORT_CASES.filter(([id, want]) => shortNameOf(id) !== want).map(([id, want]) => `${id}: ${shortNameOf(id)} (기대 ${want})`);
+ok(!badShort.length, '8b-a 멀티뷰 멤버 짧은 이름 매핑', badShort.join(' / '));
+ok(ph1128 && MV.multiviewMembers(ph1128).map(shortNameOf).join(',') === '마나,아유무,리리,야마다', '8b-b 11.28 목록 멤버 이름 (마나·아유무·리리·야마다)', ph1128 && MV.multiviewMembers(ph1128).map(shortNameOf));
+ok(!!ph1225 && MV.multiviewMembers(ph1225).map(shortNameOf).join(',') === '카나토,세라프,히바리,아키라', '8b-c 12.25 목록 멤버 이름 (카나토·세라프·히바리·아키라)', ph1225 && MV.multiviewMembers(ph1225).map(shortNameOf));
+const extraGroupNames = groups.filter(g => g.cells.some(c => c.id && EXTRA.groups.some(x => x.videos.includes(c.id))));
+const longNames = [];
+extraGroupsLong: for (const g of groups) {
+  if (!g.cells.some(c => EXTRA.groups.some(x => x.videos.includes(c.id)))) continue;
+  for (const id of MV.multiviewMembers(g)) {
+    const nm = shortNameOf(id);
+    if (!nm || nm.length > 4 || /\s/.test(nm)) { longNames.push(id + ':' + nm); break extraGroupsLong; }
+  }
+}
+ok(longNames.length === 0, '8b-d 실측 보강 24묶음 멤버 이름 전부 4자 이내·공백 없음(말줄임 여유)', longNames.slice(0, 6));
+ok(extraGroupNames.length === 24, '8b-e 실측 보강 24묶음 전부 매칭', extraGroupNames.length);
+const mvCssSrc = fs.readFileSync(path.join(ROOT, 'src/styles/multiview.css'), 'utf8');
+ok(/\.mv-tab \.pl-imem\{[^}]*flex-wrap:wrap[^}]*white-space:normal/.test(mvCssSrc), '8b-f 목록 멤버 칩 줄바꿈 허용(flex-wrap)');
+ok(/\.mv-tab \.pl-imem \.pl-ich\{[^}]*overflow:visible[^}]*text-overflow:clip/.test(mvCssSrc), '8b-g 목록 멤버 칩 말줄임 해제');
 
 console.log(fail.length
   ? `실측 보강 멀티뷰 테스트 FAILED: ${fail.length}건\n  ` + fail.join('\n  ')

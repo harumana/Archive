@@ -17,7 +17,8 @@
  *   start_actual 과 같으므로(실측 확인) 실시간 싱크에는 offset=0 이고, ?t= 는
  *   가장 이른 실제 시작 시각(start_actual)을 넣어야 싱크 바가 0:00:00 에서 열린다.
  *
- * 제외: VCR(VCR STORY/RUST/GTA), VALORANT(ヴァロ/발로란트), Among Us(アモアス/어몽어스).
+ * 제외: VCR(VCR STORY/RUST/GTA), VALORANT(ヴァロ/발로란트), Among Us(アモアス/어몽어스),
+ * 니지멘마(にじメンマイクラ — 공용 마크 서버에서 각자 플레이하는 다인원 방송).
  * 최대 4시점. 실제 합방 참여자(유닛명·guests·제목·등록 채널 전체 기준)가 5명 이상이면 제외.
  * FAC2RS(팍투르즈) 멤버끼리는 같은 날 ±3시간 이내 또는 같은 시리즈면 시작 시각이 달라도 묶는다.
  */
@@ -26,7 +27,7 @@ import { SHORT_NAMES, TAB_NAMES, UNIT_MEMBERS } from '../core/constants.js';
 import { fetchJSON } from './api.js';
 import { S } from '../core/store.js';
 import { store } from '../core/storage.js';
-import { channelByToken, isSubChannel, unitOf } from './channel-model.js';
+import { channelByToken, isSubChannel, memberShortName, unitOf } from './channel-model.js';
 import { TODAY, esc } from '../core/utils/format.js';
 import { LIVER_DICT } from './liver-dict.js';
 import { extractSeriesKey, normTagKey } from './tags.js';
@@ -155,6 +156,12 @@ export const MV_NONLIVE_RE = new RegExp([
 ].join('|'), 'i');
 
 export const MV_SOLO_RE = /ソロ(?!モン)|솔로/;
+
+/* ── 니지멘마(にじメンマイクラ) 제외 (v2.4.4) ─────────────────────────────
+   `#にじメンマイクラ` 는 공용 마크 서버에서 다인원이 각자 플레이하는 방송이라
+   멀티뷰 자동 묶음에서 뺀다. 라멘 게임 `メンマが美味しい`·`ラーメンマスター` 같은
+   무관한 방송과 겹치지 않게 `にじメンマ`·`ニジメンマ`·`니지멘마` 로만 본다. */
+export const MV_NIJIMENMA_RE = /にじメンマ|ニジメンマ|니지\s*멘마/;
 
 export const MV_MIN_DURATION_SEC = 600; /* 10분 미만 영상은 멀티뷰 시점이 아니다 */
 
@@ -304,9 +311,11 @@ function eligibleCompute(it){
   if (MV_BLOCK_RE.test(text)) return false;
   if (MV_NONLIVE_RE.test(text)) return false;
   if (MV_SOLO_RE.test(text.replace(/\s+/g, ''))) return false;
+  if (MV_NIJIMENMA_RE.test(text)) return false;
   let series = '';
   try { series = extractSeriesKey(it) || ''; } catch (e) { series = ''; }
   if (MV_BLOCK_RE.test(series)) return false;
+  if (MV_NIJIMENMA_RE.test(series)) return false;
   return true;
 }
 
@@ -859,7 +868,7 @@ export function multiviewButtonHtml(it, pool, iconSvg){
   if (!g) return '';
   const url = holodexMultiviewUrl(g);
   if (!url) return '';
-  const names = g.cells.map(c => TAB_NAMES[c.ch] || SHORT_NAMES[c.ch] || (multiviewExtraChannel(c.ch) || {}).name || c.ch).filter(Boolean);
+  const names = g.cells.map(c => memberShortName((S.chMap && S.chMap[c.ch]) || multiviewExtraChannel(c.ch) || {id: c.ch}) || c.ch).filter(Boolean);
   const title = `Holodex 멀티뷰 · ${g.cells.length}시점 싱크${names.length ? ' (' + names.join(', ') + ')' : ''}`;
   const est = g.exact ? '' : ' · 분 단위 추정 시각';
   return `<a class="btn-watch state link-mv" id="linkMvBtn" href="${esc(url)}" target="_blank" rel="noopener" ` +

@@ -3,7 +3,7 @@
  * Nothing in here reads or writes runtime state.
  */
 
-export const APP_VERSION = 'v2.4.3';
+export const APP_VERSION = 'v2.4.4';
 
 export const APP_VER = appVerNumOf(APP_VERSION);
 
@@ -85,6 +85,17 @@ export const TAB_NAMES = {
     kanae:'카나에', kanato:'카나토', seraph:'세라프', facs:'FAC2RS',
     isumi:'이스미', ryuichiro:'야마다', reo:'레오', yuno:'유노', kuzuha:'쿠즈하',
     sakakiness:'네스'
+  };
+
+/* 멀티뷰 목록 행·상세 시트 멤버 칩의 짧은 이름 (v2.4.4) — 성을 떼고 이름만.
+   TAB_NAMES(마나·하루·타이가·카나토·세라프·야마다·카나에·레오·이스미…)가 먼저이고,
+   TAB_NAMES 밖의 멀티뷰 참여 멤버(개인 시점·게스트)만 여기에 적는다. */
+export const MV_SHORT_NAMES = {
+    senri_ayumu:'아유무', yuuhi_riri:'리리', watarai_hibari:'히바리', shikinagi_akira:'아키라',
+    inami_rai:'라이', kitami_yusei:'키타미', kaminari_qpi:'큐피', onigaya_ten:'텐',
+    ibrahim:'이브라힘', shiina_yuika:'유이카', naraka:'나라카',
+    nagisatrout:'나기사', nagisa_trout:'나기사', tsubasa:'츠바사', hanakago_tsubasa:'츠바사',
+    sumeragi_reo:'레오'
   };
 
 /* 메카(시리즈·세트리스트) 이름표 — 방송 제목의 일본어 이름을 짧은 한국어 이름으로

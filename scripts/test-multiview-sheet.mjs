@@ -192,6 +192,17 @@ const mvCss = readSrc('src/styles/multiview.css');
 ok(mvCss.includes('.mvs-check') && mvCss.includes('.mvs-check.on .ui-ic') && mvCss.includes('.mvs-cell:not(.is-on)'), '6-n 체크박스·미선택 흐림 CSS');
 ok(mvCss.includes('.mvs-open:disabled'), '6-o 비활성 버튼 CSS');
 
+/* ── 7) v2.4.4: 목록 행·시트 멤버 이름 단축 · 목록 칩 줄바꿈 ── */
+ok(mvCss.includes('.mv-tab .pl-imem{flex:1 0 100%;display:inline-flex;flex-wrap:wrap;') && mvCss.includes('.mv-tab .pl-imem .pl-ich{flex:none;max-width:100%;overflow:visible;text-overflow:clip}'), '7-a 목록 멤버 칩 flex-wrap · 말줄임 해제 CSS');
+ok(mvView.includes('name: memberShortName(c) || shortName(c) || id') && mvView.includes('who: memberShortName(ch) || shortName(ch) || ch.name'), '7-b 목록 행·시트 셀 모두 memberShortName 사용');
+const CH = await import('../src/services/channel-model.js');
+const CONST = await import('../src/core/constants.js');
+ok(CONST.MV_SHORT_NAMES.watarai_hibari === '히바리' && CONST.MV_SHORT_NAMES.shikinagi_akira === '아키라' && CONST.MV_SHORT_NAMES.senri_ayumu === '아유무' && CONST.MV_SHORT_NAMES.yuuhi_riri === '리리', '7-c MV_SHORT_NAMES 짧은 이름 맵');
+ok(CH.memberShortName({ id: 'watarai_hibari' }) === '히바리' && CH.memberShortName({ id: 'kanato' }) === '카나토' && CH.memberShortName({ id: 'ryuichiro' }) === '야마다', '7-d memberShortName — 짧은 이름·기존 TAB_NAMES 유지');
+const phG3 = MV.multiviewGroup(byId('_lWfZdrDgJ8'), POOL);
+const phNames = phG3 ? MV.multiviewMembers(phG3).map(id => CH.memberShortName(Object.assign({ id }, MV.multiviewExtraChannel(id) || {}))) : [];
+ok(phNames.join(',') === '카나토,세라프,히바리,아키라', '7-e 12.25 4시점 멤버 이름 단축', phNames);
+
 console.log(fail.length
   ? 'FAILED\n  ' + fail.join('\n  ')
   : `멀티뷰 상세 시트 테스트 통과 — ${pass}건`);

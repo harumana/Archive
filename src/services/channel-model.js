@@ -3,7 +3,7 @@
  * guest/collab resolution used when rendering cards.
  */
 
-import { CATALOG_LIVER_IDS, MECHA_KO, SHORT_NAMES, TAB_NAMES, UNIT_MEMBERS } from '../core/constants.js';
+import { CATALOG_LIVER_IDS, MECHA_KO, MV_SHORT_NAMES, SHORT_NAMES, TAB_NAMES, UNIT_MEMBERS } from '../core/constants.js';
 import { S } from '../core/store.js';
 import { TODAY } from '../core/utils/format.js';
 import { catalogChannelById, catalogIdForYt, chOvr, isCatalogLiverId } from './channels.js';
@@ -35,14 +35,16 @@ export function channelDisplayName(c){
 
 export function shortName(c){ return channelDisplayName(c); }
 
-/* 보관함 멤버 필터 칩·백업 목록의 짧은 이름 — 개인 라이버는 TAB_NAMES(마나·하루·타이가·레오…),
-   유닛 채널은 채널 문서 이름(리지지·팍투르즈). 나머지는 channelDisplayName 그대로. */
+/* 보관함 멤버 필터 칩·백업 목록·멀티뷰 목록/시트의 짧은 이름 — 개인 라이버는 TAB_NAMES(마나·하루·타이가·레오…),
+   TAB_NAMES 밖의 멀티뷰 참여 멤버는 MV_SHORT_NAMES(히바리·아키라·아유무·리리…), 유닛 채널은 채널 문서 이름(리지지·팍투르즈).
+   나머지는 channelDisplayName 그대로. */
 const MEMBER_SHORT = { facs: '팍투르즈', rhyzygy: '리지지' };
 export function memberShortName(c){
     if (!c) return '';
     const id = c.id || '';
     if (MEMBER_SHORT[id]) return MEMBER_SHORT[id];
     if (TAB_NAMES[id]) return TAB_NAMES[id];
+    if (MV_SHORT_NAMES[id]) return MV_SHORT_NAMES[id];
     return channelDisplayName(c);
   }
 

@@ -232,6 +232,27 @@ ok(!!st6G && st6G.cells.length === 2 && st6G.cells.some(c => c.id === 'kaU8c6LYb
 const lolG = MV.multiviewGroup(byId('pHl50HU2j0E'), POOL);
 ok(!!lolG && lolG.cells.length === 2 && lolG.cells.some(c => c.id === 'Hn5j8n8h6DY'), 'LOL 카나에·쿠즈하(서로 언급) 2시점');
 
+/* ── 14-b) v2.4.4: 니지멘마(#にじメンマイクラ) 멀티뷰 자동 묶기 제외 ── */
+const menItems = POOL.filter(x => MV.MV_NIJIMENMA_RE.test(`${x.title || ''} ${x.koTitle || ''}`));
+ok(menItems.length === 44, 'v2.4.4 니지멘마 원본 방송 44건', menItems.length);
+ok(menItems.every(x => !/ラーメン|Ramen/i.test(x.title || '')), 'v2.4.4 니지멘마 44건에 라멘 게임 없음');
+ok(menItems.every(x => MV.multiviewEligible(x) === false), 'v2.4.4 니지멘마 44건 전부 멀티뷰 후보 제외');
+const menGs = MV.multiviewGroups(POOL).filter(g => g.cells.some(c => MV.MV_NIJIMENMA_RE.test(`${c.title || ''} ${c.koTitle || ''}`)));
+ok(menGs.length === 0, 'v2.4.4 니지멘마 자동 묶음 0개', menGs.map(g => g.cells.map(c => c.id).join('+')).join(' / '));
+for (const id of ['9AeDiw9pGAs', '__aJDmcj5q4', 'GTeHAZZ46fY', 'mDxXGvhBJ4Q', 'SNNB7L1hTH8', 'G13C_rTblq0', 'j14v5eER0bY', 'xXLrfObtYSM']) {
+  ok(!!byId(id) && MV.multiviewGroup(byId(id), POOL) === null, `v2.4.4 니지멘마 ${id} 묶음 없음`);
+}
+const mkMv = (id, title) => ({ id, ch: 'kanato', date: '2026-12-01', time: '20:00', duration: '1:00:00', title, status: 'raw', ytType: 'live' });
+ok(MV.multiviewEligible(mkMv('AAAAAAAAAAA', '【マイクラ】#にじメンマイクラ 今日から')) === false, 'v2.4.4 #にじメンマイクラ 제외');
+ok(MV.multiviewEligible(mkMv('BBBBBBBBBBB', '【マイクラ】にじメンマイクラ 2日目')) === false, 'v2.4.4 にじメンマイクラ(해시태그 없음) 제외');
+ok(MV.multiviewEligible(mkMv('CCCCCCCCCCC', '【Minecraft】#ニジメンマイクラ 3日目')) === false, 'v2.4.4 ニジメンマイクラ(가타카나) 제외');
+ok(MV.multiviewEligible(mkMv('DDDDDDDDDDD', '【마인크래프트】#니지멘마인크래프트 4일차')) === false, 'v2.4.4 니지멘마(한국어 제목) 제외');
+ok(MV.multiviewEligible(mkMv('EEEEEEEEEEE', '【Japanese Ramen Simulator】メンマが美味しいお店が好き。With タイガ')) === true, 'v2.4.4 라멘 게임 メンマが美味しい는 제외 아님');
+ok(MV.multiviewEligible(mkMv('FFFFFFFFFFF', 'ラーメンマスターとして【にじさんじ】')) === true, 'v2.4.4 ラーメンマスター는 제외 아님');
+ok(MV.multiviewEligible(byId('TcZaRt6gDKc')) === true, 'v2.4.4 실제 라멘 게임(メンマが美味しい) 후보 유지');
+const ramenG = MV.multiviewGroup(byId('TcZaRt6gDKc'), POOL);
+ok(!!ramenG && ramenG.cells.length === 2 && ramenG.cells.some(c => c.id === 'HyXIsTH102k'), 'v2.4.4 타이가×야마다 라멘 게임 2시점 묶음 유지', ramenG && ramenG.cells.map(c => c.id).join(','));
+
 /* ── 15) v2.3.16: 전체 채널·게스트 색인 로더 ── */
 S.manifest = readJSON('data/manifest.json');
 const itemsBefore = S.items.size;

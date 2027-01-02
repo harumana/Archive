@@ -26,7 +26,8 @@
 .mv-tab .pl-ititle{font-size:12.5px}
 .mv-tab .pl-imeta{flex-wrap:wrap;white-space:normal;overflow:visible;row-gap:2px}
 .mv-tab .pl-imeta .pl-kind,.mv-tab .pl-imeta .pl-idt{white-space:nowrap}
-.mv-tab .pl-imem{flex:1 0 100%;display:inline-flex;align-items:center;gap:5px;min-width:0;overflow:hidden;white-space:nowrap}
+.mv-tab .pl-imem{flex:1 0 100%;display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0;white-space:normal}
+.mv-tab .pl-imem .pl-ich{flex:none;max-width:100%;overflow:visible;text-overflow:clip}
 
 /* ── 멀티뷰 만들기 시트 ── */
 
