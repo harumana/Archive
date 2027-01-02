@@ -144,6 +144,26 @@ const epCells = epG.cells.map((it, i) => ({ id: it.id, start: epG.starts[i].sec,
 const epPick = MV.selectedMultiviewUrl(epCells, new Set(['3BAElgggvms', 'NPIrpNYlX8s']));
 ok(epPick.includes(encodeURIComponent('AAMYNPIrpNYlX8s,MAMY3BAElgggvms')), '3-j 4시점 중 첫·끝 선택 → 2시점', epPick);
 
+/* v2.4.8: 세션보다 먼저 켜 둔 통방송 시점(마나 13:01)이 섞인 04.04 18:04 4시점 — 선택 URL 의 ?t= 는 패자부활 시작으로 핀 */
+const lvG = MV.multiviewGroup(byId('7zzKjKXIoeE'), POOL);
+const lvCells = lvG.cells.map((it, i) => ({ id: it.id, start: lvG.starts[i].sec, exact: lvG.starts[i].exact, offset: 0 }));
+const lvAll = new Set(lvCells.map(c => c.id));
+const lvPinned = MV.selectedMultiviewUrl(lvCells, lvAll, undefined, '22', lvG.cells.map(c => c.id), lvG.t);
+ok(lvPinned === MV.holodexMultiviewUrl(lvG) && lvPinned.includes('?t=1775293449&offsets=0,0,0,0'), '3-k 04.04 18:04 마나 포함 4시점 선택 URL = 자동 URL (?t= 패자부활 시작)', lvPinned);
+ok(MV.selectedMultiviewUrl(lvCells, lvAll, undefined, '22', lvG.cells.map(c => c.id)) === '' || MV.selectedMultiviewUrl(lvCells, lvAll, undefined, '22', lvG.cells.map(c => c.id)).includes('?t=1775275282'), '3-l syncAt 없는 일반 규칙은 min(마나 13:01) — 핀이 있어야 18:04 로 고정');
+const lvNoMana = new Set(['7zzKjKXIoeE', 'VEYuBIgcgMI', 'Zxs88TzdfDg']);
+ok(MV.selectedMultiviewUrl(lvCells, lvNoMana, undefined, '12', lvG.cells.map(c => c.id), lvG.t).includes('?t=1775293449'), '3-m 마나를 빼면 min(선택)=18:04:09 — 같은 ?t=', MV.selectedMultiviewUrl(lvCells, lvNoMana, undefined, '12', lvG.cells.map(c => c.id), lvG.t));
+const yvG = MV.multiviewGroup(byId('hgCAwkyhiXI'), POOL);
+const yvCells = yvG.cells.map((it, i) => ({ id: it.id, start: yvG.starts[i].sec, exact: yvG.starts[i].exact, offset: 0 }));
+const yvUrl = MV.selectedMultiviewUrl(yvCells, new Set(yvCells.map(c => c.id)), undefined, '5', yvG.cells.map(c => c.id), yvG.t);
+ok(yvUrl === MV.holodexMultiviewUrl(yvG) && yvUrl.includes('?t=1775281743&offsets=0,0,0,0,0'), '3-n 04.04 14:49 마나 포함 5시점 선택 URL = 자동 URL (5🎞️ · ?t= 14:49:03)', yvUrl);
+/* 보관함 즐겨찾기 복원(multiviewGroupFromItems) — 04.04 18:04 4시점은 공유 시점(마나)이 byVideo 에서 予選을 가리켜도
+   영상 구성이 맞는 louis 묶음을 찾아 startAt 핀·슬롯 순서를 그대로 돌려준다(v2.4.8) */
+const lvItems = ['7zzKjKXIoeE', 'VEYuBIgcgMI', 'Zxs88TzdfDg', '4cbzOL0iBgA'].map(id => byId(id));
+const lvRestored = lvItems.every(Boolean) ? MV.multiviewGroupFromItems(lvItems) : null;
+ok(!!lvRestored && lvRestored.cells.map(c => c.id).join(',') === '7zzKjKXIoeE,VEYuBIgcgMI,Zxs88TzdfDg,4cbzOL0iBgA' && lvRestored.t === 1775293449 && lvRestored.pinned === true, '3-o 즐겨찾기 복원 04.04 18:04 — louis 묶음·?t= 1775293449 핀', lvRestored && [lvRestored.cells.map(c => c.id).join(','), lvRestored.t]);
+ok(!!lvRestored && lvRestored.cells.map(c => c.ch).join(',') === 'kanato,luis_cammy,yuno,mana', '3-p 즐겨찾기 복원 셸 ch — 로컬 collab 껍데기도 루이스 캐미로', lvRestored && lvRestored.cells.map(c => c.ch).join(','));
+
 /* ── 4) 버튼 상태 — 전부(4) / 일부(2) / 1 / 0 ── */
 const st4 = MV.multiviewOpenButtonState(4), st2 = MV.multiviewOpenButtonState(2), st1 = MV.multiviewOpenButtonState(1), st0 = MV.multiviewOpenButtonState(0);
 ok(st4.mode === 'multi' && st4.disabled === false && st4.label === '선택한 4개 멀티뷰 열기', '4-a 4개: 선택한 4개 멀티뷰 열기', st4);
@@ -182,7 +202,7 @@ ok(mvView.includes('role="checkbox"') && mvView.includes('aria-checked="${on ? \
 ok(mvView.includes('const checked = new Set(model.cells.map(c => c.id));') && mvView.includes('checked.has(c.id)'), '6-e 기본 상태 — 묶인 방송 전부 체크');
 ok(mvView.includes('ev.stopPropagation();') && mvView.includes('refreshOpenBtn();'), '6-f 체크 토글은 stopPropagation 으로 카드 본문 탭과 분리 · 버튼 실시간 갱신');
 ok(mvView.includes('const st = multiviewOpenButtonState(checked.size);') && mvView.includes('b.textContent = st.label;') && mvView.includes('b.disabled = st.disabled;'), '6-g 버튼 라벨·비활성을 체크 개수로 갱신');
-ok(mvView.includes('selectedMultiviewUrl(model.cells, checked, undefined, effectiveLayoutFor(ids.length), order)') && mvView.includes("youtube.com/watch?v="), '6-h 열기 — 2개 이상 Holodex(선택 시점만·레이아웃·자리 순서) · 1개는 유튜브');
+ok(mvView.includes('selectedMultiviewUrl(model.cells, checked, undefined, effectiveLayoutFor(ids.length), order, model.syncAt)') && mvView.includes("youtube.com/watch?v="), '6-h 열기 — 2개 이상 Holodex(선택 시점만·레이아웃·자리 순서·세션 시작 핀) · 1개는 유튜브');
 ok(mvView.includes('openDetail(it)') && mvView.includes('findItemById(c.id)'), '6-i 카드 본문 탭 → 아카이브 방송이면 openDetail');
 ok(mvView.includes('adjustMultiviewOffset(model.key, c.id, delta)'), '6-j 자동 묶음 오프셋 보정 저장');
 ok(mvView.includes("model.kind === 'custom' ? `<button type=\"button\" class=\"mvs-del\" id=\"mvsDel\">삭제</button>` : ''"), '6-k 삭제는 커스텀만');
@@ -204,16 +224,20 @@ const phG3 = MV.multiviewGroup(byId('_lWfZdrDgJ8'), POOL);
 const phNames = phG3 ? MV.multiviewMembers(phG3).map(id => CH.memberShortName(Object.assign({ id }, MV.multiviewExtraChannel(id) || {}))) : [];
 ok(phNames.join(',') === '카나토,세라프,히바리,아키라', '7-e 12.25 4시점 멤버 이름 단축', phNames);
 
-/* ── 8) v2.4.6: 레이아웃 5종 · Holodex 공식 인코딩 · 자리 스왑 · 저장 레이아웃 ── */
-ok(eq(MV.MV_LAYOUT_IDS, ['22', 'lr', 'tb', '12', '13']), '8-a 레이아웃 5종 순서(2×2·좌우·상하·1+2·1+3)');
-ok(MV.MV_LAYOUTS['22'].slots.length === 4 && MV.MV_LAYOUTS.lr.slots.length === 2 && MV.MV_LAYOUTS.tb.slots.length === 2 && MV.MV_LAYOUTS['12'].slots.length === 3 && MV.MV_LAYOUTS['13'].slots.length === 4, '8-b 레이아웃별 슬롯 수 4·2·2·3·4');
+/* ── 8) v2.4.6: 레이아웃 6종(5시점 2+3 추가 v2.4.8) · Holodex 공식 인코딩 · 자리 스왑 · 저장 레이아웃 ── */
+ok(eq(MV.MV_LAYOUT_IDS, ['22', 'lr', 'tb', '12', '13', '5']), '8-a 레이아웃 6종 순서(2×2·좌우·상하·1+2·1+3·2+3)');
+ok(MV.MV_LAYOUTS['22'].slots.length === 4 && MV.MV_LAYOUTS.lr.slots.length === 2 && MV.MV_LAYOUTS.tb.slots.length === 2 && MV.MV_LAYOUTS['12'].slots.length === 3 && MV.MV_LAYOUTS['13'].slots.length === 4 && MV.MV_LAYOUTS['5'].slots.length === 5, '8-b 레이아웃별 슬롯 수 4·2·2·3·4·5');
+const E = 'EEEEEEEEEEE';
+ok(eq(MV.encodeMultiviewLayoutById('5', [A, B, C, D, E]), `AAMP${A},MAMP${B},APIJ${C},IPIJ${D},QPIJ${E}`), '8-b2 5시점 = Holodex 공식 5🎞️ 좌표(위 12×15 둘 · 아래 8×9 셋)');
+ok(eq(MV.encodeMultiviewLayout([{ id: A }, { id: B }, { id: C }, { id: D }, { id: E }]), `AAMP${A},MAMP${B},APIJ${C},IPIJ${D},QPIJ${E}`), '8-b3 encodeMultiviewLayout 5셀 → 공식 5🎞️');
+ok(MV.resolveMultiviewLayout('', 5) === '5' && MV.resolveMultiviewLayout('22', 5) === '5' && MV.resolveMultiviewLayout('5', 4) === '22', '8-b4 5시점 기본 5 · 다른 칸 수 레이아웃은 기본으로 폴백');
 ok(eq(MV.encodeMultiviewLayoutById('22', [A, B, C, D]), `AAMM${A},MAMM${B},AMMM${C},MMMM${D}`), '8-c 2×2 = Holodex 공식 2x2🎞️ 좌표(읽기 순서 슬롯 AAMM,MAMM,AMMM,MMMM)');
 ok(eq(MV.encodeMultiviewLayoutById('lr', [A, B]), `AAMY${A},MAMY${B}`), '8-d 좌우 2분할 = Holodex 공식 2🎞️ AAMY,MAMY');
 ok(eq(MV.encodeMultiviewLayoutById('tb', [A, B]), `AAYM${A},AMYM${B}`), '8-e 상하 2분할 = AAYM,AMYM(24×12)');
 ok(eq(MV.encodeMultiviewLayoutById('12', [A, B, C]), `AAMY${A},MAMM${B},MMMM${C}`), '8-f 1+2 = Holodex 공식 1🎞️+2 AAMY,MAMM,MMMM');
 ok(eq(MV.encodeMultiviewLayoutById('13', [A, B, C, D]), `AAMY${A},MAMI${B},MIMI${C},MQMI${D}`), '8-g 1+3 = 왼쪽 큰 화면 1 + 우측 3단(8칸씩) AAMY,MAMI,MIMI,MQMI');
 ok(MV.encodeMultiviewLayoutById('22', [A, B]) === '' && MV.encodeMultiviewLayoutById('nope', [A, B]) === '', '8-h 칸 수가 안 맞거나 없는 레이아웃 id 는 빈 문자열');
-ok(eq(MV.multiviewLayoutsForCount(2), ['lr', 'tb']) && eq(MV.multiviewLayoutsForCount(3), ['12']) && eq(MV.multiviewLayoutsForCount(4), ['22', '13']), '8-i 셀 수별 허용 레이아웃');
+ok(eq(MV.multiviewLayoutsForCount(2), ['lr', 'tb']) && eq(MV.multiviewLayoutsForCount(3), ['12']) && eq(MV.multiviewLayoutsForCount(4), ['22', '13']) && eq(MV.multiviewLayoutsForCount(5), ['5']) && eq(MV.multiviewLayoutsForCount(6), []), '8-i 셀 수별 허용 레이아웃(5시점은 2+3 하나 · 6시점 이상 없음)');
 ok(MV.resolveMultiviewLayout('', 2) === 'lr' && MV.resolveMultiviewLayout('', 3) === '12' && MV.resolveMultiviewLayout('', 4) === '22', '8-j 기본값 — 2시점 좌우 2분할 · 3시점 1+2 · 4시점 2×2');
 ok(MV.resolveMultiviewLayout('13', 4) === '13' && MV.resolveMultiviewLayout('22', 4) === '22' && MV.resolveMultiviewLayout('tb', 2) === 'tb', '8-k 셀 수에 맞는 선택은 그대로');
 ok(MV.resolveMultiviewLayout('22', 2) === 'lr' && MV.resolveMultiviewLayout('13', 3) === '12' && MV.resolveMultiviewLayout('tb', 4) === '22', '8-l 자동 폴백 — 2개만 체크+2×2 → 좌우 2분할 · 1+3+3개 → 1+2 · 상하+4개 → 2×2');
@@ -290,6 +314,15 @@ ok(favP.when === '26.12.13 22:01' && favP.names.join(',') === '하루,마나' &&
 ok(MV.parseMultiviewFavoriteTitle('일반 제목').when === '' && MV.parseMultiviewFavoriteTitle('').names.length === 0, '10-m 멀티뷰 즐겨찾기 제목이 아니면 빈 값');
 ok(mvView.includes('export function multiviewClipInfo(rec)') && mvView.includes("when = (whenText(first.date) + (first.time ? ' ' + String(first.time).slice(0, 5) : '')).trim();") && mvView.includes("members.push({id: it.ch, name, color: c.color || '#8b93a3'})") && mvView.includes('sort((a, b) => ((a.st && a.st.sec) || 0) - ((b.st && b.st.sec) || 0)'), '10-n multiviewClipInfo — 시작 시각 순으로 연도 포함 시각·짧은 이름·제목 구성');
 ok(mvView.includes('mvg-lic') && mvCss.includes('object-position:center'), '10-o contain 정렬 center');
+/* v2.4.8: 보관함 멀티뷰 행도 통방송 시점이 낀 묶음에서 세션 시각을 보여준다 — 저장된 즐겨찾기 제목의 YY.MM.DD 시각 우선 */
+const VIEW = await import('../src/features/multiview-view.js');
+const favRec = {
+  id: MV.multiviewKeyOf(['7zzKjKXIoeE', 'VEYuBIgcgMI', 'Zxs88TzdfDg', '4cbzOL0iBgA'].map(id => ({ id }))),
+  url: 'https://holodex.net/multiview/x?t=1775293449&offsets=0,0,0,0',
+  title: '멀티뷰 26.04.04 18:04 · 카나토 · 루이스 · 유노 · 마나 — 好きだ！ルイス', watched: false, starred: true, playlists: ['star'],
+};
+const favInfo = VIEW.multiviewClipInfo(favRec);
+ok(!!favInfo && favInfo.count === 4 && favInfo.when === '26.04.04 18:04', '10-p v2.4.8 보관함 멀티뷰 행 시각 = 세션 시각(18:04), 마나 통방송 13:01 아님', favInfo && [favInfo.count, favInfo.when]);
 
 console.log(fail.length
   ? 'FAILED\n  ' + fail.join('\n  ')

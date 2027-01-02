@@ -30,6 +30,8 @@
      시점만 items[] 에 넣는다(이미 쓸 수 있는 아카이브 항목은 건드리지 않는다).
   5. 병합 — 기존 검증된 묶음·항목·starts 는 절대 덮어쓰거나 지우지 않는다. 새 묶음/항목만
      id 기준 중복 없이 뒤에 추가한다. 이미 어떤 묶음에든 든 영상이 낀 새 묶음은 건너뛴다.
+     자동 수집 상한은 4시점 그대로 — 손으로 검증해 넣은 5시점 묶음(v2.4.8 04.04 予選 등)은
+     기존 묶음으로 그대로 보존된다(covered 에도 포함).
 
 자동 수집 상태 — `data/multiview-collab-state.json` 의 checked{앵커 id: {on, result}}.
 무인 실행(워크플로)에서 이미 묶음이 된 앵커와 그날 이미 확인한(묶음 없음) 앵커를 건너뛰어
@@ -1074,7 +1076,7 @@ def merge_extra(extra, new_groups, new_items, new_starts, new_channels):
     added_groups, skipped_groups = [], []
     for g in new_groups:
         vids = list(g.get('videos') or [])
-        if len(vids) < 2 or len(vids) > MAX_VIEWS:
+        if len(vids) < 2 or len(vids) > MAX_VIEWS:  # 자동 수집 상한 4 — 기존 5시점 검증 묶음은 위에서 그대로 복사된다
             continue
         if any(v in covered for v in vids):
             skipped_groups.append((g.get('id'), 'already_covered'))

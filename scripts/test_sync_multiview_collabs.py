@@ -811,7 +811,9 @@ class RealDataTest(unittest.TestCase):
         self.assertEqual([g['id'] for g in manual[:24] if g['id'] in ('mv-2026-11-28-phasmophobia', 'mv-2026-12-25-phasmophobia', 'mv-2026-12-03-splatoon3-volta', 'mv-2020-05-09-apex-3in')],
                          ['mv-2026-11-28-phasmophobia', 'mv-2026-12-25-phasmophobia', 'mv-2026-12-03-splatoon3-volta', 'mv-2020-05-09-apex-3in'])
         self.assertEqual(sum(1 for g in manual if len(g['videos']) == 4), 17)
-        self.assertEqual(sum(1 for g in manual if len(g['videos']) == 3), 9)
+        self.assertEqual(sum(1 for g in manual if len(g['videos']) == 3), 8)
+        # v2.4.8: 04.04 14:49 予選은 마나 통방송까지 5시점(검증 묶음 상한 5) — 자동 수집 상한은 4 그대로
+        self.assertEqual(sum(1 for g in manual if len(g['videos']) == 5), 1)
         self.assertEqual(manual[0]['id'], 'mv-2026-11-28-phasmophobia')
         self.assertEqual(manual[1]['id'], 'mv-2026-12-25-phasmophobia')
         self.assertEqual(manual[1]['videos'], ['_lWfZdrDgJ8', 'MdwJn-TKUBQ', 'Z9Warcmb3lo', 'FTk0jFUwbME'])
@@ -819,15 +821,17 @@ class RealDataTest(unittest.TestCase):
         self.assertEqual(self.extra['starts']['_lWfZdrDgJ8'], 1798196487)
 
     def test_20260404_louis_team_groups(self):
-        """v2.4.7: 2026-04-04 好きだ！ルイス — 18:04 敗者復活 3시점(루이스 캐미 보강) · 14:49 予選 4시점."""
+        """v2.4.8: 2026-04-04 好きだ！ルイス — 18:04 敗者復活 4시점(마나 통방송 포함) · 14:49 予選 5시점."""
         g3 = next((g for g in self.extra['groups'] if g['id'] == 'mv-2026-04-04-marioka-louis'), None)
         self.assertIsNotNone(g3)
-        self.assertEqual(g3['videos'], ['7zzKjKXIoeE', 'VEYuBIgcgMI', 'Zxs88TzdfDg'])
+        self.assertEqual(g3['videos'], ['7zzKjKXIoeE', 'VEYuBIgcgMI', 'Zxs88TzdfDg', '4cbzOL0iBgA'])
+        self.assertEqual(g3['startAt'], 1775293449)
         g4 = next((g for g in self.extra['groups'] if g['id'] == 'mv-2026-04-04-marioka-yosen'), None)
         self.assertIsNotNone(g4)
-        self.assertEqual(g4['videos'], ['nMlBSKvT238', '5Q-ngKmxyvs', 'Yd7Hn6q0gyQ', 'hgCAwkyhiXI'])
-        self.assertEqual([self.extra['starts'][v] for v in g3['videos']], [1775293449, 1775293633, 1775293801])
-        self.assertEqual([self.extra['starts'][v] for v in g4['videos']], [1775281743, 1775281749, 1775281826, 1775281865])
+        self.assertEqual(g4['videos'], ['nMlBSKvT238', '5Q-ngKmxyvs', 'Yd7Hn6q0gyQ', 'hgCAwkyhiXI', '4cbzOL0iBgA'])
+        self.assertEqual(g4['startAt'], 1775281743)
+        self.assertEqual([self.extra['starts'][v] for v in g3['videos']], [1775293449, 1775293633, 1775293801, 1775275282])
+        self.assertEqual([self.extra['starts'][v] for v in g4['videos']], [1775281743, 1775281749, 1775281826, 1775281865, 1775275282])
         items = {it['id']: it for it in self.extra['items']}
         for vid, ch, sec, dur in [('VEYuBIgcgMI', 'luis_cammy', 1775293633, 5001),
                                   ('5Q-ngKmxyvs', 'luis_cammy', 1775281749, 6437),

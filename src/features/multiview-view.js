@@ -1,5 +1,5 @@
 /**
- * 리스트 탭 > 멀티뷰 — 자동으로 묶이는 2~4시점 합방 목록과 `+ 멀티뷰 만들기`(커스텀).
+ * 리스트 탭 > 멀티뷰 — 자동으로 묶이는 2~5시점 합방 목록과 `+ 멀티뷰 만들기`(커스텀, 2~4개).
  *
  * 자동 묶음은 services/multiview.js 의 판정(multiviewGroups)을 그대로 쓰고, 커스텀 묶음은
  * 사용자가 붙여넣은 유튜브 링크 2~4개를 워커 `/video?ids=` 로 조회해 만든 보관함 링크
@@ -28,7 +28,7 @@ import { itemTitle } from '../services/summaries.js';
 import { stripCardCreditTitle, stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { hitSearch, searchTermsCached } from '../services/search.js';
 import {
-  CUSTOM_MV_MAX, CUSTOM_MV_MIN, MV_LAYOUTS, MV_LAYOUT_IDS, actualStartOf, adjustCustomMultiview, adjustMultiviewOffset,
+  CUSTOM_MV_MAX, CUSTOM_MV_MIN, MV_LAYOUTS, MV_LAYOUT_IDS, MV_VERIFIED_MAX_VIEWS, actualStartOf, adjustCustomMultiview, adjustMultiviewOffset,
   autoMultiviewUrl, customMultiviewFromVideos, customMultiviewInRail, customMultiviewRecord,
   customMultiviewUrl, extractYouTubeIds, isCustomMultiview, kstPartsOf,
   loadMultiviewCatalog, multiviewExtraChannel, multiviewGroupFromItems, multiviewGroupInRail, multiviewGroups,
@@ -276,7 +276,7 @@ export function renderMultiviewBrowse(){
   const q = (S.query || '').trim();
   const empty = q
     ? `<div class="empty-state">“${esc(q.slice(0, 20))}”에 맞는 멀티뷰가 없어요.</div>`
-    : `<div class="empty-state">${poolReady ? '묶을 수 있는 2~4시점 합방이 없어요.' : '멀티뷰 묶음을 불러오는 중…'}</div>`;
+    : `<div class="empty-state">${poolReady ? '묶을 수 있는 2~5시점 합방이 없어요.' : '멀티뷰 묶음을 불러오는 중…'}</div>`;
   box.innerHTML =
     `<div class="mv-head">` +
       `<span class="mv-count tabular">${items.length}건</span>` +
@@ -483,8 +483,10 @@ function autoSheetModel(m){
     };
   });
   if (cells.length < 2) return null;
+  /* syncAt — 실측 검증 묶음이 세션 시작(startAt)을 핀으로 갖고 있으면 그 값을 넘긴다(선택 URL 의 ?t= 고정). */
   return {
     kind: 'auto', key, group: g, rec: null, cells,
+    syncAt: g.pinned ? Number(g.t) || 0 : 0,
     members: m.members || [], when: m.when || '', title: m.title || ''
   };
 }
@@ -534,7 +536,8 @@ const MV_LAYOUT_ICONS = {
   lr: '<rect x="1.9" y="1.9" width="9.5" height="12.2" rx="1.3"/><rect x="12.6" y="1.9" width="9.5" height="12.2" rx="1.3"/>',
   tb: '<rect x="1.9" y="1.9" width="20.2" height="5.6" rx="1.3"/><rect x="1.9" y="8.5" width="20.2" height="5.6" rx="1.3"/>',
   '12': '<rect x="1.9" y="1.9" width="10.6" height="12.2" rx="1.3"/><rect x="14" y="1.9" width="8.1" height="5.6" rx="1.3"/><rect x="14" y="8.5" width="8.1" height="5.6" rx="1.3"/>',
-  '13': '<rect x="1.9" y="1.9" width="11" height="12.2" rx="1.3"/><rect x="14.5" y="1.9" width="7.6" height="3.35" rx="1.15"/><rect x="14.5" y="6.35" width="7.6" height="3.35" rx="1.15"/><rect x="14.5" y="10.8" width="7.6" height="3.3" rx="1.15"/>'
+  '13': '<rect x="1.9" y="1.9" width="11" height="12.2" rx="1.3"/><rect x="14.5" y="1.9" width="7.6" height="3.35" rx="1.15"/><rect x="14.5" y="6.35" width="7.6" height="3.35" rx="1.15"/><rect x="14.5" y="10.8" width="7.6" height="3.3" rx="1.15"/>',
+  '5': '<rect x="1.9" y="1.9" width="9.7" height="7.4" rx="1.3"/><rect x="12.4" y="1.9" width="9.7" height="7.4" rx="1.3"/><rect x="1.9" y="9.9" width="6.2" height="4.6" rx="1.15"/><rect x="8.9" y="9.9" width="6.2" height="4.6" rx="1.15"/><rect x="15.9" y="9.9" width="6.2" height="4.6" rx="1.15"/>'
 };
 
 function mvLayoutIcon(id){
@@ -703,7 +706,7 @@ export function openMultiviewSheet(model){
           const fav = clipById(model.key);
           if (fav) {
             const all = new Set(model.cells.map(x => x.id));
-            fav.url = selectedMultiviewUrl(model.cells, all, undefined, effectiveLayoutFor(checked.size), order) || fav.url;
+            fav.url = selectedMultiviewUrl(model.cells, all, undefined, effectiveLayoutFor(checked.size), order, model.syncAt) || fav.url;
             fav.updatedAt = new Date().toISOString();
             saveClips();
           }
@@ -729,7 +732,10 @@ export function openMultiviewSheet(model){
 
   const renderChips = () => {
     const allowed = multiviewLayoutsForCount(groupSize);
-    chipsEl.innerHTML = MV_LAYOUT_IDS.map(id => {
+    /* 5시점은 레이아웃이 하나(2+3)뿐이다 — 다른 칸 수용 칩들을 전부 비활성으로 늘어놓지 않고 그 하나만 보여주고,
+       5시점 미만 묶음은 v2.4.7 처럼 5칩 한 줄 그대로(2+3 칩은 숨김). */
+    const chipIds = groupSize === 5 ? allowed : MV_LAYOUT_IDS.filter(id => id !== '5');
+    chipsEl.innerHTML = chipIds.map(id => {
       const def = MV_LAYOUTS[id];
       const on = id === gridLayout;
       const off = !allowed.includes(id);
@@ -764,7 +770,7 @@ export function openMultiviewSheet(model){
     const fav = clipById(model.key);
     if (fav) {
       const all = new Set(model.cells.map(x => x.id));
-      fav.url = selectedMultiviewUrl(model.cells, all, undefined, effectiveLayoutFor(all.size), order) || fav.url;
+      fav.url = selectedMultiviewUrl(model.cells, all, undefined, effectiveLayoutFor(all.size), order, model.syncAt) || fav.url;
       fav.updatedAt = new Date().toISOString();
       saveClips();
     }
@@ -892,7 +898,7 @@ export function openMultiviewSheet(model){
   if (openBtn) openBtn.onclick = () => {
     const ids = orderedCheckedIds();
     if (ids.length >= 2) {
-      const u = safeUrl(selectedMultiviewUrl(model.cells, checked, undefined, effectiveLayoutFor(ids.length), order));
+      const u = safeUrl(selectedMultiviewUrl(model.cells, checked, undefined, effectiveLayoutFor(ids.length), order, model.syncAt));
       if (u) window.open(u, '_blank', 'noopener');
     } else if (ids.length === 1) {
       const u = safeUrl('https://www.youtube.com/watch?v=' + encodeURIComponent(ids[0]));
@@ -915,7 +921,7 @@ export function openMultiviewSheet(model){
         const all = new Set(model.cells.map(x => x.id));
         S.clipItems.push({
           id: model.key,
-          url: selectedMultiviewUrl(model.cells, all, undefined, effectiveLayoutFor(all.size), order) || autoMultiviewUrl(model.group),
+          url: selectedMultiviewUrl(model.cells, all, undefined, effectiveLayoutFor(all.size), order, model.syncAt) || autoMultiviewUrl(model.group),
           title: mvFavoriteTitle(model),
           addedAt: now, updatedAt: now, watched: false, starred: true, playlists: ['star']
         });
@@ -962,11 +968,13 @@ export function openMultiviewSheet(model){
 
 function lookupMultiviewItem(id){
   const local = findItemById(id);
-  if (local) return local;
   if (mvPool) {
     const hit = mvPool.find(x => x && x.id === id);
-    if (hit) return hit;
+    /* 전체 색인(실측 보강 병합)이 로컬 항목보다 정확 — 로컬이 collab·manual 껍데기(ch='collab')로만
+       있으면(루이스 캐미 04.04 등) 색인 쪽 개별 채널 항목을 준다(v2.4.8). */
+    if (hit && (!local || local.ch === 'collab' || local.ch === 'manual')) return hit;
   }
+  if (local) return local;
   return null;
 }
 
@@ -983,9 +991,9 @@ const parseFavoriteTitle = parseMultiviewFavoriteTitle;
 
 function clipVideoIdsOf(rec){
   const byKey = videoIdsFromMultiviewKey(rec && rec.id);
-  if (byKey.length >= CUSTOM_MV_MIN && byKey.length <= CUSTOM_MV_MAX) return byKey;
+  if (byKey.length >= CUSTOM_MV_MIN && byKey.length <= MV_VERIFIED_MAX_VIEWS) return byKey;
   const byUrl = videoIdsFromHolodexMultiviewUrl(rec && rec.url);
-  if (byUrl.length >= CUSTOM_MV_MIN && byUrl.length <= CUSTOM_MV_MAX) return byUrl;
+  if (byUrl.length >= CUSTOM_MV_MIN && byUrl.length <= MV_VERIFIED_MAX_VIEWS) return byUrl;
   return [];
 }
 
@@ -1026,6 +1034,9 @@ export function multiviewClipInfo(rec){
     title = stripCardCreditTitle(stripScrapTitlePrefix(raw, first)) || raw;
   }
   if (!when && parsed.when) when = parsed.when;
+  /* 별을 누를 때 적어 둔 제목의 시각(YY.MM.DD 형식)이 있으면 우선 — 마나 통방송(13:01)처럼 앞선 시점이 낀
+     v2.4.8 04.04 묶음에서도 보관함 행이 세션 시각(18:04)을 그대로 보여준다. */
+  if (parsed.when && /^\d{2}\.\d{2}\.\d{2}\s/.test(parsed.when)) when = parsed.when;
   if (!title && parsed.title) title = parsed.title;
   if (!members.length && parsed.names.length) parsed.names.forEach(n => members.push({id: '', name: n, color: '#8b93a3'}));
   return {kind: 'auto', ids: shownIds, count: ids.length, when, title: title || rec.title || '', members, resolved: foundRaw.every(Boolean)};
@@ -1051,7 +1062,7 @@ export function openMultiviewSheetForClip(rec){
     return true;
   }
   const ids = clipVideoIdsOf(rec);
-  if (ids.length < 2 || ids.length > CUSTOM_MV_MAX) return false;
+  if (ids.length < 2 || ids.length > MV_VERIFIED_MAX_VIEWS) return false;
   const found = ids.map(lookupMultiviewItem);
   if (found.every(Boolean)) return openAutoSheetFromItems(found);
   /* 전체 색인 풀이 아직 안 올라왔으면 불러온 뒤 시트를 열고, 그래도 없으면 링크를 연다 */

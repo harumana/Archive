@@ -311,16 +311,29 @@ const sakafesG = MV.multiviewGroup(byId('zGn-XmBni5s'), POOL);
 ok(!!sakafesG && sakafesG.cells.map(c => c.id).join(',') === 'vhQxhg9HDac,zGn-XmBni5s', 'v2.4.7 26.08.21 サカフェス = いすみ+ゆの 2시점(れお 제외)', sakafesG && sakafesG.cells.map(c => c.id).join(','));
 const seichiG = MV.multiviewGroup(byId('d8ayq_PCFxE'), POOL);
 ok(!!seichiG && seichiG.cells.map(c => c.id).join(',') === 'd8ayq_PCFxE,wcDKYfzzu-c', 'v2.4.7 25.05.21 占領戦 = 叶+세라프(西팀) 2시점', seichiG && seichiG.cells.map(c => c.id).join(','));
-/* (4) 2026-04-04 好きだ！ルイス — 18:04 敗者復活 3시점(カナト·ルイス·ユノ) / 14:49 予選 4시점(차이카·루이스·유노·카나토) */
+/* (4) 2026-04-04 好きだ！ルイス — v2.4.8: 18:04 敗者復活 4시점(카나토·루이스·유노 + 마나 통방송) /
+   14:49 予選 5시점(차이카·루이스·유노·카나토 + 마나 통방송). 마나 4cbzOL0iBgA = 13:01:22~19:37:14 통방송을
+   두 라운드의 시점으로 넣고, ?t= 는 각 라운드 시작(18:04:09 · 14:49:03)으로 핀 — Holodex 싱크 바가 그 순간에 맞춘다. */
 const louisG = MV.multiviewGroup(byId('7zzKjKXIoeE'), POOL);
-ok(!!louisG && louisG.cells.map(c => c.id).join(',') === '7zzKjKXIoeE,VEYuBIgcgMI,Zxs88TzdfDg', 'v2.4.7 26.04.04 18:04 好きだ！ルイス = 카나토+루이스+유노 3시점', louisG && louisG.cells.map(c => c.id).join(','));
-ok(!!louisG && louisG.cells.map(c => c.ch).join(',') === 'kanato,luis_cammy,yuno', 'v2.4.7 04.04 18:04 시점별 ch(루이스 캐미 승격)', louisG && louisG.cells.map(c => c.ch).join(','));
-ok(!!louisG && louisG.t === 1775293449 && louisG.exact === true, 'v2.4.7 04.04 18:04 ?t= = 가장 이른 실측 시작(카나토 18:04:09)', louisG && louisG.t);
+ok(!!louisG && louisG.cells.map(c => c.id).join(',') === '7zzKjKXIoeE,VEYuBIgcgMI,Zxs88TzdfDg,4cbzOL0iBgA', 'v2.4.8 26.04.04 18:04 好きだ！ルイス = 카나토+루이스+유노+마나 4시점', louisG && louisG.cells.map(c => c.id).join(','));
+ok(!!louisG && louisG.cells.map(c => c.ch).join(',') === 'kanato,luis_cammy,yuno,mana', 'v2.4.8 04.04 18:04 시점별 ch(마나 포함)', louisG && louisG.cells.map(c => c.ch).join(','));
+ok(!!louisG && louisG.t === 1775293449 && louisG.exact === true && louisG.pinned === true, 'v2.4.8 04.04 18:04 ?t= = 패자부활 시작 실측(카나토 18:04:09) — 마나 13:01:22 아님', louisG && [louisG.t, louisG.exact, louisG.pinned]);
+ok(!!louisG && louisG.starts.map(s => s.sec).join(',') === '1775293449,1775293633,1775293801,1775275282', 'v2.4.8 04.04 18:04 실측 시작 초(마나 13:01:22 포함)', louisG && louisG.starts.map(s => s.sec).join(','));
+ok(!!louisG && louisG.offsets.join(',') === '0,0,0,0', 'v2.4.8 04.04 18:04 offsets 0 — t 기준 경과로 저절로 맞는다', louisG && louisG.offsets);
+const louisUrl = louisG ? MV.holodexMultiviewUrl(louisG) : '';
+ok(louisUrl === 'https://holodex.net/multiview/' + encodeURIComponent('AAMM7zzKjKXIoeE,MAMMVEYuBIgcgMI,AMMMZxs88TzdfDg,MMMM4cbzOL0iBgA') + '?t=1775293449&offsets=0,0,0,0', 'v2.4.8 04.04 18:04 Holodex 4시점 URL(2×2·t=1775293449)', louisUrl);
 const louisYosen = MV.multiviewGroup(byId('hgCAwkyhiXI'), POOL);
-ok(!!louisYosen && louisYosen.cells.map(c => c.id).join(',') === 'nMlBSKvT238,5Q-ngKmxyvs,Yd7Hn6q0gyQ,hgCAwkyhiXI', 'v2.4.7 26.04.04 14:49 予選 好きだ！ルイス = 차이카+루이스+유노+카나토 4시점', louisYosen && louisYosen.cells.map(c => c.id).join(','));
+ok(!!louisYosen && louisYosen.cells.map(c => c.id).join(',') === 'nMlBSKvT238,5Q-ngKmxyvs,Yd7Hn6q0gyQ,hgCAwkyhiXI,4cbzOL0iBgA', 'v2.4.8 26.04.04 14:49 予選 好きだ！ルイス = 차이카+루이스+유노+카나토+마나 5시점', louisYosen && louisYosen.cells.map(c => c.id).join(','));
+ok(!!louisYosen && louisYosen.t === 1775281743 && louisYosen.pinned === true && louisYosen.exact === true, 'v2.4.8 04.04 14:49 ?t= = 予選 시작 실측(차이카 14:49:03)', louisYosen && [louisYosen.t, louisYosen.pinned, louisYosen.exact]);
+const yosenUrl = louisYosen ? MV.holodexMultiviewUrl(louisYosen) : '';
+ok(yosenUrl === 'https://holodex.net/multiview/' + encodeURIComponent('AAMPnMlBSKvT238,MAMP5Q-ngKmxyvs,APIJYd7Hn6q0gyQ,IPIJhgCAwkyhiXI,QPIJ4cbzOL0iBgA') + '?t=1775281743&offsets=0,0,0,0,0', 'v2.4.8 04.04 14:49 Holodex 5시점 URL(공식 5🎞️ 2+3 좌표)', yosenUrl);
+ok(MV.videoIdsFromHolodexMultiviewUrl(yosenUrl).length === 5, 'v2.4.8 04.04 14:49 URL 에서 5시점 id 복원');
 const louisCh = MV.multiviewMembers(louisG).map(id => MV.multiviewExtraChannel(id));
 ok(MV.multiviewExtraChannel('luis_cammy').mvShort === '루이스' && MV.multiviewExtraChannel('hanabatake_chaika').mvShort === '차이카', 'v2.4.7 루이스·차이카 짧은 표시 이름', [MV.multiviewExtraChannel('luis_cammy'), MV.multiviewExtraChannel('hanabatake_chaika')]);
-ok(MV.multiviewGroup(byId('7zzKjKXIoeE'), POOL).cells.length === 3 && MV.participantEstimate(MV.multiviewGroup(byId('7zzKjKXIoeE'), POOL).cells) <= 4, 'v2.4.7 04.04 18:04 3시점 · 참여 인원 상한 4 이내');
+ok(louisG.cells.length === 4 && MV.participantEstimate(louisG.cells) <= MV.MV_VERIFIED_MAX_VIEWS, 'v2.4.8 04.04 18:04 4시점 · 참여 인원 상한 5 이내');
+ok(louisYosen.cells.length === 5 && MV.participantEstimate(louisYosen.cells) === 5, 'v2.4.8 04.04 14:49 5시점 · 참여 인원 5 = 검증 묶음 상한 5', MV.participantEstimate(louisYosen.cells));
+ok(MV.multiviewGroup(byId('4cbzOL0iBgA'), POOL) === louisYosen || (MV.multiviewGroup(byId('4cbzOL0iBgA'), POOL).cells.length === 5), 'v2.4.8 마나 통방송 4cbzOL0iBgA 앵커 = 予選 5시점 묶음');
+ok(!MV.multiviewGroup(byId('7zzKjKXIoeE'), POOL).cells.some(c => c.id === 'nMlBSKvT238'), 'v2.4.8 18:04 묶음에 予選 시점(차이카) 안 섞임');
 
 /* ── 15) v2.3.16: 전체 채널·게스트 색인 로더 ── */
 S.manifest = readJSON('data/manifest.json');

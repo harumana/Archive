@@ -12,6 +12,11 @@
  *   (카나토·세라프·히바리·아키라) · 2026-12-30 R.E.P.O. すぷれあ 4시점 · 2026-12-27 有馬記念 3시점.
  *   기존 실측 보강 24묶음(4인 16 · 3인 8)·40항목·88시각은 그대로 보존된다.
  *
+ * - v2.4.8: 2026-04-04 好きだ！ルイス — 마나 통방송(4cbzOL0iBgA · 13:01:22~19:37:14)을 두 라운드에 넣었다.
+ *   18:04 敗者復活 = 카나토·루이스·유노·마나 4시점(t=1775293449) · 14:49 予選 = 차이카·루이스·유노·카나토·마나
+ *   5시점(t=1775281743 · 공식 5🎞️ 2+3 레이아웃). 검증 묶음(groups)만 5시점까지 — 자동 추정은 4시점 상한 그대로.
+ *   starts 1개 추가(107개) · 4시점 17 · 3시점 8 · 5시점 1.
+ *
  * Run: npm test  (node scripts/test-multiview-extra.mjs)
  */
 import fs from 'node:fs';
@@ -113,21 +118,25 @@ ok(AUTO.length === 3 && AUTO.map(g => g.id).sort().join(',') === 'mv-2026-12-27-
 ok(AUTO.every(g => /^auto_[234]in$/.test(g.category) && g.auto === true), '1-a4 자동 묶음 category auto_Nin · auto:true', AUTO.map(g => g.category));
 const four = MANUAL.filter(g => g.videos.length === 4);
 const three = MANUAL.filter(g => g.videos.length === 3);
-ok(four.length === 17, '1-b 실측 4인 묶음 17개(16 + v2.4.7 04.04 予選 4시점)', four.length);
-ok(three.length === 9, '1-c 실측 3인 묶음 9개(8 + v2.4.7 04.04 敗者復活 3시점)', three.length);
+const five = MANUAL.filter(g => g.videos.length === 5);
+ok(four.length === 17, '1-b 실측 4인 묶음 17개(16 + v2.4.8 04.04 13시작 敗者復活 4시점)', four.length);
+ok(three.length === 8, '1-c 실측 3인 묶음 8개(04.04 敗者復活에 마나가 들어 3→4시점)', three.length);
+ok(five.length === 1 && five[0].id === 'mv-2026-04-04-marioka-yosen', '1-c1 실측 5인 묶음 1개 — v2.4.8 04.04 14:49 予選(마나 포함)', five.map(g => g.id));
 ok(AUTO.filter(g => g.videos.length === 4).length === 2 && AUTO.filter(g => g.videos.length === 3).length === 1, '1-c2 자동 4시점 2 · 3시점 1', AUTO.map(g => g.videos.length));
 const manualItems = EXTRA.items.filter(it => !it.auto);
 const autoItems = EXTRA.items.filter(it => it.auto);
 ok(manualItems.length === 43, '1-d 실측 누락 영상 항목 43개(40 + v2.4.7 루이스·차이카 3)', manualItems.length);
 ok(autoItems.length === 6 && EXTRA.items.length === 49, '1-d2 자동 항목 6개(1/1 4 + 12/27 2) — 12/30 은 아카이브 항목 그대로', autoItems.length);
-ok(Object.keys(EXTRA.starts).length === 106, '1-e 실측 시작 시각 106개 = 기존 99 + v2.4.7 04.04 7', Object.keys(EXTRA.starts).length);
+ok(Object.keys(EXTRA.starts).length === 107, '1-e 실측 시작 시각 107개 = 기존 99 + v2.4.7 04.04 7 + v2.4.8 마나 통방송 1', Object.keys(EXTRA.starts).length);
 ok(EXTRA.excluded.length === 2 && EXTRA.excluded.some(x => x.id === 'mv-2026-02-22-ow-fullparty') && EXTRA.excluded.some(x => x.id === 'mv-2026-06-21-chameleon-5in'), '1-f 5인 2건은 excluded 로만', EXTRA.excluded.map(x => x.id));
 ok(!EXTRA.groups.some(g => g.id === 'mv-2026-02-22-ow-fullparty' || g.id === 'mv-2026-06-21-chameleon-5in'), '1-g 5인 2건은 그룹에 없음');
 ok(!EXTRA.groups.some(g => g.date === '2026-05-30'), '1-h 2026-05-30 にじパブジ大運動会(팀 혼합 오탐) 미포함');
 ok(EXTRA.items.every(it => it.src === 'mv_extra' && it.ytType === 'live' && it.ch && it.ch !== 'collab' && it.ch !== 'manual'), '1-i 누락 항목 전부 src=mv_extra · ytType=live · 개별 ch');
 ok(EXTRA.items.every(it => Number.isFinite(it.actualStartSec) && it.actualStartSec > 0 && it.durationSec >= 600), '1-j 누락 항목 전부 actualStartSec 실측 · 10분 이상');
 ok(EXTRA.items.every(it => EXTRA.starts[it.id] === it.actualStartSec), '1-k starts[id] === actualStartSec');
-ok(EXTRA.groups.every(g => g.videos.length >= 2 && g.videos.length <= 4), '1-l 모든 묶음 2~4시점');
+ok(EXTRA.groups.every(g => g.videos.length >= 2 && g.videos.length <= (g.auto ? 4 : 5)), '1-l 모든 묶음 2~5시점(자동 수집은 2~4 · 검증 묶음은 5까지)');
+ok(EXTRA.groups.filter(g => g.videos.length > 4).every(g => !g.auto && Number.isFinite(g.startAt) && g.startAt > 0), '1-m 5시점 묶음은 검증 묶음 + 세션 시작(startAt) 필수');
+ok(EXTRA.starts['4cbzOL0iBgA'] === 1775275282, '1-n 마나 통방송 4cbzOL0iBgA 실측 시작 1775275282(13:01:22)', EXTRA.starts['4cbzOL0iBgA']);
 
 /* ── 2) 보강 로더 ── */
 await MV.loadMultiviewExtra();
@@ -232,14 +241,20 @@ THREE.forEach(([gid, anchorId, chs]) => {
   ok(!!g && g.cells.map(c => c.ch).sort().join(',') === chs.split(',').sort().join(','), `8 ${gid} 멤버`, g && g.cells.map(c => c.ch));
 });
 
-/* ── 8) multiviewGroups 전수 — 실측 묶음이 그대로 하나씩, 중복·혼합 없음 ── */
+/* ── 8) multiviewGroups 전수 — 실측 묶음이 그대로 하나씩, 중복·혼합 없음 ──
+   v2.4.8: 마나 통방송 4cbzOL0iBgA 는 04.04 予選·敗者復活 두 세션에 함께 걸린다 — 영상 목록이 같은 묶음이
+   정확히 1개씩 있고, 겹침은 그 공유 시점 하나뿐이어야 한다. */
 const groups = MV.multiviewGroups(POOL);
 EXTRA.groups.forEach(gdef => {
+  const want = gdef.videos.slice().sort().join(',');
+  const same = groups.filter(g => g.cells.map(c => c.id).slice().sort().join(',') === want);
+  ok(same.length === 1, `9 ${gdef.id} 목록에 정확히 1묶음`, same.length);
   const hits = groups.filter(g => g.cells.some(c => gdef.videos.includes(c.id)));
-  ok(hits.length === 1, `9 ${gdef.id} 목록에 정확히 1묶음`, hits.map(g => g.cells.map(c => c.id).join('+')).join(' / '));
-  if (hits.length === 1) {
-    ok(hits[0].cells.map(c => c.id).sort().join(',') === gdef.videos.slice().sort().join(','), `9 ${gdef.id} 다른 시점 섞임 없음`, hits[0].cells.map(c => c.id).join(','));
-  }
+  const extraHits = hits.filter(g => g.cells.map(c => c.id).slice().sort().join(',') !== want);
+  const other = (gdef.id === 'mv-2026-04-04-marioka-louis' ? 'nMlBSKvT238,5Q-ngKmxyvs,Yd7Hn6q0gyQ,hgCAwkyhiXI,4cbzOL0iBgA'
+    : (gdef.id === 'mv-2026-04-04-marioka-yosen' ? '7zzKjKXIoeE,VEYuBIgcgMI,Zxs88TzdfDg,4cbzOL0iBgA' : '')).split(',').filter(Boolean).sort().join(',');
+  const sharedOk = !!other && extraHits.every(g => g.cells.map(c => c.id).slice().sort().join(',') === other);
+  ok(extraHits.length === 0 || sharedOk, `9 ${gdef.id} 다른 시점 섞임 없음(겹춬은 마나 통방송뿐)`, hits.map(g => g.cells.map(c => c.id).join('+')).join(' / '));
 });
 ok(!groups.some(g => g.cells.some(c => c.id === 'BW7vbshlzp4' && g.cells.length !== 4)), '9-b 11.28 누락 시점이 4시점 아닌 묶음에 안 끼임');
 

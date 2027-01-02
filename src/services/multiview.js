@@ -1,5 +1,5 @@
 /**
- * Holodex 멀티뷰(싱크 바 포함) 바로가기 — 같은 시간대 동시 합방 2~4시점을
+ * Holodex 멀티뷰(싱크 바 포함) 바로가기 — 같은 시간대 동시 합방 2~5시점을
  * 한 링크로 연다. 아카이브 안에 플레이어를 다시 만들지 않고, Holodex 공식
  * 멀티뷰 URL(`/multiview/<layout>?t=<unix>&offsets=<초,초>`)만 만든다.
  *
@@ -23,7 +23,9 @@
  *
  * 제외: VCR(VCR STORY/RUST/GTA), VALORANT(ヴァロ/발로란트), Among Us(アモアス/어몽어스),
  * 니지멘마(にじメンマイクラ — 공용 마크 서버에서 각자 플레이하는 다인원 방송).
- * 최대 4시점. 실제 합방 참여자(유닛명·guests·제목·등록 채널 전체 기준)가 5명 이상이면 제외.
+ * 자동 추정 묶음은 최대 4시점 — 실제 합방 참여자(유닛명·guests·제목·등록 채널 전체 기준)가 5명 이상이면 제외.
+ * 손으로 검증한 실측 묶음(data/multiview-extra.json groups)은 5시점까지 허용한다(v2.4.8 — Holodex 는 5칸
+ * 레이아웃(공식 5🎞️ 프리셋)도 그대로 열리고, 세션보다 먼저 켜 둔 통방송 시점은 startAt 으로 싱크를 맞춘다).
  * FAC2RS(팍투르즈) 멤버끼리는 같은 날 ±3시간 이내 또는 같은 시리즈면 시작 시각이 달라도 묶는다.
  */
 
@@ -57,9 +59,13 @@ export const VERIFIED_START_ACTUAL = Object.freeze({
    자동 수집(data/channels/*)이 덮어쓰지 않는 정적 보강 파일. YouTube Data API
    `actualStartTime` 으로 실측 확인한 4인·3인 합방의 누락 개인 시점 메타(items)와
    같은 세션 묶음(groups)을 담는다. starts 는 기존 아카이브 항목까지 포함한
-   영상별 실제 시작 시각(Unix 초)이다. 5인 합방 2건은 excluded 로만 남긴다. */
+   영상별 실제 시작 시각(Unix 초)이다. 5인 합방 2건은 excluded 로만 남긴다.
+   검증 묶음(groups)은 5시점까지 — 5시점 묶음은 Holodex 공식 5🎞️ 레이아웃으로 연다(v2.4.8). */
 let MV_EXTRA = null;
 let MV_EXTRA_PROMISE = null;
+
+/* 실측 검증 묶음(groups)의 최대 시점 수 — 자동 추정(4시점)과 달리 손으로 확인한 묶음은 5시점까지. */
+export const MV_VERIFIED_MAX_VIEWS = 5;
 
 function secToDuration(sec){
   const n = Math.floor(Number(sec) || 0);
@@ -97,10 +103,13 @@ function normalizeMultiviewExtra(doc){
   (Array.isArray(doc.groups) ? doc.groups : []).forEach(raw => {
     if (!raw || !raw.id || !Array.isArray(raw.videos)) return;
     const videos = raw.videos.map(String).filter(id => YT_ID_RE.test(id));
-    if (videos.length < 2 || videos.length > 4) return;
+    if (videos.length < 2 || videos.length > MV_VERIFIED_MAX_VIEWS) return;
+    const startAt = Number(raw.startAt);
     const g = {
       id: String(raw.id), category: String(raw.category || ''), date: String(raw.date || ''),
       time: String(raw.time || ''), tags: Array.isArray(raw.tags) ? raw.tags.slice() : [], videos,
+      /* 세션 시작 시각(Unix 초) — 세션보다 먼저 켜 둔 통방송 시점이 섞인 묶음의 ?t= (없으면 null) */
+      startAt: (Number.isFinite(startAt) && startAt > 0) ? Math.floor(startAt) : null,
     };
     ex.groups.push(g);
     ex.groupById.set(g.id, g);
@@ -692,7 +701,7 @@ function dedupeByChannel(cells, anchor){
 
 /* ── 실측 보강 묶음 (v2.4.3) ─────────────────────────────────────────────
    data/multiview-extra.json 의 groups 는 YouTube Data API actualStartTime 으로
-   실측 확인한 같은 세션의 시점 묶음이다. 제목·시리즈 추정 없이도 4시점이 확실히
+   실측 확인한 같은 세션의 시점 묶음이다. 제목·시리즈 추정 없이도 여러 시점이 확실히
    묶이도록, 묶음에 든 영상은 이 실측 묶음을 그대로 돌려준다. */
 /* 보강 누락 시점 항목(own)을 풀 항목(base) 위에 얹는다 — ch·src·시각은 보강 값,
    게스트 목록은 합집합(collab.json 에 ch='collab' 으로 있던 영상도 개별 채널로 승격). */
@@ -714,7 +723,12 @@ function extraCellItem(vid, pool){
   return merged;
 }
 
-/** anchor 가 실측 보강 묶음에 속하면 그 묶음(2~4시점 · 실측 시작 시각 순)을 돌려준다. */
+/** anchor 가 실측 보강 묶음에 속하면 그 묶음(2~5시점)을 돌려준다.
+ *  세션 시작(startAt)이 있는 묶음은 그 시각을 `?t=` 로 쓴다 — Holodex 싱크 바는
+ *  `expected = currentTs − startTs + offset` 이라 `?t=` 가 세션 시작이면 세션 시점은 0:00,
+ *  세션보다 5시간 먼저 켜 둔 통방송 시점(마나 13:01 시작 → 패자부활 18:04)은 그 경과만큼(5:02:47)
+ *  안쪽에서 시작해 네 화면이 같은 순간에 맞는다(offsets 는 0). 통방송 시점은 슬롯 뒤로 보내
+ *  목록의 날짜·시각·제목은 세션을 연 시점(첫 칸)을 그대로 따른다. */
 function extraGroupFor(anchorId, pool){
   const ex = MV_EXTRA;
   if (!ex || !anchorId || !ex.byVideo.has(anchorId)) return null;
@@ -729,26 +743,35 @@ function extraGroupFor(anchorId, pool){
     if (!it || !multiviewEligible(it)) continue;
     cells.push(it);
   }
-  if (cells.length < 2 || cells.length > 4) return null;
-  if (participantEstimate(cells) > 4) return null;
+  if (cells.length < 2 || cells.length > MV_VERIFIED_MAX_VIEWS) return null;
+  if (participantEstimate(cells) > MV_VERIFIED_MAX_VIEWS) return null;
   const timed = cells.map(it => ({it, st: actualStartOf(it)})).filter(x => x.st && x.st.sec);
   if (timed.length < 2) return null;
-  timed.sort((a, b) => a.st.sec - b.st.sec || String(a.it.id).localeCompare(String(b.it.id)));
+  const pinned = (Number(def.startAt) > 0) ? Math.floor(Number(def.startAt)) : null;
+  timed.sort((a, b) => {
+    if (pinned) {
+      /* 세션보다 먼저 시작한 통방송 시점은 뒤로 — 목록 표시(첫 칸)와 슬롯 순서가 세션 시점을 따르게 */
+      const ca = a.st.sec < pinned ? 1 : 0, cb = b.st.sec < pinned ? 1 : 0;
+      if (ca !== cb) return ca - cb;
+    }
+    return a.st.sec - b.st.sec || String(a.it.id).localeCompare(String(b.it.id));
+  });
   const allExact = timed.every(x => x.st.exact);
-  const minSec = timed[0].st.sec;
+  const minSec = Math.min(...timed.map(x => x.st.sec));
   return {
     cells: timed.map(x => x.it),
     starts: timed.map(x => x.st),
-    t: minSec + (allExact ? 0 : 60),
+    t: pinned != null ? pinned : (minSec + (allExact ? 0 : 60)),
     offsets: timed.map(() => 0),
     exact: allExact,
+    pinned: pinned != null,
     session: def.id,
   };
 }
 
 /**
  * 앵커 방송과 같은 시간대 합방 묶음을 찾는다.
- * 조건을 만족하지 않으면 null. 조건을 만족하면 시작 시각 오름차순의 2~4시점 cells 와
+ * 조건을 만족하지 않으면 null. 조건을 만족하면 시작 시각 오름차순의 2~4시점 cells 와 (자동 추정 상한 4시점 · 5시점 검증 묶음은 extraGroupFor)
  * Holodex `?t=`·`?offsets=` 계산값을 담은 객체를 반환한다.
  */
 export function multiviewGroup(anchor, pool){
@@ -938,12 +961,13 @@ function isPortraitViewport(){
   return Number(window.innerHeight) > Number(window.innerWidth);
 }
 
-/* ── 레이아웃 5종 (v2.4.6) — Holodex 공식 mv-utils.ts 프리셋 좌표(24×24 그리드) ──
+/* ── 레이아웃 6종 (v2.4.6 · 5시점 v2.4.8) — Holodex 공식 mv-utils.ts 프리셋 좌표(24×24 그리드) ──
    `2×2`      "AAMM,MAMM,AMMM,MMMM"  공식 2x2🎞️ 좌표(읽기 순서 슬롯)
    `좌우 2분할` "AAMY,MAMY"            공식 2🎞️
    `상하 2분할` "AAYM,AMYM"            위아래 2단
    `1+2`      "AAMY,MAMM,MMMM"        공식 1🎞️+2 (왼쪽 큰 화면 1 + 오른쪽 2)
    `1+3`      "AAMY,MAMI,MIMI,MQMI"   왼쪽 큰 화면 1 + 오른쪽 3 (8칸씩)
+   `5`        "AAMP,APIJ,IPIJ,MAMP,QPIJ" 공식 5🎞️ (위 큰 화면 2 + 아래 3)
    각 슬롯 [x, y, w, h]. encodeLayout 은 b64(x,y,w,h) 4글자 + 11글자 id. */
 export const MV_LAYOUTS = Object.freeze({
   '22': Object.freeze({id: '22', label: '2×2', slots: Object.freeze([[0, 0, 12, 12], [12, 0, 12, 12], [0, 12, 12, 12], [12, 12, 12, 12]])}),
@@ -951,18 +975,19 @@ export const MV_LAYOUTS = Object.freeze({
   tb: Object.freeze({id: 'tb', label: '상하 2분할', slots: Object.freeze([[0, 0, 24, 12], [0, 12, 24, 12]])}),
   '12': Object.freeze({id: '12', label: '1+2', slots: Object.freeze([[0, 0, 12, 24], [12, 0, 12, 12], [12, 12, 12, 12]])}),
   '13': Object.freeze({id: '13', label: '1+3', slots: Object.freeze([[0, 0, 12, 24], [12, 0, 12, 8], [12, 8, 12, 8], [12, 16, 12, 8]])}),
+  '5': Object.freeze({id: '5', label: '2+3', slots: Object.freeze([[0, 0, 12, 15], [12, 0, 12, 15], [0, 15, 8, 9], [8, 15, 8, 9], [16, 15, 8, 9]])}),
 });
-export const MV_LAYOUT_IDS = Object.freeze(['22', 'lr', 'tb', '12', '13']);
-export const MV_DEFAULT_LAYOUT = Object.freeze({2: 'lr', 3: '12', 4: '22'});
+export const MV_LAYOUT_IDS = Object.freeze(['22', 'lr', 'tb', '12', '13', '5']);
+export const MV_DEFAULT_LAYOUT = Object.freeze({2: 'lr', 3: '12', 4: '22', 5: '5'});
 
-/** 셀 수에 맞는 레이아웃 id 목록 — 2: 좌우·상하 / 3: 1+2 / 4: 2×2·1+3 */
+/** 셀 수에 맞는 레이아웃 id 목록 — 2: 좌우·상하 / 3: 1+2 / 4: 2×2·1+3 / 5: 2+3 */
 export function multiviewLayoutsForCount(count){
   const n = Math.floor(Number(count) || 0);
-  if (n < 2 || n > 4) return [];
+  if (n < 2 || n > MV_VERIFIED_MAX_VIEWS) return [];
   return MV_LAYOUT_IDS.filter(id => MV_LAYOUTS[id].slots.length === n);
 }
 
-/** 고른 레이아웃 id 가 셀 수와 맞지 않으면 기본 레이아웃으로 자동 폴백(2→좌우 · 3→1+2 · 4→2×2). */
+/** 고른 레이아웃 id 가 셀 수와 맞지 않으면 기본 레이아웃으로 자동 폴백(2→좌우 · 3→1+2 · 4→2×2 · 5→2+3). */
 export function resolveMultiviewLayout(layoutId, count){
   const n = Math.floor(Number(count) || 0);
   const allowed = multiviewLayoutsForCount(n);
@@ -980,13 +1005,14 @@ export function encodeMultiviewLayoutById(layoutId, ids){
   return def.slots.map((s, i) => cellBlock(s[0], s[1], s[2], s[3], list[i])).join(',');
 }
 
-/** 셀 개수별 기본 레이아웃 문자열(encodeLayout 결과) — 3시점 공식 1+2 · 4시점 2×2.
+/** 셀 개수별 기본 레이아웃 문자열(encodeLayout 결과) — 3시점 공식 1+2 · 4시점 2×2 · 5시점 공식 5🎞️.
  *  2시점은 좌우(`AAMY,MAMY`)가 기본이고, portrait 를 명시한 경우에만 위아래 2단(`AAYM,AMYM`). */
 export function encodeMultiviewLayout(cells, portrait = isPortraitViewport()){
   const ids = (cells || []).map(c => c && c.id).filter(id => YT_ID_RE.test(String(id || '')));
   if (ids.length === 2) return encodeMultiviewLayoutById(portrait ? 'tb' : 'lr', ids);
   if (ids.length === 3) return encodeMultiviewLayoutById('12', ids);
   if (ids.length === 4) return encodeMultiviewLayoutById('22', ids);
+  if (ids.length === 5) return encodeMultiviewLayoutById('5', ids);
   return '';
 }
 
@@ -1296,7 +1322,8 @@ export function videoIdsFromMultiviewKey(key){
 }
 
 /** 영상 항목들로 자동 묶음 하나를 다시 세운다 — 중복 제거·시작 시각 오름차순,
- *  `t = 가장 이른 시작(+ 추정이 섞이면 60초)`, `offsets = 0,…`. 2~4개가 아니면 null. */
+ *  `t = 가장 이른 시작(+ 추정이 섞이면 60초)`, `offsets = 0,…`. 2~5개가 아니면 null.
+ *  실측 검증 묶음(groups)과 같은 영상 구성이면 그 묶음(세션 시작 ?t=·슬롯 순서)을 그대로 돌려준다. */
 export function multiviewGroupFromItems(items){
   const seen = new Set();
   const timed = [];
@@ -1307,7 +1334,16 @@ export function multiviewGroupFromItems(items){
     if (!st || !st.sec) return;
     timed.push({it, st});
   });
-  if (timed.length < 2 || timed.length > 4) return null;
+  if (timed.length < 2 || timed.length > MV_VERIFIED_MAX_VIEWS) return null;
+  if (MV_EXTRA) {
+    /* 공유 시점(마나 통방송 4cbzOL0iBgA — 04.04 予選·敗者復活 둘 다)은 byVideo 가 한 묶음만 가리킨다.
+       들어 있는 항목을 차례대로 시도해 영상 구성이 맞는 묶음을 찾는다. */
+    for (const x of timed) {
+      if (!MV_EXTRA.byVideo.has(x.it.id)) continue;
+      const eg = extraGroupFor(x.it.id, items);
+      if (eg && eg.cells.length === timed.length) return eg;
+    }
+  }
   timed.sort((a, b) => a.st.sec - b.st.sec || String(a.it.id).localeCompare(String(b.it.id)));
   const allExact = timed.every(x => x.st.exact);
   const minSec = timed[0].st.sec;
@@ -1324,8 +1360,10 @@ export function multiviewGroupFromItems(items){
  * 체크한 셀만으로 Holodex 멀티뷰 URL — 고른 셀을 시작 시각 오름차순으로 다시 세우고
  * `?t=` 는 고른 셀 중 가장 이른 시작 시각(+ 추정이 섞이면 60초), `?offsets=` 는 그 순서의 보정값.
  * 셀 모양: `{id, start(Unix 초), exact, offset}`. 2개 미만이면 ''.
+ * syncAt(세션 시작, v2.4.8)을 주면 — 고른 셀에 세션보다 먼저 켜 둔 통방송 시점이 있을 때만
+ * `?t=` 를 그 세션 시작으로 고정한다(26.04.04 마나 13:01 통방송 + 18:04 패자부활 4시점).
  */
-export function selectedMultiviewUrl(cells, checkedIds, portrait, layoutId, orderIds){
+export function selectedMultiviewUrl(cells, checkedIds, portrait, layoutId, orderIds, syncAt){
   const ids = checkedIds instanceof Set ? checkedIds : new Set(Array.isArray(checkedIds) ? checkedIds : []);
   const sel = (Array.isArray(cells) ? cells : []).filter(c => c && ids.has(c.id) && YT_ID_RE.test(String(c.id || '')));
   if (sel.length < 2) return '';
@@ -1341,7 +1379,9 @@ export function selectedMultiviewUrl(cells, checkedIds, portrait, layoutId, orde
   if (ord && ord.length) timed = orderRowsBy(timed, ord);
   else timed.sort((a, b) => (a.start - b.start) || String(a.id).localeCompare(String(b.id)));
   const allExact = timed.every(c => c.exact);
-  const t = Math.min(...timed.map(c => c.start)) + (allExact ? 0 : 60);
+  const pin = Number(syncAt);
+  const usePin = Number.isFinite(pin) && pin > 0 && timed.some(c => c.start < pin);
+  const t = usePin ? Math.floor(pin) : Math.min(...timed.map(c => c.start)) + (allExact ? 0 : 60);
   const eff = layoutId ? resolveMultiviewLayout(layoutId, timed.length)
     : ((portrait && timed.length === 2) ? 'tb' : resolveMultiviewLayout('', timed.length));
   const layout = encodeMultiviewLayoutById(eff, timed);
