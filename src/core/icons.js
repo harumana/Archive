@@ -52,6 +52,10 @@ export const EXT_SVG = SV('<path d="M14.2 3.8h6v6"/><path d="M20.2 3.8 11 13"/><
 
 export const STAR_SVG = SV('<path d="M12 3.6l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.9-5.4 2.9 1-6-4.3-4.2 6-.9z"/>', 'ui-ic st-svg');
 
+/* 보관함 멘겐 백업 — 자물쇠 · 다시 보기(단색 선) */
+export const LOCK_SVG = SV('<rect x="4.8" y="10.6" width="14.4" height="9.6" rx="2.4"/><path d="M8.2 10.6V7.9a3.8 3.8 0 0 1 7.6 0v2.7"/>');
+export const REPLAY_SVG = SV('<circle cx="12" cy="12" r="8.4"/><path d="M10.2 8.9 15 12l-4.8 3.1z"/>');
+
 /* Small section marks for the live sheet (single-colour line art). */
 export const GLOBE_SVG = SV('<circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8"/><path d="M12 3.6c2.4 2.4 3.7 5.3 3.7 8.4s-1.3 6-3.7 8.4c-2.4-2.4-3.7-5.3-3.7-8.4S9.6 6 12 3.6z"/>');
 

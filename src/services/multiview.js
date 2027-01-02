@@ -354,6 +354,49 @@ export function multiviewGroup(anchor, pool){
   };
 }
 
+/*
+ * 전체 방송에서 같은 시간대 합방 묶음을 한 번에 찾는다 — 보관함 `멀티뷰 모아보기`.
+ * 같은 날짜끼리만 묶이므로 날짜별로 나눈 버킷을 multiviewGroup 의 pool 로 넘긴다
+ * (multiviewGroup 은 다른 날짜 항목을 어차피 거른다). 영상 id 가 같은 묶음은 한 번만.
+ */
+export function multiviewGroups(pool){
+  const byDate = new Map();
+  (pool || []).forEach(it => {
+    if (!it || !it.date) return;
+    if (!multiviewEligible(it)) return;
+    const bucket = byDate.get(it.date);
+    if (bucket) bucket.push(it);
+    else byDate.set(it.date, [it]);
+  });
+  const found = new Map();
+  byDate.forEach(bucket => {
+    bucket.forEach(anchor => {
+      let g = null;
+      try { g = multiviewGroup(anchor, bucket); } catch (e) { g = null; }
+      if (!g) return;
+      const key = g.cells.map(c => c.id).sort().join(',');
+      if (!found.has(key)) found.set(key, g);
+    });
+  });
+  const groups = Array.from(found.values());
+  groups.sort((a, b) => {
+    const da = String((a.cells[0] && a.cells[0].date) || '');
+    const db = String((b.cells[0] && b.cells[0].date) || '');
+    if (da !== db) return db.localeCompare(da);
+    const ta = String((a.cells[0] && a.cells[0].time) || '');
+    const tb = String((b.cells[0] && b.cells[0].time) || '');
+    return tb.localeCompare(ta);
+  });
+  return groups;
+}
+
+/** 묶음에 든 멤버(채널) id — 같은 채널의 두 시점(쌍둥이)은 하나로. */
+export function multiviewMembers(group){
+  const seen = new Set();
+  (group && group.cells || []).forEach(c => { if (c && c.ch) seen.add(c.ch); });
+  return Array.from(seen);
+}
+
 /* ── Holodex encodeLayout ─────────────────────────────────────────────── */
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.';
 

@@ -22,6 +22,7 @@ import { loadClips } from '../services/clips.js';
 import { isPersonal, loadCustomVideos } from '../services/custom-videos.js';
 import { driveConnected, drivePullThenPush, requestToken, restoreSyncSession } from '../services/drive.js';
 import { loadLedger, loadLedgerMeta, loadLedgerView } from '../services/ledger-store.js';
+import { loadMengenBackup } from '../services/mengen-backup.js';
 import { loadLiverDict } from '../services/liver-dict.js';
 import { loadPhotoIndex, migratePhotosToIdb } from '../services/photos.js';
 import { loadSearchSynonyms } from '../services/search.js';
@@ -107,7 +108,7 @@ export async function boot(){
     loadLedger();
     loadLedgerMeta();
     loadLedgerView();
-    await Promise.all([loadLiverDict(), loadSearchSynonyms(), loadTagRules(), loadPublicSummaryIndex()]);
+    await Promise.all([loadLiverDict(), loadSearchSynonyms(), loadTagRules(), loadPublicSummaryIndex(), loadMengenBackup()]);
 
     await loadPhotoIndex();
     try { await migratePhotosToIdb(); } catch (e) { try { console.warn('[archive] 사진 이동 실패', e); } catch (_) {} }

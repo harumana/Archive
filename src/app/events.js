@@ -716,7 +716,7 @@ export async function setTab(t){
     S.tab = TABS.includes(t) ? t : 'cal';
     sessionStorage.setItem('bg_tab', S.tab);
     try { store.setItem('bg_tab', S.tab); } catch (_) {}
-    if (S.tab === 'inbox') { loadClips(); S.clipDelPending = ''; S.inboxTried = false; S.inboxList = ''; S.inboxType = 'all'; }
+    if (S.tab === 'inbox') { loadClips(); S.clipDelPending = ''; S.inboxTried = false; S.inboxList = ''; S.inboxType = 'all'; S.inboxMember = ''; }
     if (S.tab === 'settings') renderSettingsPage();
     if ((S.tab !== 'cal' || S.zoom === 'year') && S.loadedCh.size < allChannelIds().length) {
       setLoading(true);

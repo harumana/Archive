@@ -153,7 +153,16 @@ const fakeB = { id: 'BBBBBBBBBBB', ch: 'seraph', date: '2026-12-01', time: '21:0
 ok(MV.participantEstimate([fakeA, fakeB]) >= 7, '합성 OUTLIER 인원 7');
 ok(MV.multiviewGroup(fakeA, [fakeA, fakeB]) === null, '합성 7인 묶음 제외');
 
-/* ── 10) ext-live 저장소 변경 감지 ── */
+/* ── 10) 보관함 멀티뷰 모아보기 — 전체 묶음 찾기(중복 제거)·멤버 추출 ── */
+const gsSmall = MV.multiviewGroups([byId('JWg_fyOxiFI'), byId('zM7oZxKvqdc'), byId('OEjsSr_AKrE')]);
+ok(gsSmall.length === 1, 'multiviewGroups: Portal 2 두 시점 → 묶음 1개', gsSmall.length);
+ok(gsSmall.length === 1 && gsSmall[0].cells.map(c => c.id).join(',') === 'JWg_fyOxiFI,zM7oZxKvqdc', 'multiviewGroups: 시작 시각 순 셀', gsSmall[0] && gsSmall[0].cells.map(c => c.id));
+ok(gsSmall.length === 1 && MV.multiviewMembers(gsSmall[0]).slice().sort().join(',') === 'haru,mana', 'multiviewMembers: 하루·마나', gsSmall[0] && MV.multiviewMembers(gsSmall[0]));
+const gsTwin = MV.multiviewGroups([byId('8AlSQS5JC88'), byId('aPDeV4nVCqM')]);
+ok(gsTwin.length === 1 && MV.multiviewMembers(gsTwin[0]).join(',') === 'facs', 'multiviewMembers: 쌍둥이 두 시점은 팍투르즈 하나', gsTwin[0] && MV.multiviewMembers(gsTwin[0]));
+ok(MV.multiviewGroups([byId('OEjsSr_AKrE')]).length === 0, 'multiviewGroups: 단일 방송은 묶음 없음');
+
+/* ── 11) ext-live 저장소 변경 감지 ── */
 EXT.setCalendarExtLiveItems([]);
 ok(EXT.setCalendarExtLiveItems([{ id: 'X', ch: 'kanae', date: '2026-12-30', time: '18:00', title: 't' }]) === true, 'ext-live 첫 설정 변경됨');
 ok(EXT.setCalendarExtLiveItems([{ id: 'X', ch: 'kanae', date: '2026-12-30', time: '18:00', title: 't' }]) === false, 'ext-live 같은 목록은 변경 없음');

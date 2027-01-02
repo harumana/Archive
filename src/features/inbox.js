@@ -9,19 +9,23 @@
 import { $, sheetBack, sheetBody, sheetEl } from '../core/dom.js';
 import {
   ARROW_L_SVG, BM_SVG, CHECK_CIRCLE_SVG, CHEV_R_SVG, CLIPBOARD_SVG, DOTS_SVG, EXT_SVG,
-  LINK_FAV_FALLBACK, LINK_SVG, PLACEHOLDER, PLUS_SVG, STAR_SVG, X_SVG
+  LINK_FAV_FALLBACK, LINK_SVG, LOCK_SVG, MV_SVG, PLACEHOLDER, PLUS_SVG, REPLAY_SVG, STAR_SVG, X_SVG
 } from '../core/icons.js';
 import { S } from '../core/store.js';
+import { TAB_NAMES } from '../core/constants.js';
 import { toast } from '../core/ui.js';
 import { esc } from '../core/utils/format.js';
 import { safeImgUrl, safeUrl } from '../core/utils/url.js';
 import { chipName, sheetHeadHtml } from './channels.js';
 import { openDetail } from './detail.js';
 import { closeSheet } from './sheet.js';
-import { allChannelIds, ensureAll } from '../services/channels.js';
-import { chLabel } from '../services/channel-model.js';
+import { allChannelIds, catalogChannelById, ensureAll } from '../services/channels.js';
+import { chLabel, chObj, isSubChannel, memberShortName } from '../services/channel-model.js';
 import { clipById, loadClips, saveClips, toggleClipWatched } from '../services/clips.js';
-import { findItemById, isWatched, thumbSrc, toggleWatched } from '../services/library.js';
+import { allItems, findItemById, isWatched, thumbSrc, toggleWatched } from '../services/library.js';
+import { backupMemberCounts, loadMengenBackup, mengenBackupItems, mengenBackupReady } from '../services/mengen-backup.js';
+import { holodexMultiviewUrl, multiviewGroups, multiviewMembers } from '../services/multiview.js';
+import { stripCardCreditTitle, stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { itemTitle } from '../services/summaries.js';
 import {
   addToList, createPlaylist, customList, customLists, deletePlaylist, inboxTotalCount, isDefaultList,
@@ -172,6 +176,246 @@ function emptyText(listId){
     return '아직 비어 있어요';
   }
 
+/* ---------- 보관함 기본 폴더: 멘겐 백업 · 멀티뷰 모아보기 ---------- */
+
+export const FOLDER_MENGEN = 'mengen-backup';
+export const FOLDER_MULTIVIEW = 'multiview';
+
+export function isBuiltinFolder(id){
+    return id === FOLDER_MENGEN || id === FOLDER_MULTIVIEW;
+  }
+
+function channelOf(id){
+    return S.chMap[id] || catalogChannelById(id) || {id, name: id, color: '#8b93a3'};
+  }
+
+/* 멤버 칩 순서 — 개인 라이버는 탭 이름표 순서(마나·하루·타이가·레오…),
+   유닛 채널은 한글 이름순(리지지·팍투르즈). 모르는 채널은 뒤에 이름순. */
+const UNIT_LIKE_IDS = new Set(['facs']); /* 쌍둥이 공용 채널은 유닛 이름(팍투르즈)으로 */
+function orderedMemberIds(ids){
+    const tabIdx = new Map(Object.keys(TAB_NAMES).map((k, i) => [k, i]));
+    const row = id => {
+      const c = channelOf(id);
+      const isUnit = UNIT_LIKE_IDS.has(id) || isSubChannel(c);
+      const tab = tabIdx.has(id) ? tabIdx.get(id) : 1e9;
+      return {id, isUnit, tab, label: memberShortName(c)};
+    };
+    return ids.map(row).sort((a, b) => {
+      if (a.isUnit !== b.isUnit) return a.isUnit ? 1 : -1;
+      if (!a.isUnit && a.tab !== b.tab) return a.tab - b.tab;
+      return a.label.localeCompare(b.label) || String(a.id).localeCompare(String(b.id));
+    }).map(x => x.id);
+  }
+
+function whenText(date){
+    const d = String(date || '');
+    if (!/^\d{4}-\d{2}-\d{2}/.test(d)) return '';
+    return d.slice(5, 10).replace('-', '.');
+  }
+
+/* data/mengen-backup.json 행 → 화면용. 앱에 이미 있는 방송 항목이면 그 값(시각·길이)을 우선한다. */
+function backupDisplayItems(){
+    return mengenBackupItems().map(row => {
+      const it = S.items.get(row.id) || null;
+      const ch = channelOf(row.ch);
+      const rawTitle = row.title || (it && it.title) || row.id;
+      const titleItem = it || {id: row.id, ch: row.ch, title: rawTitle, koTitle: row.title};
+      const title = stripCardCreditTitle(stripScrapTitlePrefix(rawTitle, titleItem));
+      return {
+        id: row.id,
+        chId: row.ch,
+        chName: memberShortName(ch),
+        color: ch.color || '#8b93a3',
+        when: whenText((it && it.date) || row.date),
+        duration: (it && it.duration) || row.duration || '',
+        title: title || rawTitle,
+        thumb: it ? thumbSrc(it) : `https://i.ytimg.com/vi/${encodeURIComponent(row.id)}/mqdefault.jpg`,
+        url: row.url
+      };
+    });
+  }
+
+let mvMemo = {key: '', groups: []};
+
+function inboxMultiviewGroups(){
+    /* 현재 프리셋 채널 기준 — 다른 프리셋·외부 채널이 호스트인 게스트 색인 항목은 뺀다. */
+    const all = allItems().filter(it => it && S.chMap && S.chMap[it.ch]);
+    const key = `${all.length}|${S.loadedCh.size}|${S.loadedGuest.size}|${(S.schedules || []).length}`;
+    if (mvMemo.key === key) return mvMemo.groups;
+    const groups = multiviewGroups(all);
+    mvMemo = {key, groups};
+    return groups;
+  }
+
+function mvGroupDisplay(g){
+    const members = multiviewMembers(g).map(id => {
+      const c = channelOf(id);
+      return {id, name: memberShortName(c), color: c.color || '#8b93a3'};
+    });
+    const first = (g.cells && g.cells[0]) || null;
+    let title = '';
+    if (first) {
+      const raw = itemTitle(first) || first.title || '';
+      title = stripCardCreditTitle(stripScrapTitlePrefix(raw, first)) || raw;
+    }
+    const when = first ? (whenText(first.date) + (first.time ? ' ' + String(first.time).slice(0, 5) : '')).trim() : '';
+    return {
+      url: holodexMultiviewUrl(g),
+      cells: (g.cells || []).map(c => ({thumb: thumbSrc(c)})),
+      members,
+      when,
+      title
+    };
+  }
+
+function collageFromThumbs(list){
+    const cells = list.slice(0, 4).map(x =>
+      `<span class="pl-cell"><img src="${esc(safeImgUrl(x && x.thumb))}" alt="" loading="lazy" decoding="async" data-fallback="${PLACEHOLDER}"></span>`);
+    while (cells.length < 4) cells.push('<span class="pl-cell is-empty"></span>');
+    return cells.join('');
+  }
+
+function folderCardHtml(id, badge, title, sub, entries){
+    return `<button type="button" class="pl-card" data-plopen="${esc(id)}">` +
+      `<span class="pl-collage"><span class="pl-cbadge">${badge}</span>${collageFromThumbs(entries)}</span>` +
+      `<span class="pl-card-body">` +
+        `<span class="pl-card-title">${esc(title)}</span>` +
+        `<span class="pl-card-sub tabular">${esc(sub)}</span>` +
+      `</span>` +
+    `</button>`;
+  }
+
+function replayPillHtml(){
+    return `<span class="pl-replay">${REPLAY_SVG}재생</span>`;
+  }
+
+function backupRowHtml(b){
+    const done = isWatched(b.id);
+    return `<div class="pl-item is-video${done ? ' done' : ''}" data-mgrow="1" data-vid="${esc(b.id)}">` +
+      `<div class="pl-ithumb">` +
+        `<img src="${esc(safeImgUrl(b.thumb))}" alt="" loading="lazy" decoding="async" data-fallback="${PLACEHOLDER}">` +
+        (b.duration ? `<span class="dur tabular">${esc(b.duration)}</span>` : '') +
+      `</div>` +
+      `<div class="pl-imid">` +
+        `<div class="pl-imeta">` +
+          `<span class="pl-kind">멘겐</span>` +
+          `<span class="pl-ich"><i class="cdot" style="background:${esc(b.color)}"></i>${esc(b.chName)}</span>` +
+          (b.when ? `<span class="pl-idt tabular">${esc(b.when)}</span>` : '') +
+          replayPillHtml() +
+        `</div>` +
+        `<div class="pl-ititle">${esc(b.title)}</div>` +
+      `</div>` +
+      `<div class="pl-iacts">` +
+        `<button type="button" class="pl-ck${done ? ' on' : ''}" data-mgcheck="${esc(b.id)}" aria-label="완료" aria-pressed="${done ? 'true' : 'false'}" title="${done ? '완료 해제' : '완료'}">${CHECK_CIRCLE_SVG}</button>` +
+      `</div>` +
+    `</div>`;
+  }
+
+function mvRowHtml(m, idx){
+    const cells = m.cells.map(c =>
+      `<span class="pl-cell"><img src="${esc(safeImgUrl(c.thumb))}" alt="" loading="lazy" decoding="async" data-fallback="${PLACEHOLDER}"></span>`).join('');
+    const mems = m.members.map(x =>
+      `<span class="pl-ich"><i class="cdot" style="background:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('');
+    return `<div class="pl-item is-mv" data-mvrow="${idx}">` +
+      `<div class="pl-ithumb is-mv">${cells}</div>` +
+      `<div class="pl-imid">` +
+        `<div class="pl-imeta">` +
+          `<span class="pl-kind">멀티뷰</span>` +
+          (m.when ? `<span class="pl-idt tabular">${esc(m.when)}</span>` : '') +
+          mems +
+        `</div>` +
+        `<div class="pl-ititle">${esc(m.title)}</div>` +
+      `</div>` +
+      `<span class="pl-chev">${EXT_SVG}</span>` +
+    `</div>`;
+  }
+
+function bindBackupRows(page){
+    page.querySelectorAll('[data-mgrow]').forEach(row => {
+      row.onclick = () => {
+        const b = backupDisplayItems().find(x => x.id === row.dataset.vid);
+        const u = safeUrl(b && b.url);
+        if (u) window.open(u, '_blank', 'noopener');
+      };
+    });
+    page.querySelectorAll('[data-mgcheck]').forEach(b => {
+      b.onclick = ev => { ev.stopPropagation(); toggleWatched(b.dataset.mgcheck); renderInbox(); };
+    });
+  }
+
+function folderHeadHtml(title, total){
+    return `<div class="pl-dhead">` +
+      `<button type="button" class="pl-back" id="plBack" aria-label="보관함">${ARROW_L_SVG}</button>` +
+      `<div class="pl-dtitle"><h2>${esc(title)}</h2><span class="tabular">${total}</span></div>` +
+    `</div>`;
+  }
+
+function memberChipHtml(id, label, count, color, on){
+    return `<button type="button" class="pl-fchip${on ? ' on' : ''}" data-plmember="${esc(id)}" aria-pressed="${on ? 'true' : 'false'}">` +
+      (color ? `<i class="cdot" style="background:${esc(color)}"></i>` : '') +
+      `${esc(label)}<em class="tabular">${count}</em></button>`;
+  }
+
+function bindFolderChrome(page){
+    const back = $('plBack');
+    if (back) back.onclick = () => { S.inboxList = ''; S.inboxType = 'all'; S.inboxMember = ''; renderInbox(); window.scrollTo({top: 0}); };
+    page.querySelectorAll('[data-plmember]').forEach(b => {
+      b.onclick = () => { S.inboxMember = b.dataset.plmember || ''; renderInbox(); };
+    });
+  }
+
+function renderMengenFolder(page){
+    const all = backupDisplayItems();
+    const counts = backupMemberCounts(mengenBackupItems());
+    const memberIds = orderedMemberIds(counts.map(x => x.id));
+    const countOf = new Map(counts.map(x => [x.id, x.count]));
+    let active = S.inboxMember;
+    if (active && !countOf.has(active)) { active = ''; S.inboxMember = ''; }
+    const shown = active ? all.filter(b => b.chId === active) : all;
+    const chips = memberChipHtml('', '전체', all.length, '', !active) +
+      memberIds.map(id => {
+        const c = channelOf(id);
+        return memberChipHtml(id, memberShortName(c), countOf.get(id) || 0, c.color, active === id);
+      }).join('');
+    page.innerHTML =
+      folderHeadHtml('멘겐 백업', all.length) +
+      `<div class="pl-filter" role="group" aria-label="멤버">${chips}</div>` +
+      (shown.length ? `<div class="pl-list">${shown.map(backupRowHtml).join('')}</div>`
+        : `<div class="page-empty">${esc(active ? memberShortName(channelOf(active)) + ' 멘겐 백업이 없어요' : '백업해 둔 멘겐 방송이 없어요')}</div>`);
+    bindFolderChrome(page);
+    bindBackupRows(page);
+  }
+
+function renderMultiviewFolder(page){
+    const groups = inboxMultiviewGroups();
+    const counts = new Map();
+    groups.forEach(g => multiviewMembers(g).forEach(ch => counts.set(ch, (counts.get(ch) || 0) + 1)));
+    const memberIds = orderedMemberIds(Array.from(counts.keys()));
+    let active = S.inboxMember;
+    if (active && !counts.has(active)) { active = ''; S.inboxMember = ''; }
+    const shown = groups
+      .filter(g => !active || multiviewMembers(g).includes(active))
+      .map(mvGroupDisplay);
+    const chips = memberChipHtml('', '전체', groups.length, '', !active) +
+      memberIds.map(id => {
+        const c = channelOf(id);
+        return memberChipHtml(id, memberShortName(c), counts.get(id) || 0, c.color, active === id);
+      }).join('');
+    page.innerHTML =
+      folderHeadHtml('멀티뷰 모아보기', groups.length) +
+      `<div class="pl-filter" role="group" aria-label="멤버">${chips}</div>` +
+      (shown.length ? `<div class="pl-list">${shown.map(mvRowHtml).join('')}</div>`
+        : `<div class="page-empty">${esc(active ? memberShortName(channelOf(active)) + ' 멀티뷰 묶음이 없어요' : '2~4시점으로 묶이는 합방이 없어요')}</div>`);
+    bindFolderChrome(page);
+    page.querySelectorAll('[data-mvrow]').forEach(row => {
+      row.onclick = () => {
+        const m = shown[Number(row.dataset.mvrow)];
+        const u = safeUrl(m && m.url);
+        if (u) window.open(u, '_blank', 'noopener');
+      };
+    });
+  }
+
 /* ---------- inbox page ---------- */
 
 export function renderInbox(){
@@ -180,9 +424,10 @@ export function renderInbox(){
     loadClips();
     loadPlaylists();
 
-    if (S.inboxList && !playlistExists(S.inboxList)) S.inboxList = '';
+    if (S.inboxList && !isBuiltinFolder(S.inboxList) && !playlistExists(S.inboxList)) S.inboxList = '';
 
-    if (missingVideoCount() > 0 && !S.inboxLoading && !S.inboxTried && allChannelIds().length) {
+    const unloadedCh = allChannelIds().some(id => !S.loadedCh.has(id));
+    if ((missingVideoCount() > 0 || unloadedCh) && !S.inboxLoading && !S.inboxTried && allChannelIds().length) {
       S.inboxLoading = true;
       S.inboxTried = true;
       ensureAll()
@@ -190,24 +435,47 @@ export function renderInbox(){
         .catch(() => { S.inboxLoading = false; });
     }
 
-    if (S.inboxList) renderInboxList(page, S.inboxList);
+    if (S.inboxList === FOLDER_MENGEN) renderMengenFolder(page);
+    else if (S.inboxList === FOLDER_MULTIVIEW) renderMultiviewFolder(page);
+    else if (S.inboxList) renderInboxList(page, S.inboxList);
     else renderInboxHome(page);
   }
 
 function renderInboxHome(page){
     const lists = customLists();
+    const backup = backupDisplayItems();
+    if (!mengenBackupReady()) {
+      loadMengenBackup().then(() => { if (S.tab === 'inbox' && !S.inboxList) renderInbox(); });
+    }
+    const mvGroups = inboxMultiviewGroups();
+    const mvThumbs = [];
+    for (const g of mvGroups) {
+      for (const c of (g.cells || [])) {
+        mvThumbs.push({thumb: thumbSrc(c)});
+        if (mvThumbs.length >= 4) break;
+      }
+      if (mvThumbs.length >= 4) break;
+    }
+    const recent = backup.slice(0, 4);
     page.innerHTML =
       `<div class="page-head"><h2>보관함</h2><span class="ph-sub tabular">${inboxTotalCount()}개</span></div>` +
-      `<div class="pl-pinned">${pinnedCardHtml('later')}${pinnedCardHtml('star')}</div>` +
+      `<div class="pl-pinned">${pinnedCardHtml('later')}${pinnedCardHtml('star')}` +
+        folderCardHtml(FOLDER_MENGEN, LOCK_SVG, '멘겐 백업', `방송 ${backup.length}`, backup) +
+        folderCardHtml(FOLDER_MULTIVIEW, MV_SVG, '멀티뷰 모아보기', `2~4시점 싱크 ${mvGroups.length}건`, mvThumbs) +
+      `</div>` +
+      (recent.length ? `<div class="pl-sec-head"><b>최근 백업</b><span class="tabular">${recent.length}</span></div>` +
+        `<div class="pl-list">${recent.map(backupRowHtml).join('')}</div>` : '') +
       `<div class="pl-sec-head"><b>내 목록</b><span class="tabular">${lists.length}</span></div>` +
       (lists.length ? `<div class="pl-mylist">${lists.map(listRowHtml).join('')}</div>` : '') +
       `<button type="button" class="pl-newrow" id="plNewBtn">${PLUS_SVG}<span>새 목록 만들기</span></button>` +
       (S.inboxLoading ? `<p class="cf-hint pl-loading">방송 정보를 불러오는 중…</p>` : '');
 
+    bindBackupRows(page);
     page.querySelectorAll('[data-plopen]').forEach(b => {
       b.onclick = () => {
         S.inboxList = b.dataset.plopen;
         S.inboxType = 'all';
+        S.inboxMember = '';
         renderInbox();
         window.scrollTo({top: 0});
       };
@@ -244,7 +512,7 @@ function renderInboxList(page, listId){
       (S.inboxLoading ? `<p class="cf-hint pl-loading">방송 정보를 불러오는 중…</p>` : '');
 
     const back = $('plBack');
-    if (back) back.onclick = () => { S.inboxList = ''; S.inboxType = 'all'; renderInbox(); window.scrollTo({top: 0}); };
+    if (back) back.onclick = () => { S.inboxList = ''; S.inboxType = 'all'; S.inboxMember = ''; renderInbox(); window.scrollTo({top: 0}); };
     const menuBtn = $('plMenuBtn');
     if (menuBtn) menuBtn.onclick = () => openPlaylistSheet(listId);
 

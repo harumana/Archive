@@ -54,6 +54,7 @@ export const S = {
   // inbox ("보관함" 재생목록: '' = 홈, 'later' | 'star' | 'pl_…' = 목록 안, 종류 필터, 로딩 플래그)
   inboxList: '',
   inboxType: 'all',
+  inboxMember: '',
   inboxLoading: false,
   inboxTried: false,
 

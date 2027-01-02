@@ -762,3 +762,12 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **워커 실패 fallback** — `/video` 요청이 실패하거나 응답에서 id 가 빠지면 시작 시각이 **미래**(-10분 허용 ~ +24시간)인 항목만 예정으로 올리고, 이미 시작한 항목·시각 없는 항목은 올리지 않는다. Holodex 자체가 실패하면 기존처럼 `다시 시도` UI 를 유지한다.
 - **테스트** — `scripts/test-live-supplement.mjs` 71건(실데이터 `skiphix` `hdOKrnnFg84` 대기실·생방, 중복 id·일정 id 제외, 쇼츠·클립·외부 생방·duration·과거·먼 미래 제외, 원격 live/upcoming/past, duration 예외, 워커 실패 fallback, Holodex 실패 UI 유지, 실제 `live.js` 렌더 통합 — LIVE 바 알약·레일 점·Live Now Favorites 카드). `npm run lint`·`npm run build` 통과(로컬 `npm test` 는 기존 `scripts/test-search.mjs` 한자 곡명 인덱스 2건만 실패 — 이번 변경과 무관).
 - **버전** — `v2.3.14`.
+
+## 보관함 2×2 폴더 — 멘겐 백업 · 멀티뷰 모아보기 (v2.3.15)
+
+- **보관함 홈 2×2 (`src/features/inbox.js` · `src/styles/inbox.css`)** — 기존 `볼 예정`·`즐겨찾기` 옆에 `멘겐 백업`(자물쇠 선 SVG)과 `멀티뷰 모아보기`(MV 선 SVG) 타일을 넣었다. 아래 `최근 백업`(백업 완료 최신순 4건, 단색 `▶ 재생` 표기)·`내 목록`·`새 목록 만들기`는 그대로다.
+- **멘겐 백업 = 실제 영상 백업이 끝난 건만 (`data/mengen-backup.json` · `scripts/rebuild_mengen_backup.py` · `src/services/mengen-backup.js`)** — 요약이 있는 멘겐 방송 153건 전부가 아니라, 요약 맨 위에 `[멘겐 재생] <url>` 또는 `[다시 보기] <url>` 재생 줄이 붙은 **25건**(마나 4·하루 5·타이가 3·레오 9·리지지 2·팍투르즈 2)만 담는다. 생성 스크립트는 앱의 `extractReplayUrl` 과 같은 규칙으로 `data/summaries/*.json` 을 읽어(요약 파일은 수정하지 않는다) 날짜·시각·길이는 채널·게스트 색인의 항목 값, 제목은 요약의 `koTitle` 을 실어 `data/mengen-backup.json` 을 다시 만든다. 앱은 부팅 때 이 파일을 읽고, 행 탭 시 재생 주소(데일리모션·드라이브)를 새 탭으로 연다.
+- **폴더 내부 멤버 필터 칩** — `멘겐 백업 25` 헤더 아래 가로 스크롤 pill 칩 `전체 25 · 마나 4 · 하루 5 · 타이가 3 · 레오 9 · 리지지 2 · 팍투르즈 2` (채널 컬러 점 + 짧은 이름 + 건수). 개인 라이버는 탭 이름표 순서, 유닛은 한글 이름순. 칩을 누르면 바로 거르고, 행의 완료 원(체크)은 `watched_` 상태를 그대로 토글한다.
+- **멀티뷰 모아보기 (`src/services/multiview.js` `multiviewGroups`·`multiviewMembers`)** — 현재 프리셋 채널(`S.chMap`)의 방송만 pool 로 넣어 2~4시점 싱크 묶음을 한 번에 찾는다(날짜별 버킷 → `multiviewGroup`, 영상 id 묶음 중복 제거, 최신순). 폴더 안도 같은 가로 스크롤 멤버 필터 칩(전체 89 · 마나 4 · 하루 13 · 타이가 8 · 카나에 27 · 카나토 53 · 세라프 49 · 3SKM 2 · 리지지 4 · 팍투르즈 1 · ChroNoiR 11 · Oriens 2 · ROF-MAO 1 · VOLTACTION 2 · VΔLZ 1)이고, 묶음을 누르면 Holodex 멀티뷰 싱크 URL 을 새 탭으로 연다. 2~4개 셀 썸네일을 2열 격자로 보여 준다.
+- **테스트** — `scripts/test_rebuild_mengen_backup.py` 6건, `scripts/test-mengen-backup.mjs` 10건(정규화·멤버 건수·실데이터 25건), `scripts/test-multiview.mjs` 45→48건(`multiviewGroups` 중복 제거·멤버 추출). `npm run lint`·`npm run build` 통과, `npm test` 는 기존 `scripts/test-search.mjs` 한자 곡명 인덱스 2건만 실패(이번 변경과 무관).
+- **버전** — `v2.3.15`.
