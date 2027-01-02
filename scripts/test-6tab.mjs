@@ -132,8 +132,10 @@ const mvView = read('src/features/multiview-view.js');
 ok(mvView.includes('id="mvNewBtn"') && mvView.includes('멀티뷰 만들기'), '6-a + 멀티뷰 만들기 버튼');
 ok(mvView.includes('proxyless') === false && mvView.includes('PROXY_BASE') && mvView.includes('/video?ids='), '6-b 워커 /video?ids= 로 영상 조회');
 ok(mvView.includes("data-mvstep=\"-10\"") && mvView.includes("data-mvstep=\"-1\"") && mvView.includes("data-mvstep=\"1\"") && mvView.includes("data-mvstep=\"10\""), '6-c 영상별 ±1초 · ±10초 보정');
-ok(mvView.includes('adjustCustomMultiview(rec, i, delta)') && mvView.includes('saveClips()'), '6-d 보정값 저장');
-ok(mvView.includes("id=\"mvsStar\"") && mvView.includes("id=\"mvsDel\"") && mvView.includes("id=\"mvsOpen\""), '6-e 즐겨찾기·삭제·Holodex 열기');
+ok(mvView.includes('adjustCustomMultiview(model.rec, i, delta)') && mvView.includes('saveClips()'), '6-d 보정값 저장');
+ok(mvView.includes('id="mvsStar"') && mvView.includes('id="mvsDel"') && mvView.includes('id="mvsOpen"'), '6-e 즐겨찾기·삭제·Holodex 열기');
+ok(mvView.includes('data-mvcheck=') && mvView.includes('mvs-check') && mvView.includes('role="checkbox"'), '6-f v2.4.1 방송 카드 선택 체크박스');
+ok(mvView.includes('data-mvext=') && mvView.includes('pl-mvext'), '6-g v2.4.1 카드 우측 열기(↗) 버튼은 바로 Holodex');
 
 /* ── 7) 탭 목록 — boot · events · render ── */
 for (const f of ['src/app/boot.js', 'src/app/events.js']) {

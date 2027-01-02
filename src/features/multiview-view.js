@@ -7,7 +7,7 @@
  */
 
 import { $, seriesBox, sheetBack, sheetBody, sheetEl } from '../core/dom.js';
-import { CHEV_D_SVG, EXT_SVG, PLACEHOLDER, PLUS_SVG, STAR_SVG } from '../core/icons.js';
+import { CHECK_SVG, CHEV_D_SVG, EXT_SVG, PLACEHOLDER, PLUS_SVG, STAR_SVG } from '../core/icons.js';
 import { PROXY_BASE } from '../core/constants.js';
 import { S } from '../core/store.js';
 import { store } from '../core/storage.js';
@@ -17,19 +17,23 @@ import { safeImgUrl, safeUrl } from '../core/utils/url.js';
 import { requestRender } from '../core/bus.js';
 import { closeFloating, openFloating } from '../core/floating.js';
 import { sheetHeadHtml } from './channels.js';
+import { openDetail } from './detail.js';
 import { closeSheet } from './sheet.js';
 import { catalogChannelById, catalogIdForYt } from '../services/channels.js';
 import { memberShortName, shortName } from '../services/channel-model.js';
 import { clipById, saveClips } from '../services/clips.js';
-import { thumbSrc } from '../services/library.js';
+import { findItemById, thumbSrc } from '../services/library.js';
 import { addToList, removeFromList } from '../services/playlists.js';
 import { itemTitle } from '../services/summaries.js';
 import { stripCardCreditTitle, stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { hitSearch, searchTermsCached } from '../services/search.js';
 import {
-  CUSTOM_MV_MAX, CUSTOM_MV_MIN, adjustCustomMultiview, customMultiviewFromVideos, customMultiviewInRail,
-  customMultiviewRecord, customMultiviewUrl, extractYouTubeIds, holodexMultiviewUrl, isCustomMultiview,
-  kstPartsOf, loadMultiviewCatalog, multiviewGroupInRail, multiviewGroups, multiviewMembers
+  CUSTOM_MV_MAX, CUSTOM_MV_MIN, actualStartOf, adjustCustomMultiview, adjustMultiviewOffset,
+  autoMultiviewUrl, customMultiviewFromVideos, customMultiviewInRail, customMultiviewRecord,
+  customMultiviewUrl, extractYouTubeIds, isCustomMultiview, kstPartsOf,
+  loadMultiviewCatalog, multiviewGroupFromItems, multiviewGroupInRail, multiviewGroups,
+  multiviewKeyOf, multiviewMembers, multiviewOffsetsOf, multiviewOpenButtonState,
+  selectedMultiviewUrl, videoIdsFromMultiviewKey
 } from '../services/multiview.js';
 
 export const MV_SORT_DIR = 'bg_mv_sort_dir';
@@ -115,11 +119,11 @@ function autoDisplay(g){
   const timeTxt = first && first.time ? String(first.time).slice(0, 5) : '';
   const when = first ? (whenText(first.date) + (timeTxt ? ' ' + timeTxt : '')).trim() : '';
   const sortKey = first ? `${first.date || ''} ${timeTxt}`.trim() : '';
-  const key = 'mv_' + (g.cells || []).map(c => String(c && c.id || '')).sort().join('_');
+  const key = multiviewKeyOf(g.cells);
   return {
     kind: 'auto', g, key, count: (g.cells || []).length,
     thumbs: (g.cells || []).map(c => thumbSrc(c)), members, when, sortKey, title,
-    url: holodexMultiviewUrl(g)
+    url: autoMultiviewUrl(g)
   };
 }
 
@@ -221,7 +225,7 @@ function rowHtml(m, idx){
     `</div>` +
     `<div class="pl-iacts is-mvacts">` +
       `<button type="button" class="pl-mvstar${star ? ' on' : ''}" data-mvstar="${idx}" aria-label="즐겨찾기" aria-pressed="${star ? 'true' : 'false'}" title="${star ? '즐겨찾기 해제' : '즐겨찾기'}">${STAR_SVG}</button>` +
-      `<span class="pl-chev">${EXT_SVG}</span>` +
+      `<button type="button" class="pl-chev pl-mvext" data-mvext="${idx}" aria-label="Holodex 멀티뷰 열기" title="Holodex 멀티뷰 열기">${EXT_SVG}</button>` +
     `</div>` +
   `</div>`;
 }
@@ -282,14 +286,22 @@ export function renderMultiviewBrowse(){
   box.querySelectorAll('[data-mvrow]').forEach(row => {
     row.onclick = () => {
       const m = items[Number(row.dataset.mvrow)];
-      const u = safeUrl(m && m.url);
-      if (u) window.open(u, '_blank', 'noopener');
+      if (m && m.kind === 'auto') openMultiviewSheet(autoSheetModel(m));
     };
   });
   box.querySelectorAll('[data-mvc]').forEach(row => {
     row.onclick = () => {
       const rec = clipById(row.dataset.mvc);
-      if (rec) openMultiviewSheet(rec);
+      if (rec) openMultiviewSheet(customSheetModel(rec));
+    };
+  });
+  /* 우측 작은 열기(↗) 버튼 — 바로 Holodex 멀티뷰 새 탭 */
+  box.querySelectorAll('[data-mvext]').forEach(btn => {
+    btn.onclick = ev => {
+      ev.stopPropagation();
+      const m = items[Number(btn.dataset.mvext)];
+      const u = safeUrl(m && m.url);
+      if (u) window.open(u, '_blank', 'noopener');
     };
   });
   box.querySelectorAll('[data-mvstar]').forEach(btn => {
@@ -424,7 +436,7 @@ export function openMultiviewCreateSheet(){
     if (prev && isCustomMultiview(prev)) {
       closeSheet();
       toast('이미 만들어 둔 멀티뷰예요');
-      openMultiviewSheet(prev);
+      openMultiviewSheet(customSheetModel(prev));
       return;
     }
     const disp = customDisplay(rec);
@@ -436,11 +448,11 @@ export function openMultiviewCreateSheet(){
     closeSheet();
     toast('멀티뷰를 만들었어요');
     renderMultiviewBrowse();
-    openMultiviewSheet(rec);
+    openMultiviewSheet(customSheetModel(rec));
   };
 }
 
-/* ── 커스텀 멀티뷰: 재생·오프셋 보정 시트 ─────────────────────────────── */
+/* ── 멀티뷰 상세 시트 — 자동 묶음·커스텀 공통 ───────────────────────────── */
 
 function offsetLabel(v){
   const n = Number(v) || 0;
@@ -454,20 +466,85 @@ function cellStartText(c){
   return `${kst.clock} 시작${c.exact ? '' : ' (예정)'}`;
 }
 
-function mvCellHtml(c, i){
+/** 자동 묶음 표시 객체 → 시트 모델. 셀마다 멤버 색·시작 시각·저장된 보정 오프셋을 싣는다. */
+function autoSheetModel(m){
+  if (!m || m.kind !== 'auto' || !m.g) return null;
+  const g = m.g;
+  const key = m.key || multiviewKeyOf(g.cells);
+  const offs = multiviewOffsetsOf(key);
+  const cells = (g.cells || []).map((it, i) => {
+    const ch = channelOf(it.ch);
+    const st = (g.starts && g.starts[i]) || actualStartOf(it) || null;
+    return {
+      id: it.id,
+      title: itemTitle(it) || it.title || it.id,
+      who: memberShortName(ch) || shortName(ch) || ch.name || '',
+      color: ch.color || '#8b93a3',
+      start: st ? st.sec : null,
+      exact: !!(st && st.exact),
+      offset: Number(offs[it.id]) || 0,
+      item: it
+    };
+  });
+  if (cells.length < 2) return null;
+  return {
+    kind: 'auto', key, group: g, rec: null, cells,
+    members: m.members || [], when: m.when || '', title: m.title || ''
+  };
+}
+
+/** 커스텀 레코드(bg_clips mvc_…) → 시트 모델. 아카이브에 있는 방송이면 item 을 채운다. */
+function customSheetModel(rec){
+  if (!rec || !isCustomMultiview(rec)) return null;
+  const cm = rec.customMv;
+  const cells = cm.cells.map(c => {
+    const ch = c.memberId ? channelOf(c.memberId) : null;
+    return {
+      id: c.id,
+      title: c.title || c.id,
+      who: ch ? (memberShortName(ch) || shortName(ch)) : (c.chName || '유튜브'),
+      color: ch ? (ch.color || '#8b93a3') : '#8b93a3',
+      start: c.start != null ? Number(c.start) : null,
+      exact: !!c.exact,
+      offset: Number(c.offset) || 0,
+      item: findItemById(c.id) || null
+    };
+  });
+  const first = cm.cells[0] || {};
+  return {
+    kind: 'custom', key: rec.id, group: null, rec, cells,
+    members: customMembers(rec),
+    when: (whenText(cm.date) + (cm.time ? ' ' + String(cm.time).slice(0, 5) : '')).trim(),
+    title: first.title || ''
+  };
+}
+
+function mvModelStarOn(model){
+  if (model.kind === 'custom') return !!(model.rec && Array.isArray(model.rec.playlists) && model.rec.playlists.includes('star'));
+  const rec = clipById(model.key);
+  return !!(rec && Array.isArray(rec.playlists) && rec.playlists.includes('star'));
+}
+
+function mvCellHtml(c, i, checked){
   const startTxt = cellStartText(c);
-  const who = c.memberId ? memberShortName(channelOf(c.memberId)) : (c.chName || '유튜브');
-  return `<div class="mvs-cell">` +
-    `<span class="mvs-thumb"><img src="${esc(safeImgUrl(thumbOfId(c.id)))}" alt="" loading="lazy" decoding="async" data-fallback="${PLACEHOLDER}"></span>` +
-    `<div class="mvs-mid">` +
-      `<b class="mvs-title">${esc(c.title || c.id)}</b>` +
-      `<small class="mvs-meta">${esc([who, startTxt].filter(Boolean).join(' · '))}</small>` +
-      `<div class="mvs-adj" role="group" aria-label="시작 오프셋 보정">` +
-        `<button type="button" class="mvs-step" data-mvstep="-10" data-mvcell="${i}" aria-label="−10초">−10</button>` +
-        `<button type="button" class="mvs-step" data-mvstep="-1" data-mvcell="${i}" aria-label="−1초">−1</button>` +
-        `<span class="mvs-off tabular" id="mvsOff${i}">${esc(offsetLabel(c.offset))}</span>` +
-        `<button type="button" class="mvs-step" data-mvstep="1" data-mvcell="${i}" aria-label="+1초">+1</button>` +
-        `<button type="button" class="mvs-step" data-mvstep="10" data-mvcell="${i}" aria-label="+10초">+10</button>` +
+  const who = c.who || '유튜브';
+  const on = checked !== false;
+  return `<div class="mvs-cell${on ? ' is-on' : ''}" data-mvcellwrap="${i}">` +
+    `<button type="button" class="mvs-check${on ? ' on' : ''}" data-mvcheck="${i}" role="checkbox" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(who + ' 선택')}" title="${on ? '선택 해제' : '선택'}">${CHECK_SVG}</button>` +
+    `<div class="mvs-body" data-mvbody="${i}" role="button" tabindex="0" aria-label="${esc((c.title || '방송').slice(0, 50))} 상세 보기">` +
+      `<span class="mvs-thumb"><img src="${esc(safeImgUrl(thumbOfId(c.id)))}" alt="" loading="lazy" decoding="async" data-fallback="${PLACEHOLDER}"></span>` +
+      `<div class="mvs-mid">` +
+        `<b class="mvs-title">${esc(c.title || c.id)}</b>` +
+        `<small class="mvs-meta"><span class="mvs-mem"><i class="cdot" style="background:${esc(c.color || '#8b93a3')}"></i>${esc(who)}</span>` +
+          (startTxt ? `<span class="mvs-sep" aria-hidden="true">·</span><span class="mvs-start tabular">${esc(startTxt)}</span>` : '') +
+        `</small>` +
+        `<div class="mvs-adj" role="group" aria-label="시작 오프셋 보정">` +
+          `<button type="button" class="mvs-step" data-mvstep="-10" data-mvcell="${i}" aria-label="10초 앞으로">−10</button>` +
+          `<button type="button" class="mvs-step" data-mvstep="-1" data-mvcell="${i}" aria-label="1초 앞으로">−1</button>` +
+          `<span class="mvs-off tabular" id="mvsOff${i}">${esc(offsetLabel(c.offset))}</span>` +
+          `<button type="button" class="mvs-step" data-mvstep="1" data-mvcell="${i}" aria-label="1초 뒤로">+1</button>` +
+          `<button type="button" class="mvs-step" data-mvstep="10" data-mvcell="${i}" aria-label="10초 뒤로">+10</button>` +
+        `</div>` +
       `</div>` +
     `</div>` +
   `</div>`;
@@ -479,24 +556,24 @@ function deleteCustomMultiview(rec){
   saveClips();
 }
 
-export function openMultiviewSheet(rec){
-  if (!rec || !isCustomMultiview(rec)) return;
-  const cm = rec.customMv;
-  const members = customMembers(rec);
-  const when = (whenText(cm.date) + (cm.time ? ' ' + String(cm.time).slice(0, 5) : '')).trim();
-  const memHtml = members.map(x =>
+/** 시트 모델(자동·커스텀 공통)을 멀티뷰 상세 시트로 연다. */
+export function openMultiviewSheet(model){
+  if (!model || !Array.isArray(model.cells) || model.cells.length < 2) return;
+  const checked = new Set(model.cells.map(c => c.id));
+  const memHtml = (model.members || []).map(x =>
     `<span class="mvs-mem"><i class="cdot" style="background:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('');
-  const star = Array.isArray(rec.playlists) && rec.playlists.includes('star');
+  const star = mvModelStarOn(model);
+  const btnState = multiviewOpenButtonState(checked.size);
   sheetBody.innerHTML =
     sheetHeadHtml('멀티뷰', '') +
     `<div class="mvs">` +
-      `<div class="mvs-sub"><span class="mvs-kind">${cm.cells.length}시점</span>${when ? `<span class="tabular">${esc(when)}</span>` : ''}${memHtml}</div>` +
-      `<div class="mvs-cells">${cm.cells.map(mvCellHtml).join('')}</div>` +
-      `<p class="mvs-hint">영상마다 ±1초 · ±10초로 시작을 맞춘 뒤 열어 주세요. 바꾼 값은 저장돼요.</p>` +
-      `<button type="button" class="pl-submit mvs-open" id="mvsOpen">Holodex에서 열기</button>` +
+      `<div class="mvs-sub"><span class="mvs-kind">${model.cells.length}시점</span>${model.when ? `<span class="tabular">${esc(model.when)}</span>` : ''}${memHtml}</div>` +
+      `<div class="mvs-cells">${model.cells.map((c, i) => mvCellHtml(c, i, true)).join('')}</div>` +
+      `<p class="mvs-hint">방송을 누르면 상세가 열려요. 체크한 영상만 멀티뷰로 열고, ±1·±10초 보정값은 저장돼요.</p>` +
+      `<button type="button" class="pl-submit mvs-open" id="mvsOpen" data-mode="${btnState.mode}"${btnState.disabled ? ' disabled' : ''}>${esc(btnState.label)}</button>` +
       `<div class="mvs-foot">` +
         `<button type="button" class="mvs-star${star ? ' on' : ''}" id="mvsStar" aria-pressed="${star ? 'true' : 'false'}">${STAR_SVG}<span>${star ? '즐겨찾기 해제' : '즐겨찾기'}</span></button>` +
-        `<button type="button" class="mvs-del" id="mvsDel">삭제</button>` +
+        (model.kind === 'custom' ? `<button type="button" class="mvs-del" id="mvsDel">삭제</button>` : '') +
       `</div>` +
     `</div>`;
   sheetBack.classList.add('open');
@@ -504,32 +581,116 @@ export function openMultiviewSheet(rec){
   sheetEl.scrollTop = 0;
   sheetBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeSheet; });
 
-  sheetBody.querySelectorAll('.mvs-step').forEach(btn => {
-    btn.onclick = () => {
-      const i = Number(btn.dataset.mvcell) || 0;
-      const delta = Number(btn.dataset.mvstep) || 0;
-      if (!adjustCustomMultiview(rec, i, delta)) return;
-      saveClips();
-      const off = $('mvsOff' + i);
-      if (off) off.textContent = offsetLabel(rec.customMv.cells[i].offset);
+  const refreshOpenBtn = () => {
+    const st = multiviewOpenButtonState(checked.size);
+    const b = $('mvsOpen');
+    if (!b) return;
+    b.textContent = st.label;
+    b.disabled = st.disabled;
+    b.dataset.mode = st.mode;
+  };
+
+  /* 왼쪽 체크박스 — 기본 전부 체크, 토글은 카드 본문 탭(openDetail)과 분리 */
+  sheetBody.querySelectorAll('[data-mvcheck]').forEach(btn => {
+    btn.onclick = ev => {
+      ev.stopPropagation();
+      const i = Number(btn.dataset.mvcheck) || 0;
+      const c = model.cells[i];
+      if (!c) return;
+      const on = !checked.has(c.id);
+      if (on) checked.add(c.id); else checked.delete(c.id);
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+      btn.title = on ? '선택 해제' : '선택';
+      const wrap = btn.closest('.mvs-cell');
+      if (wrap) wrap.classList.toggle('is-on', on);
+      refreshOpenBtn();
     };
   });
 
+  /* 카드 본문 탭 → 아카이브 방송 상세(openDetail), 아카이브에 없으면 유튜브 열기 */
+  const openCell = c => {
+    if (!c) return;
+    const it = c.item || findItemById(c.id);
+    if (it) { openDetail(it); return; }
+    const u = safeUrl('https://www.youtube.com/watch?v=' + encodeURIComponent(c.id));
+    if (u) window.open(u, '_blank', 'noopener');
+  };
+  sheetBody.querySelectorAll('.mvs-body').forEach(body => {
+    const i = Number(body.dataset.mvbody) || 0;
+    body.onclick = () => openCell(model.cells[i]);
+    body.onkeydown = ev => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openCell(model.cells[i]); }
+    };
+  });
+
+  /* −10 · −1 · +1 · +10초 보정 — 커스텀은 레코드에, 자동은 묶음 키별로 저장 */
+  sheetBody.querySelectorAll('.mvs-step').forEach(btn => {
+    btn.onclick = ev => {
+      ev.stopPropagation();
+      const i = Number(btn.dataset.mvcell) || 0;
+      const delta = Number(btn.dataset.mvstep) || 0;
+      const c = model.cells[i];
+      if (!c) return;
+      if (model.kind === 'custom') {
+        if (!adjustCustomMultiview(model.rec, i, delta)) return;
+        saveClips();
+        c.offset = Number(model.rec.customMv.cells[i].offset) || 0;
+      } else {
+        const next = adjustMultiviewOffset(model.key, c.id, delta);
+        if (next == null) return;
+        c.offset = next;
+        const fav = clipById(model.key);
+        if (fav) {
+          const all = new Set(model.cells.map(x => x.id));
+          fav.url = selectedMultiviewUrl(model.cells, all) || fav.url;
+          fav.updatedAt = new Date().toISOString();
+          saveClips();
+        }
+      }
+      const off = $('mvsOff' + i);
+      if (off) off.textContent = offsetLabel(c.offset);
+    };
+  });
+
+  /* 하단 열기 — 체크 2개 이상이면 그 영상들만 Holodex 멀티뷰, 1개면 그 영상 유튜브, 0개면 비활성 */
   const openBtn = $('mvsOpen');
   if (openBtn) openBtn.onclick = () => {
-    const u = safeUrl(customMultiviewUrl(rec));
-    if (u) window.open(u, '_blank', 'noopener');
+    const sel = model.cells.filter(c => checked.has(c.id));
+    if (sel.length >= 2) {
+      const u = safeUrl(selectedMultiviewUrl(model.cells, checked));
+      if (u) window.open(u, '_blank', 'noopener');
+    } else if (sel.length === 1) {
+      const u = safeUrl('https://www.youtube.com/watch?v=' + encodeURIComponent(sel[0].id));
+      if (u) window.open(u, '_blank', 'noopener');
+    }
   };
 
   const starBtn = $('mvsStar');
   if (starBtn) starBtn.onclick = () => {
-    const on = Array.isArray(rec.playlists) && rec.playlists.includes('star');
-    if (on) removeFromList('star', 'c:' + rec.id);
-    else {
-      rec.url = customMultiviewUrl(rec, true);
-      addToList('star', 'c:' + rec.id);
+    const on = mvModelStarOn(model);
+    if (on) {
+      removeFromList('star', 'c:' + model.key);
+    } else if (model.kind === 'custom') {
+      model.rec.url = customMultiviewUrl(model.rec, true);
+      addToList('star', 'c:' + model.key);
+    } else {
+      const existing = clipById(model.key);
+      if (!existing) {
+        const now = new Date().toISOString();
+        const all = new Set(model.cells.map(x => x.id));
+        S.clipItems.push({
+          id: model.key,
+          url: selectedMultiviewUrl(model.cells, all) || autoMultiviewUrl(model.group),
+          title: mvFavoriteTitle(model),
+          addedAt: now, updatedAt: now, watched: false, starred: true, playlists: ['star']
+        });
+        saveClips();
+      } else {
+        addToList('star', 'c:' + model.key);
+      }
     }
-    const now = !on;
+    const now = mvModelStarOn(model);
     starBtn.classList.toggle('on', now);
     starBtn.setAttribute('aria-pressed', now ? 'true' : 'false');
     const label = starBtn.querySelector('span');
@@ -539,8 +700,9 @@ export function openMultiviewSheet(rec){
   };
 
   const del = $('mvsDel');
-  if (del) {
+  if (del && model.kind === 'custom') {
     let armed = false;
+    const rec = model.rec;
     del.onclick = () => {
       if (!armed) {
         armed = true;
@@ -560,4 +722,49 @@ export function openMultiviewSheet(rec){
       renderMultiviewBrowse();
     };
   }
+}
+
+/* ── 보관함 즐겨찾기 등 다른 곳에서 멀티뷰 클립을 열 때도 같은 시트 ────────── */
+
+function lookupMultiviewItem(id){
+  const local = findItemById(id);
+  if (local) return local;
+  if (mvPool) {
+    const hit = mvPool.find(x => x && x.id === id);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function openAutoSheetFromItems(items){
+  const g = multiviewGroupFromItems(items);
+  if (!g) return false;
+  const model = autoSheetModel(autoDisplay(g));
+  if (!model) return false;
+  openMultiviewSheet(model);
+  return true;
+}
+
+/** 클립 레코드가 멀티뷰(커스텀 mvc_… 또는 자동 즐겨찾기 mv_…)면 멀티뷰 시트를 연다.
+ *  멀티뷰가 아닌 일반 링크면 false 를 돌려주고 호출 쪽이 기존처럼 URL 을 연다. */
+export function openMultiviewSheetForClip(rec){
+  if (!rec) return false;
+  if (isCustomMultiview(rec)) {
+    const model = customSheetModel(rec);
+    if (!model) return false;
+    openMultiviewSheet(model);
+    return true;
+  }
+  const ids = videoIdsFromMultiviewKey(rec.id);
+  if (ids.length < 2 || ids.length > CUSTOM_MV_MAX) return false;
+  const found = ids.map(lookupMultiviewItem);
+  if (found.every(Boolean)) return openAutoSheetFromItems(found);
+  /* 전체 색인 풀이 아직 안 올라왔으면 불러온 뒤 시트를 열고, 그래도 없으면 링크를 연다 */
+  loadMultiviewCatalog().then(items => {
+    if (!mvPool) mvPool = items || [];
+    const again = ids.map(lookupMultiviewItem);
+    if (again.every(Boolean)) openAutoSheetFromItems(again);
+    else { const u = safeUrl(rec.url); if (u) window.open(u, '_blank', 'noopener'); }
+  }).catch(() => { const u = safeUrl(rec.url); if (u) window.open(u, '_blank', 'noopener'); });
+  return true;
 }

@@ -25,6 +25,7 @@
 import { SHORT_NAMES, TAB_NAMES, UNIT_MEMBERS } from '../core/constants.js';
 import { fetchJSON } from './api.js';
 import { S } from '../core/store.js';
+import { store } from '../core/storage.js';
 import { channelByToken, isSubChannel, unitOf } from './channel-model.js';
 import { TODAY, esc } from '../core/utils/format.js';
 import { LIVER_DICT } from './liver-dict.js';
@@ -858,6 +859,130 @@ export function customMultiviewUrl(rec, portrait){
   const layout = encodeMultiviewLayout(g.cells, portrait);
   if (!layout) return '';
   return `https://holodex.net/multiview/${encodeURIComponent(layout)}?t=${g.t}&offsets=${g.offsets.join(',')}`;
+}
+
+/* ── v2.4.1: 체크한 시점만 멀티뷰로 열기 · 자동 묶음 오프셋 저장 ──────────── */
+
+/** 셀(영상) id 묶음의 자동 멀티뷰 키 — `mv_<정렬한 id>` (보관함 즐겨찾기 클립 레코드 id 와 같다). */
+export function multiviewKeyOf(cells){
+  return 'mv_' + (Array.isArray(cells) ? cells : []).map(c => String((c && c.id) || '')).sort().join('_');
+}
+
+/** 자동 묶음 키(`mv_…`)에서 영상 id 들을 다시 꺼낸다. 키 모양이 아니면 [].
+ *  영상 id 자체에 `_` 가 들어갈 수 있어 구분자 1자까지 포함한 12자 고정 폭으로 자른다. */
+export function videoIdsFromMultiviewKey(key){
+  const s = String(key || '');
+  if (!s.startsWith('mv_')) return [];
+  const rest = s.slice(3);
+  if (!rest.length || (rest.length + 1) % 12 !== 0) return [];
+  const n = (rest.length + 1) / 12;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const id = rest.slice(i * 12, i * 12 + 11);
+    if (!YT_ID_RE.test(id)) return [];
+    if (i < n - 1 && rest.charAt(i * 12 + 11) !== '_') return [];
+    out.push(id);
+  }
+  return out;
+}
+
+/** 영상 항목들로 자동 묶음 하나를 다시 세운다 — 중복 제거·시작 시각 오름차순,
+ *  `t = 가장 이른 시작(+ 추정이 섞이면 60초)`, `offsets = 0,…`. 2~4개가 아니면 null. */
+export function multiviewGroupFromItems(items){
+  const seen = new Set();
+  const timed = [];
+  (Array.isArray(items) ? items : []).forEach(it => {
+    if (!it || !it.id || seen.has(it.id)) return;
+    seen.add(it.id);
+    const st = actualStartOf(it);
+    if (!st || !st.sec) return;
+    timed.push({it, st});
+  });
+  if (timed.length < 2 || timed.length > 4) return null;
+  timed.sort((a, b) => a.st.sec - b.st.sec || String(a.it.id).localeCompare(String(b.it.id)));
+  const allExact = timed.every(x => x.st.exact);
+  const minSec = timed[0].st.sec;
+  return {
+    cells: timed.map(x => x.it),
+    starts: timed.map(x => x.st),
+    t: minSec + (allExact ? 0 : 60),
+    offsets: timed.map(() => 0),
+    exact: allExact,
+  };
+}
+
+/**
+ * 체크한 셀만으로 Holodex 멀티뷰 URL — 고른 셀을 시작 시각 오름차순으로 다시 세우고
+ * `?t=` 는 고른 셀 중 가장 이른 시작 시각(+ 추정이 섞이면 60초), `?offsets=` 는 그 순서의 보정값.
+ * 셀 모양: `{id, start(Unix 초), exact, offset}`. 2개 미만이면 ''.
+ */
+export function selectedMultiviewUrl(cells, checkedIds, portrait){
+  const ids = checkedIds instanceof Set ? checkedIds : new Set(Array.isArray(checkedIds) ? checkedIds : []);
+  const sel = (Array.isArray(cells) ? cells : []).filter(c => c && ids.has(c.id) && YT_ID_RE.test(String(c.id || '')));
+  if (sel.length < 2) return '';
+  const timed = sel.map(c => ({
+    id: c.id,
+    start: Number(c.start),
+    exact: c.exact !== false,
+    offset: Number(c.offset) || 0,
+  }));
+  if (timed.some(c => !Number.isFinite(c.start) || c.start <= 0)) return '';
+  timed.sort((a, b) => (a.start - b.start) || String(a.id).localeCompare(String(b.id)));
+  const allExact = timed.every(c => c.exact);
+  const t = timed[0].start + (allExact ? 0 : 60);
+  const layout = encodeMultiviewLayout(timed, portrait);
+  if (!layout) return '';
+  return `https://holodex.net/multiview/${encodeURIComponent(layout)}?t=${t}&offsets=${timed.map(c => c.offset).join(',')}`;
+}
+
+/** 시트 하단 열기 버튼의 라벨·상태 — 체크 개수 0(비활성) / 1(그 영상만) / 2 이상(멀티뷰). */
+export function multiviewOpenButtonState(count){
+  const n = Math.max(0, Math.floor(Number(count) || 0));
+  if (n <= 0) return {mode: 'none', disabled: true, label: '2개 이상 선택'};
+  if (n === 1) return {mode: 'single', disabled: false, label: '선택한 1개 영상 열기'};
+  return {mode: 'multi', disabled: false, label: `선택한 ${n}개 멀티뷰 열기`};
+}
+
+/* 자동 묶음(서버가 계산한 묶음)의 보정 오프셋 — UI 에서 영상별로 ±1·±10초 조정한 값을
+   묶음 키 → {영상 id: 초} 로 localStorage 에 남긴다. 커스텀 묶음(customMv.cells[].offset)과 별개. */
+export const AUTO_MV_OFFSET_KEY = 'bg_mv_offsets';
+
+function loadAutoOffsets(){
+  try {
+    const o = JSON.parse(store.getItem(AUTO_MV_OFFSET_KEY) || '{}');
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  } catch (e) { return {}; }
+}
+
+/** 자동 묶음(키)의 영상별 보정 오프셋 map `{videoId: 초}`. */
+export function multiviewOffsetsOf(key){
+  const all = key ? loadAutoOffsets() : null;
+  const map = all && all[key];
+  return (map && typeof map === 'object' && !Array.isArray(map)) ? map : {};
+}
+
+/** 자동 묶음의 영상 하나 오프셋을 delta(초)만큼 — 상한 ±600초, 0 이면 항목 제거.
+ *  바뀐 값(초)을 돌려주고, 변화가 없으면 null. */
+export function adjustMultiviewOffset(key, videoId, delta){
+  if (!key || !videoId) return null;
+  const all = loadAutoOffsets();
+  const curMap = (all[key] && typeof all[key] === 'object' && !Array.isArray(all[key])) ? all[key] : {};
+  const map = Object.assign({}, curMap);
+  const cur = Number(map[videoId]) || 0;
+  const next = Math.max(-CUSTOM_MV_OFFSET_LIMIT, Math.min(CUSTOM_MV_OFFSET_LIMIT, cur + (Number(delta) || 0)));
+  if (next === cur) return null;
+  if (next === 0) delete map[videoId]; else map[videoId] = next;
+  if (Object.keys(map).length) all[key] = map; else delete all[key];
+  try { store.setItem(AUTO_MV_OFFSET_KEY, JSON.stringify(all)); } catch (e) {}
+  return next;
+}
+
+/** 자동 묶음 + 저장된 보정 오프셋으로 Holodex 멀티뷰 URL(전체 시점). */
+export function autoMultiviewUrl(g, portrait){
+  if (!g || !Array.isArray(g.cells) || g.cells.length < 2) return '';
+  const map = multiviewOffsetsOf(multiviewKeyOf(g.cells));
+  const offsets = g.cells.map(c => Number(map[c.id]) || 0);
+  return holodexMultiviewUrl(Object.assign({}, g, {offsets}), portrait);
 }
 
 /** 영상 하나의 보정 오프셋을 delta(초)만큼 움직인다(±1초·±10초 버튼). 저장용 updatedAt·url 도 갱신. */

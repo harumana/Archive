@@ -19,6 +19,7 @@ import { esc } from '../core/utils/format.js';
 import { safeImgUrl, safeUrl } from '../core/utils/url.js';
 import { chipName, sheetHeadHtml } from './channels.js';
 import { openDetail } from './detail.js';
+import { openMultiviewSheetForClip } from './multiview-view.js';
 import { closeSheet } from './sheet.js';
 import { allChannelIds, catalogChannelById, ensureAll } from '../services/channels.js';
 import { chLabel, chObj, isSubChannel, memberShortName } from '../services/channel-model.js';
@@ -549,6 +550,9 @@ function bindEntryRows(page){
           return;
         }
         const c = clipById(row.dataset.clip || key.slice(2));
+        /* 보관함의 멀티뷰 링크(커스텀 mvc_…·자동 즐겨찾기 mv_…)는 같은 멀티뷰 상세 시트로 —
+           일반 링크만 기존처럼 새 탭으로 연다. */
+        if (c && openMultiviewSheetForClip(c)) return;
         const u = safeUrl(c && c.url);
         if (u) window.open(u, '_blank', 'noopener');
       };
