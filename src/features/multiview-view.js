@@ -28,11 +28,12 @@ import { itemTitle } from '../services/summaries.js';
 import { stripCardCreditTitle, stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { hitSearch, searchTermsCached } from '../services/search.js';
 import {
-  CUSTOM_MV_MAX, CUSTOM_MV_MIN, actualStartOf, adjustCustomMultiview, adjustMultiviewOffset,
+  CUSTOM_MV_MAX, CUSTOM_MV_MIN, MV_LAYOUTS, MV_LAYOUT_IDS, actualStartOf, adjustCustomMultiview, adjustMultiviewOffset,
   autoMultiviewUrl, customMultiviewFromVideos, customMultiviewInRail, customMultiviewRecord,
   customMultiviewUrl, extractYouTubeIds, isCustomMultiview, kstPartsOf,
   loadMultiviewCatalog, multiviewExtraChannel, multiviewGroupFromItems, multiviewGroupInRail, multiviewGroups,
-  multiviewKeyOf, multiviewMembers, multiviewOffsetsOf, multiviewOpenButtonState,
+  multiviewKeyOf, multiviewLayoutState, multiviewLayoutsForCount, multiviewMembers, multiviewOffsetsOf,
+  multiviewOpenButtonState, multiviewOrderedIds, resolveMultiviewLayout, saveMultiviewLayoutState,
   selectedMultiviewUrl, videoIdsFromMultiviewKey
 } from '../services/multiview.js';
 
@@ -295,12 +296,13 @@ export function renderMultiviewBrowse(){
       if (rec) openMultiviewSheet(customSheetModel(rec));
     };
   });
-  /* 우측 작은 열기(↗) 버튼 — 바로 Holodex 멀티뷰 새 탭 */
+  /* 우측 작은 열기(↗) 버튼 — 바로 Holodex 멀티뷰 새 탭(저장된 레이아웃·자리 순서를 그때그때 반영) */
   box.querySelectorAll('[data-mvext]').forEach(btn => {
     btn.onclick = ev => {
       ev.stopPropagation();
       const m = items[Number(btn.dataset.mvext)];
-      const u = safeUrl(m && m.url);
+      const fresh = m && (m.kind === 'auto' ? autoMultiviewUrl(m.g) : (m.rec ? customMultiviewUrl(m.rec) : m.url));
+      const u = safeUrl(fresh || (m && m.url));
       if (u) window.open(u, '_blank', 'noopener');
     };
   });
@@ -459,13 +461,6 @@ function offsetLabel(v){
   return (n > 0 ? '+' : (n < 0 ? '−' : '')) + Math.abs(n) + '초';
 }
 
-function cellStartText(c){
-  if (c == null || c.start == null) return '';
-  const kst = kstPartsOf(c.start);
-  if (!kst.clock) return '';
-  return `${kst.clock} 시작${c.exact ? '' : ' (예정)'}`;
-}
-
 /** 자동 묶음 표시 객체 → 시트 모델. 셀마다 멤버 색·시작 시각·저장된 보정 오프셋을 싣는다. */
 function autoSheetModel(m){
   if (!m || m.kind !== 'auto' || !m.g) return null;
@@ -525,28 +520,61 @@ function mvModelStarOn(model){
   return !!(rec && Array.isArray(rec.playlists) && rec.playlists.includes('star'));
 }
 
-function mvCellHtml(c, i, checked){
-  const startTxt = cellStartText(c);
+function cellClockText(c){
+  if (c == null || c.start == null) return '';
+  const kst = kstPartsOf(c.start);
+  if (!kst.clock) return '';
+  return kst.clock + (c.exact ? '' : ' 예정');
+}
+
+/* 레이아웃 선택 칩 아이콘 — 단색 선 SVG(24×16), 시안과 같은 배치 모양. */
+const MV_LAYOUT_ICONS = {
+  '22': '<rect x="1.9" y="1.9" width="9.5" height="5.6" rx="1.3"/><rect x="12.6" y="1.9" width="9.5" height="5.6" rx="1.3"/><rect x="1.9" y="8.5" width="9.5" height="5.6" rx="1.3"/><rect x="12.6" y="8.5" width="9.5" height="5.6" rx="1.3"/>',
+  lr: '<rect x="1.9" y="1.9" width="9.5" height="12.2" rx="1.3"/><rect x="12.6" y="1.9" width="9.5" height="12.2" rx="1.3"/>',
+  tb: '<rect x="1.9" y="1.9" width="20.2" height="5.6" rx="1.3"/><rect x="1.9" y="8.5" width="20.2" height="5.6" rx="1.3"/>',
+  '12': '<rect x="1.9" y="1.9" width="10.6" height="12.2" rx="1.3"/><rect x="14" y="1.9" width="8.1" height="5.6" rx="1.3"/><rect x="14" y="8.5" width="8.1" height="5.6" rx="1.3"/>',
+  '13': '<rect x="1.9" y="1.9" width="11" height="12.2" rx="1.3"/><rect x="14.5" y="1.9" width="7.6" height="3.35" rx="1.15"/><rect x="14.5" y="6.35" width="7.6" height="3.35" rx="1.15"/><rect x="14.5" y="10.8" width="7.6" height="3.3" rx="1.15"/>'
+};
+
+function mvLayoutIcon(id){
+  return `<svg class="mvg-lic" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true" focusable="false">${MV_LAYOUT_ICONS[id] || ''}</svg>`;
+}
+
+function mvCellAria(c, on){
+  return `${(c && c.who) || '유튜브'}${on ? ' 선택됨' : ' 해제됨'} · 누르면 체크·해제, 길게 끌거나 화살표로 자리 이동`;
+}
+
+function mvGridCellHtml(c, slot, s, on){
   const who = c.who || '유튜브';
-  const on = checked !== false;
-  return `<div class="mvs-cell${on ? ' is-on' : ''}" data-mvcellwrap="${i}">` +
-    `<button type="button" class="mvs-check${on ? ' on' : ''}" data-mvcheck="${i}" role="checkbox" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(who + ' 선택')}" title="${on ? '선택 해제' : '선택'}">${CHECK_SVG}</button>` +
-    `<div class="mvs-body" data-mvbody="${i}" role="button" tabindex="0" aria-label="${esc((c.title || '방송').slice(0, 50))} 상세 보기">` +
-      `<span class="mvs-thumb"><img src="${esc(safeImgUrl(thumbOfId(c.id)))}" alt="" loading="lazy" decoding="async" data-fallback="${PLACEHOLDER}"></span>` +
-      `<div class="mvs-mid">` +
-        `<b class="mvs-title">${esc(c.title || c.id)}</b>` +
-        `<small class="mvs-meta"><span class="mvs-mem"><i class="cdot" style="background:${esc(c.color || '#8b93a3')}"></i>${esc(who)}</span>` +
-          (startTxt ? `<span class="mvs-sep" aria-hidden="true">·</span><span class="mvs-start tabular">${esc(startTxt)}</span>` : '') +
-        `</small>` +
-        `<div class="mvs-adj" role="group" aria-label="시작 오프셋 보정">` +
-          `<button type="button" class="mvs-step" data-mvstep="-10" data-mvcell="${i}" aria-label="10초 앞으로">−10</button>` +
-          `<button type="button" class="mvs-step" data-mvstep="-1" data-mvcell="${i}" aria-label="1초 앞으로">−1</button>` +
-          `<span class="mvs-off tabular" id="mvsOff${i}">${esc(offsetLabel(c.offset))}</span>` +
-          `<button type="button" class="mvs-step" data-mvstep="1" data-mvcell="${i}" aria-label="1초 뒤로">+1</button>` +
-          `<button type="button" class="mvs-step" data-mvstep="10" data-mvcell="${i}" aria-label="10초 뒤로">+10</button>` +
-        `</div>` +
-      `</div>` +
+  return `<div class="mvg-cell${on ? ' is-on' : ''}" role="checkbox" tabindex="0" aria-checked="${on ? 'true' : 'false'}"` +
+    ` aria-label="${esc(mvCellAria(c, on))}" data-mvgid="${esc(c.id)}" data-slot="${slot}"` +
+    ` style="--c:${esc(c.color || '#8b93a3')};grid-column:${s[0] + 1} / span ${s[2]};grid-row:${s[1] + 1} / span ${s[3]}">` +
+    `<div class="mvg-cell-in">` +
+      `<img src="${esc(safeImgUrl(thumbOfId(c.id)))}" alt="" loading="lazy" decoding="async" data-fallback="${PLACEHOLDER}">` +
+      `<span class="mvg-check" aria-hidden="true">${CHECK_SVG}</span>` +
+      `<span class="mvg-badge"><i></i>${esc(who)}</span>` +
     `</div>` +
+  `</div>`;
+}
+
+function mvListRowHtml(c, i){
+  const who = c.who || '유튜브';
+  const clock = cellClockText(c);
+  return `<div class="mvl-row" data-id="${esc(c.id)}">` +
+    `<button type="button" class="mvl-body" data-mvlbody="${i}" aria-label="${esc((c.title || '방송').slice(0, 50))} 상세 보기">` +
+      `<span class="mvl-thumb"><img src="${esc(safeImgUrl(thumbOfId(c.id)))}" alt="" loading="lazy" decoding="async" data-fallback="${PLACEHOLDER}"></span>` +
+      `<span class="mvl-mid">` +
+        `<b class="mvl-name"><i class="cdot" style="background:${esc(c.color || '#8b93a3')}"></i>${esc(who)}</b>` +
+        (clock ? `<span class="mvl-start tabular">${esc(clock)}</span>` : '') +
+      `</span>` +
+    `</button>` +
+    `<span class="mvl-adj" role="group" aria-label="시작 오프셋 보정">` +
+      `<button type="button" class="mvs-step" data-mvstep="-10" data-mvcell="${i}" aria-label="10초 앞으로">−10</button>` +
+      `<button type="button" class="mvs-step" data-mvstep="-1" data-mvcell="${i}" aria-label="1초 앞으로">−1</button>` +
+      `<span class="mvs-off tabular" id="mvsOff${i}">${esc(offsetLabel(c.offset))}</span>` +
+      `<button type="button" class="mvs-step" data-mvstep="1" data-mvcell="${i}" aria-label="1초 뒤로">+1</button>` +
+      `<button type="button" class="mvs-step" data-mvstep="10" data-mvcell="${i}" aria-label="10초 뒤로">+10</button>` +
+    `</span>` +
   `</div>`;
 }
 
@@ -559,17 +587,30 @@ function deleteCustomMultiview(rec){
 /** 시트 모델(자동·커스텀 공통)을 멀티뷰 상세 시트로 연다. */
 export function openMultiviewSheet(model){
   if (!model || !Array.isArray(model.cells) || model.cells.length < 2) return;
+  const groupSize = model.cells.length;
+  const byId = new Map(model.cells.map(c => [c.id, c]));
   const checked = new Set(model.cells.map(c => c.id));
+  const savedState = multiviewLayoutState(model.key);
+  let layoutPref = savedState.layout;
+  let gridLayout = resolveMultiviewLayout(layoutPref, groupSize);
+  let order = multiviewOrderedIds(model.key, model.cells.map(c => c.id));
+  const sep = '<span class="mvs-sep" aria-hidden="true">·</span>';
   const memHtml = (model.members || []).map(x =>
-    `<span class="mvs-mem"><i class="cdot" style="background:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('');
+    `${sep}<span class="mvs-mem"><i class="cdot" style="background:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('');
   const star = mvModelStarOn(model);
   const btnState = multiviewOpenButtonState(checked.size);
   sheetBody.innerHTML =
     sheetHeadHtml('멀티뷰', '') +
     `<div class="mvs">` +
-      `<div class="mvs-sub"><span class="mvs-kind">${model.cells.length}시점</span>${model.when ? `<span class="tabular">${esc(model.when)}</span>` : ''}${memHtml}</div>` +
-      `<div class="mvs-cells">${model.cells.map((c, i) => mvCellHtml(c, i, true)).join('')}</div>` +
-      `<p class="mvs-hint">방송을 누르면 상세가 열려요. 체크한 영상만 멀티뷰로 열고, ±1·±10초 보정값은 저장돼요.</p>` +
+      `<div class="mvs-sub"><span class="mvs-kind">${groupSize}시점</span>` +
+        (model.when ? `${sep}<span class="tabular">${esc(model.when)}</span>` : '') + memHtml +
+      `</div>` +
+      `<div class="mvg" id="mvgGrid" role="group" aria-label="멀티뷰 배치 미리보기"></div>` +
+      `<div class="mvg-chips" id="mvgChips" role="group" aria-label="레이아웃 선택"></div>` +
+      `<p class="mvg-hint">칸을 눌러 체크·해제 · 길게 끌어 자리 바꾸기</p>` +
+      `<div class="mvl-list" id="mvlList"></div>` +
+    `</div>` +
+    `<div class="mvs-dock">` +
       `<button type="button" class="pl-submit mvs-open" id="mvsOpen" data-mode="${btnState.mode}"${btnState.disabled ? ' disabled' : ''}>${esc(btnState.label)}</button>` +
       `<div class="mvs-foot">` +
         `<button type="button" class="mvs-star${star ? ' on' : ''}" id="mvsStar" aria-pressed="${star ? 'true' : 'false'}">${STAR_SVG}<span>${star ? '즐겨찾기 해제' : '즐겨찾기'}</span></button>` +
@@ -581,6 +622,12 @@ export function openMultiviewSheet(model){
   sheetEl.scrollTop = 0;
   sheetBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeSheet; });
 
+  const gridEl = $('mvgGrid'), chipsEl = $('mvgChips'), listEl = $('mvlList');
+
+  /** 체크 N개를 열 때 실제로 쓸 레이아웃 — 그리드 레이아웃이 N과 안 맞으면 기본값으로 자동 폴백. */
+  const effectiveLayoutFor = n => (n >= 2 ? resolveMultiviewLayout(gridLayout, n) : '');
+  const orderedCheckedIds = () => order.filter(id => checked.has(id));
+
   const refreshOpenBtn = () => {
     const st = multiviewOpenButtonState(checked.size);
     const b = $('mvsOpen');
@@ -590,25 +637,7 @@ export function openMultiviewSheet(model){
     b.dataset.mode = st.mode;
   };
 
-  /* 왼쪽 체크박스 — 기본 전부 체크, 토글은 카드 본문 탭(openDetail)과 분리 */
-  sheetBody.querySelectorAll('[data-mvcheck]').forEach(btn => {
-    btn.onclick = ev => {
-      ev.stopPropagation();
-      const i = Number(btn.dataset.mvcheck) || 0;
-      const c = model.cells[i];
-      if (!c) return;
-      const on = !checked.has(c.id);
-      if (on) checked.add(c.id); else checked.delete(c.id);
-      btn.classList.toggle('on', on);
-      btn.setAttribute('aria-checked', on ? 'true' : 'false');
-      btn.title = on ? '선택 해제' : '선택';
-      const wrap = btn.closest('.mvs-cell');
-      if (wrap) wrap.classList.toggle('is-on', on);
-      refreshOpenBtn();
-    };
-  });
-
-  /* 카드 본문 탭 → 아카이브 방송 상세(openDetail), 아카이브에 없으면 유튜브 열기 */
+  /* 행 본문 탭 → 아카이브 방송 상세(openDetail), 아카이브에 없으면 유튜브 열기 */
   const openCell = c => {
     if (!c) return;
     const it = c.item || findItemById(c.id);
@@ -616,52 +645,256 @@ export function openMultiviewSheet(model){
     const u = safeUrl('https://www.youtube.com/watch?v=' + encodeURIComponent(c.id));
     if (u) window.open(u, '_blank', 'noopener');
   };
-  sheetBody.querySelectorAll('.mvs-body').forEach(body => {
-    const i = Number(body.dataset.mvbody) || 0;
-    body.onclick = () => openCell(model.cells[i]);
-    body.onkeydown = ev => {
-      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openCell(model.cells[i]); }
-    };
-  });
 
-  /* −10 · −1 · +1 · +10초 보정 — 커스텀은 레코드에, 자동은 묶음 키별로 저장 */
-  sheetBody.querySelectorAll('.mvs-step').forEach(btn => {
-    btn.onclick = ev => {
-      ev.stopPropagation();
-      const i = Number(btn.dataset.mvcell) || 0;
-      const delta = Number(btn.dataset.mvstep) || 0;
-      const c = model.cells[i];
-      if (!c) return;
-      if (model.kind === 'custom') {
-        if (!adjustCustomMultiview(model.rec, i, delta)) return;
-        saveClips();
-        c.offset = Number(model.rec.customMv.cells[i].offset) || 0;
-      } else {
-        const next = adjustMultiviewOffset(model.key, c.id, delta);
-        if (next == null) return;
-        c.offset = next;
-        const fav = clipById(model.key);
-        if (fav) {
-          const all = new Set(model.cells.map(x => x.id));
-          fav.url = selectedMultiviewUrl(model.cells, all) || fav.url;
-          fav.updatedAt = new Date().toISOString();
+  const measureCells = () => {
+    const m = new Map();
+    gridEl.querySelectorAll('.mvg-cell').forEach(el => { m.set(el.dataset.mvgid, el.getBoundingClientRect()); });
+    return m;
+  };
+
+  const animateGridSwap = prev => {
+    if (typeof requestAnimationFrame !== 'function') return;
+    gridEl.querySelectorAll('.mvg-cell').forEach(el => {
+      const r0 = prev.get(el.dataset.mvgid);
+      if (!r0) return;
+      const r1 = el.getBoundingClientRect();
+      const dx = r0.left - r1.left, dy = r0.top - r1.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      el.style.transition = 'none';
+      el.style.transform = `translate(${dx}px, ${dy}px)`;
+      requestAnimationFrame(() => {
+        el.style.transition = 'transform 260ms cubic-bezier(.2,.8,.2,1)';
+        el.style.transform = '';
+        setTimeout(() => { if (el.isConnected) el.style.transition = ''; }, 320);
+      });
+    });
+  };
+
+  const renderGrid = () => {
+    const def = MV_LAYOUTS[gridLayout] || MV_LAYOUTS[resolveMultiviewLayout('', groupSize)];
+    if (!def) return;
+    gridEl.innerHTML = def.slots.map((s, slot) => {
+      const c = byId.get(order[slot]);
+      return c ? mvGridCellHtml(c, slot, s, checked.has(c.id)) : '';
+    }).join('');
+  };
+
+  const bindRowHandlers = () => {
+    listEl.querySelectorAll('[data-mvlbody]').forEach(body => {
+      body.onclick = () => openCell(model.cells[Number(body.dataset.mvlbody) || 0]);
+    });
+    /* −10 · −1 · +1 · +10초 보정 — 커스텀은 레코드에, 자동은 묶음 키별로 저장 */
+    listEl.querySelectorAll('.mvs-step').forEach(btn => {
+      btn.onclick = ev => {
+        ev.stopPropagation();
+        const i = Number(btn.dataset.mvcell) || 0;
+        const delta = Number(btn.dataset.mvstep) || 0;
+        const c = model.cells[i];
+        if (!c) return;
+        if (model.kind === 'custom') {
+          if (!adjustCustomMultiview(model.rec, i, delta)) return;
           saveClips();
+          c.offset = Number(model.rec.customMv.cells[i].offset) || 0;
+        } else {
+          const next = adjustMultiviewOffset(model.key, c.id, delta);
+          if (next == null) return;
+          c.offset = next;
+          const fav = clipById(model.key);
+          if (fav) {
+            const all = new Set(model.cells.map(x => x.id));
+            fav.url = selectedMultiviewUrl(model.cells, all, undefined, effectiveLayoutFor(checked.size), order) || fav.url;
+            fav.updatedAt = new Date().toISOString();
+            saveClips();
+          }
         }
-      }
-      const off = $('mvsOff' + i);
-      if (off) off.textContent = offsetLabel(c.offset);
-    };
+        const off = $('mvsOff' + i);
+        if (off) off.textContent = offsetLabel(c.offset);
+        refreshOpenBtn();
+      };
+    });
+  };
+
+  /* 아래 컴팩트 리스트 — 체크된 영상만, 슬롯 순서대로 44px 슬림 행 */
+  const renderList = () => {
+    const rows = [];
+    order.forEach(id => {
+      if (!checked.has(id)) return;
+      const idx = model.cells.findIndex(c => c.id === id);
+      if (idx >= 0) rows.push({c: model.cells[idx], i: idx});
+    });
+    listEl.innerHTML = rows.map(r => mvListRowHtml(r.c, r.i)).join('');
+    bindRowHandlers();
+  };
+
+  const renderChips = () => {
+    const allowed = multiviewLayoutsForCount(groupSize);
+    chipsEl.innerHTML = MV_LAYOUT_IDS.map(id => {
+      const def = MV_LAYOUTS[id];
+      const on = id === gridLayout;
+      const off = !allowed.includes(id);
+      return `<button type="button" class="mvg-chip${on ? ' on' : ''}" data-mvlayout="${id}" aria-pressed="${on ? 'true' : 'false'}"${off ? ' disabled' : ''}>${mvLayoutIcon(id)}<span>${esc(def.label)}</span></button>`;
+    }).join('');
+    chipsEl.querySelectorAll('[data-mvlayout]').forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.dataset.mvlayout;
+        if (!MV_LAYOUTS[id] || !multiviewLayoutsForCount(groupSize).includes(id)) return;
+        layoutPref = id;
+        saveMultiviewLayoutState(model.key, {layout: id});
+        gridLayout = resolveMultiviewLayout(layoutPref, groupSize);
+        syncSavedUrls();
+        const prev = measureCells();
+        renderGrid();
+        renderChips();
+        animateGridSwap(prev);
+        renderList();
+        refreshOpenBtn();
+      };
+    });
+  };
+
+  /* 저장된 즐겨찾기 클립(자동)·커스텀 레코드의 URL 도 바뀐 레이아웃·자리 순서로 맞춘다 */
+  const syncSavedUrls = () => {
+    if (model.kind === 'custom' && model.rec) {
+      model.rec.url = customMultiviewUrl(model.rec, true);
+      model.rec.updatedAt = new Date().toISOString();
+      saveClips();
+      return;
+    }
+    const fav = clipById(model.key);
+    if (fav) {
+      const all = new Set(model.cells.map(x => x.id));
+      fav.url = selectedMultiviewUrl(model.cells, all, undefined, effectiveLayoutFor(all.size), order) || fav.url;
+      fav.updatedAt = new Date().toISOString();
+      saveClips();
+    }
+  };
+
+  /* 자리 스왑 — order 배열에서 두 영상의 슬롯을 맞바꾸고 저장 + 그리드/리스트 갱신 */
+  const swapOrder = (idA, idB) => {
+    const ia = order.indexOf(idA), ib = order.indexOf(idB);
+    if (ia < 0 || ib < 0 || ia === ib) return false;
+    const prev = measureCells();
+    const tmp = order[ia]; order[ia] = order[ib]; order[ib] = tmp;
+    saveMultiviewLayoutState(model.key, {order});
+    syncSavedUrls();
+    renderGrid();
+    animateGridSwap(prev);
+    renderList();
+    refreshOpenBtn();
+    return true;
+  };
+
+  /* 칸 탭 = 체크/해제 — 해제한 칸은 흐려지고 아래 리스트·열기 URL 에서 빠진다 */
+  const toggleCell = id => {
+    if (!byId.has(id)) return;
+    const on = !checked.has(id);
+    if (on) checked.add(id); else checked.delete(id);
+    const el = Array.from(gridEl.querySelectorAll('.mvg-cell')).find(x => x.dataset.mvgid === id);
+    if (el) {
+      el.classList.toggle('is-on', on);
+      el.setAttribute('aria-checked', on ? 'true' : 'false');
+      el.setAttribute('aria-label', mvCellAria(byId.get(id), on));
+    }
+    renderList();
+    refreshOpenBtn();
+  };
+
+  /* ── 그리드 상호작용: 탭=체크 토글 · 마우스 드래그/터치 롱프레스=자리 스왑 · 키보드 Enter=체크, 화살표=자리 이동 ── */
+  let drag = null;
+  let suppressClickUntil = 0;
+  const clearDrop = () => { gridEl.querySelectorAll('.mvg-cell.is-drop').forEach(el => el.classList.remove('is-drop')); };
+  const cellOf = ev => (ev.target && ev.target.closest ? ev.target.closest('.mvg-cell') : null);
+  const gridCellEl = id => Array.from(gridEl.querySelectorAll('.mvg-cell')).find(x => x.dataset.mvgid === id);
+  const beginDrag = d => {
+    if (drag !== d || d.active) return;
+    d.active = true;
+    const srcEl = gridCellEl(d.id);
+    if (srcEl) srcEl.classList.add('is-dragging');
+    try { if (d.pid != null && gridEl.setPointerCapture) gridEl.setPointerCapture(d.pid); } catch (e) {}
+  };
+  const endDrag = commit => {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    clearTimeout(d.timer);
+    const srcEl = gridCellEl(d.id);
+    if (srcEl) srcEl.classList.remove('is-dragging');
+    const tgtId = d.targetEl && d.targetEl.dataset ? d.targetEl.dataset.mvgid : '';
+    clearDrop();
+    try { if (d.pid != null && gridEl.hasPointerCapture && gridEl.hasPointerCapture(d.pid)) gridEl.releasePointerCapture(d.pid); } catch (e) {}
+    if (commit && d.active && tgtId && tgtId !== d.id) swapOrder(d.id, tgtId);
+    if (d.moved) suppressClickUntil = Date.now() + 380;
+  };
+  gridEl.addEventListener('pointerdown', ev => {
+    if (ev.button != null && ev.button !== 0) return;
+    const cell = cellOf(ev);
+    if (!cell || !gridEl.contains(cell)) return;
+    if (drag) endDrag(false);
+    const touch = ev.pointerType !== 'mouse';
+    const d = {id: cell.dataset.mvgid, pid: ev.pointerId, sx: ev.clientX, sy: ev.clientY, active: false, moved: false, timer: 0, targetEl: null, touch};
+    d.timer = setTimeout(() => { if (drag === d && !d.moved) beginDrag(d); }, touch ? 380 : 160);
+    drag = d;
+  });
+  gridEl.addEventListener('pointermove', ev => {
+    if (!drag || (drag.pid != null && ev.pointerId !== drag.pid)) return;
+    if (!drag.active) {
+      const dist = Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy);
+      if (dist <= (drag.touch ? 10 : 5)) return;
+      if (drag.touch) { endDrag(false); return; } /* 터치는 롱프레스 전에 움직이면 시트 스크롤로 양보 */
+      drag.moved = true;
+      beginDrag(drag);
+    }
+    if (drag && drag.active) {
+      drag.moved = true;
+      if (ev.cancelable) ev.preventDefault();
+      const under = document.elementFromPoint ? document.elementFromPoint(ev.clientX, ev.clientY) : null;
+      const t = under && under.closest ? under.closest('.mvg-cell') : null;
+      if (t && gridEl.contains(t) && t.dataset.mvgid !== drag.id) {
+        if (drag.targetEl !== t) { clearDrop(); t.classList.add('is-drop'); drag.targetEl = t; }
+      } else if (drag.targetEl) { drag.targetEl.classList.remove('is-drop'); drag.targetEl = null; }
+    }
+  }, {passive: false});
+  gridEl.addEventListener('pointerup', ev => {
+    if (drag && (drag.pid == null || ev.pointerId === drag.pid)) endDrag(true);
+  });
+  gridEl.addEventListener('pointercancel', () => endDrag(false));
+  gridEl.addEventListener('touchmove', ev => {
+    if (drag && drag.active && ev.cancelable) ev.preventDefault();
+  }, {passive: false});
+  gridEl.addEventListener('click', ev => {
+    if (Date.now() < suppressClickUntil) { ev.preventDefault(); ev.stopPropagation(); return; }
+    const cell = cellOf(ev);
+    if (cell && gridEl.contains(cell)) toggleCell(cell.dataset.mvgid);
+  });
+  gridEl.addEventListener('keydown', ev => {
+    const cell = cellOf(ev);
+    if (!cell) return;
+    const id = cell.dataset.mvgid;
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggleCell(id); return; }
+    const dir = (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') ? -1 : ((ev.key === 'ArrowRight' || ev.key === 'ArrowDown') ? 1 : 0);
+    if (!dir) return;
+    ev.preventDefault();
+    const idx = order.indexOf(id);
+    const j = idx + dir;
+    if (idx < 0 || j < 0 || j >= order.length) return;
+    swapOrder(id, order[j]);
+    const next = gridCellEl(id);
+    if (next) next.focus();
   });
 
-  /* 하단 열기 — 체크 2개 이상이면 그 영상들만 Holodex 멀티뷰, 1개면 그 영상 유튜브, 0개면 비활성 */
+  renderGrid();
+  renderChips();
+  renderList();
+
+  /* 하단 열기 — 체크 2개 이상이면 그 영상들만(선택 레이아웃·자리 순서) Holodex, 1개면 유튜브, 0개면 비활성 */
   const openBtn = $('mvsOpen');
   if (openBtn) openBtn.onclick = () => {
-    const sel = model.cells.filter(c => checked.has(c.id));
-    if (sel.length >= 2) {
-      const u = safeUrl(selectedMultiviewUrl(model.cells, checked));
+    const ids = orderedCheckedIds();
+    if (ids.length >= 2) {
+      const u = safeUrl(selectedMultiviewUrl(model.cells, checked, undefined, effectiveLayoutFor(ids.length), order));
       if (u) window.open(u, '_blank', 'noopener');
-    } else if (sel.length === 1) {
-      const u = safeUrl('https://www.youtube.com/watch?v=' + encodeURIComponent(sel[0].id));
+    } else if (ids.length === 1) {
+      const u = safeUrl('https://www.youtube.com/watch?v=' + encodeURIComponent(ids[0]));
       if (u) window.open(u, '_blank', 'noopener');
     }
   };
@@ -681,7 +914,7 @@ export function openMultiviewSheet(model){
         const all = new Set(model.cells.map(x => x.id));
         S.clipItems.push({
           id: model.key,
-          url: selectedMultiviewUrl(model.cells, all) || autoMultiviewUrl(model.group),
+          url: selectedMultiviewUrl(model.cells, all, undefined, effectiveLayoutFor(all.size), order) || autoMultiviewUrl(model.group),
           title: mvFavoriteTitle(model),
           addedAt: now, updatedAt: now, watched: false, starred: true, playlists: ['star']
         });

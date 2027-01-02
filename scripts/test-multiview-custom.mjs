@@ -136,7 +136,7 @@ ok(recNoDate && recNoDate.customMv.date === '2027-01-02' && recNoDate.customMv.t
 
 /* ── 4) Holodex URL · ±1/±10초 보정 ── */
 const urlPortrait4 = MV.customMultiviewUrl(rec4, true);
-ok(urlPortrait4 === `https://holodex.net/multiview/${encodeURIComponent('AAMMFct_LKOhUdU,AMMMUQZouTH1qpg,MAMMiBU7cK-AE5k,MMMMNM-MjIpA1eE')}?t=${g4.t}&offsets=0,0,0,0`, '4-a 4시점 2×2 레이아웃 URL', urlPortrait4);
+ok(urlPortrait4 === `https://holodex.net/multiview/${encodeURIComponent('AAMMFct_LKOhUdU,MAMMUQZouTH1qpg,AMMMiBU7cK-AE5k,MMMMNM-MjIpA1eE')}?t=${g4.t}&offsets=0,0,0,0`, '4-a 4시점 2×2 레이아웃 URL', urlPortrait4);
 
 const rec2 = MV.customMultiviewRecord(MV.customMultiviewFromVideos([
   VK(A, 'a', 'ca', 'u1', '2026-03-14T09:01:16Z', ''),
@@ -144,8 +144,13 @@ const rec2 = MV.customMultiviewRecord(MV.customMultiviewFromVideos([
 ]), '2027-01-02T07:00:00.000Z');
 const urlP2 = MV.customMultiviewUrl(rec2, true);
 const urlL2 = MV.customMultiviewUrl(rec2, false);
-ok(urlP2 === `https://holodex.net/multiview/${encodeURIComponent(`AAYM${A},AMYM${B}`)}?t=${Math.floor(Date.parse('2026-03-14T09:01:16Z') / 1000)}&offsets=0,0`, '4-b 세로 2시점은 위아래 2단(AAYM,AMYM)', urlP2);
+ok(urlP2 === `https://holodex.net/multiview/${encodeURIComponent(`AAMY${A},MAMY${B}`)}?t=${Math.floor(Date.parse('2026-03-14T09:01:16Z') / 1000)}&offsets=0,0`, '4-b v2.4.6: 2시점 기본은 좌우 2분할(AAMY,MAMY)', urlP2);
 ok(urlL2.includes(encodeURIComponent(`AAMY${A},MAMY${B}`)), '4-c 가로 2시점은 좌우(AAMY,MAMY)', urlL2);
+/* 저장한 레이아웃(상하 2분할)이 커스텀 URL 에 반영된다 */
+MV.saveMultiviewLayoutState(rec2.id, {layout: 'tb'});
+const urlTb2 = MV.customMultiviewUrl(rec2, true);
+ok(urlTb2 === `https://holodex.net/multiview/${encodeURIComponent(`AAYM${A},AMYM${B}`)}?t=${Math.floor(Date.parse('2026-03-14T09:01:16Z') / 1000)}&offsets=0,0`, '4-b2 저장한 상하 2분할 레이아웃 → AAYM,AMYM', urlTb2);
+MV.saveMultiviewLayoutState(rec2.id, {layout: ''});
 
 const before = rec2.updatedAt;
 ok(MV.adjustCustomMultiview(rec2, 1, 10) === true, '4-d 두 번째 영상 +10초');

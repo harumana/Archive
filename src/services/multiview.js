@@ -7,7 +7,11 @@
  *   셀마다 base64(x,y,w,h) 4글자 + 11글자 YouTube 영상 id.
  *   (b64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.")
  *   공식 2화면 프리셋 "AAMY,MAMY" = 좌(0,0,12,24) · 우(12,0,12,24).
- *   2x2 공식 프리셋 "AAMM,AMMM,MAMM,MMMM" = (0,0)·(0,12)·(12,0)·(12,12).
+ *   1🎞️+2 공식 프리셋 "AAMY,MAMM,MMMM" = 좌(0,0,12,24) · 우상(12,0,12,12) · 우하(12,12,12,12).
+ *   2x2 공식 프리셋 "AAMM,AMMM,MAMM,MMMM" = (0,0)·(0,12)·(12,0)·(12,12) (좌표는 공식 그대로,
+ *   슬롯 순서는 읽기 순서 (0,0)·(12,0)·(0,12)·(12,12) — decodeLayout 은 좌표로 배치하므로 동일).
+ *   1+3 은 좌(0,0,12,24) + 우측 3단(12,0/8/16,12,8) = "AAMY,MAMI,MIMI,MQMI".
+ *   상하 2분할은 (0,0,24,12)·(0,12,24,12) = "AAYM,AMYM".
  *
  * Holodex `MultiviewSyncBar.vue` 규격:
  *   overlapVideos(과거 영상)는 `available_at`(= start_actual) 오름차순으로 정렬되고,
@@ -827,40 +831,133 @@ function isPortraitViewport(){
   return Number(window.innerHeight) > Number(window.innerWidth);
 }
 
-/** 셀 개수별 공식 프리셋 레이아웃 문자열(encodeLayout 결과).
- *  세로(모바일 포트레이트) 화면에서는 2셀 좌우 분할이 길쭉하게 찌그러지므로
- *  위아래 2단(`AAYM,AMYM` = 24×12)으로 쌓고, 가로/PC에서는 좌우(`AAMY,MAMY` = 12×24)를 쓴다. */
+/* ── 레이아웃 5종 (v2.4.6) — Holodex 공식 mv-utils.ts 프리셋 좌표(24×24 그리드) ──
+   `2×2`      "AAMM,MAMM,AMMM,MMMM"  공식 2x2🎞️ 좌표(읽기 순서 슬롯)
+   `좌우 2분할` "AAMY,MAMY"            공식 2🎞️
+   `상하 2분할` "AAYM,AMYM"            위아래 2단
+   `1+2`      "AAMY,MAMM,MMMM"        공식 1🎞️+2 (왼쪽 큰 화면 1 + 오른쪽 2)
+   `1+3`      "AAMY,MAMI,MIMI,MQMI"   왼쪽 큰 화면 1 + 오른쪽 3 (8칸씩)
+   각 슬롯 [x, y, w, h]. encodeLayout 은 b64(x,y,w,h) 4글자 + 11글자 id. */
+export const MV_LAYOUTS = Object.freeze({
+  '22': Object.freeze({id: '22', label: '2×2', slots: Object.freeze([[0, 0, 12, 12], [12, 0, 12, 12], [0, 12, 12, 12], [12, 12, 12, 12]])}),
+  lr: Object.freeze({id: 'lr', label: '좌우 2분할', slots: Object.freeze([[0, 0, 12, 24], [12, 0, 12, 24]])}),
+  tb: Object.freeze({id: 'tb', label: '상하 2분할', slots: Object.freeze([[0, 0, 24, 12], [0, 12, 24, 12]])}),
+  '12': Object.freeze({id: '12', label: '1+2', slots: Object.freeze([[0, 0, 12, 24], [12, 0, 12, 12], [12, 12, 12, 12]])}),
+  '13': Object.freeze({id: '13', label: '1+3', slots: Object.freeze([[0, 0, 12, 24], [12, 0, 12, 8], [12, 8, 12, 8], [12, 16, 12, 8]])}),
+});
+export const MV_LAYOUT_IDS = Object.freeze(['22', 'lr', 'tb', '12', '13']);
+export const MV_DEFAULT_LAYOUT = Object.freeze({2: 'lr', 3: '12', 4: '22'});
+
+/** 셀 수에 맞는 레이아웃 id 목록 — 2: 좌우·상하 / 3: 1+2 / 4: 2×2·1+3 */
+export function multiviewLayoutsForCount(count){
+  const n = Math.floor(Number(count) || 0);
+  if (n < 2 || n > 4) return [];
+  return MV_LAYOUT_IDS.filter(id => MV_LAYOUTS[id].slots.length === n);
+}
+
+/** 고른 레이아웃 id 가 셀 수와 맞지 않으면 기본 레이아웃으로 자동 폴백(2→좌우 · 3→1+2 · 4→2×2). */
+export function resolveMultiviewLayout(layoutId, count){
+  const n = Math.floor(Number(count) || 0);
+  const allowed = multiviewLayoutsForCount(n);
+  if (!allowed.length) return '';
+  if (layoutId && allowed.includes(layoutId)) return layoutId;
+  return MV_DEFAULT_LAYOUT[n] || allowed[0];
+}
+
+/** 레이아웃 id + 슬롯 순서 영상 id 배열 → Holodex layout 문자열. 칸 수가 다르면 ''. */
+export function encodeMultiviewLayoutById(layoutId, ids){
+  const def = MV_LAYOUTS[layoutId];
+  if (!def) return '';
+  const list = (Array.isArray(ids) ? ids : []).map(x => (typeof x === 'string' ? x : (x && x.id))).filter(id => YT_ID_RE.test(String(id || '')));
+  if (list.length !== def.slots.length) return '';
+  return def.slots.map((s, i) => cellBlock(s[0], s[1], s[2], s[3], list[i])).join(',');
+}
+
+/** 셀 개수별 기본 레이아웃 문자열(encodeLayout 결과) — 3시점 공식 1+2 · 4시점 2×2.
+ *  2시점은 좌우(`AAMY,MAMY`)가 기본이고, portrait 를 명시한 경우에만 위아래 2단(`AAYM,AMYM`). */
 export function encodeMultiviewLayout(cells, portrait = isPortraitViewport()){
   const ids = (cells || []).map(c => c && c.id).filter(id => YT_ID_RE.test(String(id || '')));
-  if (ids.length === 2) {
-    if (portrait) {
-      return cellBlock(0, 0, 24, 12, ids[0]) + ',' + cellBlock(0, 12, 24, 12, ids[1]);
-    }
-    return cellBlock(0, 0, 12, 24, ids[0]) + ',' + cellBlock(12, 0, 12, 24, ids[1]);
-  }
-  if (ids.length === 3) {
-    return [
-      cellBlock(0, 0, 12, 12, ids[0]),
-      cellBlock(0, 12, 12, 12, ids[1]),
-      cellBlock(12, 0, 12, 12, ids[2]),
-    ].join(',');
-  }
-  if (ids.length === 4) {
-    return [
-      cellBlock(0, 0, 12, 12, ids[0]),
-      cellBlock(0, 12, 12, 12, ids[1]),
-      cellBlock(12, 0, 12, 12, ids[2]),
-      cellBlock(12, 12, 12, 12, ids[3]),
-    ].join(',');
-  }
+  if (ids.length === 2) return encodeMultiviewLayoutById(portrait ? 'tb' : 'lr', ids);
+  if (ids.length === 3) return encodeMultiviewLayoutById('12', ids);
+  if (ids.length === 4) return encodeMultiviewLayoutById('22', ids);
   return '';
+}
+
+/* ── 저장된 배치: 자리 순서(스왑) + 레이아웃 선택 (v2.4.6) ─────────────────
+   묶음 키(자동 `mv_…` · 커스텀 `mvc_…`) → {order:[영상 id…], layout:'22'|…}.
+   localStorage `bg_mv_layout` 에 남겨 다시 열어도 그대로 유지된다. */
+export const MV_LAYOUT_KEY = 'bg_mv_layout';
+
+function loadLayoutStore(){
+  try {
+    const o = JSON.parse(store.getItem(MV_LAYOUT_KEY) || '{}');
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  } catch (e) { return {}; }
+}
+
+/** 묶음 키의 저장된 배치 상태 {order:[id…], layout:''}. 없으면 빈 값. */
+export function multiviewLayoutState(key){
+  const st = key ? loadLayoutStore()[key] : null;
+  const order = (st && Array.isArray(st.order)) ? st.order.filter(x => typeof x === 'string' && YT_ID_RE.test(x)) : [];
+  const layout = (st && typeof st.layout === 'string' && MV_LAYOUTS[st.layout]) ? st.layout : '';
+  return {order, layout};
+}
+
+/** 묶음 키의 배치 상태를 저장한다 — order·layout 을 넘긴 쪽만 바꾼다. */
+export function saveMultiviewLayoutState(key, patch){
+  if (!key) return null;
+  const all = loadLayoutStore();
+  const cur = multiviewLayoutState(key);
+  const p = patch || {};
+  const order = Array.isArray(p.order) ? p.order.map(String).filter(id => YT_ID_RE.test(id)) : cur.order;
+  const layout = ('layout' in p) ? (p.layout && MV_LAYOUTS[p.layout] ? p.layout : '') : cur.layout;
+  if (!order.length && !layout) delete all[key];
+  else {
+    const entry = {};
+    if (order.length) entry.order = order;
+    if (layout) entry.layout = layout;
+    all[key] = entry;
+  }
+  try { store.setItem(MV_LAYOUT_KEY, JSON.stringify(all)); } catch (e) {}
+  return {order, layout};
+}
+
+/** 묶음 영상 id 들을 저장된 자리 순서로 — 저장에 없는 id 는 원래 순서대로 뒤에. */
+export function multiviewOrderedIds(key, ids){
+  const base = (Array.isArray(ids) ? ids : []).map(String).filter(Boolean);
+  const saved = key ? multiviewLayoutState(key).order : [];
+  if (!saved.length) return base;
+  const pos = new Map(saved.map((id, i) => [id, i]));
+  const max = saved.length;
+  return base.slice().sort((a, b) => {
+    const pa = pos.has(a) ? pos.get(a) : max;
+    const pb = pos.has(b) ? pos.get(b) : max;
+    return pa - pb;
+  });
+}
+
+function orderRowsBy(rows, orderIds){
+  const order = Array.isArray(orderIds) ? orderIds : [];
+  if (!order.length) return rows.slice();
+  const pos = new Map(order.map((id, i) => [id, i]));
+  const max = order.length;
+  return rows.slice().sort((a, b) => {
+    const pa = pos.has(a.id) ? pos.get(a.id) : max;
+    const pb = pos.has(b.id) ? pos.get(b.id) : max;
+    return pa - pb;
+  });
 }
 
 export function holodexMultiviewUrl(group, portrait){
   if (!group || !Array.isArray(group.cells) || group.cells.length < 2) return '';
-  const layout = encodeMultiviewLayout(group.cells, portrait);
+  const cells = group.cells;
+  const key = multiviewKeyOf(cells);
+  const rows = cells.map((c, i) => ({id: c && c.id, offset: group.offsets ? (Number(group.offsets[i]) || 0) : 0}));
+  const ordered = orderRowsBy(rows, multiviewOrderedIds(key, rows.map(r => r.id)));
+  const layoutId = resolveMultiviewLayout(multiviewLayoutState(key).layout, ordered.length);
+  const layout = encodeMultiviewLayoutById(layoutId, ordered);
   if (!layout) return '';
-  return `https://holodex.net/multiview/${encodeURIComponent(layout)}?t=${group.t}&offsets=${group.offsets.join(',')}`;
+  return `https://holodex.net/multiview/${encodeURIComponent(layout)}?t=${group.t}&offsets=${ordered.map(c => c.offset).join(',')}`;
 }
 
 /** 상세 시트 액션 버튼용 HTML — 묶음이 있을 때만 (없으면 ''). */
@@ -1023,13 +1120,17 @@ export function customMultiviewGroup(rec){
   };
 }
 
-/** 커스텀 묶음의 Holodex 멀티뷰 URL — 영상별 보정 오프셋을 `?offsets=` 에 싣는다. */
+/** 커스텀 묶음의 Holodex 멀티뷰 URL — 저장된 레이아웃·자리 순서와 영상별 보정 오프셋을 싣는다. */
 export function customMultiviewUrl(rec, portrait){
   const g = customMultiviewGroup(rec);
   if (!g) return '';
-  const layout = encodeMultiviewLayout(g.cells, portrait);
+  const key = rec.id;
+  const rows = g.cells.map((c, i) => ({id: c.id, offset: Number(g.offsets[i]) || 0}));
+  const ordered = orderRowsBy(rows, multiviewOrderedIds(key, rows.map(r => r.id)));
+  const layoutId = resolveMultiviewLayout(multiviewLayoutState(key).layout, ordered.length);
+  const layout = encodeMultiviewLayoutById(layoutId, ordered);
   if (!layout) return '';
-  return `https://holodex.net/multiview/${encodeURIComponent(layout)}?t=${g.t}&offsets=${g.offsets.join(',')}`;
+  return `https://holodex.net/multiview/${encodeURIComponent(layout)}?t=${g.t}&offsets=${ordered.map(c => c.offset).join(',')}`;
 }
 
 /* ── v2.4.1: 체크한 시점만 멀티뷰로 열기 · 자동 묶음 오프셋 저장 ──────────── */
@@ -1087,21 +1188,26 @@ export function multiviewGroupFromItems(items){
  * `?t=` 는 고른 셀 중 가장 이른 시작 시각(+ 추정이 섞이면 60초), `?offsets=` 는 그 순서의 보정값.
  * 셀 모양: `{id, start(Unix 초), exact, offset}`. 2개 미만이면 ''.
  */
-export function selectedMultiviewUrl(cells, checkedIds, portrait){
+export function selectedMultiviewUrl(cells, checkedIds, portrait, layoutId, orderIds){
   const ids = checkedIds instanceof Set ? checkedIds : new Set(Array.isArray(checkedIds) ? checkedIds : []);
   const sel = (Array.isArray(cells) ? cells : []).filter(c => c && ids.has(c.id) && YT_ID_RE.test(String(c.id || '')));
   if (sel.length < 2) return '';
-  const timed = sel.map(c => ({
+  let timed = sel.map(c => ({
     id: c.id,
     start: Number(c.start),
     exact: c.exact !== false,
     offset: Number(c.offset) || 0,
   }));
   if (timed.some(c => !Number.isFinite(c.start) || c.start <= 0)) return '';
-  timed.sort((a, b) => (a.start - b.start) || String(a.id).localeCompare(String(b.id)));
+  /* orderIds 가 있으면 그 슬롯 순서(자리 스왑 반영), 없으면 시작 시각 오름차순(기존 규칙) */
+  const ord = Array.isArray(orderIds) ? orderIds : (Array.isArray(checkedIds) ? checkedIds : null);
+  if (ord && ord.length) timed = orderRowsBy(timed, ord);
+  else timed.sort((a, b) => (a.start - b.start) || String(a.id).localeCompare(String(b.id)));
   const allExact = timed.every(c => c.exact);
-  const t = timed[0].start + (allExact ? 0 : 60);
-  const layout = encodeMultiviewLayout(timed, portrait);
+  const t = Math.min(...timed.map(c => c.start)) + (allExact ? 0 : 60);
+  const eff = layoutId ? resolveMultiviewLayout(layoutId, timed.length)
+    : ((portrait && timed.length === 2) ? 'tb' : resolveMultiviewLayout('', timed.length));
+  const layout = encodeMultiviewLayoutById(eff, timed);
   if (!layout) return '';
   return `https://holodex.net/multiview/${encodeURIComponent(layout)}?t=${t}&offsets=${timed.map(c => c.offset).join(',')}`;
 }
@@ -1148,12 +1254,16 @@ export function adjustMultiviewOffset(key, videoId, delta){
   return next;
 }
 
-/** 자동 묶음 + 저장된 보정 오프셋으로 Holodex 멀티뷰 URL(전체 시점). */
+/** 자동 묶음 + 저장된 보정 오프셋·자리 순서·레이아웃으로 Holodex 멀티뷰 URL(전체 시점). */
 export function autoMultiviewUrl(g, portrait){
   if (!g || !Array.isArray(g.cells) || g.cells.length < 2) return '';
-  const map = multiviewOffsetsOf(multiviewKeyOf(g.cells));
-  const offsets = g.cells.map(c => Number(map[c.id]) || 0);
-  return holodexMultiviewUrl(Object.assign({}, g, {offsets}), portrait);
+  const key = multiviewKeyOf(g.cells);
+  const map = multiviewOffsetsOf(key);
+  const rows = g.cells.map(c => ({id: c.id, offset: Number(map[c.id]) || 0}));
+  const ordered = orderRowsBy(rows, multiviewOrderedIds(key, rows.map(r => r.id)));
+  return holodexMultiviewUrl(Object.assign({}, g, {
+    cells: ordered.map(r => ({id: r.id})), offsets: ordered.map(r => r.offset)
+  }), portrait);
 }
 
 /** 영상 하나의 보정 오프셋을 delta(초)만큼 움직인다(±1초·±10초 버튼). 저장용 updatedAt·url 도 갱신. */

@@ -92,7 +92,7 @@ if (phG) {
   ok(phG.offsets.join(',') === '0,0,0,0', 'Phasmophobia offsets=0,0,0,0 (실시간 싱크)', phG.offsets.join(','));
   ok(phG.exact === true, 'Phasmophobia exact=true(실측)' );
   const url = MV.holodexMultiviewUrl(phG);
-  ok(url === 'https://holodex.net/multiview/' + encodeURIComponent('AAMM_lWfZdrDgJ8,AMMMMdwJn-TKUBQ,MAMMZ9Warcmb3lo,MMMMFTk0jFUwbME') + '?t=1798196487&offsets=0,0,0,0', 'Phasmophobia Holodex URL 4시점 2×2', url);
+  ok(url === 'https://holodex.net/multiview/' + encodeURIComponent('AAMM_lWfZdrDgJ8,MAMMMdwJn-TKUBQ,AMMMZ9Warcmb3lo,MMMMFTk0jFUwbME') + '?t=1798196487&offsets=0,0,0,0', 'Phasmophobia Holodex URL 4시점 2×2', url);
 }
 
 /* ── 2) 2026-12-13 Portal 2 (하루 × 마나) ── */
@@ -151,9 +151,11 @@ ok(!!twinG2 && twinG2.cells.length === 2, 'FAC2RS 쌍둥이 12/21 반대 앵커 
 ok(MV.encodeMultiviewLayout([{ id: 'AAAAAAAAAAA' }, { id: 'BBBBBBBBBBB' }], false) === 'AAMYAAAAAAAAAAA,MAMYBBBBBBBBBBB', '2셀 가로 좌우 프리셋 AAMY,MAMY');
 ok(MV.encodeMultiviewLayout([{ id: 'AAAAAAAAAAA' }, { id: 'BBBBBBBBBBB' }], true) === 'AAYMAAAAAAAAAAA,AMYMBBBBBBBBBBB', '2셀 세로 위아래 프리셋 AAYM,AMYM');
 ok(MV.encodeMultiviewLayout([{ id: 'AAAAAAAAAAA' }, { id: 'BBBBBBBBBBB' }, { id: 'CCCCCCCCCCC' }, { id: 'DDDDDDDDDDD' }]) ===
-  'AAMMAAAAAAAAAAA,AMMMBBBBBBBBBBB,MAMMCCCCCCCCCCC,MMMMDDDDDDDDDDD', '4셀 2x2 프리셋 AAMM,AMMM,MAMM,MMMM');
+  'AAMMAAAAAAAAAAA,MAMMBBBBBBBBBBB,AMMMCCCCCCCCCCC,MMMMDDDDDDDDDDD', '4셀 2x2 공식 좌표(읽기 순서 슬롯 AAMM,MAMM,AMMM,MMMM)');
 ok(MV.encodeMultiviewLayout([{ id: 'AAAAAAAAAAA' }, { id: 'BBBBBBBBBBB' }, { id: 'CCCCCCCCCCC' }]) ===
-  'AAMMAAAAAAAAAAA,AMMMBBBBBBBBBBB,MAMMCCCCCCCCCCC', '3셀 2x2 (빈 칸 1)');
+  'AAMYAAAAAAAAAAA,MAMMBBBBBBBBBBB,MMMMCCCCCCCCCCC', '3셀 1+2 공식 프리셋 AAMY,MAMM,MMMM (v2.4.6)');
+ok(MV.encodeMultiviewLayoutById('13', ['AAAAAAAAAAA', 'BBBBBBBBBBB', 'CCCCCCCCCCC', 'DDDDDDDDDDD']) ===
+  'AAMYAAAAAAAAAAA,MAMIBBBBBBBBBBB,MIMICCCCCCCCCCC,MQMIDDDDDDDDDDD', '4셀 1+3 (왼쪽 1 + 우측 3)');
 ok(MV.encodeMultiviewLayout([{ id: 'AAAAAAAAAAA' }]) === '', '1셀은 인코딩 없음');
 
 /* ── 9) 합성 5인 이상 제외 (등록 채널 2개여도 유닛명으로 7인) ── */

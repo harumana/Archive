@@ -152,7 +152,7 @@ if (ph1128) {
   ok(ph1128.starts.every(s => s.exact === true) && ph1128.exact === true, '3-e 11.28 전부 실측(exact)');
   ok(ph1128.t === 1795867502 && ph1128.offsets.join(',') === '0,0,0,0', '3-f 11.28 ?t=·offsets', [ph1128.t, ph1128.offsets]);
   const u = MV.holodexMultiviewUrl(ph1128);
-  ok(u === 'https://holodex.net/multiview/' + encodeURIComponent('AAMMwERLturgriE,AMMMBW7vbshlzp4,MAMMY6DcesOVcg0,MMMMEe7agF80d_Q') + '?t=1795867502&offsets=0,0,0,0', '3-g 11.28 Holodex 4시점 URL', u);
+  ok(u === 'https://holodex.net/multiview/' + encodeURIComponent('AAMMwERLturgriE,MAMMBW7vbshlzp4,AMMMY6DcesOVcg0,MMMMEe7agF80d_Q') + '?t=1795867502&offsets=0,0,0,0', '3-g 11.28 Holodex 4시점 URL', u);
   ok(MV.multiviewMembers(ph1128).join(',') === 'mana,senri_ayumu,yuuhi_riri,ryuichiro', '3-h 11.28 멤버 4명', MV.multiviewMembers(ph1128));
   ok(MV.multiviewGroupInRail(ph1128, 'mana') === true && MV.multiviewGroupInRail(ph1128, 'ryuichiro') === true, '3-i 레일 마나·야마다에 걸림');
 }

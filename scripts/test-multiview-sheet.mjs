@@ -118,14 +118,14 @@ const cells = [
 ];
 const all4 = new Set([A, B, C, D]);
 const urlAll = MV.selectedMultiviewUrl(cells, all4);
-ok(urlAll === `https://holodex.net/multiview/${encodeURIComponent('AAMMAAAAAAAAAAA,AMMMBBBBBBBBBBB,MAMMCCCCCCCCCCC,MMMMDDDDDDDDDDD')}?t=1000&offsets=0,10,-5,0`, '3-a 전부 선택 = 4시점 2×2 URL · offsets 순서', urlAll);
+ok(urlAll === `https://holodex.net/multiview/${encodeURIComponent('AAMMAAAAAAAAAAA,MAMMBBBBBBBBBBB,AMMMCCCCCCCCCCC,MMMMDDDDDDDDDDD')}?t=1000&offsets=0,10,-5,0`, '3-a 전부 선택 = 4시점 2×2 URL · offsets 순서', urlAll);
 const sel2 = new Set([C, A]);
 const url2AC = MV.selectedMultiviewUrl(cells, sel2);
 ok(url2AC === `https://holodex.net/multiview/${encodeURIComponent('AAMYAAAAAAAAAAA,MAMYCCCCCCCCCCC')}?t=1000&offsets=0,-5`, '3-b A·C 선택 → 2시점 URL · 시작 시각 순 · offsets 재정렬', url2AC);
 const url2BD = MV.selectedMultiviewUrl(cells, new Set([D, B]));
 ok(url2BD === `https://holodex.net/multiview/${encodeURIComponent('AAMYBBBBBBBBBBB,MAMYDDDDDDDDDDD')}?t=1010&offsets=10,0`, '3-c B·D 선택 → t = 선택 중 가장 이른 1010 · offsets=10,0', url2BD);
 const url3 = MV.selectedMultiviewUrl(cells, new Set([A, B, C]));
-ok(url3 === `https://holodex.net/multiview/${encodeURIComponent('AAMMAAAAAAAAAAA,AMMMBBBBBBBBBBB,MAMMCCCCCCCCCCC')}?t=1000&offsets=0,10,-5`, '3-d 3개 선택 → 3시점 레이아웃', url3);
+ok(url3 === `https://holodex.net/multiview/${encodeURIComponent('AAMYAAAAAAAAAAA,MAMMBBBBBBBBBBB,MMMMCCCCCCCCCCC')}?t=1000&offsets=0,10,-5`, '3-d 3개 선택 → 1+2 공식 3시점 레이아웃(v2.4.6)', url3);
 ok(MV.selectedMultiviewUrl(cells, new Set([A])) === '', '3-e 1개 선택은 멀티뷰 URL 없음');
 ok(MV.selectedMultiviewUrl(cells, new Set()) === '', '3-f 0개 선택은 멀티뷰 URL 없음');
 const p2 = MV.selectedMultiviewUrl(cells, new Set([A, B]), true);
@@ -177,11 +177,11 @@ ok(autoBlock.includes('openMultiviewSheet(autoSheetModel(m))'), '6-a 자동 멀�
 ok(!autoBlock.includes('window.open'), '6-b 자동 카드 본문 탭은 더 이상 Holodex 새 탭을 바로 열지 않는다');
 const extBlock = mvView.slice(mvView.indexOf("box.querySelectorAll('[data-mvext]')"), mvView.indexOf("box.querySelectorAll('[data-mvstar]')"));
 ok(extBlock.includes('ev.stopPropagation()') && extBlock.includes("window.open(u, '_blank', 'noopener')"), '6-c 우측 ↗ 버튼은 바로 Holodex 새 탭 + 본문 탭과 분리');
-ok(mvView.includes("data-mvcheck=\"${i}\"") && mvView.includes('role="checkbox"') && mvView.includes('aria-checked="${on ? \'true\' : \'false\'}"'), '6-d 카드마다 체크박스(role=checkbox·aria-checked)');
-ok(mvView.includes('const checked = new Set(model.cells.map(c => c.id));') && mvView.includes('mvCellHtml(c, i, true)'), '6-e 기본 상태 — 묶인 방송 전부 체크');
+ok(mvView.includes('role="checkbox"') && mvView.includes('aria-checked="${on ? \'true\' : \'false\'}"') && mvView.includes('data-mvgid="${esc(c.id)}"'), '6-d 그리드 칸마다 체크 토글(role=checkbox·aria-checked)');
+ok(mvView.includes('const checked = new Set(model.cells.map(c => c.id));') && mvView.includes('checked.has(c.id)'), '6-e 기본 상태 — 묶인 방송 전부 체크');
 ok(mvView.includes('ev.stopPropagation();') && mvView.includes('refreshOpenBtn();'), '6-f 체크 토글은 stopPropagation 으로 카드 본문 탭과 분리 · 버튼 실시간 갱신');
 ok(mvView.includes('const st = multiviewOpenButtonState(checked.size);') && mvView.includes('b.textContent = st.label;') && mvView.includes('b.disabled = st.disabled;'), '6-g 버튼 라벨·비활성을 체크 개수로 갱신');
-ok(mvView.includes('selectedMultiviewUrl(model.cells, checked)') && mvView.includes("youtube.com/watch?v="), '6-h 열기 — 2개 이상 Holodex(선택 시점만) · 1개는 유튜브');
+ok(mvView.includes('selectedMultiviewUrl(model.cells, checked, undefined, effectiveLayoutFor(ids.length), order)') && mvView.includes("youtube.com/watch?v="), '6-h 열기 — 2개 이상 Holodex(선택 시점만·레이아웃·자리 순서) · 1개는 유튜브');
 ok(mvView.includes('openDetail(it)') && mvView.includes('findItemById(c.id)'), '6-i 카드 본문 탭 → 아카이브 방송이면 openDetail');
 ok(mvView.includes('adjustMultiviewOffset(model.key, c.id, delta)'), '6-j 자동 묶음 오프셋 보정 저장');
 ok(mvView.includes("model.kind === 'custom' ? `<button type=\"button\" class=\"mvs-del\" id=\"mvsDel\">삭제</button>` : ''"), '6-k 삭제는 커스텀만');
@@ -189,7 +189,7 @@ ok(mvView.includes('export function openMultiviewSheetForClip(rec)') && mvView.i
 const inbox = readSrc('src/features/inbox.js');
 ok(inbox.includes("import { openMultiviewSheetForClip } from './multiview-view.js';") && inbox.includes('if (c && openMultiviewSheetForClip(c)) return;'), '6-m 보관함 목록 행도 멀티뷰 클립이면 시트로');
 const mvCss = readSrc('src/styles/multiview.css');
-ok(mvCss.includes('.mvs-check') && mvCss.includes('.mvs-check.on .ui-ic') && mvCss.includes('.mvs-cell:not(.is-on)'), '6-n 체크박스·미선택 흐림 CSS');
+ok(mvCss.includes('.mvg-check') && mvCss.includes('.mvg-cell.is-on .mvg-check .ui-ic') && mvCss.includes('.mvg-cell:not(.is-on) img'), '6-n 체크 토글·미선택 흐림 CSS');
 ok(mvCss.includes('.mvs-open:disabled'), '6-o 비활성 버튼 CSS');
 
 /* ── 7) v2.4.4: 목록 행·시트 멤버 이름 단축 · 목록 칩 줄바꿈 ── */
@@ -202,6 +202,69 @@ ok(CH.memberShortName({ id: 'watarai_hibari' }) === '히바리' && CH.memberShor
 const phG3 = MV.multiviewGroup(byId('_lWfZdrDgJ8'), POOL);
 const phNames = phG3 ? MV.multiviewMembers(phG3).map(id => CH.memberShortName(Object.assign({ id }, MV.multiviewExtraChannel(id) || {}))) : [];
 ok(phNames.join(',') === '카나토,세라프,히바리,아키라', '7-e 12.25 4시점 멤버 이름 단축', phNames);
+
+/* ── 8) v2.4.6: 레이아웃 5종 · Holodex 공식 인코딩 · 자리 스왑 · 저장 레이아웃 ── */
+ok(eq(MV.MV_LAYOUT_IDS, ['22', 'lr', 'tb', '12', '13']), '8-a 레이아웃 5종 순서(2×2·좌우·상하·1+2·1+3)');
+ok(MV.MV_LAYOUTS['22'].slots.length === 4 && MV.MV_LAYOUTS.lr.slots.length === 2 && MV.MV_LAYOUTS.tb.slots.length === 2 && MV.MV_LAYOUTS['12'].slots.length === 3 && MV.MV_LAYOUTS['13'].slots.length === 4, '8-b 레이아웃별 슬롯 수 4·2·2·3·4');
+ok(eq(MV.encodeMultiviewLayoutById('22', [A, B, C, D]), `AAMM${A},MAMM${B},AMMM${C},MMMM${D}`), '8-c 2×2 = Holodex 공식 2x2🎞️ 좌표(읽기 순서 슬롯 AAMM,MAMM,AMMM,MMMM)');
+ok(eq(MV.encodeMultiviewLayoutById('lr', [A, B]), `AAMY${A},MAMY${B}`), '8-d 좌우 2분할 = Holodex 공식 2🎞️ AAMY,MAMY');
+ok(eq(MV.encodeMultiviewLayoutById('tb', [A, B]), `AAYM${A},AMYM${B}`), '8-e 상하 2분할 = AAYM,AMYM(24×12)');
+ok(eq(MV.encodeMultiviewLayoutById('12', [A, B, C]), `AAMY${A},MAMM${B},MMMM${C}`), '8-f 1+2 = Holodex 공식 1🎞️+2 AAMY,MAMM,MMMM');
+ok(eq(MV.encodeMultiviewLayoutById('13', [A, B, C, D]), `AAMY${A},MAMI${B},MIMI${C},MQMI${D}`), '8-g 1+3 = 왼쪽 큰 화면 1 + 우측 3단(8칸씩) AAMY,MAMI,MIMI,MQMI');
+ok(MV.encodeMultiviewLayoutById('22', [A, B]) === '' && MV.encodeMultiviewLayoutById('nope', [A, B]) === '', '8-h 칸 수가 안 맞거나 없는 레이아웃 id 는 빈 문자열');
+ok(eq(MV.multiviewLayoutsForCount(2), ['lr', 'tb']) && eq(MV.multiviewLayoutsForCount(3), ['12']) && eq(MV.multiviewLayoutsForCount(4), ['22', '13']), '8-i 셀 수별 허용 레이아웃');
+ok(MV.resolveMultiviewLayout('', 2) === 'lr' && MV.resolveMultiviewLayout('', 3) === '12' && MV.resolveMultiviewLayout('', 4) === '22', '8-j 기본값 — 2시점 좌우 2분할 · 3시점 1+2 · 4시점 2×2');
+ok(MV.resolveMultiviewLayout('13', 4) === '13' && MV.resolveMultiviewLayout('22', 4) === '22' && MV.resolveMultiviewLayout('tb', 2) === 'tb', '8-k 셀 수에 맞는 선택은 그대로');
+ok(MV.resolveMultiviewLayout('22', 2) === 'lr' && MV.resolveMultiviewLayout('13', 3) === '12' && MV.resolveMultiviewLayout('tb', 4) === '22', '8-l 자동 폴백 — 2개만 체크+2×2 → 좌우 2분할 · 1+3+3개 → 1+2 · 상하+4개 → 2×2');
+
+/* 스왑(자리 순서) + 레이아웃 저장 → URL 반영·다시 열어도 유지 */
+LS.delete(MV.MV_LAYOUT_KEY);
+const k4 = MV.multiviewKeyOf([{id: A}, {id: B}, {id: C}, {id: D}]);
+ok(eq(MV.multiviewLayoutState(k4), {order: [], layout: ''}), '8-m 저장 상태 초기엔 비어 있음');
+MV.saveMultiviewLayoutState(k4, {layout: '13'});
+ok(MV.multiviewLayoutState(k4).layout === '13' && MV.multiviewLayoutState(k4).order.length === 0, '8-n 레이아웃만 저장');
+ok(eq(MV.multiviewOrderedIds(k4, [A, B, C, D]), [A, B, C, D]), '8-o 순서 저장 전엔 원래 순서');
+const url13 = MV.selectedMultiviewUrl(cells, all4, undefined, MV.resolveMultiviewLayout(MV.multiviewLayoutState(k4).layout, 4));
+ok(url13 === `https://holodex.net/multiview/${encodeURIComponent(`AAMY${A},MAMI${B},MIMI${C},MQMI${D}`)}?t=1000&offsets=0,10,-5,0`, '8-p 레이아웃 1+3 · 처음 순서 URL', url13);
+/* 자리 스왑: A ↔ C (슬롯 0 ↔ 2) */
+MV.saveMultiviewLayoutState(k4, {order: [C, B, A, D]});
+ok(eq(MV.multiviewOrderedIds(k4, [A, B, C, D]), [C, B, A, D]), '8-q 저장한 자리 순서 복원');
+const urlSwap = MV.selectedMultiviewUrl(cells, all4, undefined, '13', MV.multiviewOrderedIds(k4, [A, B, C, D]));
+ok(urlSwap === `https://holodex.net/multiview/${encodeURIComponent(`AAMY${C},MAMI${B},MIMI${A},MQMI${D}`)}?t=1000&offsets=-5,10,0,0`, '8-r 스왑 후 슬롯 순서·offsets 재배치', urlSwap);
+ok(urlSwap !== url13, '8-s 스왑으로 Holodex URL 이 바뀐다');
+ok(MV.selectedMultiviewUrl(cells, new Set([C, A]), undefined, '22', [C, B, A, D]) === `https://holodex.net/multiview/${encodeURIComponent(`AAMY${C},MAMY${A}`)}?t=1000&offsets=-5,0`, '8-t 2×2 에서 2개만 체크 → 좌우 2분할 자동 폴백 + 스왑 순서 유지');
+ok(MV.selectedMultiviewUrl(cells, new Set([C, B, A]), undefined, '13', [C, B, A, D]).includes(encodeURIComponent(`AAMY${C},MAMM${B},MMMM${A}`)), '8-u 1+3 에서 3개 체크 → 1+2 폴백 + 스왑 순서');
+ok(MV.selectedMultiviewUrl(cells, new Set([A, B]), undefined, 'tb') === `https://holodex.net/multiview/${encodeURIComponent(`AAYM${A},AMYM${B}`)}?t=1000&offsets=0,10`, '8-v 상하 2분할 명시 선택');
+
+/* 자동 묶음 URL 도 저장 레이아웃·자리 순서를 따른다 (2시점 Portal 2) */
+LS.delete(MV.MV_LAYOUT_KEY);
+ok(MV.holodexMultiviewUrl(phG).includes(encodeURIComponent('AAMYJWg_fyOxiFI,MAMYzM7oZxKvqdc')), '8-w 기본 2시점은 좌우 2분할');
+MV.saveMultiviewLayoutState(phKey, {layout: 'tb'});
+ok(MV.holodexMultiviewUrl(phG).includes(encodeURIComponent('AAYMJWg_fyOxiFI,AMYMzM7oZxKvqdc')), '8-x 저장한 상하 2분할이 자동 묶음 URL 에 반영');
+MV.saveMultiviewLayoutState(phKey, {layout: 'tb', order: ['zM7oZxKvqdc', 'JWg_fyOxiFI']});
+const phSwapped = MV.holodexMultiviewUrl(phG);
+ok(phSwapped.includes(encodeURIComponent('AAYMzM7oZxKvqdc,AMYMJWg_fyOxiFI')), '8-y 자동 묶음 자리 스왑 → URL 슬롯 순서 바뀜', phSwapped);
+const phAutoSwapped = MV.autoMultiviewUrl(phG);
+ok(phAutoSwapped.includes(encodeURIComponent('AAYMzM7oZxKvqdc,AMYMJWg_fyOxiFI')) && phAutoSwapped.endsWith('&offsets=600,-10'), '8-z autoMultiviewUrl 도 같은 스왑 순서 + 저장 오프셋', phAutoSwapped);
+LS.delete(MV.MV_LAYOUT_KEY);
+
+/* ── 9) v2.4.6 시트 소스·CSS — 미니 그리드·레이아웃 칩·드래그/키보드 스왑·44px 슬림 리스트·하단 고정 도크 ── */
+ok(mvView.includes('class="mvg" id="mvgGrid"') && mvView.includes('class="mvg-chips" id="mvgChips"') && mvView.includes('id="mvlList"'), '9-a 시트 구성 — 미니 그리드 · 레이아웃 칩 · 슬림 리스트');
+ok(mvView.includes('칸을 눌러 체크·해제 · 길게 끌어 자리 바꾸기'), '9-b 힌트 1줄 문구');
+ok(mvView.includes('data-mvlayout="${id}"') && mvView.includes('MV_LAYOUT_ICONS') && mvView.includes('aria-pressed="${on ? \'true\' : \'false\'}"'), '9-c 레이아웃 선택 칩 5개(단색 선 SVG·aria-pressed)');
+ok(mvView.includes("gridEl.addEventListener('pointerdown'") && mvView.includes("gridEl.addEventListener('pointermove'") && mvView.includes("gridEl.addEventListener('pointerup'") && mvView.includes('touch ? 380 : 160'), '9-d 포인터 드래그 · 터치 롱프레스');
+ok(mvView.includes("ev.key === 'Enter' || ev.key === ' '") && mvView.includes("ev.key === 'ArrowLeft'"), '9-e 키보드/접근성 폴백 — Enter 체크 · 화살표 자리 이동');
+ok(mvView.includes('saveMultiviewLayoutState(model.key, {order})') && mvView.includes('saveMultiviewLayoutState(model.key, {layout: id})') && mvView.includes('multiviewOrderedIds(model.key'), '9-f 스왑·레이아웃 선택 localStorage 저장·복원');
+ok(mvView.includes('animateGridSwap') && mvCss.includes('.mvg-cell.is-dragging') && mvCss.includes('.mvg-cell.is-drop'), '9-g 스왑 시각 피드백(FLIP·드래그/드롭 상태 CSS)');
+ok(mvView.includes('data-mvgid="${esc(c.id)}"') && mvView.includes('data-slot="${slot}"') && mvView.includes('grid-column:${s[0] + 1}'), '9-h 그리드 칸이 Holodex 슬롯 좌표(24×24) 그대로 배치');
+ok(mvView.includes('class="mvs-dock"') && mvCss.includes('.mvs-dock{') && mvCss.includes('position:sticky'), '9-i 하단 고정 버튼 도크');
+ok(mvView.includes('class="mvl-row"') && mvView.includes('class="mvl-body" data-mvlbody="${i}"') && mvView.includes('data-mvstep="-10"') && mvView.includes('data-mvstep="10"'), '9-j 44px 슬림 행 — 본문 탭 상세 · −10/−1/+1/+10 오프셋');
+ok(mvView.includes('if (idx >= 0) rows.push') && mvView.includes('if (!checked.has(id)) return;'), '9-k 아래 리스트는 체크된 영상만 슬롯 순서대로');
+ok(mvView.includes("model.kind === 'custom' ? `<button type=\"button\" class=\"mvs-del\" id=\"mvsDel\">삭제</button>` : ''"), '9-l 커스텀 삭제 버튼 유지');
+ok(mvCss.includes('.mvg{') && mvCss.includes('aspect-ratio:16/9') && mvCss.includes('background:#0c0e12') && mvCss.includes('border-radius:17px'), '9-m CSS 16:9 다크 캔버스 #0c0e12 라운드 17px');
+ok(mvCss.includes('.mvg-chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))'), '9-n CSS 레이아웃 칩 가로 5열');
+ok(mvCss.includes('.mvg-check{') && mvCss.includes('width:22px;height:22px') && mvCss.includes('.mvg-badge{') && mvCss.includes('.mvg-cell:not(.is-on) img'), '9-o CSS 22px 체크 토글 · 이름 뱃지 · 해제 dimmed');
+ok(mvCss.includes('.mvl-row{') && mvCss.includes('height:44px') && mvCss.includes('.mvl-thumb{') && mvCss.includes('width:56px'), '9-p CSS 44px 행 · 56px 썸네일');
 
 console.log(fail.length
   ? 'FAILED\n  ' + fail.join('\n  ')
