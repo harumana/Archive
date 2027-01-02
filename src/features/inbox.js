@@ -456,21 +456,17 @@ function renderInboxHome(page){
       }
       if (mvThumbs.length >= 4) break;
     }
-    const recent = backup.slice(0, 4);
     page.innerHTML =
       `<div class="page-head"><h2>보관함</h2><span class="ph-sub tabular">${inboxTotalCount()}개</span></div>` +
       `<div class="pl-pinned">${pinnedCardHtml('later')}${pinnedCardHtml('star')}` +
         folderCardHtml(FOLDER_MENGEN, LOCK_SVG, '멘겐 백업', `방송 ${backup.length}`, backup) +
         folderCardHtml(FOLDER_MULTIVIEW, MV_SVG, '멀티뷰 모아보기', `2~4시점 싱크 ${mvGroups.length}건`, mvThumbs) +
       `</div>` +
-      (recent.length ? `<div class="pl-sec-head"><b>최근 백업</b><span class="tabular">${recent.length}</span></div>` +
-        `<div class="pl-list">${recent.map(backupRowHtml).join('')}</div>` : '') +
       `<div class="pl-sec-head"><b>내 목록</b><span class="tabular">${lists.length}</span></div>` +
       (lists.length ? `<div class="pl-mylist">${lists.map(listRowHtml).join('')}</div>` : '') +
       `<button type="button" class="pl-newrow" id="plNewBtn">${PLUS_SVG}<span>새 목록 만들기</span></button>` +
       (S.inboxLoading ? `<p class="cf-hint pl-loading">방송 정보를 불러오는 중…</p>` : '');
 
-    bindBackupRows(page);
     page.querySelectorAll('[data-plopen]').forEach(b => {
       b.onclick = () => {
         S.inboxList = b.dataset.plopen;

@@ -771,3 +771,8 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **멀티뷰 모아보기 (`src/services/multiview.js` `multiviewGroups`·`multiviewMembers`)** — 현재 프리셋 채널(`S.chMap`)의 방송만 pool 로 넣어 2~4시점 싱크 묶음을 한 번에 찾는다(날짜별 버킷 → `multiviewGroup`, 영상 id 묶음 중복 제거, 최신순). 폴더 안도 같은 가로 스크롤 멤버 필터 칩(전체 89 · 마나 4 · 하루 13 · 타이가 8 · 카나에 27 · 카나토 53 · 세라프 49 · 3SKM 2 · 리지지 4 · 팍투르즈 1 · ChroNoiR 11 · Oriens 2 · ROF-MAO 1 · VOLTACTION 2 · VΔLZ 1)이고, 묶음을 누르면 Holodex 멀티뷰 싱크 URL 을 새 탭으로 연다. 2~4개 셀 썸네일을 2열 격자로 보여 준다.
 - **테스트** — `scripts/test_rebuild_mengen_backup.py` 6건, `scripts/test-mengen-backup.mjs` 10건(정규화·멤버 건수·실데이터 25건), `scripts/test-multiview.mjs` 45→48건(`multiviewGroups` 중복 제거·멤버 추출). `npm run lint`·`npm run build` 통과, `npm test` 는 기존 `scripts/test-search.mjs` 한자 곡명 인덱스 2건만 실패(이번 변경과 무관).
 - **버전** — `v2.3.15`.
+
+## 보관함 홈 `최근 백업` 제거 (v2.3.16)
+
+- **보관함 홈 (`src/features/inbox.js` `renderInboxHome`)** — 홈의 2×2 폴더 아래에 있던 `최근 백업 4` 섹션(헤더 + 4건 리스트)을 뺐다. 이제 보관함 메인은 상단 2×2 폴더(`볼 예정 · 즐겨찾기 · 멘겐 백업 · 멀티뷰 모아보기`)와 `내 목록` · `+ 새 목록 만들기`만 남는다. `멘겐 백업` 폴더(25건·멤버 필터 칩·완료 토글·재생 링크)와 `멀티뷰 모아보기`(89건)는 그대로다.
+- **버전** — `v2.3.16`.
