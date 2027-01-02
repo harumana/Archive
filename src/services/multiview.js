@@ -120,7 +120,8 @@ export function multiviewExtraChannel(ch){
   const info = MV_EXTRA.channels.get(String(ch));
   if (!info) return null;
   const lk = LIVER_DICT.liverByKey && LIVER_DICT.liverByKey.get(String(ch));
-  return {id: String(ch), name: info.name || (lk && lk.ko) || String(ch), color: (lk && lk.color) || '#8b93a3'};
+  /* mvShort — 보강 channels{} 의 짧은 표시 이름(v2.4.4·v2.4.5). memberShortName 이 사전 풀네임보다 먼저 쓴다. */
+  return {id: String(ch), name: info.name || (lk && lk.ko) || String(ch), color: (lk && lk.color) || '#8b93a3', mvShort: info.name || ''};
 }
 
 /** data/multiview-extra.json 읽기 — 한 번만 읽고 캐시한다. */

@@ -45,6 +45,9 @@ export function memberShortName(c){
     if (MEMBER_SHORT[id]) return MEMBER_SHORT[id];
     if (TAB_NAMES[id]) return TAB_NAMES[id];
     if (MV_SHORT_NAMES[id]) return MV_SHORT_NAMES[id];
+    /* v2.4.5 자동 수집 멤버 — 보강 channels{}(multiview-extra.json)의 짧은 이름(mvShort)을
+       라이버 사전 풀네임보다 먼저 쓴다 (amamiya_kokoro → 코코로, takamiya_rion → 리온). */
+    if (c.mvShort) return String(c.mvShort);
     return channelDisplayName(c);
   }
 

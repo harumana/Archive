@@ -1,0 +1,538 @@
+[
+ {
+  "id": "Y45ow1TJIcM",
+  "title": "resolutions, reflections!! 😎🎇 【NIJISANJI EN | Kaelix Debonair】",
+  "type": "stream",
+  "published_at": "2027-01-01T04:07:34.000Z",
+  "available_at": "2027-01-01T04:14:53.000Z",
+  "duration": 4849,
+  "status": "past",
+  "channel": {
+   "id": "UCEFOogmvTTcCaO8Qe0I8-tg",
+   "name": "Kaelix Debonair【NIJISANJI EN】",
+   "org": "Nijisanji",
+   "suborg": "5kEN BY THE BEAT",
+   "type": "vtuber",
+   "photo": "https://yt3.ggpht.com/vSNfGh98Eg-eOYukdn9YcFuzY-i0cRQ0cJGv3JUFiW2v6-Pcx092CXt1KPR_k2QI2aoGgREQbA=s800-c-k-c0x00ffffff-no-rj",
+   "english_name": "Kaelix Debonair"
+  }
+ },
+ {
+  "id": "dgEkOz4nw_Q",
+  "title": "【正月耐久】ハードコアで、エンドラ討伐するまで終われません。(with ヴォルタdeリベンジ!)【四季凪アキラ/にじさんじ/Minecraft】",
+  "type": "stream",
+  "topic_id": "minecraft",
+  "published_at": "2026-12-31T15:40:32.000Z",
+  "available_at": "2027-01-01T04:05:01.000Z",
+  "duration": 28241,
+  "status": "past",
+  "simulcasts": [
+   {
+    "id": "DFcE6bHZNwg",
+    "lang": null,
+    "type": "stream",
+    "title": "【マイクラ】元旦からハードコアエンドラリベンジしていいスタート切るぞ!!【渡会雲雀/にじさんじ】",
+    "status": "past",
+    "channel": {
+     "id": "UC4l9gz3q65lTBFfFtW5LLeA",
+     "org": "Nijisanji",
+     "name": "渡会雲雀 / Watarai Hibari",
+     "photo": "https://yt3.ggpht.com/aWEFJyI7Z6HdwGNwm1GRfWv-srsmeAsROYq-hDeXa_yQlGPJ-3bhCQRWb-DtXziW65li0E4-=s800-c-k-c0x00ffffff-no-rj",
+     "english_name": "Watarai Hibari"
+    },
+    "duration": 28331,
+    "available_at": "2027-01-01T04:03:48+00:00"
+   },
+   {
+    "id": "J2meC1Im6Ok",
+    "lang": null,
+    "type": "stream",
+    "title": "【マイクラハードコア】ヴォルタでリベンジ!【セラフ・ダズルガーデン/にじさんじ】",
+    "status": "past",
+    "channel": {
+     "id": "UC5dJFf4m-mEcoyJRfhBljoA",
+     "org": "Nijisanji",
+     "name": "セラフ・ダズルガーデン / Seraph Dazzlegarden",
+     "photo": "https://yt3.ggpht.com/WQWhoRjo3ctqsgi8JjJlnuXO_4WlnxQsoKiCdao4-119zULaqNAbV8U-Y9B2lJMH9YeNTHly=s800-c-k-c0x00ffffff-no-rj",
+     "english_name": "Seraph Dazzlegarden"
+    },
+    "duration": 28287,
+    "available_at": "2027-01-01T04:03:43+00:00"
+   },
+   {
+    "id": "jCdR_uXwcDI",
+    "lang": null,
+    "type": "stream",
+    "title": "【 Minecraft 】新年一発目ヴォルタでハードコアエンドラリベンジ!!!!【にじさんじ/風楽奏斗】",
+    "status": "past",
+    "channel": {
+     "id": "UCC7rRD6P7RQcx0hKv9RQP4w",
+     "org": "Nijisanji",
+     "name": "風楽奏斗 / Fura Kanato ",
+     "photo": "https://yt3.ggpht.com/oZ33Q5iMwNyfcqODF2zw65lDve4sZOK6L0Co0rPUb96qZbyVqPF5a8scUNC7-FIvChDSO1EdUNY=s800-c-k-c0x00ffffff-no-rj",
+     "english_name": "Fura Kanato"
+    },
+    "duration": 28299,
+    "available_at": "2027-01-01T04:03:00+00:00"
+   }
+  ],
+  "mentions": [
+   {
+    "id": "UC4l9gz3q65lTBFfFtW5LLeA",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "渡会雲雀 / Watarai Hibari",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/aWEFJyI7Z6HdwGNwm1GRfWv-srsmeAsROYq-hDeXa_yQlGPJ-3bhCQRWb-DtXziW65li0E4-=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": "Watarai Hibari"
+   },
+   {
+    "id": "UC5dJFf4m-mEcoyJRfhBljoA",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "セラフ・ダズルガーデン / Seraph Dazzlegarden",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/WQWhoRjo3ctqsgi8JjJlnuXO_4WlnxQsoKiCdao4-119zULaqNAbV8U-Y9B2lJMH9YeNTHly=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": "Seraph Dazzlegarden"
+   },
+   {
+    "id": "UCC7rRD6P7RQcx0hKv9RQP4w",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "風楽奏斗 / Fura Kanato ",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/oZ33Q5iMwNyfcqODF2zw65lDve4sZOK6L0Co0rPUb96qZbyVqPF5a8scUNC7-FIvChDSO1EdUNY=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": "Fura Kanato"
+   },
+   {
+    "id": "UCNRh9kkByBTYLo0IJupnAug",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "VOLTACTION",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/CDiAuzgMmNbDGT97VxPwHBUUocOIW5lEePP7AtFt7hitaoZF0ugMq-3Zv1TvdFVpZtd5w9FImD0=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": null
+   }
+  ],
+  "channel": {
+   "id": "UCcDDxnoQcezyTUzHg5uHaKg",
+   "name": "四季凪アキラ / Shikinagi Akira",
+   "org": "Nijisanji",
+   "suborg": "1mVOLTACTION",
+   "type": "vtuber",
+   "photo": "https://yt3.ggpht.com/S-CyyP5oLJSTRo-a2N-EGMuwXMQfGwl9Mf0mCFDfcOBLE3VVhslsEtfL5UKQUxwK9WvI2CY0=s800-c-k-c0x00ffffff-no-rj",
+   "english_name": "Shikinagi Akira"
+  }
+ },
+ {
+  "id": "DFcE6bHZNwg",
+  "title": "【マイクラ】元旦からハードコアエンドラリベンジしていいスタート切るぞ!!【渡会雲雀/にじさんじ】",
+  "type": "stream",
+  "topic_id": "minecraft",
+  "published_at": "2027-01-01T02:41:52.000Z",
+  "available_at": "2027-01-01T04:03:48.000Z",
+  "duration": 28331,
+  "status": "past",
+  "simulcasts": [
+   {
+    "id": "dgEkOz4nw_Q",
+    "lang": null,
+    "type": "stream",
+    "title": "【正月耐久】ハードコアで、エンドラ討伐するまで終われません。(with ヴォルタdeリベンジ!)【四季凪アキラ/にじさんじ/Minecraft】",
+    "status": "past",
+    "channel": {
+     "id": "UCcDDxnoQcezyTUzHg5uHaKg",
+     "org": "Nijisanji",
+     "name": "四季凪アキラ / Shikinagi Akira",
+     "photo": "https://yt3.ggpht.com/S-CyyP5oLJSTRo-a2N-EGMuwXMQfGwl9Mf0mCFDfcOBLE3VVhslsEtfL5UKQUxwK9WvI2CY0=s800-c-k-c0x00ffffff-no-rj",
+     "english_name": "Shikinagi Akira"
+    },
+    "duration": 28241,
+    "available_at": "2027-01-01T04:05:01+00:00"
+   },
+   {
+    "id": "J2meC1Im6Ok",
+    "lang": null,
+    "type": "stream",
+    "title": "【マイクラハードコア】ヴォルタでリベンジ!【セラフ・ダズルガーデン/にじさんじ】",
+    "status": "past",
+    "channel": {
+     "id": "UC5dJFf4m-mEcoyJRfhBljoA",
+     "org": "Nijisanji",
+     "name": "セラフ・ダズルガーデン / Seraph Dazzlegarden",
+     "photo": "https://yt3.ggpht.com/WQWhoRjo3ctqsgi8JjJlnuXO_4WlnxQsoKiCdao4-119zULaqNAbV8U-Y9B2lJMH9YeNTHly=s800-c-k-c0x00ffffff-no-rj",
+     "english_name": "Seraph Dazzlegarden"
+    },
+    "duration": 28287,
+    "available_at": "2027-01-01T04:03:43+00:00"
+   },
+   {
+    "id": "jCdR_uXwcDI",
+    "lang": null,
+    "type": "stream",
+    "title": "【 Minecraft 】新年一発目ヴォルタでハードコアエンドラリベンジ!!!!【にじさんじ/風楽奏斗】",
+    "status": "past",
+    "channel": {
+     "id": "UCC7rRD6P7RQcx0hKv9RQP4w",
+     "org": "Nijisanji",
+     "name": "風楽奏斗 / Fura Kanato ",
+     "photo": "https://yt3.ggpht.com/oZ33Q5iMwNyfcqODF2zw65lDve4sZOK6L0Co0rPUb96qZbyVqPF5a8scUNC7-FIvChDSO1EdUNY=s800-c-k-c0x00ffffff-no-rj",
+     "english_name": "Fura Kanato"
+    },
+    "duration": 28299,
+    "available_at": "2027-01-01T04:03:00+00:00"
+   }
+  ],
+  "mentions": [
+   {
+    "id": "UC5dJFf4m-mEcoyJRfhBljoA",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "セラフ・ダズルガーデン / Seraph Dazzlegarden",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/WQWhoRjo3ctqsgi8JjJlnuXO_4WlnxQsoKiCdao4-119zULaqNAbV8U-Y9B2lJMH9YeNTHly=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": "Seraph Dazzlegarden"
+   },
+   {
+    "id": "UCcDDxnoQcezyTUzHg5uHaKg",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "四季凪アキラ / Shikinagi Akira",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/S-CyyP5oLJSTRo-a2N-EGMuwXMQfGwl9Mf0mCFDfcOBLE3VVhslsEtfL5UKQUxwK9WvI2CY0=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": "Shikinagi Akira"
+   },
+   {
+    "id": "UCC7rRD6P7RQcx0hKv9RQP4w",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "風楽奏斗 / Fura Kanato ",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/oZ33Q5iMwNyfcqODF2zw65lDve4sZOK6L0Co0rPUb96qZbyVqPF5a8scUNC7-FIvChDSO1EdUNY=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": "Fura Kanato"
+   },
+   {
+    "id": "UCNRh9kkByBTYLo0IJupnAug",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "VOLTACTION",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/CDiAuzgMmNbDGT97VxPwHBUUocOIW5lEePP7AtFt7hitaoZF0ugMq-3Zv1TvdFVpZtd5w9FImD0=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": null
+   }
+  ],
+  "channel": {
+   "id": "UC4l9gz3q65lTBFfFtW5LLeA",
+   "name": "渡会雲雀 / Watarai Hibari",
+   "org": "Nijisanji",
+   "suborg": "1mVOLTACTION",
+   "type": "vtuber",
+   "photo": "https://yt3.ggpht.com/aWEFJyI7Z6HdwGNwm1GRfWv-srsmeAsROYq-hDeXa_yQlGPJ-3bhCQRWb-DtXziW65li0E4-=s800-c-k-c0x00ffffff-no-rj",
+   "english_name": "Watarai Hibari"
+  }
+ },
+ {
+  "id": "J2meC1Im6Ok",
+  "title": "【マイクラハードコア】ヴォルタでリベンジ!【セラフ・ダズルガーデン/にじさんじ】",
+  "type": "stream",
+  "topic_id": "minecraft",
+  "published_at": "2027-01-01T03:47:58.000Z",
+  "available_at": "2027-01-01T04:03:43.000Z",
+  "duration": 28287,
+  "status": "past",
+  "simulcasts": [
+   {
+    "id": "DFcE6bHZNwg",
+    "lang": null,
+    "type": "stream",
+    "title": "【マイクラ】元旦からハードコアエンドラリベンジしていいスタート切るぞ!!【渡会雲雀/にじさんじ】",
+    "status": "past",
+    "channel": {
+     "id": "UC4l9gz3q65lTBFfFtW5LLeA",
+     "org": "Nijisanji",
+     "name": "渡会雲雀 / Watarai Hibari",
+     "photo": "https://yt3.ggpht.com/aWEFJyI7Z6HdwGNwm1GRfWv-srsmeAsROYq-hDeXa_yQlGPJ-3bhCQRWb-DtXziW65li0E4-=s800-c-k-c0x00ffffff-no-rj",
+     "english_name": "Watarai Hibari"
+    },
+    "duration": 28331,
+    "available_at": "2027-01-01T04:03:48+00:00"
+   },
+   {
+    "id": "dgEkOz4nw_Q",
+    "lang": null,
+    "type": "stream",
+    "title": "【正月耐久】ハードコアで、エンドラ討伐するまで終われません。(with ヴォルタdeリベンジ!)【四季凪アキラ/にじさんじ/Minecraft】",
+    "status": "past",
+    "channel": {
+     "id": "UCcDDxnoQcezyTUzHg5uHaKg",
+     "org": "Nijisanji",
+     "name": "四季凪アキラ / Shikinagi Akira",
+     "photo": "https://yt3.ggpht.com/S-CyyP5oLJSTRo-a2N-EGMuwXMQfGwl9Mf0mCFDfcOBLE3VVhslsEtfL5UKQUxwK9WvI2CY0=s800-c-k-c0x00ffffff-no-rj",
+     "english_name": "Shikinagi Akira"
+    },
+    "duration": 28241,
+    "available_at": "2027-01-01T04:05:01+00:00"
+   },
+   {
+    "id": "jCdR_uXwcDI",
+    "lang": null,
+    "type": "stream",
+    "title": "【 Minecraft 】新年一発目ヴォルタでハードコアエンドラリベンジ!!!!【にじさんじ/風楽奏斗】",
+    "status": "past",
+    "channel": {
+     "id": "UCC7rRD6P7RQcx0hKv9RQP4w",
+     "org": "Nijisanji",
+     "name": "風楽奏斗 / Fura Kanato ",
+     "photo": "https://yt3.ggpht.com/oZ33Q5iMwNyfcqODF2zw65lDve4sZOK6L0Co0rPUb96qZbyVqPF5a8scUNC7-FIvChDSO1EdUNY=s800-c-k-c0x00ffffff-no-rj",
+     "english_name": "Fura Kanato"
+    },
+    "duration": 28299,
+    "available_at": "2027-01-01T04:03:00+00:00"
+   }
+  ],
+  "mentions": [
+   {
+    "id": "UC4l9gz3q65lTBFfFtW5LLeA",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "渡会雲雀 / Watarai Hibari",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/aWEFJyI7Z6HdwGNwm1GRfWv-srsmeAsROYq-hDeXa_yQlGPJ-3bhCQRWb-DtXziW65li0E4-=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": "Watarai Hibari"
+   },
+   {
+    "id": "UCcDDxnoQcezyTUzHg5uHaKg",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "四季凪アキラ / Shikinagi Akira",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/S-CyyP5oLJSTRo-a2N-EGMuwXMQfGwl9Mf0mCFDfcOBLE3VVhslsEtfL5UKQUxwK9WvI2CY0=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": "Shikinagi Akira"
+   },
+   {
+    "id": "UCC7rRD6P7RQcx0hKv9RQP4w",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "風楽奏斗 / Fura Kanato ",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/oZ33Q5iMwNyfcqODF2zw65lDve4sZOK6L0Co0rPUb96qZbyVqPF5a8scUNC7-FIvChDSO1EdUNY=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": "Fura Kanato"
+   },
+   {
+    "id": "UCNRh9kkByBTYLo0IJupnAug",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "VOLTACTION",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/CDiAuzgMmNbDGT97VxPwHBUUocOIW5lEePP7AtFt7hitaoZF0ugMq-3Zv1TvdFVpZtd5w9FImD0=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": null
+   }
+  ],
+  "channel": {
+   "id": "UC5dJFf4m-mEcoyJRfhBljoA",
+   "name": "セラフ・ダズルガーデン / Seraph Dazzlegarden",
+   "org": "Nijisanji",
+   "suborg": "1mVOLTACTION",
+   "type": "vtuber",
+   "photo": "https://yt3.ggpht.com/WQWhoRjo3ctqsgi8JjJlnuXO_4WlnxQsoKiCdao4-119zULaqNAbV8U-Y9B2lJMH9YeNTHly=s800-c-k-c0x00ffffff-no-rj",
+   "english_name": "Seraph Dazzlegarden"
+  }
+ },
+ {
+  "id": "ilYoQsg_CmQ",
+  "title": "【耐久】TETRIS99 平均順位10位以内にならないと配信終われま10!!【レオス・ヴィンセント/にじさんじ】",
+  "type": "stream",
+  "topic_id": "Tetris",
+  "published_at": "2026-12-31T05:41:27.000Z",
+  "available_at": "2027-01-01T04:03:32.000Z",
+  "duration": 21980,
+  "status": "past",
+  "channel": {
+   "id": "UC-6rZgmxZSIbq786j3RD5ow",
+   "name": "レオス・ヴィンセント / Leos.Vincent【にじさんじ】",
+   "org": "Nijisanji",
+   "suborg": "1gEden-gumi",
+   "type": "vtuber",
+   "photo": "https://yt3.ggpht.com/uzScWSzhSMgT_47g_vDMnycVhkg54EMNLhvHu8dzQqz-k5EdOIce2MCLT5OyeKZAXemj0vTRQQ=s800-c-k-c0x00ffffff-no-rj",
+   "english_name": "Leos Vincent"
+  }
+ },
+ {
+  "id": "jCdR_uXwcDI",
+  "title": "【 Minecraft 】新年一発目ヴォルタでハードコアエンドラリベンジ!!!!【にじさんじ/風楽奏斗】",
+  "type": "stream",
+  "topic_id": "minecraft",
+  "published_at": "2027-01-01T02:38:12.000Z",
+  "available_at": "2027-01-01T04:03:00.000Z",
+  "duration": 28299,
+  "status": "past",
+  "simulcasts": [
+   {
+    "id": "DFcE6bHZNwg",
+    "lang": null,
+    "type": "stream",
+    "title": "【マイクラ】元旦からハードコアエンドラリベンジしていいスタート切るぞ!!【渡会雲雀/にじさんじ】",
+    "status": "past",
+    "channel": {
+     "id": "UC4l9gz3q65lTBFfFtW5LLeA",
+     "org": "Nijisanji",
+     "name": "渡会雲雀 / Watarai Hibari",
+     "photo": "https://yt3.ggpht.com/aWEFJyI7Z6HdwGNwm1GRfWv-srsmeAsROYq-hDeXa_yQlGPJ-3bhCQRWb-DtXziW65li0E4-=s800-c-k-c0x00ffffff-no-rj",
+     "english_name": "Watarai Hibari"
+    },
+    "duration": 28331,
+    "available_at": "2027-01-01T04:03:48+00:00"
+   },
+   {
+    "id": "dgEkOz4nw_Q",
+    "lang": null,
+    "type": "stream",
+    "title": "【正月耐久】ハードコアで、エンドラ討伐するまで終われません。(with ヴォルタdeリベンジ!)【四季凪アキラ/にじさんじ/Minecraft】",
+    "status": "past",
+    "channel": {
+     "id": "UCcDDxnoQcezyTUzHg5uHaKg",
+     "org": "Nijisanji",
+     "name": "四季凪アキラ / Shikinagi Akira",
+     "photo": "https://yt3.ggpht.com/S-CyyP5oLJSTRo-a2N-EGMuwXMQfGwl9Mf0mCFDfcOBLE3VVhslsEtfL5UKQUxwK9WvI2CY0=s800-c-k-c0x00ffffff-no-rj",
+     "english_name": "Shikinagi Akira"
+    },
+    "duration": 28241,
+    "available_at": "2027-01-01T04:05:01+00:00"
+   },
+   {
+    "id": "J2meC1Im6Ok",
+    "lang": null,
+    "type": "stream",
+    "title": "【マイクラハードコア】ヴォルタでリベンジ!【セラフ・ダズルガーデン/にじさんじ】",
+    "status": "past",
+    "channel": {
+     "id": "UC5dJFf4m-mEcoyJRfhBljoA",
+     "org": "Nijisanji",
+     "name": "セラフ・ダズルガーデン / Seraph Dazzlegarden",
+     "photo": "https://yt3.ggpht.com/WQWhoRjo3ctqsgi8JjJlnuXO_4WlnxQsoKiCdao4-119zULaqNAbV8U-Y9B2lJMH9YeNTHly=s800-c-k-c0x00ffffff-no-rj",
+     "english_name": "Seraph Dazzlegarden"
+    },
+    "duration": 28287,
+    "available_at": "2027-01-01T04:03:43+00:00"
+   }
+  ],
+  "mentions": [
+   {
+    "id": "UC5dJFf4m-mEcoyJRfhBljoA",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "セラフ・ダズルガーデン / Seraph Dazzlegarden",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/WQWhoRjo3ctqsgi8JjJlnuXO_4WlnxQsoKiCdao4-119zULaqNAbV8U-Y9B2lJMH9YeNTHly=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": "Seraph Dazzlegarden"
+   },
+   {
+    "id": "UC4l9gz3q65lTBFfFtW5LLeA",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "渡会雲雀 / Watarai Hibari",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/aWEFJyI7Z6HdwGNwm1GRfWv-srsmeAsROYq-hDeXa_yQlGPJ-3bhCQRWb-DtXziW65li0E4-=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": "Watarai Hibari"
+   },
+   {
+    "id": "UCcDDxnoQcezyTUzHg5uHaKg",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "四季凪アキラ / Shikinagi Akira",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/S-CyyP5oLJSTRo-a2N-EGMuwXMQfGwl9Mf0mCFDfcOBLE3VVhslsEtfL5UKQUxwK9WvI2CY0=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": "Shikinagi Akira"
+   },
+   {
+    "id": "UCNRh9kkByBTYLo0IJupnAug",
+    "org": "Nijisanji",
+    "lang": null,
+    "name": "VOLTACTION",
+    "type": "vtuber",
+    "photo": "https://yt3.ggpht.com/CDiAuzgMmNbDGT97VxPwHBUUocOIW5lEePP7AtFt7hitaoZF0ugMq-3Zv1TvdFVpZtd5w9FImD0=s800-c-k-c0x00ffffff-no-rj",
+    "suborg": "1mVOLTACTION",
+    "english_name": null
+   }
+  ],
+  "channel": {
+   "id": "UCC7rRD6P7RQcx0hKv9RQP4w",
+   "name": "風楽奏斗 / Fura Kanato ",
+   "org": "Nijisanji",
+   "suborg": "1mVOLTACTION",
+   "type": "vtuber",
+   "photo": "https://yt3.ggpht.com/oZ33Q5iMwNyfcqODF2zw65lDve4sZOK6L0Co0rPUb96qZbyVqPF5a8scUNC7-FIvChDSO1EdUNY=s800-c-k-c0x00ffffff-no-rj",
+   "english_name": "Fura Kanato"
+  }
+ },
+ {
+  "id": "QXqxuK8CE-4",
+  "title": "【 NEW YEAR COUNTDOWN EST 】 LOOKING BACK ON THE YEAR!! 【 NIJISANJI EN | Alban Knox 】",
+  "type": "stream",
+  "published_at": "2026-12-31T17:23:34.000Z",
+  "available_at": "2027-01-01T04:01:57.000Z",
+  "duration": 14203,
+  "status": "past",
+  "channel": {
+   "id": "UCQ1zGxHrfEmmW4CPpBx9-qw",
+   "name": "Alban Knox 【NIJISANJI EN】",
+   "org": "Nijisanji",
+   "suborg": "58EN Noctyx",
+   "type": "vtuber",
+   "photo": "https://yt3.ggpht.com/seL5IxcrXydLiLrqoJdZ1ShXJyQh5yjtRU8sr69K_lEXMfOvRV0XCkwgEhOl9snpoe3wwb_N=s800-c-k-c0x00ffffff-no-rj",
+   "english_name": "Alban Knox"
+  }
+ },
+ {
+  "id": "k1yHo63Odyc",
+  "title": "爆裂愛しすぎて滅!(Crazy Mashup by TeddyLoid) / M!LK_踊ってみた💃 #shorts 【にじさんじ/東堂コハク】",
+  "type": "stream",
+  "topic_id": "shorts",
+  "published_at": "2027-01-01T04:00:33.000Z",
+  "available_at": "2027-01-01T04:00:33.000Z",
+  "duration": 21,
+  "status": "past",
+  "channel": {
+   "id": "UCebT4Aq-3XWb5je1S1FvR_A",
+   "name": "東堂コハク/ Todo Kohaku [にじさんじ]",
+   "org": "Nijisanji",
+   "suborg": "1eSelene Drama Club",
+   "type": "vtuber",
+   "photo": "https://yt3.ggpht.com/7DPG8oZVOcH0Z6Jv7t0bOjT7uLtM1FNcKbTHPwWBPfqfSqqJLU7whTvPp5T7PRtSwVKbO29B=s800-c-k-c0x00ffffff-no-rj",
+   "english_name": "Todo Kohaku"
+  }
+ },
+ {
+  "id": "umt7-RwHbis",
+  "title": "【バーチャル初詣】🌅新春🌅バーチャル初詣で皆の幸福を願う【 にじさんじフミ 】",
+  "type": "stream",
+  "published_at": "2027-01-01T02:58:57.000Z",
+  "available_at": "2027-01-01T04:00:21.000Z",
+  "duration": 4868,
+  "status": "past",
+  "channel": {
+   "id": "UCwrjITPwG4q71HzihV2C7Nw",
+   "name": "フミ/にじさんじ",
+   "org": "Nijisanji",
+   "suborg": "10Orihimeboshi",
+   "type": "vtuber",
+   "photo": "https://yt3.ggpht.com/ytc/AIdro_l4dgYuIOXATSAFlEBsnLLqb1xZn7lGRFDZGH8imkqspJo=s800-c-k-c0x00ffffff-no-rj",
+   "english_name": "Fumi"
+  }
+ }
+]

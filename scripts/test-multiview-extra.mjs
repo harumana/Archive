@@ -8,6 +8,10 @@
  * - 3인 보너스 8건 → 3시점, 실측 시작 시각 t·offsets·exact
  * - 5인 2건(OW · カメレオン)은 넣지 않음
  *
+ * - v2.4.5: 자동 수집(auto:true) 묶음 3개 — 2027-01-01 13:03 볼택션 마크 하드코어 4시점
+ *   (카나토·세라프·히바리·아키라) · 2026-12-30 R.E.P.O. すぷれあ 4시점 · 2026-12-27 有馬記念 3시점.
+ *   기존 실측 보강 24묶음(4인 16 · 3인 8)·40항목·88시각은 그대로 보존된다.
+ *
  * Run: npm test  (node scripts/test-multiview-extra.mjs)
  */
 import fs from 'node:fs';
@@ -82,18 +86,41 @@ for (const dir of ['channels', 'guests']) {
     (doc.items || []).forEach(it => { if (it && it.id && !poolMap.has(it.id)) poolMap.set(it.id, it); });
   }
 }
+/* 실측 보강 항목(누락 시점 + 자동 수집 항목)을 앱 loadMultiviewCatalog 처럼 pool 에 병합 —
+   duration 이 비어 있던 아카이브 항목(kanato·seraph 등)도 보강 항목의 값으로 채워진다. */
+(EXTRA.items || []).forEach(it => {
+  if (!it || !it.id) return;
+  const prev = poolMap.get(it.id);
+  if (!prev) { poolMap.set(it.id, Object.assign({}, it)); return; }
+  const next = Object.assign({}, prev);
+  Object.keys(it).forEach(k => {
+    const v = it[k];
+    if (v === undefined || v === null || v === '') return;
+    next[k] = v;
+  });
+  poolMap.set(it.id, next);
+});
 S.items = poolMap;
 const POOL = Array.from(poolMap.values());
 const byId = id => poolMap.get(id);
 
 /* ── 1) 보강 파일 규격 ── */
-ok(Array.isArray(EXTRA.groups) && EXTRA.groups.length === 24, '1-a 실측 묶음 24개(4인 16 + 3인 8)', EXTRA.groups && EXTRA.groups.length);
-const four = EXTRA.groups.filter(g => g.videos.length === 4);
-const three = EXTRA.groups.filter(g => g.videos.length === 3);
-ok(four.length === 16, '1-b 4인 묶음 16개', four.length);
-ok(three.length === 8, '1-c 3인 묶음 8개', three.length);
-ok(EXTRA.items.length === 40, '1-d 누락 영상 항목 40개(44건 중 5인 4건 제외)', EXTRA.items.length);
-ok(Object.keys(EXTRA.starts).length === 88, '1-e 실측 시작 시각 88개(기존+누락 전 시점)', Object.keys(EXTRA.starts).length);
+ok(Array.isArray(EXTRA.groups) && EXTRA.groups.length === 27, '1-a 보강 묶음 27개 = 실측 24 + 자동 수집 3(v2.4.5)', EXTRA.groups && EXTRA.groups.length);
+const MANUAL = EXTRA.groups.filter(g => !g.auto);
+const AUTO = EXTRA.groups.filter(g => g.auto);
+ok(MANUAL.length === 24, '1-a2 기존 실측 묶음 24개 보존', MANUAL.length);
+ok(AUTO.length === 3 && AUTO.map(g => g.id).sort().join(',') === 'mv-2026-12-27-horseracing,mv-2026-12-30-repo,mv-2027-01-01-minecraft', '1-a3 자동 수집 묶음 3개(v2.4.5)', AUTO.map(g => g.id));
+ok(AUTO.every(g => /^auto_[234]in$/.test(g.category) && g.auto === true), '1-a4 자동 묶음 category auto_Nin · auto:true', AUTO.map(g => g.category));
+const four = MANUAL.filter(g => g.videos.length === 4);
+const three = MANUAL.filter(g => g.videos.length === 3);
+ok(four.length === 16, '1-b 실측 4인 묶음 16개', four.length);
+ok(three.length === 8, '1-c 실측 3인 묶음 8개', three.length);
+ok(AUTO.filter(g => g.videos.length === 4).length === 2 && AUTO.filter(g => g.videos.length === 3).length === 1, '1-c2 자동 4시점 2 · 3시점 1', AUTO.map(g => g.videos.length));
+const manualItems = EXTRA.items.filter(it => !it.auto);
+const autoItems = EXTRA.items.filter(it => it.auto);
+ok(manualItems.length === 40, '1-d 실측 누락 영상 항목 40개(44건 중 5인 4건 제외)', manualItems.length);
+ok(autoItems.length === 6 && EXTRA.items.length === 46, '1-d2 자동 항목 6개(1/1 4 + 12/27 2) — 12/30 은 아카이브 항목 그대로', autoItems.length);
+ok(Object.keys(EXTRA.starts).length === 99, '1-e 실측 시작 시각 99개 = 기존 88 + 자동 11', Object.keys(EXTRA.starts).length);
 ok(EXTRA.excluded.length === 2 && EXTRA.excluded.some(x => x.id === 'mv-2026-02-22-ow-fullparty') && EXTRA.excluded.some(x => x.id === 'mv-2026-06-21-chameleon-5in'), '1-f 5인 2건은 excluded 로만', EXTRA.excluded.map(x => x.id));
 ok(!EXTRA.groups.some(g => g.id === 'mv-2026-02-22-ow-fullparty' || g.id === 'mv-2026-06-21-chameleon-5in'), '1-g 5인 2건은 그룹에 없음');
 ok(!EXTRA.groups.some(g => g.date === '2026-05-30'), '1-h 2026-05-30 にじパブジ大運動会(팀 혼합 오탐) 미포함');
@@ -105,7 +132,7 @@ ok(EXTRA.groups.every(g => g.videos.length >= 2 && g.videos.length <= 4), '1-l �
 /* ── 2) 보강 로더 ── */
 await MV.loadMultiviewExtra();
 ok(MV.multiviewExtraReady() === true, '2-a 보강 데이터 준비 true');
-ok(MV.multiviewExtraItems().length === 40, '2-b 보강 항목 40개 노출');
+ok(MV.multiviewExtraItems().length === 46, '2-b 보강 항목 46개 노출(실측 40 + 자동 6)');
 const chHibari = MV.multiviewExtraChannel('watarai_hibari');
 const chRiri = MV.multiviewExtraChannel('yuuhi_riri');
 const chQpi = MV.multiviewExtraChannel('kaminari_qpi');
@@ -254,10 +281,75 @@ extraGroupsLong: for (const g of groups) {
   }
 }
 ok(longNames.length === 0, '8b-d 실측 보강 24묶음 멤버 이름 전부 4자 이내·공백 없음(말줄임 여유)', longNames.slice(0, 6));
-ok(extraGroupNames.length === 24, '8b-e 실측 보강 24묶음 전부 매칭', extraGroupNames.length);
+ok(extraGroupNames.length === 27, '8b-e 보강 27묶음(실측 24 + 자동 3) 전부 매칭', extraGroupNames.length);
 const mvCssSrc = fs.readFileSync(path.join(ROOT, 'src/styles/multiview.css'), 'utf8');
 ok(/\.mv-tab \.pl-imem\{[^}]*flex-wrap:wrap[^}]*white-space:normal/.test(mvCssSrc), '8b-f 목록 멤버 칩 줄바꿈 허용(flex-wrap)');
 ok(/\.mv-tab \.pl-imem \.pl-ich\{[^}]*overflow:visible[^}]*text-overflow:clip/.test(mvCssSrc), '8b-g 목록 멤버 칩 말줄임 해제');
+
+/* ── 10) v2.4.5: 자동 수집(auto) 묶음 3개 — Holodex 시뮬캐스트로 잡은 진짜 합방 ── */
+const AUTO_CASES = [
+  {
+    gid: 'mv-2027-01-01-minecraft', date: '2027-01-01', time: '13:03',
+    videos: ['jCdR_uXwcDI', 'J2meC1Im6Ok', 'DFcE6bHZNwg', 'dgEkOz4nw_Q'],
+    chs: ['kanato', 'seraph', 'watarai_hibari', 'shikinagi_akira'],
+    names: ['카나토', '세라프', '히바리', '아키라'],
+    secs: [1798776180, 1798776223, 1798776228, 1798776301],
+  },
+  {
+    gid: 'mv-2026-12-30-repo', date: '2026-12-30', time: '12:02',
+    videos: ['NPIrpNYlX8s', 'r3UhDvqKNLs', 'kTdseqmKD6M', '3BAElgggvms'],
+    chs: ['yuno', 'isumi', 'reo', 'tsubasa'],
+    names: ['유노', '이스미', '레오', '츠바사'],
+  },
+  {
+    gid: 'mv-2026-12-27-horseracing', date: '2026-12-27', time: '14:32',
+    videos: ['gATnVlSq160', 'tpwn805xXfg', 'yfMTQ7pbAL8'],
+    chs: ['sakakiness', 'amamiya_kokoro', 'takamiya_rion'],
+    names: ['네스', '코코로', '리온'],
+  },
+];
+AUTO_CASES.forEach((tc, i) => {
+  const gdef = EXTRA.groups.find(x => x.id === tc.gid);
+  ok(!!gdef && gdef.videos.join(',') === tc.videos.join(',') && gdef.date === tc.date && gdef.time === tc.time, `11-${i}a ${tc.gid} 묶음 videos 시작 시각 순 · 날짜/시각`, gdef && [gdef.date, gdef.time, gdef.videos.join(',')]);
+  const g = MV.multiviewGroup(byId(tc.videos[0]), POOL);
+  ok(!!g && g.cells.length === tc.videos.length, `11-${i}b ${tc.gid} ${tc.videos.length}시점`, g && g.cells.map(c => c.id).join(','));
+  if (!g) return;
+  ok(g.cells.map(c => c.id).join(',') === tc.videos.join(','), `11-${i}c ${tc.gid} 셀 id 순서`, g.cells.map(c => c.id).join(','));
+  ok(g.cells.map(c => c.ch).join(',') === tc.chs.join(','), `11-${i}d ${tc.gid} 시점 채널`, g.cells.map(c => c.ch).join(','));
+  ok(MV.multiviewMembers(g).map(shortNameOf).join(',') === tc.names.join(','), `11-${i}e ${tc.gid} 멤버 짧은 이름`, MV.multiviewMembers(g).map(shortNameOf));
+  ok(g.exact === true && g.offsets.join(',') === tc.videos.map(() => 0).join(','), `11-${i}f ${tc.gid} 실측 시작 시각·offsets`, [g.exact, g.offsets]);
+  ok(g.t === g.starts[0].sec && g.starts.every(s => s.exact === true), `11-${i}g ${tc.gid} t = 가장 이른 실측 시작`, g.t);
+  if (tc.secs) ok(g.starts.map(s => s.sec).join(',') === tc.secs.join(','), `11-${i}h ${tc.gid} 실측 시작 초`, g.starts.map(s => s.sec).join(','));
+  if (tc.videos.length === 4) {
+    const u = MV.holodexMultiviewUrl(g);
+    ok(u.includes(`?t=${g.t}&offsets=0,0,0,0`) && u.includes('/multiview/'), `11-${i}i ${tc.gid} Holodex 4시점 URL`, u);
+  }
+  const hits = groups.filter(x => x.cells.some(c => tc.videos.includes(c.id)));
+  ok(hits.length === 1 && hits[0].cells.map(c => c.id).join(',') === tc.videos.join(','), `11-${i}j ${tc.gid} multiviewGroups 에 정확히 1묶음`, hits.map(h => h.cells.map(c => c.id).join('+')));
+});
+/* 1/1 볼택션 4시점 — duration 빈칸이던 카나토·세라프 아카이브 항목을 자동 항목이 채운다 */
+const voltaAutoItems = EXTRA.items.filter(it => it.auto && ['jCdR_uXwcDI', 'J2meC1Im6Ok', 'DFcE6bHZNwg', 'dgEkOz4nw_Q'].includes(it.id));
+ok(voltaAutoItems.length === 4, '11-0a 1/1 4시점 전부 auto 항목(카나토·세라프 duration 빈칸 보완 포함)', voltaAutoItems.map(it => it.id));
+ok(voltaAutoItems.every(it => it.durationSec >= 600 && it.duration && it.actualStartSec === EXTRA.starts[it.id] && it.ytType === 'live' && it.src === 'mv_extra'), '11-0b 1/1 auto 항목 durationSec·actualStartSec·starts 일치', voltaAutoItems.map(it => [it.id, it.durationSec]));
+ok(voltaAutoItems[0].ch === 'kanato' && voltaAutoItems[1].ch === 'seraph', '11-0c 카나토·세라프 auto 항목은 아카이브 ch 유지', voltaAutoItems.map(it => it.ch));
+ok(byId('jCdR_uXwcDI').duration === '7:51:37' && byId('jCdR_uXwcDI').ch === 'kanato' && byId('jCdR_uXwcDI').time === '13:03', '11-0d pool 병합 후 jCdR_uXwcDI duration·ch·time', [byId('jCdR_uXwcDI').duration, byId('jCdR_uXwcDI').ch, byId('jCdR_uXwcDI').time]);
+/* 12/30 R.E.P.O. — 아카이브 자동 3시점(유노·이스미·레오)에 츠바사 시점까지 4시점으로 보강 */
+const repoT = MV.multiviewGroup(byId('3BAElgggvms'), POOL);
+ok(!!repoT && repoT.cells.length === 4 && repoT.cells.some(c => c.id === '3BAElgggvms'), '11-2k 12/30 すぷれあ R.E.P.O. — 츠바사 시점 포함 4시점', repoT && repoT.cells.map(c => c.id));
+ok(!EXTRA.items.some(it => it.id === '3BAElgggvms') && !!byId('3BAElgggvms').duration && byId('3BAElgggvms').auto !== true, '11-2l 12/30 은 아카이브 항목 그대로(보강 items 미추가)', byId('3BAElgggvms').duration);
+const autoLong = [];
+AUTO.forEach(gdef => {
+  const g = MV.multiviewGroup(byId(gdef.videos[0]), POOL);
+  if (!g) return;
+  for (const id of MV.multiviewMembers(g)) {
+    const nm = shortNameOf(id);
+    if (!nm || nm.length > 4 || /\s/.test(nm)) autoLong.push(id + ':' + nm);
+  }
+});
+ok(autoLong.length === 0, '11-3 자동 묶음 멤버 짧은 이름 전부 4자 이내·공백 없음', autoLong);
+ok(EXTRA.channels.amamiya_kokoro && EXTRA.channels.amamiya_kokoro.name === '코코로' && EXTRA.channels.takamiya_rion && EXTRA.channels.takamiya_rion.name === '리온', '11-4 자동 추가 채널 표시 이름(코코로·리온)', [EXTRA.channels.amamiya_kokoro, EXTRA.channels.takamiya_rion]);
+ok(EXTRA.groups.every(g => !g.auto || (g.videos.length >= 2 && g.videos.length <= 4)), '11-5 자동 묶음 전부 2~4시점');
+ok(EXTRA.items.every(it => !it.auto || (it.auto === true && it.ch && it.ch !== 'collab' && it.ch !== 'manual')), '11-6 자동 항목 전부 개별 ch');
 
 console.log(fail.length
   ? `실측 보강 멀티뷰 테스트 FAILED: ${fail.length}건\n  ` + fail.join('\n  ')
