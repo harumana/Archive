@@ -28,10 +28,11 @@ import { itemTitle } from '../services/summaries.js';
 import { stripCardCreditTitle, stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { hitSearch, searchTermsCached } from '../services/search.js';
 import {
-  CUSTOM_MV_MAX, CUSTOM_MV_MIN, MV_LAYOUTS, MV_LAYOUT_IDS, MV_VERIFIED_MAX_VIEWS, actualStartOf, adjustCustomMultiview, adjustMultiviewOffset,
+  CUSTOM_MV_MAX, CUSTOM_MV_MIN, MV_LAYOUTS, MV_LAYOUT_IDS, MV_LARGE_PICK_MAX, MV_VERIFIED_LARGE_MAX_VIEWS, MV_VERIFIED_MAX_VIEWS,
+  actualStartOf, adjustCustomMultiview, adjustMultiviewOffset,
   autoMultiviewUrl, customMultiviewFromVideos, customMultiviewInRail, customMultiviewRecord,
   customMultiviewUrl, extractYouTubeIds, isCustomMultiview, kstPartsOf,
-  loadMultiviewCatalog, multiviewExtraChannel, multiviewGroupFromItems, multiviewGroupInRail, multiviewGroups,
+  loadMultiviewCatalog, multiviewExtraChannel, multiviewGroupFromItems, multiviewGroupInRail, multiviewGroups, multiviewGroupUrl, multiviewLargeDefaultPick, multiviewLargeGroupVideo,
   multiviewKeyOf, multiviewLayoutState, multiviewLayoutsForCount, multiviewMembers, multiviewOffsetsOf,
   multiviewOpenButtonState, multiviewOrderedIds, resolveMultiviewLayout, saveMultiviewLayoutState,
   selectedMultiviewUrl, videoIdsFromMultiviewKey, videoIdsFromHolodexMultiviewUrl, parseMultiviewFavoriteTitle
@@ -54,6 +55,22 @@ function whenText(date){
 }
 
 function thumbOfId(id){ return `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`; }
+
+/* ── 대형 합방(verified_large, v2.4.9) 도우미 ─────────────────────────────
+   검증된 대형 합방은 시트에서 일부만 체크해 본다 — 기본 체크는 4명 이하(현재 프리셋 최애
+   S.fav → 프리셋 채널 S.chMap → 나머지 순), 사용자는 자유롭게 최대 5명까지 체크한다. */
+function isLargeGroup(g){ return !!(g && g.category === 'verified_large'); }
+
+/** 대형 합방 기본 체크 id(최대 MV_LARGE_DEFAULT_PICK명) — 서비스 헬퍼 그대로 */
+function largeDefaultPickIds(cells){ return multiviewLargeDefaultPick(cells); }
+
+/** 목록 행의 멤버 칩 — 대형 합방은 프리셋 라이버(없으면 앞 4명)만 짧게 보여준다. */
+function rowMembersOf(m){
+  if (!m || !m.large) return (m && m.members) || [];
+  const preset = S.chMap || {};
+  const mine = (m.members || []).filter(x => preset[x.id]);
+  return mine.length ? mine : (m.members || []).slice(0, 4);
+}
 
 /* ── 자동 묶음 풀 (전체 채널·게스트 색인) ─────────────────────────────── */
 
@@ -123,11 +140,14 @@ function autoDisplay(g){
   const sortKey = first ? `${first.date || ''} ${timeTxt}`.trim() : '';
   const key = multiviewKeyOf(g.cells);
   return {
-    kind: 'auto', g, key, count: (g.cells || []).length,
+    kind: 'auto', g, key, count: (g.cells || []).length, large: isLargeGroup(g),
     thumbs: (g.cells || []).map(c => thumbSrc(c)), members, when, sortKey, title,
     url: autoMultiviewUrl(g)
   };
 }
+
+/** 대형 합방의 기본 선택(4명)으로 여는 Holodex 멀티뷰 URL — 목록 ↗ 버튼·즐겨찾기 저장용. */
+function largeDefaultUrl(g){ return multiviewGroupUrl(g); }
 
 function customDisplay(rec){
   const cm = rec.customMv;
@@ -190,8 +210,9 @@ function toggleMvStar(m){
   } else if (m.kind === 'auto') {
     if (!clipById(m.key)) {
       const now = new Date().toISOString();
+      const starUrl = m.large ? (largeDefaultUrl(m.g) || m.url) : m.url;
       S.clipItems.push({
-        id: m.key, url: m.url, title: mvFavoriteTitle(m),
+        id: m.key, url: starUrl, title: mvFavoriteTitle(m),
         addedAt: now, updatedAt: now, watched: false, starred: true, playlists: ['star']
       });
       saveClips();
@@ -208,9 +229,10 @@ function toggleMvStar(m){
 /* ── 목록 ─────────────────────────────────────────────────────────────── */
 
 function rowHtml(m, idx){
-  const cells = m.thumbs.map(t =>
+  /* 대형 합방(11시점)은 분할 썸네일을 앞 4장(2×2)만 — 나머지는 시트 참가자 리스트에서 본다 */
+  const cells = (m.large ? m.thumbs.slice(0, 4) : m.thumbs).map(t =>
     `<span class="pl-cell"><img src="${esc(safeImgUrl(t))}" alt="" loading="lazy" decoding="async" data-fallback="${PLACEHOLDER}"></span>`).join('');
-  const mems = m.members.map(x =>
+  const mems = rowMembersOf(m).map(x =>
     `<span class="pl-ich"><i class="cdot" style="background:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('');
   const star = mvStarOn(m);
   const attr = m.kind === 'custom' ? `data-mvc="${esc(m.rec.id)}"` : `data-mvrow="${idx}"`;
@@ -302,7 +324,7 @@ export function renderMultiviewBrowse(){
     btn.onclick = ev => {
       ev.stopPropagation();
       const m = items[Number(btn.dataset.mvext)];
-      const fresh = m && (m.kind === 'auto' ? autoMultiviewUrl(m.g) : (m.rec ? customMultiviewUrl(m.rec) : m.url));
+      const fresh = m && (m.kind === 'auto' ? (m.large ? largeDefaultUrl(m.g) : autoMultiviewUrl(m.g)) : (m.rec ? customMultiviewUrl(m.rec) : m.url));
       const u = safeUrl(fresh || (m && m.url));
       if (u) window.open(u, '_blank', 'noopener');
     };
@@ -472,7 +494,7 @@ function autoSheetModel(m){
     const ch = channelOf(it.ch);
     const st = (g.starts && g.starts[i]) || actualStartOf(it) || null;
     return {
-      id: it.id,
+      id: it.id, ch: it.ch,
       title: itemTitle(it) || it.title || it.id,
       who: memberShortName(ch) || shortName(ch) || ch.name || '',
       color: ch.color || '#8b93a3',
@@ -485,7 +507,7 @@ function autoSheetModel(m){
   if (cells.length < 2) return null;
   /* syncAt — 실측 검증 묶음이 세션 시작(startAt)을 핀으로 갖고 있으면 그 값을 넘긴다(선택 URL 의 ?t= 고정). */
   return {
-    kind: 'auto', key, group: g, rec: null, cells,
+    kind: 'auto', key, group: g, rec: null, cells, large: isLargeGroup(g),
     syncAt: g.pinned ? Number(g.t) || 0 : 0,
     members: m.members || [], when: m.when || '', title: m.title || ''
   };
@@ -561,10 +583,12 @@ function mvGridCellHtml(c, slot, s, on){
   `</div>`;
 }
 
-function mvListRowHtml(c, i){
+function mvListRowHtml(c, i, on, pick){
   const who = c.who || '유튜브';
   const clock = cellClockText(c);
-  return `<div class="mvl-row" data-id="${esc(c.id)}">` +
+  const isOn = pick ? !!on : true;
+  return `<div class="mvl-row"${pick ? ' data-pick="1"' + (isOn ? ' data-on="1"' : '') : ''} data-id="${esc(c.id)}">` +
+    (pick ? `<button type="button" class="mvl-check${isOn ? ' on' : ''}" role="checkbox" aria-checked="${isOn ? 'true' : 'false'}" data-mvtoggle="${i}" aria-label="${esc(who)} ${isOn ? '선택됨 · 누르면 해제' : '해제됨 · 누르면 선택'}">${CHECK_SVG}</button>` : '') +
     `<button type="button" class="mvl-body" data-mvlbody="${i}" aria-label="${esc((c.title || '방송').slice(0, 50))} 상세 보기">` +
       `<span class="mvl-thumb"><img src="${esc(safeImgUrl(thumbOfId(c.id)))}" alt="" loading="lazy" decoding="async" data-fallback="${PLACEHOLDER}"></span>` +
       `<span class="mvl-mid">` +
@@ -592,15 +616,24 @@ function deleteCustomMultiview(rec){
 export function openMultiviewSheet(model){
   if (!model || !Array.isArray(model.cells) || model.cells.length < 2) return;
   const groupSize = model.cells.length;
+  /* 대형 합방(verified_large, v2.4.9) — 전원 리스트 + 체크박스로 최대 5명을 골라 연다.
+     미니 그리드는 체크된 시점(기본 4명 이하)만 기존 2~5칸 레이아웃으로 보여준다. */
+  const isLarge = !!model.large;
   const byId = new Map(model.cells.map(c => [c.id, c]));
   const checked = new Set(model.cells.map(c => c.id));
+  if (isLarge) {
+    checked.clear();
+    largeDefaultPickIds(model.cells).forEach(id => checked.add(id));
+  }
   const savedState = multiviewLayoutState(model.key);
   let layoutPref = savedState.layout;
-  let gridLayout = resolveMultiviewLayout(layoutPref, groupSize);
+  let gridLayout = resolveMultiviewLayout(layoutPref, isLarge ? checked.size : groupSize);
   let order = multiviewOrderedIds(model.key, model.cells.map(c => c.id));
   const sep = '<span class="mvs-sep" aria-hidden="true">·</span>';
-  const memHtml = (model.members || []).map(x =>
-    `${sep}<span class="mvs-mem"><i class="cdot" style="background:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('');
+  const memHtml = isLarge
+    ? `${sep}<span class="mvs-mem">${groupSize}명</span>`
+    : (model.members || []).map(x =>
+      `${sep}<span class="mvs-mem"><i class="cdot" style="background:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('');
   const star = mvModelStarOn(model);
   const btnState = multiviewOpenButtonState(checked.size);
   sheetBody.innerHTML =
@@ -611,7 +644,7 @@ export function openMultiviewSheet(model){
       `</div>` +
       `<div class="mvg" id="mvgGrid" role="group" aria-label="멀티뷰 배치 미리보기"></div>` +
       `<div class="mvg-chips" id="mvgChips" role="group" aria-label="레이아웃 선택"></div>` +
-      `<p class="mvg-hint">칸을 눌러 체크·해제 · 길게 끌어 자리 바꾸기</p>` +
+      `<p class="mvg-hint" id="mvgHint">칸을 눌러 체크·해제 · 길게 끌어 자리 바꾸기</p>` +
       `<div class="mvl-list" id="mvlList"></div>` +
     `</div>` +
     `<div class="mvs-dock">` +
@@ -626,10 +659,10 @@ export function openMultiviewSheet(model){
   sheetEl.scrollTop = 0;
   sheetBody.querySelectorAll('[data-sheet-close]').forEach(b => { b.onclick = closeSheet; });
 
-  const gridEl = $('mvgGrid'), chipsEl = $('mvgChips'), listEl = $('mvlList');
+  const gridEl = $('mvgGrid'), chipsEl = $('mvgChips'), listEl = $('mvlList'), hintEl = $('mvgHint');
 
   /** 체크 N개를 열 때 실제로 쓸 레이아웃 — 그리드 레이아웃이 N과 안 맞으면 기본값으로 자동 폴백. */
-  const effectiveLayoutFor = n => (n >= 2 ? resolveMultiviewLayout(gridLayout, n) : '');
+  const effectiveLayoutFor = n => (n >= 2 ? resolveMultiviewLayout(isLarge ? layoutPref : gridLayout, n) : '');
   const orderedCheckedIds = () => order.filter(id => checked.has(id));
 
   const refreshOpenBtn = () => {
@@ -639,6 +672,14 @@ export function openMultiviewSheet(model){
     b.textContent = st.label;
     b.disabled = st.disabled;
     b.dataset.mode = st.mode;
+  };
+
+  /* 1줄 힌트 — 대형 합방은 선택 수·상한 안내(최대 5명) */
+  const refreshHint = () => {
+    if (!hintEl || !isLarge) return;
+    hintEl.textContent = checked.size >= MV_LARGE_PICK_MAX
+      ? `최대 ${MV_LARGE_PICK_MAX}명 선택됨 · 하나를 풀면 바꿀 수 있어요`
+      : `관심 라이버를 체크해 고르세요 · ${checked.size}/${MV_LARGE_PICK_MAX} 선택`;
   };
 
   /* 행 본문 탭 → 아카이브 방송 상세(openDetail), 아카이브에 없으면 유튜브 열기 */
@@ -675,6 +716,25 @@ export function openMultiviewSheet(model){
   };
 
   const renderGrid = () => {
+    if (isLarge) {
+      /* 대형 합방 — 체크된 시점만. 0~1개면 안내, 2~5개면 고른 레이아웃(2×2·좌우/상하 2분할·1+2·1+3·2+3) */
+      const ids = orderedCheckedIds();
+      if (ids.length < 2) {
+        gridEl.classList.add('is-empty');
+        gridEl.innerHTML = `<div class="mvg-empty">${ids.length === 0
+          ? '아래에서 보고 싶은 라이버를 체크해 보세요'
+          : '한 명 더 체크하면 멀티뷰 배치가 보여요'}</div>`;
+        return;
+      }
+      gridEl.classList.remove('is-empty');
+      const def = MV_LAYOUTS[resolveMultiviewLayout(layoutPref, ids.length)];
+      if (!def) return;
+      gridEl.innerHTML = def.slots.map((s, slot) => {
+        const c = byId.get(ids[slot]);
+        return c ? mvGridCellHtml(c, slot, s, true) : '';
+      }).join('');
+      return;
+    }
     const def = MV_LAYOUTS[gridLayout] || MV_LAYOUTS[resolveMultiviewLayout('', groupSize)];
     if (!def) return;
     gridEl.innerHTML = def.slots.map((s, slot) => {
@@ -684,6 +744,13 @@ export function openMultiviewSheet(model){
   };
 
   const bindRowHandlers = () => {
+    listEl.querySelectorAll('[data-mvtoggle]').forEach(btn => {
+      btn.onclick = ev => {
+        ev.stopPropagation();
+        const c = model.cells[Number(btn.dataset.mvtoggle) || 0];
+        if (c) toggleCell(c.id);
+      };
+    });
     listEl.querySelectorAll('[data-mvlbody]').forEach(body => {
       body.onclick = () => openCell(model.cells[Number(body.dataset.mvlbody) || 0]);
     });
@@ -706,7 +773,7 @@ export function openMultiviewSheet(model){
           const fav = clipById(model.key);
           if (fav) {
             const all = new Set(model.cells.map(x => x.id));
-            fav.url = selectedMultiviewUrl(model.cells, all, undefined, effectiveLayoutFor(checked.size), order, model.syncAt) || fav.url;
+            fav.url = savedAutoUrl(all) || fav.url;
             fav.updatedAt = new Date().toISOString();
             saveClips();
           }
@@ -718,8 +785,14 @@ export function openMultiviewSheet(model){
     });
   };
 
-  /* 아래 컴팩트 리스트 — 체크된 영상만, 슬롯 순서대로 44px 슬림 행 */
+  /* 아래 컴팩트 리스트 — 일반 묶음은 체크된 영상만 슬롯 순서대로 44px 슬림 행,
+     대형 합방은 전원을 체크박스와 함께 슬림 행으로(체크된 시점이 그리드·열기 URL 에 올라간다). */
   const renderList = () => {
+    if (isLarge) {
+      listEl.innerHTML = model.cells.map((c, i) => mvListRowHtml(c, i, checked.has(c.id), true)).join('');
+      bindRowHandlers();
+      return;
+    }
     const rows = [];
     order.forEach(id => {
       if (!checked.has(id)) return;
@@ -731,23 +804,27 @@ export function openMultiviewSheet(model){
   };
 
   const renderChips = () => {
-    const allowed = multiviewLayoutsForCount(groupSize);
+    const n = isLarge ? checked.size : groupSize;
+    if (isLarge && n < 2) { chipsEl.innerHTML = ''; return; }
+    const allowed = multiviewLayoutsForCount(n);
     /* 5시점은 레이아웃이 하나(2+3)뿐이다 — 다른 칸 수용 칩들을 전부 비활성으로 늘어놓지 않고 그 하나만 보여주고,
        5시점 미만 묶음은 v2.4.7 처럼 5칩 한 줄 그대로(2+3 칩은 숨김). */
-    const chipIds = groupSize === 5 ? allowed : MV_LAYOUT_IDS.filter(id => id !== '5');
+    const chipIds = n === 5 ? allowed : MV_LAYOUT_IDS.filter(id => id !== '5');
+    const cur = isLarge ? resolveMultiviewLayout(layoutPref, n) : gridLayout;
     chipsEl.innerHTML = chipIds.map(id => {
       const def = MV_LAYOUTS[id];
-      const on = id === gridLayout;
+      const on = id === cur;
       const off = !allowed.includes(id);
       return `<button type="button" class="mvg-chip${on ? ' on' : ''}" data-mvlayout="${id}" aria-pressed="${on ? 'true' : 'false'}"${off ? ' disabled' : ''}>${mvLayoutIcon(id)}<span>${esc(def.label)}</span></button>`;
     }).join('');
     chipsEl.querySelectorAll('[data-mvlayout]').forEach(btn => {
       btn.onclick = () => {
         const id = btn.dataset.mvlayout;
-        if (!MV_LAYOUTS[id] || !multiviewLayoutsForCount(groupSize).includes(id)) return;
+        const cnt = isLarge ? checked.size : groupSize;
+        if (!MV_LAYOUTS[id] || !multiviewLayoutsForCount(cnt).includes(id)) return;
         layoutPref = id;
         saveMultiviewLayoutState(model.key, {layout: id});
-        gridLayout = resolveMultiviewLayout(layoutPref, groupSize);
+        gridLayout = resolveMultiviewLayout(layoutPref, cnt);
         syncSavedUrls();
         const prev = measureCells();
         renderGrid();
@@ -770,10 +847,22 @@ export function openMultiviewSheet(model){
     const fav = clipById(model.key);
     if (fav) {
       const all = new Set(model.cells.map(x => x.id));
-      fav.url = selectedMultiviewUrl(model.cells, all, undefined, effectiveLayoutFor(all.size), order, model.syncAt) || fav.url;
+      fav.url = savedAutoUrl(all) || fav.url;
       fav.updatedAt = new Date().toISOString();
       saveClips();
     }
+  };
+
+  /* 즐겨찾기 저장 URL — 일반 묶음은 전 시점, 대형 합방은 체크한 시점(없으면 기본 4명)으로 연다. */
+  const savedAutoUrl = all => {
+    const urlAll = selectedMultiviewUrl(model.cells, all, undefined, effectiveLayoutFor(all.size), order, model.syncAt);
+    if (urlAll) return urlAll;
+    if (!isLarge) return '';
+    if (checked.size >= 2) {
+      const u = selectedMultiviewUrl(model.cells, checked, undefined, effectiveLayoutFor(checked.size), order, model.syncAt);
+      if (u) return u;
+    }
+    return largeDefaultUrl(model.group);
   };
 
   /* 자리 스왑 — order 배열에서 두 영상의 슬롯을 맞바꾸고 저장 + 그리드/리스트 갱신 */
@@ -791,11 +880,24 @@ export function openMultiviewSheet(model){
     return true;
   };
 
-  /* 칸 탭 = 체크/해제 — 해제한 칸은 흐려지고 아래 리스트·열기 URL 에서 빠진다 */
+  /* 칸 탭 = 체크/해제 — 해제한 칸은 흐려지고 아래 리스트·열기 URL 에서 빠진다.
+     대형 합방은 체크된 칸만 그리드에 있고 리스트 체크박스로 자유롭게 바꾼다(최대 5명). */
   const toggleCell = id => {
     if (!byId.has(id)) return;
     const on = !checked.has(id);
+    if (on && checked.size >= MV_LARGE_PICK_MAX) {
+      toast(`최대 ${MV_LARGE_PICK_MAX}명까지 고를 수 있어요`);
+      return;
+    }
     if (on) checked.add(id); else checked.delete(id);
+    if (isLarge) {
+      renderGrid();
+      renderChips();
+      renderList();
+      refreshOpenBtn();
+      refreshHint();
+      return;
+    }
     const el = Array.from(gridEl.querySelectorAll('.mvg-cell')).find(x => x.dataset.mvgid === id);
     if (el) {
       el.classList.toggle('is-on', on);
@@ -881,10 +983,11 @@ export function openMultiviewSheet(model){
     const dir = (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') ? -1 : ((ev.key === 'ArrowRight' || ev.key === 'ArrowDown') ? 1 : 0);
     if (!dir) return;
     ev.preventDefault();
-    const idx = order.indexOf(id);
+    const list = isLarge ? orderedCheckedIds() : order;
+    const idx = list.indexOf(id);
     const j = idx + dir;
-    if (idx < 0 || j < 0 || j >= order.length) return;
-    swapOrder(id, order[j]);
+    if (idx < 0 || j < 0 || j >= list.length) return;
+    swapOrder(id, list[j]);
     const next = gridCellEl(id);
     if (next) next.focus();
   });
@@ -892,6 +995,7 @@ export function openMultiviewSheet(model){
   renderGrid();
   renderChips();
   renderList();
+  refreshHint();
 
   /* 하단 열기 — 체크 2개 이상이면 그 영상들만(선택 레이아웃·자리 순서) Holodex, 1개면 유튜브, 0개면 비활성 */
   const openBtn = $('mvsOpen');
@@ -921,7 +1025,7 @@ export function openMultiviewSheet(model){
         const all = new Set(model.cells.map(x => x.id));
         S.clipItems.push({
           id: model.key,
-          url: selectedMultiviewUrl(model.cells, all, undefined, effectiveLayoutFor(all.size), order, model.syncAt) || autoMultiviewUrl(model.group),
+          url: savedAutoUrl(all) || autoMultiviewUrl(model.group),
           title: mvFavoriteTitle(model),
           addedAt: now, updatedAt: now, watched: false, starred: true, playlists: ['star']
         });
@@ -989,11 +1093,18 @@ export function primeMultiviewPool(cb){
    시각·이름·제목을 되살린다 — 항목을 아직 못 찾았을 때의 폴백. */
 const parseFavoriteTitle = parseMultiviewFavoriteTitle;
 
+function clipIdsOk(ids){
+  if (!Array.isArray(ids) || ids.length < CUSTOM_MV_MIN) return false;
+  if (ids.length <= MV_VERIFIED_MAX_VIEWS) return true;
+  /* 6시점 이상은 verified_large 대형 합방 즐겨찾기만 허용(v2.4.9) */
+  return ids.length <= MV_VERIFIED_LARGE_MAX_VIEWS && ids.some(id => multiviewLargeGroupVideo(id));
+}
+
 function clipVideoIdsOf(rec){
   const byKey = videoIdsFromMultiviewKey(rec && rec.id);
-  if (byKey.length >= CUSTOM_MV_MIN && byKey.length <= MV_VERIFIED_MAX_VIEWS) return byKey;
+  if (clipIdsOk(byKey)) return byKey;
   const byUrl = videoIdsFromHolodexMultiviewUrl(rec && rec.url);
-  if (byUrl.length >= CUSTOM_MV_MIN && byUrl.length <= MV_VERIFIED_MAX_VIEWS) return byUrl;
+  if (clipIdsOk(byUrl)) return byUrl;
   return [];
 }
 
@@ -1062,7 +1173,7 @@ export function openMultiviewSheetForClip(rec){
     return true;
   }
   const ids = clipVideoIdsOf(rec);
-  if (ids.length < 2 || ids.length > MV_VERIFIED_MAX_VIEWS) return false;
+  if (!clipIdsOk(ids) || ids.length < 2) return false;
   const found = ids.map(lookupMultiviewItem);
   if (found.every(Boolean)) return openAutoSheetFromItems(found);
   /* 전체 색인 풀이 아직 안 올라왔으면 불러온 뒤 시트를 열고, 그래도 없으면 링크를 연다 */

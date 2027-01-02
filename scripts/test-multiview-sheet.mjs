@@ -324,6 +324,24 @@ const favRec = {
 const favInfo = VIEW.multiviewClipInfo(favRec);
 ok(!!favInfo && favInfo.count === 4 && favInfo.when === '26.04.04 18:04', '10-p v2.4.8 보관함 멀티뷰 행 시각 = 세션 시각(18:04), 마나 통방송 13:01 아님', favInfo && [favInfo.count, favInfo.when]);
 
+/* ── 11) v2.4.9: 대형 합방(verified_large) — 전원 리스트 체크박스 · 기본 4명 · 최대 5명 ── */
+ok(mvView.includes("function isLargeGroup(g){ return !!(g && g.category === 'verified_large'); }") && mvView.includes('large: isLargeGroup(g)'), '11-a 대형 합방 판별 · autoDisplay/autoSheetModel large');
+const mvSvcSrc = readSrc('src/services/multiview.js');
+ok(mvSvcSrc.includes('export function multiviewLargeDefaultPick(cells){') && mvSvcSrc.includes('fav.forEach(id => add((cells || []).find(c => c && c.ch === id)))') && mvSvcSrc.includes('if (c && preset[c.ch]) add(c)') && mvSvcSrc.includes('MV_LARGE_DEFAULT_PICK') && mvView.includes('function largeDefaultPickIds(cells){ return multiviewLargeDefaultPick(cells); }'), '11-b 기본 체크 = 프리셋 최애 → 프리셋 채널 → 나머지 순 최대 4명(서비스 헬퍼)');
+ok(mvView.includes('if (isLarge) {\n    checked.clear();\n    largeDefaultPickIds(model.cells).forEach(id => checked.add(id));\n  }'), '11-c 대형 합방 시트 기본 체크 4명 이하');
+ok(mvView.includes('if (on && checked.size >= MV_LARGE_PICK_MAX)') && mvView.includes('toast(`최대 ${MV_LARGE_PICK_MAX}명까지 고를 수 있어요`)'), '11-d 5명 초과 체크 안내');
+ok(mvView.includes('data-mvtoggle="${i}"') && mvView.includes("class=\"mvl-check${isOn ? ' on' : ''}\"") && mvView.includes('role="checkbox" aria-checked="${isOn ? \'true\' : \'false\'}"'), '11-e 하단 전원 리스트 — 체크박스(role=checkbox·aria-checked)');
+ok(mvView.includes("listEl.innerHTML = model.cells.map((c, i) => mvListRowHtml(c, i, checked.has(c.id), true)).join('');"), '11-f 대형 합방 리스트 = 전원');
+ok(mvView.includes('체크된 시점만. 0~1개면 안내') && mvView.includes('한 명 더 체크하면 멀티뷰 배치가 보여요') && mvView.includes('아래에서 보고 싶은 라이버를 체크해 보세요') && mvView.includes('class="mvg-empty"'), '11-g 미니 그리드 = 체크된 시점만 · 0~1개 안내');
+ok(mvView.includes('const def = MV_LAYOUTS[resolveMultiviewLayout(layoutPref, ids.length)];'), '11-h 대형 합방 그리드 = 체크 수에 맞는 기존 레이아웃(2~5칸)');
+ok(mvView.includes('const n = isLarge ? checked.size : groupSize;') && mvView.includes("if (isLarge && n < 2) { chipsEl.innerHTML = ''; return; }"), '11-i 레이아웃 칩도 체크 수 기준');
+ok(mvView.includes('관심 라이버를 체크해 고르세요 · ${checked.size}/${MV_LARGE_PICK_MAX} 선택'), '11-j 힌트 = 선택 수/최대 5 안내');
+ok(mvView.includes('function largeDefaultUrl(g){') && mvView.includes('m.large ? largeDefaultUrl(m.g) : autoMultiviewUrl(m.g)') && mvView.includes('const starUrl = m.large ? (largeDefaultUrl(m.g) || m.url) : m.url;'), '11-k 목록 ↗·즐겨찾기 = 대형 합방 기본 선택 URL');
+ok(mvView.includes('function clipIdsOk(ids){') && mvView.includes('ids.length <= MV_VERIFIED_LARGE_MAX_VIEWS && ids.some(id => multiviewLargeGroupVideo(id))'), '11-l 보관함 즐겨찾기 11시점 복원 허용(대형 합방만)');
+ok(mvCss.includes('.mvg.is-empty{') && mvCss.includes('.mvg-empty{') && mvCss.includes('.mvl-check{') && mvCss.includes('.mvl-check.on{') && mvCss.includes('.mvl-row[data-pick="1"]{'), '11-m CSS — 그리드 안내·리스트 체크박스·슬림 행');
+ok(mvSvcSrc.includes('if (c && pick.length < MV_LARGE_DEFAULT_PICK && !pick.includes(c.id)) pick.push(c.id);'), '11-n 기본 체크 상한 4명');
+ok(mvSvcSrc.includes('export function multiviewGroupUrl(g, portrait){') && mvSvcSrc.includes("if (g.cells.length <= MV_VERIFIED_MAX_VIEWS) return holodexMultiviewUrl(g, portrait);") && mvSvcSrc.includes('const url = multiviewGroupUrl(g);'), '11-o 묶음 열기 URL — 5시점 이하는 전체 · 대형 합방은 기본 선택 4명(상세 버튼 포함)');
+
 console.log(fail.length
   ? 'FAILED\n  ' + fail.join('\n  ')
   : `멀티뷰 상세 시트 테스트 통과 — ${pass}건`);

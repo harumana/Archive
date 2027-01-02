@@ -335,6 +335,48 @@ ok(louisYosen.cells.length === 5 && MV.participantEstimate(louisYosen.cells) ===
 ok(MV.multiviewGroup(byId('4cbzOL0iBgA'), POOL) === louisYosen || (MV.multiviewGroup(byId('4cbzOL0iBgA'), POOL).cells.length === 5), 'v2.4.8 마나 통방송 4cbzOL0iBgA 앵커 = 予選 5시점 묶음');
 ok(!MV.multiviewGroup(byId('7zzKjKXIoeE'), POOL).cells.some(c => c.id === 'nMlBSKvT238'), 'v2.4.8 18:04 묶음에 予選 시점(차이카) 안 섞임');
 
+/* ── 14-b) v2.4.9: 26.11.26 #にじONELIFE 대형 합방 — verified_large 11시점 ──
+   20:00 세션 시작(startAt 1795690800) 전에 켜 둔 7개 시점(레오 19:41 … 쿠즈하 19:59)은
+   목록 표시를 세션 시점(카나토 20:00)으로 두기 위해 뒤로 보내고, ?t= 는 세션 시작으로 핀한다.
+   전체 11시점은 Holodex 레이아웃 밖 — 시트에서 최대 5명을 체크해 연다(기본 4명). */
+const ong = MV.multiviewGroup(byId('jjQY_kefPX4'), POOL);
+ok(!!ong && ong.cells.length === 11 && ong.category === 'verified_large' && ong.large === true, 'v2.4.9 26.11.26 ONELIFE 11시점 verified_large 묶음', ong && [ong.cells.length, ong.category]);
+if (ong) {
+  ok(ong.cells.map(c => c.id).join(',') === 'jjQY_kefPX4,O-IdoF9u1iU,P_R_FapO_vE,wXlVIO7VW9w,fK66WmoEgm0,t5BdSnYiWd4,_5EG6b66MK8,nPbqGJTrPjY,lzMTsBK_ccc,tMP4fSEYJt8,aRQac4HHMXA',
+    'v2.4.9 ONELIFE 11시점 순서 — 20:00 이후 세션 시점 먼저 · 세션 전 시작 시점은 뒤', ong.cells.map(c => c.id).join(','));
+  ok(ong.cells.map(c => c.ch).join(',') === 'kanato,nagaokei,ryuichiro,kanae,reo,tsubasa,tsukaharadaichi_y4t4,akagiwen,isumi,rayon_y4t4,kuzuha',
+    'v2.4.9 ONELIFE 11명 ch — 등록 채널 참여자 전원', ong.cells.map(c => c.ch).join(','));
+  ok(ong.starts.map(s => s.sec).join(',') === '1795690815,1795690856,1795690927,1795691000,1795689663,1795690295,1795690618,1795690676,1795690682,1795690682,1795690761',
+    'v2.4.9 ONELIFE 실측 시작 초 11개', ong.starts.map(s => s.sec).join(','));
+  ok(ong.starts.every(s => s.exact === true) && ong.exact === true && ong.offsets.every(o => o === 0), 'v2.4.9 ONELIFE 전부 실측(exact)·offsets 0', [ong.exact, ong.offsets.join(',')]);
+  ok(ong.t === 1795690800 && ong.pinned === true, 'v2.4.9 ONELIFE ?t= = 세션 시작 20:00:00 KST(1795690800)', [ong.t, ong.pinned]);
+  ok(ong.cells[0].date === '2026-11-26' && String(ong.cells[0].time) === '20:00', 'v2.4.9 ONELIFE 목록 행 시각 26.11.26 20:00', [ong.cells[0].date, ong.cells[0].time]);
+  ok(ong.cells[5].ch === 'tsubasa' && ong.cells[6].ch === 'tsukaharadaichi_y4t4' && ong.cells[7].ch === 'akagiwen' && ong.cells[3].ch === 'kanae',
+    'v2.4.9 ONELIFE 누락 시점 4개(츠바사·다이치·아카기 웬·나가오)가 보강 항목으로 합류', ong.cells.map(c => c.ch).join(','));
+  ok(ong.cells.find(c => c.ch === 'rayon_y4t4').date === '2026-11-26' && ong.cells.find(c => c.ch === 'rayon_y4t4').time === '19:58',
+    'v2.4.9 레용 tMP4fSEYJt8 날짜 보정 — 아카이브 11-27 → 실측 11-26 19:58', [ong.cells.find(c => c.ch === 'rayon_y4t4').date, ong.cells.find(c => c.ch === 'rayon_y4t4').time]);
+  ok(MV.holodexMultiviewUrl(ong) === '', 'v2.4.9 ONELIFE 11시점 전체는 Holodex 레이아웃 밖(빈 문자열) — 선택 시점만 연다');
+  const ongCells = ong.cells.map((it, i) => ({ id: it.id, ch: it.ch, start: ong.starts[i].sec, exact: true, offset: 0 }));
+  const ongOrder = ong.cells.map(c => c.id);
+  ok(MV.multiviewGroupUrl(ong) === 'https://holodex.net/multiview/' + encodeURIComponent('AAMMjjQY_kefPX4,MAMMO-IdoF9u1iU,AMMMP_R_FapO_vE,MMMMwXlVIO7VW9w') + '?t=1795690800&offsets=0,0,0,0',
+    'v2.4.9 multiviewGroupUrl(대형 합방) = 기본 선택 4명 URL(상세 버튼·즐겨찾기 공용)', MV.multiviewGroupUrl(ong));
+  ok(MV.multiviewButtonHtml(byId('jjQY_kefPX4'), POOL, '<svg></svg>').includes('jjQY_kefPX4%2CMAMMO-IdoF9u1iU') && MV.multiviewButtonHtml(byId('jjQY_kefPX4'), POOL, '<svg></svg>').includes('11시점 싱크'),
+    'v2.4.9 상세 페이지 멀티뷰 버튼 — 대형 합방도 기본 4명 URL 로 살아 있다');
+  const jjPick = new Set(['jjQY_kefPX4', 'O-IdoF9u1iU', 'P_R_FapO_vE', 'wXlVIO7VW9w']);
+  const jjUrl = MV.selectedMultiviewUrl(ongCells, jjPick, undefined, '22', ongOrder, ong.t);
+  ok(jjUrl === 'https://holodex.net/multiview/' + encodeURIComponent('AAMMjjQY_kefPX4,MAMMO-IdoF9u1iU,AMMMP_R_FapO_vE,MMMMwXlVIO7VW9w') + '?t=1795690800&offsets=0,0,0,0',
+    'v2.4.9 ONELIFE jjoo 기본 4명(카나토·나가오·야마다·카나에) — ?t= = 세션 시작 startAt 20:00:00 핀', jjUrl);
+  const oguPick = new Set(['lzMTsBK_ccc', 'P_R_FapO_vE', 'fK66WmoEgm0', 'aRQac4HHMXA']);
+  const oguUrl = MV.selectedMultiviewUrl(ongCells, oguPick, undefined, '22', ongOrder, ong.t);
+  ok(oguUrl === 'https://holodex.net/multiview/' + encodeURIComponent('AAMMP_R_FapO_vE,MAMMfK66WmoEgm0,AMMMlzMTsBK_ccc,MMMMaRQac4HHMXA') + '?t=1795690800&offsets=0,0,0,0',
+    'v2.4.9 ONELIFE ogu 기본 4명(이스미·야마다·레오·쿠즈하) — 세션 전 시점(isumi 19:58)이 있어 ?t= = startAt 20:00:00 핀', oguUrl);
+  ok(MV.selectedMultiviewUrl(ongCells, new Set(ong.cells.slice(0, 6).map(c => c.id)), undefined, '22', ongOrder, ong.t) === '', 'v2.4.9 6명 이상 선택 URL 은 없다(최대 5명)');
+  const ong3 = MV.selectedMultiviewUrl(ongCells, new Set(['jjQY_kefPX4', 'wXlVIO7VW9w', 'lzMTsBK_ccc']), undefined, '12', ongOrder, ong.t);
+  ok(ong3.includes(encodeURIComponent('AAMYjjQY_kefPX4,MAMMwXlVIO7VW9w,MMMMlzMTsBK_ccc')) && ong3.includes('?t=1795690800'), 'v2.4.9 ONELIFE 3명 선택 = 1+2 · 세션 전 시점 섞이면 ?t= 핀', ong3);
+}
+const fake6 = ['AAAAAAAAAAA', 'BBBBBBBBBBB', 'CCCCCCCCCCC', 'DDDDDDDDDDD', 'EEEEEEEEEEE', 'FFFFFFFFFFF'].map((id, i) => ({ id, ch: 'x' + i, date: '2026-01-01', time: '20:0' + i, duration: '1:00:00', title: 't' }));
+ok(MV.multiviewGroupFromItems(fake6) === null, 'v2.4.9 검증 묶음이 아닌 6시점은 복원 거부(자동 상한 유지)');
+
 /* ── 15) v2.3.16: 전체 채널·게스트 색인 로더 ── */
 S.manifest = readJSON('data/manifest.json');
 const itemsBefore = S.items.size;

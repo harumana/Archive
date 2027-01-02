@@ -806,18 +806,24 @@ class RealDataTest(unittest.TestCase):
 
     def test_manual_24_preserved(self):
         manual = [g for g in self.extra['groups'] if not g.get('auto')]
-        # v2.4.3 실측 24묶음 + v2.4.7 2026-04-04 好きだ！ルイス 검증 2묶음 = 26
-        self.assertEqual(len(manual), 26)
+        # v2.4.3 실측 24묶음 + v2.4.7/v2.4.8 2026-04-04 검증 2묶음 + v2.4.9 26.11.26 ONELIFE 대형 1묶음 = 27
+        self.assertEqual(len(manual), 27)
         self.assertEqual([g['id'] for g in manual[:24] if g['id'] in ('mv-2026-11-28-phasmophobia', 'mv-2026-12-25-phasmophobia', 'mv-2026-12-03-splatoon3-volta', 'mv-2020-05-09-apex-3in')],
                          ['mv-2026-11-28-phasmophobia', 'mv-2026-12-25-phasmophobia', 'mv-2026-12-03-splatoon3-volta', 'mv-2020-05-09-apex-3in'])
         self.assertEqual(sum(1 for g in manual if len(g['videos']) == 4), 17)
         self.assertEqual(sum(1 for g in manual if len(g['videos']) == 3), 8)
         # v2.4.8: 04.04 14:49 予選은 마나 통방송까지 5시점(검증 묶음 상한 5) — 자동 수집 상한은 4 그대로
         self.assertEqual(sum(1 for g in manual if len(g['videos']) == 5), 1)
+        # v2.4.9: 26.11.26 #にじONELIFE — verified_large 11시점(목록 11명) · 세션 시작 startAt 1795690800
+        large = [g for g in manual if len(g['videos']) > 5]
+        self.assertEqual([g['id'] for g in large], ['mv-2026-11-26-nijionelife'])
+        self.assertEqual(large[0]['category'], 'verified_large')
+        self.assertEqual(len(large[0]['videos']), 11)
+        self.assertEqual(large[0]['startAt'], 1795690800)
         self.assertEqual(manual[0]['id'], 'mv-2026-11-28-phasmophobia')
         self.assertEqual(manual[1]['id'], 'mv-2026-12-25-phasmophobia')
         self.assertEqual(manual[1]['videos'], ['_lWfZdrDgJ8', 'MdwJn-TKUBQ', 'Z9Warcmb3lo', 'FTk0jFUwbME'])
-        self.assertEqual(len([it for it in self.extra['items'] if not it.get('auto')]), 43)
+        self.assertEqual(len([it for it in self.extra['items'] if not it.get('auto')]), 48)
         self.assertEqual(self.extra['starts']['_lWfZdrDgJ8'], 1798196487)
 
     def test_20260404_louis_team_groups(self):
@@ -966,7 +972,7 @@ class RealDataTest(unittest.TestCase):
         self.assertEqual(g['videos'], ['jCdR_uXwcDI', 'J2meC1Im6Ok', 'DFcE6bHZNwg', 'dgEkOz4nw_Q'])
         self.assertEqual([doc['starts'][v] for v in g['videos']], [1798776180, 1798776223, 1798776228, 1798776301])
         self.assertEqual(sorted(it['id'] for it in doc['items'] if it.get('auto')), sorted(auto_starts))
-        self.assertEqual(len([x for x in doc['groups'] if not x.get('auto')]), 26)
+        self.assertEqual(len([x for x in doc['groups'] if not x.get('auto')]), 27)
         self.assertTrue(auto_item_ids)  # 픽스처 sanity
         self.assertTrue(see['hx'])
 

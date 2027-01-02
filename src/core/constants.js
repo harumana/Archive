@@ -3,7 +3,7 @@
  * Nothing in here reads or writes runtime state.
  */
 
-export const APP_VERSION = 'v2.4.8';
+export const APP_VERSION = 'v2.4.9';
 
 export const APP_VER = appVerNumOf(APP_VERSION);
 
@@ -95,7 +95,7 @@ export const MV_SHORT_NAMES = {
     inami_rai:'라이', kitami_yusei:'키타미', kaminari_qpi:'큐피', onigaya_ten:'텐',
     ibrahim:'이브라힘', shiina_yuika:'유이카', naraka:'나라카',
     nagisatrout:'나기사', nagisa_trout:'나기사', tsubasa:'츠바사', hanakago_tsubasa:'츠바사',
-    sumeragi_reo:'레오'
+    sumeragi_reo:'레오', akagiwen:'웬', nagaokei:'나가오', tsukaharadaichi_y4t4:'다이치', rayon_y4t4:'레용'
   };
 
 /* 메카(시리즈·세트리스트) 이름표 — 방송 제목의 일본어 이름을 짧은 한국어 이름으로

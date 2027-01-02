@@ -26,6 +26,8 @@
  * 자동 추정 묶음은 최대 4시점 — 실제 합방 참여자(유닛명·guests·제목·등록 채널 전체 기준)가 5명 이상이면 제외.
  * 손으로 검증한 실측 묶음(data/multiview-extra.json groups)은 5시점까지 허용한다(v2.4.8 — Holodex 는 5칸
  * 레이아웃(공식 5🎞️ 프리셋)도 그대로 열리고, 세션보다 먼저 켜 둔 통방송 시점은 startAt 으로 싱크를 맞춘다).
+ * 대형 합방(category:'verified_large', v2.4.9)은 6시점 이상도 보관한다 — 시트에서 체크한 최대 5명만
+ * 미니 그리드(2~5칸 레이아웃)에 올리고 Holodex 로 연다. 자동 추정·자동 수집·커스텀 상한 4는 그대로.
  * FAC2RS(팍투르즈) 멤버끼리는 같은 날 ±3시간 이내 또는 같은 시리즈면 시작 시각이 달라도 묶는다.
  */
 
@@ -67,6 +69,16 @@ let MV_EXTRA_PROMISE = null;
 /* 실측 검증 묶음(groups)의 최대 시점 수 — 자동 추정(4시점)과 달리 손으로 확인한 묶음은 5시점까지. */
 export const MV_VERIFIED_MAX_VIEWS = 5;
 
+/* ── 대형 합방(verified_large) 검증 묶음 (v2.4.9) ──────────────────────────
+   26.11.26 #にじONELIFE(DayZ: ONE LIFE) 처럼 우리 채널의 참여 시점이 6개 이상인
+   대형 합방은 category:'verified_large' 로 6시점 이상도 보관한다. 화면(시트)에서는
+   체크한 시점만 미니 그리드(2~5칸 레이아웃)에 올리고 Holodex 도 최대 5시점까지 연다.
+   자동 추정·자동 수집·커스텀 만들기 상한 4는 그대로다. */
+export const MV_LARGE_CATEGORY = 'verified_large';
+export const MV_VERIFIED_LARGE_MAX_VIEWS = 60;
+export const MV_LARGE_PICK_MAX = 5;
+export const MV_LARGE_DEFAULT_PICK = 4;
+
 function secToDuration(sec){
   const n = Math.floor(Number(sec) || 0);
   const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = n % 60;
@@ -103,13 +115,16 @@ function normalizeMultiviewExtra(doc){
   (Array.isArray(doc.groups) ? doc.groups : []).forEach(raw => {
     if (!raw || !raw.id || !Array.isArray(raw.videos)) return;
     const videos = raw.videos.map(String).filter(id => YT_ID_RE.test(id));
-    if (videos.length < 2 || videos.length > MV_VERIFIED_MAX_VIEWS) return;
+    const category = String(raw.category || '');
+    const maxViews = category === MV_LARGE_CATEGORY ? MV_VERIFIED_LARGE_MAX_VIEWS : MV_VERIFIED_MAX_VIEWS;
+    if (videos.length < 2 || videos.length > maxViews) return;
     const startAt = Number(raw.startAt);
     const g = {
-      id: String(raw.id), category: String(raw.category || ''), date: String(raw.date || ''),
+      id: String(raw.id), category, date: String(raw.date || ''),
       time: String(raw.time || ''), tags: Array.isArray(raw.tags) ? raw.tags.slice() : [], videos,
       /* 세션 시작 시각(Unix 초) — 세션보다 먼저 켜 둔 통방송 시점이 섞인 묶음의 ?t= (없으면 null) */
       startAt: (Number.isFinite(startAt) && startAt > 0) ? Math.floor(startAt) : null,
+      large: category === MV_LARGE_CATEGORY,
     };
     ex.groups.push(g);
     ex.groupById.set(g.id, g);
@@ -723,7 +738,45 @@ function extraCellItem(vid, pool){
   return merged;
 }
 
-/** anchor 가 실측 보강 묶음에 속하면 그 묶음(2~5시점)을 돌려준다.
+/** 검증된 대형 합방(verified_large)에 속한 영상 id 인가 — 즐겨찾기 복원·보관함 행 판별용. */
+export function multiviewLargeGroupVideo(id){
+  if (!MV_EXTRA || !id) return false;
+  const gid = MV_EXTRA.byVideo.get(String(id));
+  if (!gid) return false;
+  const def = MV_EXTRA.groupById.get(gid);
+  return !!(def && def.category === MV_LARGE_CATEGORY);
+}
+
+/** 대형 합방(verified_large) 기본 선택 id — 현재 프리셋 최애(S.fav) → 프리셋 채널(S.chMap) → 나머지 순
+ *  으로 최대 MV_LARGE_DEFAULT_PICK(4)명. 셀 모양은 {id, ch} 면 된다. */
+export function multiviewLargeDefaultPick(cells){
+  const fav = Array.isArray(S.fav) ? S.fav : [];
+  const preset = S.chMap || {};
+  const pick = [];
+  const add = c => { if (c && pick.length < MV_LARGE_DEFAULT_PICK && !pick.includes(c.id)) pick.push(c.id); };
+  fav.forEach(id => add((cells || []).find(c => c && c.ch === id)));
+  (cells || []).forEach(c => { if (c && preset[c.ch]) add(c); });
+  (cells || []).forEach(add);
+  return pick;
+}
+
+/** 묶음을 여는 Holodex 멀티뷰 URL — 검증 묶음(≤5시점)은 전체 시점, 대형 합방(verified_large)은
+ *  기본 선택(최대 4명)만. 그 밖의 6시점 이상은 Holodex 레이아웃이 없어 ''. */
+export function multiviewGroupUrl(g, portrait){
+  if (!g || !Array.isArray(g.cells) || g.cells.length < 2) return '';
+  if (g.cells.length <= MV_VERIFIED_MAX_VIEWS) return holodexMultiviewUrl(g, portrait);
+  if (!g.large) return '';
+  const key = multiviewKeyOf(g.cells);
+  const offs = multiviewOffsetsOf(key);
+  const cells = g.cells.map((it, i) => {
+    const st = (g.starts && g.starts[i]) || actualStartOf(it) || null;
+    return { id: it.id, ch: it.ch, start: st ? st.sec : null, exact: !!(st && st.exact), offset: Number(offs[it.id]) || 0 };
+  });
+  const pick = new Set(multiviewLargeDefaultPick(cells));
+  return selectedMultiviewUrl(cells, pick, portrait, undefined, undefined, g.pinned ? Number(g.t) || 0 : 0);
+}
+
+/** anchor 가 실측 보강 묶음에 속하면 그 묶음(검증 2~5시점 · verified_large 는 그 이상)을 돌려준다.
  *  세션 시작(startAt)이 있는 묶음은 그 시각을 `?t=` 로 쓴다 — Holodex 싱크 바는
  *  `expected = currentTs − startTs + offset` 이라 `?t=` 가 세션 시작이면 세션 시점은 0:00,
  *  세션보다 5시간 먼저 켜 둔 통방송 시점(마나 13:01 시작 → 패자부활 18:04)은 그 경과만큼(5:02:47)
@@ -743,8 +796,10 @@ function extraGroupFor(anchorId, pool){
     if (!it || !multiviewEligible(it)) continue;
     cells.push(it);
   }
-  if (cells.length < 2 || cells.length > MV_VERIFIED_MAX_VIEWS) return null;
-  if (participantEstimate(cells) > MV_VERIFIED_MAX_VIEWS) return null;
+  const large = def.category === MV_LARGE_CATEGORY;
+  const maxViews = large ? MV_VERIFIED_LARGE_MAX_VIEWS : MV_VERIFIED_MAX_VIEWS;
+  if (cells.length < 2 || cells.length > maxViews) return null;
+  if (participantEstimate(cells) > maxViews) return null;
   const timed = cells.map(it => ({it, st: actualStartOf(it)})).filter(x => x.st && x.st.sec);
   if (timed.length < 2) return null;
   const pinned = (Number(def.startAt) > 0) ? Math.floor(Number(def.startAt)) : null;
@@ -766,6 +821,8 @@ function extraGroupFor(anchorId, pool){
     exact: allExact,
     pinned: pinned != null,
     session: def.id,
+    category: def.category,
+    large,
   };
 }
 
@@ -1097,7 +1154,7 @@ export function holodexMultiviewUrl(group, portrait){
 export function multiviewButtonHtml(it, pool, iconSvg){
   const g = multiviewGroup(it, pool);
   if (!g) return '';
-  const url = holodexMultiviewUrl(g);
+  const url = multiviewGroupUrl(g);
   if (!url) return '';
   const names = g.cells.map(c => memberShortName((S.chMap && S.chMap[c.ch]) || multiviewExtraChannel(c.ch) || {id: c.ch}) || c.ch).filter(Boolean);
   const title = `Holodex 멀티뷰 · ${g.cells.length}시점 싱크${names.length ? ' (' + names.join(', ') + ')' : ''}`;
@@ -1334,16 +1391,19 @@ export function multiviewGroupFromItems(items){
     if (!st || !st.sec) return;
     timed.push({it, st});
   });
-  if (timed.length < 2 || timed.length > MV_VERIFIED_MAX_VIEWS) return null;
+  if (timed.length < 2 || timed.length > MV_VERIFIED_LARGE_MAX_VIEWS) return null;
   if (MV_EXTRA) {
     /* 공유 시점(마나 통방송 4cbzOL0iBgA — 04.04 予選·敗者復活 둘 다)은 byVideo 가 한 묶음만 가리킨다.
-       들어 있는 항목을 차례대로 시도해 영상 구성이 맞는 묶음을 찾는다. */
+       들어 있는 항목을 차례대로 시도해 영상 구성이 맞는 묶음을 찾는다.
+       대형 합방(verified_large) 즐겨찾기도 이 경로로 묶음을 그대로 되살린다(v2.4.9). */
     for (const x of timed) {
       if (!MV_EXTRA.byVideo.has(x.it.id)) continue;
       const eg = extraGroupFor(x.it.id, items);
       if (eg && eg.cells.length === timed.length) return eg;
     }
   }
+  /* 여기부터는 자동 추정 규칙 — 검증 묶음이 아닌 6시점 이상은 상한 4/5 밖이라 만들지 않는다. */
+  if (timed.length > MV_VERIFIED_MAX_VIEWS) return null;
   timed.sort((a, b) => a.st.sec - b.st.sec || String(a.it.id).localeCompare(String(b.it.id)));
   const allExact = timed.every(x => x.st.exact);
   const minSec = timed[0].st.sec;
@@ -1360,8 +1420,9 @@ export function multiviewGroupFromItems(items){
  * 체크한 셀만으로 Holodex 멀티뷰 URL — 고른 셀을 시작 시각 오름차순으로 다시 세우고
  * `?t=` 는 고른 셀 중 가장 이른 시작 시각(+ 추정이 섞이면 60초), `?offsets=` 는 그 순서의 보정값.
  * 셀 모양: `{id, start(Unix 초), exact, offset}`. 2개 미만이면 ''.
- * syncAt(세션 시작, v2.4.8)을 주면 — 고른 셀에 세션보다 먼저 켜 둔 통방송 시점이 있을 때만
- * `?t=` 를 그 세션 시작으로 고정한다(26.04.04 마나 13:01 통방송 + 18:04 패자부활 4시점).
+ * syncAt(세션 시작, v2.4.8)을 주면 — `?t=` 를 항상 그 세션 시작(startAt)으로 고정한다.
+ * 세션보다 먼저 켜 둔 통방송 시점은 경과 지점에서, 세션 뒤에 켠 시점은 0:00 대기로 같은 세션
+ * 시각에 맞는다(26.04.04 마나 통방송 · v2.4.9 26.11.26 ONELIFE 대형 합방 11시점).
  */
 export function selectedMultiviewUrl(cells, checkedIds, portrait, layoutId, orderIds, syncAt){
   const ids = checkedIds instanceof Set ? checkedIds : new Set(Array.isArray(checkedIds) ? checkedIds : []);
@@ -1380,7 +1441,7 @@ export function selectedMultiviewUrl(cells, checkedIds, portrait, layoutId, orde
   else timed.sort((a, b) => (a.start - b.start) || String(a.id).localeCompare(String(b.id)));
   const allExact = timed.every(c => c.exact);
   const pin = Number(syncAt);
-  const usePin = Number.isFinite(pin) && pin > 0 && timed.some(c => c.start < pin);
+  const usePin = Number.isFinite(pin) && pin > 0;
   const t = usePin ? Math.floor(pin) : Math.min(...timed.map(c => c.start)) + (allExact ? 0 : 60);
   const eff = layoutId ? resolveMultiviewLayout(layoutId, timed.length)
     : ((portrait && timed.length === 2) ? 'tb' : resolveMultiviewLayout('', timed.length));

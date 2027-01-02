@@ -110,38 +110,43 @@ const POOL = Array.from(poolMap.values());
 const byId = id => poolMap.get(id);
 
 /* ── 1) 보강 파일 규격 ── */
-ok(Array.isArray(EXTRA.groups) && EXTRA.groups.length === 29, '1-a 보강 묶음 29개 = 실측 24 + 자동 수집 3(v2.4.5) + 2026-04-04 검증 2(v2.4.7)', EXTRA.groups && EXTRA.groups.length);
+ok(Array.isArray(EXTRA.groups) && EXTRA.groups.length === 30, '1-a 보강 묶음 30개 = 실측 24 + 자동 수집 3(v2.4.5) + 2026-04-04 검증 2(v2.4.7) + 26.11.26 ONELIFE 대형 1(v2.4.9)', EXTRA.groups && EXTRA.groups.length);
 const MANUAL = EXTRA.groups.filter(g => !g.auto);
 const AUTO = EXTRA.groups.filter(g => g.auto);
-ok(MANUAL.length === 26 && MANUAL.slice(0, 24).every(g => !g.auto), '1-a2 기존 실측 묶음 24개 보존 + 2026-04-04 검증 묶음 2개(v2.4.7)', MANUAL.length);
+ok(MANUAL.length === 27 && MANUAL.slice(0, 24).every(g => !g.auto), '1-a2 기존 실측 묶음 24개 보존 + 2026-04-04 검증 묶음 2개(v2.4.7) + ONELIFE 대형 1개(v2.4.9)', MANUAL.length);
 ok(AUTO.length === 3 && AUTO.map(g => g.id).sort().join(',') === 'mv-2026-12-27-horseracing,mv-2026-12-30-repo,mv-2027-01-01-minecraft', '1-a3 자동 수집 묶음 3개(v2.4.5)', AUTO.map(g => g.id));
 ok(AUTO.every(g => /^auto_[234]in$/.test(g.category) && g.auto === true), '1-a4 자동 묶음 category auto_Nin · auto:true', AUTO.map(g => g.category));
 const four = MANUAL.filter(g => g.videos.length === 4);
 const three = MANUAL.filter(g => g.videos.length === 3);
 const five = MANUAL.filter(g => g.videos.length === 5);
+const large = MANUAL.filter(g => g.videos.length > 5);
 ok(four.length === 17, '1-b 실측 4인 묶음 17개(16 + v2.4.8 04.04 13시작 敗者復活 4시점)', four.length);
+ok(large.length === 1 && large[0].id === 'mv-2026-11-26-nijionelife' && large[0].category === 'verified_large' && large[0].videos.length === 11 && large[0].startAt === 1795690800,
+  '1-b2 v2.4.9 대형 합방 1개 — 26.11.26 ONELIFE 11시점 · verified_large · startAt 1795690800(20:00:00)', large.map(g => [g.id, g.category, g.videos.length, g.startAt]));
 ok(three.length === 8, '1-c 실측 3인 묶음 8개(04.04 敗者復活에 마나가 들어 3→4시점)', three.length);
 ok(five.length === 1 && five[0].id === 'mv-2026-04-04-marioka-yosen', '1-c1 실측 5인 묶음 1개 — v2.4.8 04.04 14:49 予選(마나 포함)', five.map(g => g.id));
 ok(AUTO.filter(g => g.videos.length === 4).length === 2 && AUTO.filter(g => g.videos.length === 3).length === 1, '1-c2 자동 4시점 2 · 3시점 1', AUTO.map(g => g.videos.length));
 const manualItems = EXTRA.items.filter(it => !it.auto);
 const autoItems = EXTRA.items.filter(it => it.auto);
-ok(manualItems.length === 43, '1-d 실측 누락 영상 항목 43개(40 + v2.4.7 루이스·차이카 3)', manualItems.length);
-ok(autoItems.length === 6 && EXTRA.items.length === 49, '1-d2 자동 항목 6개(1/1 4 + 12/27 2) — 12/30 은 아카이브 항목 그대로', autoItems.length);
-ok(Object.keys(EXTRA.starts).length === 107, '1-e 실측 시작 시각 107개 = 기존 99 + v2.4.7 04.04 7 + v2.4.8 마나 통방송 1', Object.keys(EXTRA.starts).length);
+ok(manualItems.length === 48, '1-d 실측 누락 영상 항목 48개(43 + v2.4.9 ONELIFE 누락 4 + 레용 날짜 보정 1)', manualItems.length);
+ok(autoItems.length === 6 && EXTRA.items.length === 54, '1-d2 자동 항목 6개(1/1 4 + 12/27 2) — 12/30 은 아카이브 항목 그대로 · 총 54', autoItems.length);
+ok(Object.keys(EXTRA.starts).length === 118, '1-e 실측 시작 시각 118개 = 기존 107 + v2.4.9 ONELIFE 11', Object.keys(EXTRA.starts).length);
 ok(EXTRA.excluded.length === 2 && EXTRA.excluded.some(x => x.id === 'mv-2026-02-22-ow-fullparty') && EXTRA.excluded.some(x => x.id === 'mv-2026-06-21-chameleon-5in'), '1-f 5인 2건은 excluded 로만', EXTRA.excluded.map(x => x.id));
 ok(!EXTRA.groups.some(g => g.id === 'mv-2026-02-22-ow-fullparty' || g.id === 'mv-2026-06-21-chameleon-5in'), '1-g 5인 2건은 그룹에 없음');
 ok(!EXTRA.groups.some(g => g.date === '2026-05-30'), '1-h 2026-05-30 にじパブジ大運動会(팀 혼합 오탐) 미포함');
 ok(EXTRA.items.every(it => it.src === 'mv_extra' && it.ytType === 'live' && it.ch && it.ch !== 'collab' && it.ch !== 'manual'), '1-i 누락 항목 전부 src=mv_extra · ytType=live · 개별 ch');
 ok(EXTRA.items.every(it => Number.isFinite(it.actualStartSec) && it.actualStartSec > 0 && it.durationSec >= 600), '1-j 누락 항목 전부 actualStartSec 실측 · 10분 이상');
 ok(EXTRA.items.every(it => EXTRA.starts[it.id] === it.actualStartSec), '1-k starts[id] === actualStartSec');
-ok(EXTRA.groups.every(g => g.videos.length >= 2 && g.videos.length <= (g.auto ? 4 : 5)), '1-l 모든 묶음 2~5시점(자동 수집은 2~4 · 검증 묶음은 5까지)');
-ok(EXTRA.groups.filter(g => g.videos.length > 4).every(g => !g.auto && Number.isFinite(g.startAt) && g.startAt > 0), '1-m 5시점 묶음은 검증 묶음 + 세션 시작(startAt) 필수');
+ok(EXTRA.groups.every(g => g.videos.length >= 2 && g.videos.length <= (g.auto ? 4 : (g.category === 'verified_large' ? MV.MV_VERIFIED_LARGE_MAX_VIEWS : 5))), '1-l 모든 묶음 2~5시점(자동 수집 2~4 · verified_large 대형만 6~60 · 나머지 검증 5까지)');
+ok(EXTRA.groups.filter(g => g.videos.length > 4).every(g => !g.auto && g.category === 'verified_large' ? g.category === 'verified_large' : (Number.isFinite(g.startAt) && g.startAt > 0)), '1-m 5시점 이상 묶음은 검증 묶음 + 세션 시작(startAt) 필수');
+ok(EXTRA.groups.filter(g => g.videos.length > 5).every(g => g.category === 'verified_large' && Number.isFinite(g.startAt) && g.startAt > 0), '1-m2 6시점 이상은 verified_large + startAt 필수');
+ok(MV.MV_VERIFIED_LARGE_MAX_VIEWS === 60 && MV.MV_LARGE_PICK_MAX === 5 && MV.MV_LARGE_DEFAULT_PICK === 4, '1-o 대형 합방 상한 상수 — 보관 60 · 체크 5 · 기본 4', [MV.MV_VERIFIED_LARGE_MAX_VIEWS, MV.MV_LARGE_PICK_MAX, MV.MV_LARGE_DEFAULT_PICK]);
 ok(EXTRA.starts['4cbzOL0iBgA'] === 1775275282, '1-n 마나 통방송 4cbzOL0iBgA 실측 시작 1775275282(13:01:22)', EXTRA.starts['4cbzOL0iBgA']);
 
 /* ── 2) 보강 로더 ── */
 await MV.loadMultiviewExtra();
 ok(MV.multiviewExtraReady() === true, '2-a 보강 데이터 준비 true');
-ok(MV.multiviewExtraItems().length === 49, '2-b 보강 항목 49개 노출(실측 43 + 자동 6)');
+ok(MV.multiviewExtraItems().length === 54, '2-b 보강 항목 54개 노출(실측 48 + 자동 6)');
 const chHibari = MV.multiviewExtraChannel('watarai_hibari');
 const chRiri = MV.multiviewExtraChannel('yuuhi_riri');
 const chQpi = MV.multiviewExtraChannel('kaminari_qpi');
@@ -296,7 +301,7 @@ extraGroupsLong: for (const g of groups) {
   }
 }
 ok(longNames.length === 0, '8b-d 실측 보강 24묶음 멤버 이름 전부 4자 이내·공백 없음(말줄임 여유)', longNames.slice(0, 6));
-ok(extraGroupNames.length === 29, '8b-e 보강 29묶음(실측 24 + 자동 3 + v2.4.7 04.04 2) 전부 매칭', extraGroupNames.length);
+ok(extraGroupNames.length === 30, '8b-e 보강 30묶음(실측 24 + 자동 3 + v2.4.7 04.04 2 + v2.4.9 ONELIFE 1) 전부 매칭', extraGroupNames.length);
 const mvCssSrc = fs.readFileSync(path.join(ROOT, 'src/styles/multiview.css'), 'utf8');
 ok(/\.mv-tab \.pl-imem\{[^}]*flex-wrap:wrap[^}]*white-space:normal/.test(mvCssSrc), '8b-f 목록 멤버 칩 줄바꿈 허용(flex-wrap)');
 ok(/\.mv-tab \.pl-imem \.pl-ich\{[^}]*overflow:visible[^}]*text-overflow:clip/.test(mvCssSrc), '8b-g 목록 멤버 칩 말줄임 해제');
@@ -365,6 +370,36 @@ ok(autoLong.length === 0, '11-3 자동 묶음 멤버 짧은 이름 전부 4자 �
 ok(EXTRA.channels.amamiya_kokoro && EXTRA.channels.amamiya_kokoro.name === '코코로' && EXTRA.channels.takamiya_rion && EXTRA.channels.takamiya_rion.name === '리온', '11-4 자동 추가 채널 표시 이름(코코로·리온)', [EXTRA.channels.amamiya_kokoro, EXTRA.channels.takamiya_rion]);
 ok(EXTRA.groups.every(g => !g.auto || (g.videos.length >= 2 && g.videos.length <= 4)), '11-5 자동 묶음 전부 2~4시점');
 ok(EXTRA.items.every(it => !it.auto || (it.auto === true && it.ch && it.ch !== 'collab' && it.ch !== 'manual')), '11-6 자동 항목 전부 개별 ch');
+
+/* ── 12) v2.4.9: 26.11.26 #にじONELIFE 대형 합방(verified_large · 11시점) ── */
+const ongDef = EXTRA.groups.find(g => g.id === 'mv-2026-11-26-nijionelife');
+ok(!!ongDef && ongDef.category === 'verified_large' && ongDef.videos.length === 11 && ongDef.videos.every(id => EXTRA.starts[id] > 0) && ongDef.startAt === 1795690800,
+  '12-a ONELIFE 묶음 정의 — verified_large · 11시점 · 전부 starts 실측 · startAt 1795690800', ongDef && [ongDef.category, ongDef.videos.length, ongDef.startAt]);
+const ongG = MV.multiviewGroup(byId('jjQY_kefPX4'), POOL);
+ok(!!ongG && ongG.cells.length === 11 && ongG.large === true && ongG.category === 'verified_large' && ongG.t === 1795690800 && ongG.pinned === true && ongG.exact === true,
+  '12-b ONELIFE 앵커 → 대형 11시점 묶음 · ?t= 세션 시작 핀 · exact', ongG && [ongG.cells.length, ongG.t, ongG.pinned]);
+ok(!!ongG && MV.multiviewMembers(ongG).map(shortNameOf).join(',') === '카나토,나가오,야마다,카나에,레오,츠바사,다이치,웬,이스미,레용,쿠즈하',
+  '12-c ONELIFE 11명 짧은 이름', ongG && MV.multiviewMembers(ongG).map(shortNameOf));
+ok(!!ongG && MV.multiviewGroupInRail(ongG, 'kanae') === true && MV.multiviewGroupInRail(ongG, 'kuzuha') === true && MV.multiviewGroupInRail(ongG, 'mana') === false,
+  '12-d ONELIFE 레일 걸림 — kanae·kuzuha yes, 불참 mana no');
+const ongExtraIds = ['t5BdSnYiWd4', 'nPbqGJTrPjY', '_5EG6b66MK8', 'O-IdoF9u1iU'];
+ok(ongExtraIds.every(id => EXTRA.items.some(it => it.id === id && it.src === 'mv_extra' && it.ytType === 'live' && it.durationSec >= 600)),
+  '12-e ONELIFE 누락 시점 4개(츠바사·아카기 웬·다이치·나가오) 보강 항목', EXTRA.items.filter(it => ongExtraIds.includes(it.id)).map(it => it.ch));
+ok(EXTRA.items.some(it => it.id === 'tMP4fSEYJt8' && it.date === '2026-11-26' && it.ch === 'rayon_y4t4') && byId('tMP4fSEYJt8').date === '2026-11-26' && byId('tMP4fSEYJt8').time === '19:58',
+  '12-f 레용 tMP4fSEYJt8 날짜 보정 2026-11-26 19:58(아카이브 11-27 → 실측)', [byId('tMP4fSEYJt8').date, byId('tMP4fSEYJt8').time]);
+ok(MV.multiviewLargeGroupVideo('jjQY_kefPX4') === true && MV.multiviewLargeGroupVideo('4cbzOL0iBgA') === false && MV.multiviewLargeGroupVideo('NOPE') === false,
+  '12-g multiviewLargeGroupVideo — 대형 합방 시점만 true');
+const ongRestored = ongG ? MV.multiviewGroupFromItems(ongG.cells.map(c => byId(c.id))) : null;
+ok(!!ongRestored && ongRestored.cells.length === 11 && ongRestored.t === 1795690800 && ongRestored.pinned === true && ongRestored.large === true && ongRestored.cells.map(c => c.id).join(',') === ongG.cells.map(c => c.id).join(','),
+  '12-h 즐겨찾기 복원(11항목) — ONELIFE 묶음·?t= 핀·순서 그대로', ongRestored && [ongRestored.cells.length, ongRestored.t]);
+const ongKey = ongG ? MV.multiviewKeyOf(ongG.cells) : '';
+ok(MV.videoIdsFromMultiviewKey(ongKey).length === 11 && MV.videoIdsFromMultiviewKey(ongKey).slice().sort().join(',') === (ongDef ? ongDef.videos.slice().sort().join(',') : ''),
+  '12-i ONELIFE 묶음 키 ↔ 11개 영상 id 복원', ongKey.slice(0, 40));
+const ongHits = groups.filter(x => x.cells.some(c => ongDef && ongDef.videos.includes(c.id)));
+ok(ongHits.length === 1 && ongHits[0].cells.length === 11, '12-j 목록(multiviewGroups)에 ONELIFE 대형 묶음 정확히 1개', ongHits.map(h => h.cells.length));
+const ongCat = gsCat.filter(g => g.cells.some(c => c.id === 'jjQY_kefPX4'));
+ok(ongCat.length === 1 && ongCat[0].cells.length === 11, '12-k 카탈로그 풀에서도 ONELIFE 1묶음 11시점', ongCat.map(g => g.cells.length));
+ok(gsCat.some(g => g.cells.some(c => c.id === '7zzKjKXIoeE')) && gsCat.some(g => g.cells.some(c => c.id === 'nMlBSKvT238')), '12-l 기존 04.04 묶음(4시점·5시점) 보존');
 
 console.log(fail.length
   ? `실측 보강 멀티뷰 테스트 FAILED: ${fail.length}건\n  ` + fail.join('\n  ')
