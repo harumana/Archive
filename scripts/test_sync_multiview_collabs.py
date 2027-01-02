@@ -814,12 +814,12 @@ class RealDataTest(unittest.TestCase):
         self.assertEqual(sum(1 for g in manual if len(g['videos']) == 3), 8)
         # v2.4.8: 04.04 14:49 予選은 마나 통방송까지 5시점(검증 묶음 상한 5) — 자동 수집 상한은 4 그대로
         self.assertEqual(sum(1 for g in manual if len(g['videos']) == 5), 1)
-        # v2.4.9: 26.11.26 #にじONELIFE — verified_large 11시점(목록 11명) · 세션 시작 startAt 1795690800
+        # v2.4.9: 26.11.26 #にじONELIFE — verified_large 11시점(목록 11명) · 세션 시작 startAt 1795690815
         large = [g for g in manual if len(g['videos']) > 5]
         self.assertEqual([g['id'] for g in large], ['mv-2026-11-26-nijionelife'])
         self.assertEqual(large[0]['category'], 'verified_large')
         self.assertEqual(len(large[0]['videos']), 11)
-        self.assertEqual(large[0]['startAt'], 1795690800)
+        self.assertEqual(large[0]['startAt'], 1795690815)
         self.assertEqual(manual[0]['id'], 'mv-2026-11-28-phasmophobia')
         self.assertEqual(manual[1]['id'], 'mv-2026-12-25-phasmophobia')
         self.assertEqual(manual[1]['videos'], ['_lWfZdrDgJ8', 'MdwJn-TKUBQ', 'Z9Warcmb3lo', 'FTk0jFUwbME'])

@@ -121,8 +121,8 @@ const three = MANUAL.filter(g => g.videos.length === 3);
 const five = MANUAL.filter(g => g.videos.length === 5);
 const large = MANUAL.filter(g => g.videos.length > 5);
 ok(four.length === 17, '1-b 실측 4인 묶음 17개(16 + v2.4.8 04.04 13시작 敗者復活 4시점)', four.length);
-ok(large.length === 1 && large[0].id === 'mv-2026-11-26-nijionelife' && large[0].category === 'verified_large' && large[0].videos.length === 11 && large[0].startAt === 1795690800,
-  '1-b2 v2.4.9 대형 합방 1개 — 26.11.26 ONELIFE 11시점 · verified_large · startAt 1795690800(20:00:00)', large.map(g => [g.id, g.category, g.videos.length, g.startAt]));
+ok(large.length === 1 && large[0].id === 'mv-2026-11-26-nijionelife' && large[0].category === 'verified_large' && large[0].videos.length === 11 && large[0].startAt === 1795690815,
+  '1-b2 v2.4.9 대형 합방 1개 — 26.11.26 ONELIFE 11시점 · verified_large · startAt 1795690815(카나토 20:00:15 실측)', large.map(g => [g.id, g.category, g.videos.length, g.startAt]));
 ok(three.length === 8, '1-c 실측 3인 묶음 8개(04.04 敗者復活에 마나가 들어 3→4시점)', three.length);
 ok(five.length === 1 && five[0].id === 'mv-2026-04-04-marioka-yosen', '1-c1 실측 5인 묶음 1개 — v2.4.8 04.04 14:49 予選(마나 포함)', five.map(g => g.id));
 ok(AUTO.filter(g => g.videos.length === 4).length === 2 && AUTO.filter(g => g.videos.length === 3).length === 1, '1-c2 자동 4시점 2 · 3시점 1', AUTO.map(g => g.videos.length));
@@ -373,11 +373,11 @@ ok(EXTRA.items.every(it => !it.auto || (it.auto === true && it.ch && it.ch !== '
 
 /* ── 12) v2.4.9: 26.11.26 #にじONELIFE 대형 합방(verified_large · 11시점) ── */
 const ongDef = EXTRA.groups.find(g => g.id === 'mv-2026-11-26-nijionelife');
-ok(!!ongDef && ongDef.category === 'verified_large' && ongDef.videos.length === 11 && ongDef.videos.every(id => EXTRA.starts[id] > 0) && ongDef.startAt === 1795690800,
-  '12-a ONELIFE 묶음 정의 — verified_large · 11시점 · 전부 starts 실측 · startAt 1795690800', ongDef && [ongDef.category, ongDef.videos.length, ongDef.startAt]);
+ok(!!ongDef && ongDef.category === 'verified_large' && ongDef.videos.length === 11 && ongDef.videos.every(id => EXTRA.starts[id] > 0) && ongDef.startAt === 1795690815,
+  '12-a ONELIFE 묶음 정의 — verified_large · 11시점 · 전부 starts 실측 · startAt 1795690815', ongDef && [ongDef.category, ongDef.videos.length, ongDef.startAt]);
 const ongG = MV.multiviewGroup(byId('jjQY_kefPX4'), POOL);
-ok(!!ongG && ongG.cells.length === 11 && ongG.large === true && ongG.category === 'verified_large' && ongG.t === 1795690800 && ongG.pinned === true && ongG.exact === true,
-  '12-b ONELIFE 앵커 → 대형 11시점 묶음 · ?t= 세션 시작 핀 · exact', ongG && [ongG.cells.length, ongG.t, ongG.pinned]);
+ok(!!ongG && ongG.cells.length === 11 && ongG.large === true && ongG.category === 'verified_large' && ongG.t === 1795690815 && ongG.pinned === true && ongG.exact === true,
+  '12-b ONELIFE 앵커 → 대형 11시점 묶음 · ?t= startAt 1795690815 핀 · exact', ongG && [ongG.cells.length, ongG.t, ongG.pinned]);
 ok(!!ongG && MV.multiviewMembers(ongG).map(shortNameOf).join(',') === '카나토,나가오,야마다,카나에,레오,츠바사,다이치,웬,이스미,레용,쿠즈하',
   '12-c ONELIFE 11명 짧은 이름', ongG && MV.multiviewMembers(ongG).map(shortNameOf));
 ok(!!ongG && MV.multiviewGroupInRail(ongG, 'kanae') === true && MV.multiviewGroupInRail(ongG, 'kuzuha') === true && MV.multiviewGroupInRail(ongG, 'mana') === false,
@@ -390,7 +390,7 @@ ok(EXTRA.items.some(it => it.id === 'tMP4fSEYJt8' && it.date === '2026-11-26' &&
 ok(MV.multiviewLargeGroupVideo('jjQY_kefPX4') === true && MV.multiviewLargeGroupVideo('4cbzOL0iBgA') === false && MV.multiviewLargeGroupVideo('NOPE') === false,
   '12-g multiviewLargeGroupVideo — 대형 합방 시점만 true');
 const ongRestored = ongG ? MV.multiviewGroupFromItems(ongG.cells.map(c => byId(c.id))) : null;
-ok(!!ongRestored && ongRestored.cells.length === 11 && ongRestored.t === 1795690800 && ongRestored.pinned === true && ongRestored.large === true && ongRestored.cells.map(c => c.id).join(',') === ongG.cells.map(c => c.id).join(','),
+ok(!!ongRestored && ongRestored.cells.length === 11 && ongRestored.t === 1795690815 && ongRestored.pinned === true && ongRestored.large === true && ongRestored.cells.map(c => c.id).join(',') === ongG.cells.map(c => c.id).join(','),
   '12-h 즐겨찾기 복원(11항목) — ONELIFE 묶음·?t= 핀·순서 그대로', ongRestored && [ongRestored.cells.length, ongRestored.t]);
 const ongKey = ongG ? MV.multiviewKeyOf(ongG.cells) : '';
 ok(MV.videoIdsFromMultiviewKey(ongKey).length === 11 && MV.videoIdsFromMultiviewKey(ongKey).slice().sort().join(',') === (ongDef ? ongDef.videos.slice().sort().join(',') : ''),
