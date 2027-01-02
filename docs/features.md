@@ -819,3 +819,11 @@ iOS 사파리의 localStorage 한도(약 5MB)를 넘기지 않게, 스크랩 사
 - **다른 곳에서 들어올 때도 같은 시트 (`openMultiviewSheetForClip`, `src/features/inbox.js` `bindEntryRows`)** — 보관함 `즐겨찾기` 목록의 멀티뷰 링크(커스텀 `mvc_…` 또는 자동 즐겨찾기 `mv_…`)를 누르면 같은 멀티뷰 상세 시트가 열린다. 자동 즐겨찾기는 클립 id 에서 영상 id 를 복원(`videoIdsFromMultiviewKey` — id 안의 `_` 를 피해 12자 고정 폭으로 자름)해 아카이브·전체 색인 풀에서 방송을 찾아 묶음을 다시 세운다(`multiviewGroupFromItems`). 일반 링크는 기존처럼 URL 을 새 탭으로 연다.
 - **테스트** — `scripts/test-multiview-sheet.mjs` 55건 신규(키↔id 복원, 즐겨찾기 클립 → 묶음 재구성, 체크 전부/일부 2개/1개/0개 URL·버튼 상태, 추정 시각 +60초·세로 2단, 자동 묶음 오프셋 저장·상한·묶음 분리, 자동 카드 탭 → 시트·↗ 바로 열기·체크박스 기본 전부·stopPropagation·openDetail/유튜브 폴백·보관함 연동 소스 검증), `scripts/test-6tab.mjs` 48→50건(체크박스·↗ 버튼·보정 저장 코드 갱신). `npm run lint`·`npm run build` 통과, `test-multiview.mjs` 84건·`test-multiview-custom.mjs` 60건 등 통과(`test-search.mjs` 한자 곡명 인덱스 2건은 기존 실패).
 - **버전** — `v2.4.1`.
+
+## 멘겐 백업 슬림 카드 · ▶ 재생 알약 (v2.4.2)
+
+- **슬림 카드 (시안 B · `src/styles/inbox.css`)** — 보관함 안 목록 행(`#inboxPage .pl-item`)을 상하 패딩 9→6px, 카드 간격 7→5px, 썸네일 88→84px, 메타↔제목 간격 3→2px, 우측 세로 3버튼(`☆ · 책갈피 · ✓`, `mini-act`) 26→20px×3으로 줄여 행 높이 96→72px(−25%), 피치 103→77px로 압축했다. 390×844 화면에서 완전히 보이는 행이 6→8개로 늘어난다.
+- **고대비 `▶ 재생` 알약 (`src/features/inbox.js` `replayPillHtml` · `src/core/icons.js` `REPLAY_SVG`)** — 메타 줄 날짜 뒤의 재생 버튼을 높이 20px 둥근 알약(배경 `#171b24`, 흰색 꽉 찬 삼각형 ▶ 9px + `재생` 10px/800, radius 999)으로 바꿨다. 기존 원형 `▷` 선 아이콘은 뺐다. 클릭하면 예전처럼 백업 재생 URL을 새 탭으로 열고(`stopPropagation`), 행 본문을 탭하면 상세 요약 카드(`openDetail`)가 열린다. 다크 모드에서는 밝은 알약(`#f3f5f8` 바탕 · `#171b24` 글자)으로 반전해 카드 배경(`#171a21`)과 또렷이 구분된다.
+- **시청 완료 행 처리** — 카드 전체를 흐리게 하던 방식을 바꿔, 시청완료(초록 ✓) 행에서는 썸네일 이미지·길이 배지·제목·메타 글자만 `opacity:.45`로 흐려지고 `▶ 재생` 알약은 100% 불투명으로 유지된다.
+- **테스트** — `scripts/test-mengen-backup.mjs` 13건 · `scripts/test-inbox-playlist.mjs` 50건 · `scripts/test-6tab.mjs` 50건 통과. `npm run lint`·`npm run build` 통과. 실배포 Playwright(390×844 · `?preset=jjoo`)로 `보관함 > 멘겐 백업` 캡처 검수(`downloads/archive-v242-verify/01_mengen_b_live.png`), 콘솔 에러 0.
+- **버전** — `v2.4.2`.

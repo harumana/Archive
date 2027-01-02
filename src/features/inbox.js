@@ -295,7 +295,7 @@ function sortedMengenList(list){
   }
 
 function replayPillHtml(b){
-    return `<button type="button" class="pl-replay" data-mgreplay="${esc(b.id)}" aria-label="백업 재생" title="백업 재생">${REPLAY_SVG}재생</button>`;
+    return `<button type="button" class="pl-replay" data-mgreplay="${esc(b.id)}" aria-label="백업 재생" title="백업 재생">${REPLAY_SVG}<span>재생</span></button>`;
   }
 
 function backupRowHtml(b){

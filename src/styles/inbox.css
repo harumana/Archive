@@ -79,6 +79,13 @@
 .pl-fchip:active{transform:scale(.95)}
 
 .pl-list{display:flex;flex-direction:column;gap:7px}
+/* v2.4.2 보관함 안 목록 행 슬림화(시안 B) — 카드 높이 96→72px, 피치 103→77px.
+   패딩 9→6 · 간격 7→5 · 썸네일 88→84 · 우측 ☆·책갈피·✓ 26→20px×3. */
+#inboxPage .pl-list{gap:5px}
+#inboxPage .pl-item{padding:6px 7px;gap:9px;border-radius:13px}
+#inboxPage .pl-ithumb{width:84px}
+#inboxPage .pl-imid{gap:2px}
+#inboxPage .pl-item .mini-act{width:30px;height:20px}
 .pl-item{
   display:flex;align-items:center;gap:10px;min-width:0;padding:9px 8px 9px 9px;
   background:var(--bg2);border:0;border-radius:14px;cursor:pointer;
@@ -86,6 +93,14 @@
 }
 .pl-item:active{background:var(--bg3);transform:scale(.992)}
 .pl-item.done .pl-ithumb,.pl-item.done .pl-imid{opacity:.45}
+/* 시청 완료 행 — 썸네일·길이 배지·제목·메타 글자만 흐리게, ▶ 재생 알약은 100% 불투명 유지 */
+#inboxPage .pl-item.done .pl-ithumb{opacity:1}
+#inboxPage .pl-item.done .pl-ithumb img,
+#inboxPage .pl-item.done .pl-ithumb .dur{opacity:.45}
+#inboxPage .pl-item.done .pl-imid{opacity:1}
+#inboxPage .pl-item.done .pl-ititle{opacity:.45}
+#inboxPage .pl-item.done .pl-imeta > *:not(.pl-replay){opacity:.45}
+#inboxPage .pl-item.done .pl-imeta > .pl-replay{opacity:1}
 .pl-ithumb{
   position:relative;width:88px;aspect-ratio:16/10;flex:none;border-radius:var(--tile-radius);
   overflow:hidden;background:var(--bg2);
@@ -112,9 +127,13 @@
   color:var(--ink2);font-weight:800}
 .pl-ich .cdot{width:6px;height:6px;border-radius:50%;flex:none;display:inline-block;box-shadow:inset 0 0 0 1px rgba(17,24,39,.10)}
 .pl-idt{flex:none;font-variant-numeric:tabular-nums}
-.pl-replay{flex:none;display:inline-flex;align-items:center;gap:2px;padding:5px 6px;margin:-5px -3px;border:0;border-radius:8px;background:transparent;color:var(--ink3);font-family:inherit;font-size:10.5px;font-weight:700;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.pl-replay svg{width:11px;height:11px;display:block}
-.pl-replay:active{background:var(--bg3)}
+/* v2.4.2 멘겐 백업 ▶ 재생 알약(시안 B) — 고대비 다크 알약 · 흰 꽉 찬 삼각형 + 재생 */
+.pl-replay{flex:none;display:inline-flex;align-items:center;gap:2.5px;height:20px;padding:0 7px 0 5.5px;margin:0;border:0;border-radius:999px;background:#171b24;color:#fff;font-family:inherit;font-size:10px;font-weight:800;letter-spacing:-.01em;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 3px rgba(10,12,18,.22);transition:transform 180ms var(--spring-tight),filter 140ms var(--spring-tight)}
+.pl-replay svg{width:9px;height:9px;display:block}
+.pl-replay:active{transform:scale(.94);filter:brightness(1.18)}
+@media (prefers-color-scheme: dark){
+  .pl-replay{background:#f3f5f8;color:#171b24;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+}
 .pl-ititle{
   font-size:13px;font-weight:700;letter-spacing:-.015em;line-height:1.3;color:var(--ink);
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;
