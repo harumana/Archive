@@ -129,6 +129,27 @@ P.loadPlaylists();
 ok(P.customLists().length === 1 && P.customLists()[0].id === 'pl_ok', '10-a 기본 목록 id · 깨진 항목 거르기', P.customLists().map(l => l.id));
 ok(P.customList('pl_ok').items.length === 1, '10-b 유효 항목만 남음');
 
+/* 11. 링크 전용 기본 폴더 — 멘겐 백업(mengen-backup) · 멀티뷰 모아보기(multiview) */
+ok(P.playlistExists('mengen-backup') === true && P.playlistExists('multiview') === true, '11-a 링크 전용 기본 목록 존재');
+ok(P.playlistName('mengen-backup') === '멘겐 백업' && P.playlistName('multiview') === '멀티뷰 모아보기', '11-b 이름', [P.playlistName('mengen-backup'), P.playlistName('multiview')]);
+ok(P.isDefaultList('mengen-backup') === false && P.isClipList('mengen-backup') === true, '11-c 방송 키 기본 목록(later/star)과 구분');
+ok(P.addToList('mengen-backup', 'v:vidA') === false && eq(P.listVideoKeys('mengen-backup'), []), '11-d 방송 키는 링크 전용 폴더에 못 담음');
+S.clipItems.push({id: 'c10', url: 'https://holodex.net/multiview/x', title: '멀티뷰 링크', watched: false, starred: false, playlists: [], addedAt: '2026-12-26T00:00:00.000Z', updatedAt: '2026-12-26T00:00:00.000Z'});
+ok(P.addToList('mengen-backup', 'c:c10') === true, '11-e 링크를 멘겐 백업에 담기');
+ok(eq(byId('c10').playlists, ['mengen-backup']) && byId('c10').starred === false, '11-f 클립 playlists 에만 실리고 starred 는 그대로', byId('c10').playlists);
+ok(P.addToList('multiview', 'c:c10') === true && eq(byId('c10').playlists, ['mengen-backup', 'multiview']), '11-g 멀티뷰 모아보기에도 담기');
+ok(eq(P.listClipIds('mengen-backup'), ['c10']) && eq(P.listClipIds('multiview'), ['c10']), '11-h 폴더 목록에 링크 포함');
+const mvEntries = P.playlistEntries('multiview');
+ok(mvEntries.length === 1 && mvEntries[0].type === 'link' && mvEntries[0].clip.id === 'c10', '11-i 폴더 안 항목 = 링크 1건', mvEntries.map(e => e.key));
+ok(P.playlistCounts('mengen-backup').link === 1 && P.playlistCounts('mengen-backup').video === 0, '11-j 폴더 건수(링크 1)');
+ok(P.removeFromList('mengen-backup', 'c:c10') === true && eq(byId('c10').playlists, ['multiview']), '11-k 멘겐 백업에서만 빼기');
+ok(P.removeFromList('multiview', 'c:c10') === true && eq(P.listClipIds('multiview'), []), '11-l 멀티뷰에서도 빼기');
+LS.set('bg_playlists', JSON.stringify({version: 1, lists: [
+  {id: 'mengen-backup', name: '가짜'}, {id: 'multiview', name: '가짜2'}, {id: 'pl_x', name: '진짜', items: []}
+]}));
+P.loadPlaylists();
+ok(P.customLists().length === 1 && P.customLists()[0].id === 'pl_x', '11-m 링크 전용 기본 id 는 내 목록으로 못 만듦', P.customLists().map(l => l.id));
+
 if (fail.length) {
   console.error('FAIL ' + fail.length + '\n' + fail.map(x => '  - ' + x).join('\n'));
   process.exit(1);

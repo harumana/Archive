@@ -9,6 +9,7 @@
 - 요약 파일(data/summaries)은 읽기만 한다.
 - 날짜·시각·길이는 채널·게스트 색인의 항목 값(앱의 방송 목록과 같은 값)을 쓰고,
   없으면 요약의 date 를 쓴다. 제목은 요약의 koTitle(번역 제목)을 쓴다.
+- `updatedAt`은 요약 파일의 `updatedAt`(요약에 `[멘겐 재생]` 링크가 붙은/갱신된 시각)을 그대로 싣는다.
 - 출력은 결정적이다(같은 입력 → 같은 바이트). 바뀐 게 없으면 파일을 쓰지 않는다.
 
 사용
@@ -97,6 +98,7 @@ def list_replay_rows(data_dir: Path) -> list[dict]:
             'duration': str(it.get('duration') or ''),
             'title': str(doc.get('koTitle') or doc.get('title') or it.get('title') or '').strip(),
             'url': url,
+            'updatedAt': str(doc.get('updatedAt') or '').strip(),
         })
     rows.sort(key=lambda r: (r['date'], r['time'], r['id']), reverse=True)
     return rows

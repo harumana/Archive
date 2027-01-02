@@ -52,7 +52,7 @@ function ok(cond, name, extra) {
 /* 1. 정규화 — 잘못된 행 거르기·중복 id 하나만·최신순 */
 const norm = M.normalizeMengenBackup({ items: [
   { id: 'OLDROWaaaaa', ch: 'mana', date: '2026-01-02', time: '10:00', url: 'https://www.dailymotion.com/video/old' },
-  { id: 'NEWROWbbbbb', ch: 'reo', date: '2026-12-25', time: '21:03', url: 'https://www.dailymotion.com/video/new' },
+  { id: 'NEWROWbbbbb', ch: 'reo', date: '2026-12-25', time: '21:03', url: 'https://www.dailymotion.com/video/new', updatedAt: '2026-12-28T16:30:00+09:00' },
   { id: 'NEWROWbbbbb', ch: 'reo', date: '2026-12-25', time: '21:03', url: 'https://www.dailymotion.com/video/dup' },
   { id: 'BADURLccccc', ch: 'reo', date: '2026-12-26', url: 'http://insecure.example/x' },
   { id: 'NOURLdddddd', ch: 'reo', date: '2026-12-26' },
@@ -62,6 +62,8 @@ const norm = M.normalizeMengenBackup({ items: [
 ok(norm.items.length === 2, '정규화: 유효한 https 항목 2건만', norm.items.length);
 ok(norm.items[0].id === 'NEWROWbbbbb' && norm.items[1].id === 'OLDROWaaaaa', '정규화: 날짜 최신순', norm.items.map(x => x.id));
 ok(norm.items[0].time === '21:03' && norm.items[0].url.endsWith('/new'), '정규화: 중복 id 는 첫 항목 유지');
+ok(norm.items[0].updatedAt === '2026-12-28T16:30:00+09:00', '정규화: updatedAt(백업일) 유지', norm.items[0].updatedAt);
+ok(norm.items[1].updatedAt === '', '정규화: updatedAt 없으면 빈 문자열');
 
 /* 2. 멤버별 건수 — 많은 순 */
 const mc = M.backupMemberCounts([{ ch: 'haru' }, { ch: 'reo' }, { ch: 'reo' }, { ch: 'haru' }, { ch: 'reo' }, { ch: '' }]);
@@ -79,6 +81,7 @@ ok(counts.mana === 4 && counts.haru === 5 && counts.taiga === 3 && counts.reo ==
   '실데이터: 멤버별 건수', counts);
 ok(items[0].id === 'GP8DrtCpr0E' && /^https:\/\//.test(items[0].url), '실데이터: 최신 백업이 맨 앞 + https 재생 링크', items[0]);
 ok(items.every(x => x.url && x.id && x.date), '실데이터: 모든 행에 id·날짜·재생 링크');
+ok(items.every(x => /^\d{4}-\d{2}-\d{2}T/.test(x.updatedAt || '')), '실데이터: 모든 행에 updatedAt(백업일)', items.filter(x => !x.updatedAt).map(x => x.id));
 
 if (fail.length) {
   console.error(`mengen-backup tests FAILED: ${fail.length} failed, ${pass} passed`);

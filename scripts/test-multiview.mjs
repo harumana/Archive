@@ -36,6 +36,11 @@ globalThis.fetch = (u) => {
   const s = String(u);
   if (s.includes('tag-rules.json')) return Promise.resolve({ ok: true, json: () => Promise.resolve(readJSON('data/tag-rules.json')) });
   if (s.includes('nijisanji-livers.json')) return Promise.resolve({ ok: true, json: () => Promise.resolve(readJSON('data/nijisanji-livers.json')) });
+  const m = s.match(/data\/(channels|guests)\/([^?]+\.json)/);
+  if (m) {
+    const f = path.join(ROOT, 'data', m[1], m[2]);
+    if (fs.existsSync(f)) return Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(fs.readFileSync(f, 'utf8'))) });
+  }
   return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve(null) });
 };
 
@@ -168,6 +173,69 @@ ok(EXT.setCalendarExtLiveItems([{ id: 'X', ch: 'kanae', date: '2026-12-30', time
 ok(EXT.setCalendarExtLiveItems([{ id: 'X', ch: 'kanae', date: '2026-12-30', time: '18:00', title: 't' }]) === false, 'ext-live 같은 목록은 변경 없음');
 ok(EXT.getCalendarExtLiveItems().length === 1, 'ext-live 저장 확인');
 EXT.setCalendarExtLiveItems([]);
+
+/* ── 12) v2.3.16: 비-생방송·MV·커버·짧은 영상·솔로 표기 제외 ── */
+const mvItem = byId('j1b6bt9YGHk'); /* 【MV】Promised Future / Oriens (3:26) */
+ok(!!mvItem && MV.multiviewEligible(mvItem) === false, 'MV 영상 후보 제외');
+const coverItem = byId('1Gt7WdpLwuw'); /* 僕にできること cover 5:08, ytType video */
+ok(!!coverItem && MV.multiviewEligible(coverItem) === false, '커버(ytType video·5분) 후보 제외');
+const utatte = byId('sWltd408AsI'); /* 【歌ってみた】ファタール Cover 3:40 */
+ok(!!utatte && MV.multiviewEligible(utatte) === false, '歌ってみた 후보 제외');
+const clipItem = byId('YIcddTjShp4'); /* 【演奏切り抜き】2:14 */
+ok(!!clipItem && MV.multiviewEligible(clipItem) === false, '클립·커버 후보 제외');
+ok(MV.multiviewEligible({ id: 'AAAAAAAAAAA', ch: 'kanato', date: '2026-12-01', time: '20:00', duration: '45:00', title: '【MV】테스트' }) === false, '제목 MV 후보 제외');
+ok(MV.multiviewEligible({ id: 'BBBBBBBBBBB', ch: 'kanato', date: '2026-12-01', time: '20:00', duration: '45:00', title: '노래 Cover 테스트' }) === false, '제목 Cover 후보 제외');
+ok(MV.multiviewEligible({ id: 'CCCCCCCCCCC', ch: 'kanato', date: '2026-12-01', time: '20:00', duration: '45:00', title: '【프리미어 공개】테스트' }) === false, '프리미어 후보 제외');
+ok(MV.multiviewEligible({ id: 'DDDDDDDDDDD', ch: 'kanato', date: '2026-12-01', time: '20:00', duration: '45:00', title: '테스트 방송 #shorts' }) === false, '쇼츠 해시태그 후보 제외');
+ok(MV.multiviewEligible({ id: 'EEEEEEEEEEE', ch: 'kanato', date: '2026-12-01', time: '20:00', duration: '9:30', title: '짧은 방송' }) === false, '10분 미만 짧은 영상 후보 제외');
+ok(MV.multiviewEligible({ id: 'FFFFFFFFFFF', ch: 'kanato', date: '2026-12-01', time: '20:00', duration: '5:00', title: '예고 영상' }) === false, '5분 예고 영상 후보 제외');
+ok(MV.multiviewEligible({ id: 'GGGGGGGGGGG', ch: 'kanato', date: '2026-12-01', time: '20:00', duration: '1:10:00', title: '【マイクラ】初　ソ　ロ　マ　イ　ク　ラ' }) === false, 'ソロ 표기 방송 후보 제외');
+ok(MV.multiviewEligible({ id: 'HHHHHHHHHHH', ch: 'kanato', date: '2026-12-01', time: '20:00', duration: '1:10:00', title: '【ボイス】新作紹介' }) === false, '보이스 홍보 후보 제외');
+
+/* ── 13) v2.3.16: 같은 게임·같은 유닛이어도 시간만 겹친 무관한 방송은 묶지 않는다 ── */
+ok(MV.multiviewGroup(byId('j1b6bt9YGHk'), POOL) === null, 'MV + 다른 방송 묶지 않음');
+ok(MV.multiviewGroup(byId('DxndhU0HNp0'), POOL) === null, 'Oriens MV 시점의 호러게임 방송 단독');
+ok(MV.multiviewGroup(byId('KZeGdGBjO9U'), POOL) === null, 'ChroNoiR 프로그램 + 타이가 크리스마스 파티(시간만 겹침) 제외');
+ok(MV.multiviewGroup(byId('OT_WutpTOWo'), POOL) === null, '타이가 크리스마스 파티 단독');
+ok(MV.multiviewGroup(byId('Ot-iPZQesV8'), POOL) === null, 'RhyZyGy 정기연주회 + 타이가 생일잡담(시간만 겹침) 제외');
+ok(MV.multiviewGroup(byId('r2ILyoOmbqs'), POOL) === null, 'RhyZyGy 연주회 + 커버(짧은 영상) 제외');
+ok(MV.multiviewGroup(byId('8voVB-hL69E'), POOL) === null, '마인크래프트 단독(세라프) — 솔로 표기 칸나토와 제외');
+ok(MV.multiviewGroup(byId('q0uo8Rbuui4'), POOL) === null, '마리오카트 전날 연습 칸나토·세라프(합방 표기 없음) 제외');
+ok(MV.multiviewGroup(byId('R6nW3dmr_4Q'), POOL) === null, '스플래툰3 2024-11-16 칸나토·세라프 솔로 제외');
+ok(MV.multiviewGroup(byId('RkxEW-SOAnA'), POOL) === null, 'Valheim 2022-11-02 칸나토·세라프 제외');
+ok(MV.multiviewGroup(byId('MZ3_SgqXxRk'), POOL) === null, '2022-07-16 초배신 릴레이(시각 다름) 제외');
+const relayGs = MV.multiviewGroups(POOL).filter(g => g.cells.some(c => c.id === 'MZ3_SgqXxRk'));
+ok(relayGs.length === 0, '초배신 릴레이 3건 어디에도 묶이지 않음', relayGs.length);
+
+/* ── 14) v2.3.16: 진짜 같은 방송은 유지·전체 색인에서 확장 ── */
+const phG2 = MV.multiviewGroup(byId('_lWfZdrDgJ8'), POOL);
+ok(!!phG2 && phG2.cells.length === 2, 'Phasmophobia 12/25 2시점 유지');
+const meiG = MV.multiviewGroup(byId('ENj9s93VHnc'), POOL);
+ok(!!meiG && meiG.cells.map(c => c.id).sort().join(',') === '0PiLvMfeTRs,ENj9s93VHnc', '迷宮校舎 2시점 유지');
+const splG = MV.multiviewGroup(byId('oYiDdNm2ibw'), POOL);
+ok(!!splG && splG.cells.length === 2 && splG.cells.some(c => c.id === 'amR-zXbpnKQ'), 'Splatoon3(ヴォルタ) 2시점 유지');
+const epG = MV.multiviewGroup(byId('Fct_LKOhUdU'), POOL);
+ok(!!epG && epG.cells.length === 4 && ['Fct_LKOhUdU', 'UQZouTH1qpg', 'iBU7cK-AE5k', 'NM-MjIpA1eE'].every(id => epG.cells.some(c => c.id === id)),
+  'にじエペさい2026 4시점 전부 묶임', epG && epG.cells.map(c => c.id).join(','));
+const oniG = MV.multiviewGroup(byId('AZYURNlGjdA'), POOL);
+ok(!!oniG && oniG.cells.length === 2 && oniG.cells.some(c => c.id === 'aiXq6mMHbmU' && c.ch === 'nagisatrout'),
+  '프리셋 밖 채널(渚トラウト)도 전체 색인에서 함께 묶임', oniG && oniG.cells.map(c => c.id + ':' + c.ch).join(','));
+const gtaG = MV.multiviewGroup(byId('gJeNfFBXRG0'), POOL);
+ok(!!gtaG && gtaG.cells.length === 3 && gtaG.cells.some(c => c.id === 'f1HheGxbh88') && gtaG.cells.some(c => c.id === 'PlSjJX4FaeI'),
+  '#にじGTA 최종일 3시점(마나·카나토·세라프)', gtaG && gtaG.cells.map(c => c.id).join(','));
+const st6G = MV.multiviewGroup(byId('91D-gGkWvOI'), POOL);
+ok(!!st6G && st6G.cells.length === 2 && st6G.cells.some(c => c.id === 'kaU8c6LYbOc'), '스토6 스크림(공통 게스트 쿠즈하) 2시점');
+const lolG = MV.multiviewGroup(byId('pHl50HU2j0E'), POOL);
+ok(!!lolG && lolG.cells.length === 2 && lolG.cells.some(c => c.id === 'Hn5j8n8h6DY'), 'LOL 카나에·쿠즈하(서로 언급) 2시점');
+
+/* ── 15) v2.3.16: 전체 채널·게스트 색인 로더 ── */
+S.manifest = readJSON('data/manifest.json');
+const itemsBefore = S.items.size;
+const catalog = await MV.loadMultiviewCatalog();
+ok(catalog.length > 23000, '전체 카탈로그 풀 > 23,000건', catalog.length);
+ok(catalog.some(x => x.id === 'aiXq6mMHbmU'), '전체 풀에 프리셋 밖 게스트 색인 항목 포함');
+ok(S.items.size === itemsBefore, '전체 풀 로드가 S.items 를 오염시키지 않음', S.items.size);
+ok(MV.multiviewCatalogReady() === true, '카탈로그 준비 상태 true');
 
 /* ── 결과 ── */
 if (fail.length) {

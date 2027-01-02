@@ -49,6 +49,7 @@ class RebuildMengenBackupTest(unittest.TestCase):
             {'id': 'AAAAAAAAAA2', 'ch': 'reo', 'date': '2026-11-30', 'time': '23:33', 'duration': '1:12:22'},
         ])
         self.summary('AAAAAAAAAA1', {'ch': 'reo', 'date': '2026-12-25', 'koTitle': '[멘겐] 노래',
+                                     'updatedAt': '2026-12-29T10:00:00+09:00',
                                      'text': '[멘겐 재생] https://www.dailymotion.com/video/a\n[한줄 요약] x'})
         self.summary('AAAAAAAAAA2', {'ch': 'reo', 'date': '2026-11-30', 'koTitle': '[멘겐] 잡담',
                                      'text': '요약만 있음'})
@@ -60,6 +61,7 @@ class RebuildMengenBackupTest(unittest.TestCase):
         self.assertEqual(row['time'], '21:03')
         self.assertEqual(row['duration'], '1:18:47')
         self.assertEqual(row['url'], 'https://www.dailymotion.com/video/a')
+        self.assertEqual(row['updatedAt'], '2026-12-29T10:00:00+09:00')
 
     def test_order_prefers_item_time_and_falls_back_to_summary_date(self):
         self.channel('taiga', [{'id': 'BBBBBBBBBB1', 'ch': 'taiga', 'date': '2026-12-01'}])
@@ -71,6 +73,7 @@ class RebuildMengenBackupTest(unittest.TestCase):
         self.assertEqual([r['id'] for r in doc['items']], ['BBBBBBBBBB2', 'BBBBBBBBBB1'])
         self.assertEqual(doc['items'][1]['date'], '2026-12-01')
         self.assertEqual(doc['items'][1]['title'], '일본어 제목')
+        self.assertEqual(doc['items'][1]['updatedAt'], '')
 
     def test_rebuild_is_idempotent_and_deterministic(self):
         self.summary('CCCCCCCCCC1', {'ch': 'haru', 'date': '2026-12-28', 'koTitle': 'a',

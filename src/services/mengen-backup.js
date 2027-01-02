@@ -30,7 +30,8 @@ function normalizeRow(raw){
     time: cleanText(raw.time),
     duration: cleanText(raw.duration),
     title: cleanText(raw.title),
-    url
+    url,
+    updatedAt: cleanText(raw.updatedAt)
   };
 }
 

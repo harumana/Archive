@@ -25,7 +25,7 @@ import { allItems, getMemo, getTs, isPrivateItem, isStar, isTodo, isWatched, mem
 import { multiviewButtonHtml } from '../services/multiview.js';
 import { addToList, createPlaylist, customLists, isInList, loadPlaylists, playlistExists, playlistName, removeFromList } from '../services/playlists.js';
 import { parseScheduleLink, scheduleFormPayload, scheduleLinkHint, scheduleLinkOf, SCHED_SUMMARY_MAX, SCHED_TITLE_MAX } from '../core/schedule-edit.js';
-import { fac2rsBadgeHtml, fac2rsMembersOfItem } from '../core/fac2rs.js';
+import { fac2rsBadgeHtml, fac2rsMembersOfItem, fac2rsSoloMember } from '../core/fac2rs.js';
 import { stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { applyScheduleDeleteLocal, applyScheduleUpdateLocal, deleteSharedSchedule, scheduleApiErrorText, updateSharedSchedule } from '../services/shared-schedules.js';
 import { forgetPhotos } from '../services/photos.js';
@@ -365,6 +365,7 @@ export function openDetail(it){
     const ytUrl = ytUrlOf(it);
     const mainTitle = itemTitle(it);
     const facMems = fac2rsMembersOfItem(it, mainTitle);
+    const facSolo = fac2rsSoloMember(it, mainTitle);
     const titleShown = stripScrapTitlePrefix(mainTitle, it);
     const tStr = fmtTime(it.time);
     const dStr = fmtDur(it.duration);
@@ -375,8 +376,9 @@ export function openDetail(it){
 
     let h = `<div class="sheet-head">` +
       `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">` +
-      `<span class="tag" style="background:${esc(ch.color)};color:#0b1116;padding:2px 7px;border-radius:6px">${esc(chLabel(it))}</span>` +
-      fac2rsBadgeHtml(facMems) +
+      (facSolo
+        ? `<span class="tag" style="background:${esc(facSolo.color)};color:#0b1116;padding:2px 7px;border-radius:6px">${esc(facSolo.name)}</span>`
+        : `<span class="tag" style="background:${esc(ch.color)};color:#0b1116;padding:2px 7px;border-radius:6px">${esc(chLabel(it))}</span>` + fac2rsBadgeHtml(facMems)) +
       (it.isCustom ? `<span class="tag custom">${esc(KIND_LABEL[it.kind] || '일정')}</span>` : '') +
       (isXPost ? `<span class="tag" style="background:var(--bg3);color:var(--ink2);padding:2px 7px;border-radius:6px">X</span>` : '') +
       (isItemLive(it) ? `<span class="tag live">LIVE</span>` : ((!hasSummary(it) && !watched && isUpcoming(it)) ? `<span class="tag up">예정</span>` : '')) +

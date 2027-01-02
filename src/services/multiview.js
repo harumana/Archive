@@ -23,10 +23,12 @@
  */
 
 import { SHORT_NAMES, TAB_NAMES } from '../core/constants.js';
+import { fetchJSON } from './api.js';
 import { S } from '../core/store.js';
 import { TODAY, esc } from '../core/utils/format.js';
 import { LIVER_DICT } from './liver-dict.js';
 import { extractSeriesKey, normTagKey } from './tags.js';
+import { stripCardCreditTitle } from './scrap-title.js';
 
 /* ── Holodex API 에서 실측 확인한 start_actual (Unix 초) ─────────────────────
    Holodex 영상 객체 `start_actual` 값 그대로(2026-12-30 원격 브라우저에서 확인,
@@ -47,6 +49,36 @@ export const VERIFIED_START_ACTUAL = Object.freeze({
 /* VCR · VALORANT · Among Us — 자유 플레이/각자 시간대가 많아 멀티뷰 묶음에서 뺀다. */
 export const MV_BLOCK_RE = /(?:^|[^A-Za-z])VCR(?![A-Za-z])|VALORANT|ヴァロラント|ヴァロ|발로란트|Among\s*Us|AmongUs|アモアス|어몽어스/i;
 
+/* ── 비-생방송·짧은 영상 거르기 (v2.3.16) ────────────────────────────────
+   MV·뮤비·歌ってみた·커버·프리미어·쇼츠·클립·보이스 홍보·단순 예고는 생방송 시점이
+   아니다. 10분 미만의 짧은 영상과 `ソロ`(단독) 표기 방송도 합방 시점으로 보지 않는다. */
+export const MV_NONLIVE_RE = new RegExp([
+  '(?:^|[^A-Za-z])MV(?:[^A-Za-z]|$)',
+  'ミュージックビデオ', 'Music\\s*Video', '뮤직비디오', '뮤비',
+  '歌ってみた', '歌って見た', 'カバー', '(?:^|[^A-Za-z])cover(?:[^A-Za-z]|$)', '커버',
+  '踊ってみた', '弾いてみた', '演奏切り抜き', '切り抜き', 'きりぬき', '클립',
+  '(?:^|[^A-Za-z])shorts?(?:[^A-Za-z]|$)', 'ショート', '쇼츠',
+  '質問箱', 'ティザー', 'teaser', '티저', '予告', '예고', '告知PV', '告知動画', 'グッズ', '굿즈',
+  'ボイス', '보이스', '試聴', 'ダイジェスト', 'ハイライト', 'トレーラー', 'trailer',
+  'プレミア', '프리미어', 'premier', '(?:^|[^A-Za-z])PV(?:[^A-Za-z]|$)',
+].join('|'), 'i');
+
+export const MV_SOLO_RE = /ソロ(?!モン)|솔로/;
+
+export const MV_MIN_DURATION_SEC = 600; /* 10분 미만 영상은 멀티뷰 시점이 아니다 */
+
+/* 이벤트·기획 시리즈 — 같은 해시태그·기획명이면 같은 기획의 다중 시점으로 본다. */
+const EVENT_SERIES_RE = /杯|祭|リーグ|フェスタ|フェス|gta|合宿|大会|カスタム|スクリム|nnop|amonguys|クアドラ/i;
+
+/* 제목에 드러난 합방·공동 진행 표기. */
+const MV_TITLE_COLLAB_RE = /コラボ|합방|콜라보|合流|協力|共演|ゲスト|guests?\b|視点|視點|w\s*\/|with\b|一緒|いっしょ|みんなで|四人|二人|三人|4人|2人|3人|同期|チーム|팀|対決|대결|同時視聴|동시시청|凸待ち|逆凸|顔合わせ/i;
+
+/* 어느 방송에나 붙는 흔한 해시태그 — 공유 해시태그 판정에서 뺀다. */
+const JUNK_HASHTAGS = new Set([
+  'にじさんじ', '니지산지', 'nijisanji', 'にじさんじライバー', 'ライバー', '버튜버', 'vtuber', 'vtube',
+  'shorts', 'short', 'ショート', '切り抜き', 'おすすめ', '공식', '公式', 'official', '라이브', 'live',
+].map(normTagKey));
+
 /* FAC2RS(팍투르즈) — 같은 날 ±3시간 이내 또는 같은 시리즈면 시작 시각이 달라도 묶는다. */
 export const FACS_CHS = new Set(['taiga', 'tsukaharadaichi_y4t4', 'rayon_y4t4', 'ryuichiro', 'facs']);
 
@@ -65,7 +97,7 @@ const JUNK_SERIES = new Set([
 
 /* 유닛 별칭 보충 — 제목에 유닛 이름이 있으면 실제 참여 인원수 판정에 쓴다. */
 const UNIT_EXTRA_ALIASES = {
-  voltaction: ['ヴォルタ', 'ボルタ', 'ヴォルタクション', 'ボルタクション'],
+  voltaction: ['ヴォルタ', 'ボルタ', 'ヴォルタクション', 'ボルタクション', 'VOLTA'],
   vdlz: ['VΔLZ', 'VDLZ', 'ぶいでるた'],
   splare: ['すぷれあ', 'スプレア', 'スプレア'],
   oriens: ['Oriens', 'オリエンス'],
@@ -135,29 +167,68 @@ export function actualStartOf(it){
   return { sec, exact: false };
 }
 
-/** 멀티뷰 후보로 볼 수 있는 영상인가. */
-export function multiviewEligible(it){
+/** 길이 문자열(`1:23:45`·`45:00`) → 초. 없거나 이상하면 null. */
+export function durationSecondsOf(it){
+  const raw = String((it && it.duration) || '').trim();
+  const m = /^(\d{1,3}):(\d{2})(?::(\d{2}))?$/.exec(raw);
+  if (!m) return null;
+  if (m[3] != null) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+function durationMinutes(it){
+  const sec = durationSecondsOf(it);
+  return sec == null ? null : sec / 60;
+}
+
+function endMinutesOf(it){
+  const m = timeMinutes(it), d = durationMinutes(it);
+  return (m == null || d == null) ? null : m + d;
+}
+
+const ELIG_CACHE = new WeakMap();
+const SERIES_CACHE = new WeakMap();
+
+function eligibleCompute(it){
   if (!it || it.isCustom || it.isSchedule) return false;
   /* ch='collab' / src='manual' 은 외부 채널에 내 라이버가 출연한 구간 클립·게스트 기록이라
      그 자체가 한 시점의 생방송이 아니다 — 멀티뷰 셀로 쓰지 않는다. */
   if (it.ch === 'collab' || it.src === 'manual') return false;
   const id = String(it.id || '');
   if (!YT_ID_RE.test(id)) return false;
-  if (it.isShort || it.ytType === 'short' || it.ytType === 'clip') return false;
+  /* 생방송이 아닌 업로드 영상(ytType 'video')·쇼츠·클립 제외 */
+  if (it.isShort || it.ytType === 'short' || it.ytType === 'clip' || it.ytType === 'video') return false;
   if (!it.date || !it.time) return false;
   if (String(it.date) > TODAY) return false;
+  /* 10분 미만 짧은 영상·길이 미상 영상 제외 */
+  const dur = durationSecondsOf(it);
+  if (dur == null || dur < MV_MIN_DURATION_SEC) return false;
   const text = `${it.title || ''} ${it.koTitle || ''}`;
   if (MV_BLOCK_RE.test(text)) return false;
+  if (MV_NONLIVE_RE.test(text)) return false;
+  if (MV_SOLO_RE.test(text.replace(/\s+/g, ''))) return false;
   let series = '';
   try { series = extractSeriesKey(it) || ''; } catch (e) { series = ''; }
   if (MV_BLOCK_RE.test(series)) return false;
   return true;
 }
 
+/** 멀티뷰 후보로 볼 수 있는 영상인가 (생방송·10분 이상·비-MV/커버/클립/솔로). */
+export function multiviewEligible(it){
+  if (!it || typeof it !== 'object') return false;
+  if (ELIG_CACHE.has(it)) return ELIG_CACHE.get(it);
+  const ok = eligibleCompute(it);
+  ELIG_CACHE.set(it, ok);
+  return ok;
+}
+
 function seriesKeyOf(it){
+  if (it && typeof it === 'object' && SERIES_CACHE.has(it)) return SERIES_CACHE.get(it);
   let s = '';
   try { s = extractSeriesKey(it) || ''; } catch (e) { s = ''; }
-  return normTagKey(s);
+  const k = normTagKey(s);
+  if (it && typeof it === 'object') SERIES_CACHE.set(it, k);
+  return k;
 }
 
 function sameSeries(a, b){
@@ -185,14 +256,19 @@ function namesOfChannel(ch){
     ja.split(/[・\s]+/).forEach(add);
     const m = ja.match(/^([\u4e00-\u9fff]{2,})([\u3040-\u30ff]{2,})$/);
     if (m) { add(m[1]); add(m[2]); }
+    /* 한자만 4글자 이상인 이름(風楽奏斗·甲斐田晴) — 성/이름으로 부르는 제목(奏斗·風楽)을 잡는다. */
+    if (/^[\u4e00-\u9fff]{4,}$/.test(ja)) { add(ja.slice(0, 2)); add(ja.slice(-2)); }
   }
   return Array.from(out);
 }
 
 function mentionsChannel(title, ch){
-  const t = String(title || '');
+  const t = String(title || '').toLowerCase();
   if (!t) return false;
-  return namesOfChannel(ch).some(n => t.includes(n));
+  return namesOfChannel(ch).some(n => {
+    const s = String(n).toLowerCase();
+    return s.length >= 2 && t.includes(s);
+  });
 }
 
 function liverUnitsOfChannel(ch){
@@ -207,21 +283,120 @@ function sameUnit(a, b){
   return ua.length > 0 && ua.some(x => ub.includes(x));
 }
 
-/** 같은 시간대 다른 채널의 동시 합방인가 (손님 연결·교차 언급·같은 유닛+시리즈). */
+/* 제목 해시태그(정규화 키) — 흔한 태그·잡동산이 태그는 뺀다. */
+function hashtagsOf(it){
+  const out = new Set();
+  const text = `${(it && it.title) || ''} ${(it && it.koTitle) || ''}`;
+  const re = /[#＃]([^\s#＃【】\[\]()（）{}「」『』,、。.!?！？]+)/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const key = normTagKey(m[1]);
+    if (key.length < 2 || JUNK_SERIES.has(key) || JUNK_HASHTAGS.has(key)) continue;
+    out.add(key);
+  }
+  return out;
+}
+
+const HASH_CACHE = new WeakMap();
+function hashtagsCached(it){
+  if (!it || typeof it !== 'object') return new Set();
+  if (HASH_CACHE.has(it)) return HASH_CACHE.get(it);
+  const set = hashtagsOf(it);
+  HASH_CACHE.set(it, set);
+  return set;
+}
+
+function sharesHashtag(a, b){
+  const ha = hashtagsCached(a);
+  if (!ha.size) return false;
+  for (const h of hashtagsCached(b)) if (ha.has(h)) return true;
+  return false;
+}
+
+/* 이벤트·기획 시리즈인가 (杯·祭り·GTA·リーグ·フェスタ 등). */
+function isEventSeries(a){
+  const k = seriesKeyOf(a);
+  return !!k && !JUNK_SERIES.has(k) && EVENT_SERIES_RE.test(k);
+}
+
+/* 같은 유닛 멤버 두 명이 제목에 그 유닛 이름을 올렸는가 (예: ヴォルタ·VOLTACTION). */
+function sameUnitMention(a, b){
+  if (!sameUnit(a.ch, b.ch)) return false;
+  const ua = liverUnitsOfChannel(a.ch), ub = liverUnitsOfChannel(b.ch);
+  const shared = ua.filter(u => ub.includes(u));
+  if (!shared.length) return false;
+  const hits = new Set();
+  [a, b].forEach(it => {
+    unitsMentionedIn(coreTitleOf(it)).forEach(u => { if (u && u.key) hits.add(u.key); });
+  });
+  return shared.some(u => hits.has(u));
+}
+
+/* 같은 세션 — 시작 15분 이내이면서 끝난 시각도 20분 이내로 거의 같다. */
+function sameSession(a, b){
+  const ma = timeMinutes(a), mb = timeMinutes(b);
+  if (ma == null || mb == null) return false;
+  if (Math.abs(ma - mb) > 15) return false;
+  const ea = endMinutesOf(a), eb = endMinutesOf(b);
+  if (ea == null || eb == null) return false;
+  return Math.abs(ea - eb) <= 20;
+}
+
+/* 제목 끝 채널 크레딧(【…/にじさんじ】·【…/すぷれあ】)을 뗀 본문 — 크레딧의 유닛 이름이
+   합방 언급으로 잘못 잡히지 않게 한다. */
+const CORE_TITLE_CACHE = new WeakMap();
+function coreTitleOf(it){
+  if (!it || typeof it !== 'object') return String((it && it.title) || '');
+  if (CORE_TITLE_CACHE.has(it)) return CORE_TITLE_CACHE.get(it);
+  let t = String(it.title || '');
+  try { t = stripCardCreditTitle(t) || t; } catch (e) {}
+  CORE_TITLE_CACHE.set(it, t);
+  return t;
+}
+
+function collabMarker(a, b){
+  return MV_TITLE_COLLAB_RE.test(`${coreTitleOf(a)} ${coreTitleOf(b)}`);
+}
+
+/**
+ * 두 방송이 같은 방송의 다른 시점인지 — 같은 게임/기획/해시태그/합방 표기가
+ * 확인될 때만 잇는다. 시간만 가깝다는 이유로는 절대 잇지 않는다.
+ */
 function collabEdge(a, b){
   const ma = timeMinutes(a), mb = timeMinutes(b);
   if (ma == null || mb == null) return false;
   const dt = Math.abs(ma - mb);
+  if (dt > 180) return false;
   const ga = new Set(Array.isArray(a.guests) ? a.guests : []);
   const gb = new Set(Array.isArray(b.guests) ? b.guests : []);
-  if (ga.has(b.ch) || gb.has(a.ch)) return dt <= 180;
+  const directGuest = ga.has(b.ch) || gb.has(a.ch);
+  let sharedGuest = false;
   for (const g of ga) {
-    if (g && g !== a.ch && g !== b.ch && gb.has(g)) return dt <= 180;
+    if (g && g !== a.ch && g !== b.ch && gb.has(g)) { sharedGuest = true; break; }
   }
-  if (dt <= 60 && sameSeries(a, b)) {
-    if (mentionsChannel(a.title, b.ch) || mentionsChannel(b.title, a.ch)) return true;
-    if (sameUnit(a.ch, b.ch)) return true;
+  const sameS = sameSeries(a, b);
+  /* 채널 이름 언급은 크레딧(【… / にじさんじ】)에 함께 적힌 합방 참여자도 근거로 본다 — 원제목 전체 사용 */
+  const cross = mentionsChannel(String(a.title || ''), b.ch) || mentionsChannel(String(b.title || ''), a.ch);
+  const unitM = sameUnitMention(a, b);
+  const hashes = sharesHashtag(a, b);
+  const simul = sameSession(a, b);
+
+  if (sameS) {
+    /* 확실한 근거 — 교차 언급·유닛 언급·공통 게스트(같은 합방 참여) */
+    if (cross || unitM || sharedGuest || directGuest) return true;
+    /* 아래는 시간까지 같은 세션이어야 인정한다 — 단순히 같은 게임·같은 시각만으로는 묶지 않는다 */
+    if (!simul) return false;
+    /* 같은 해시태그 = 같은 기획 */
+    if (hashes) return true;
+    /* 같은 이벤트·기획 시리즈(にじGTA·에페さい·イカ祭り 등) */
+    if (isEventSeries(a)) return true;
+    /* 같은 게임·같은 유닛·같은 세션 + 제목의 합방 표기(協力·四人·w/ 등) */
+    if (sameUnit(a.ch, b.ch) && collabMarker(a, b)) return true;
+    return false;
   }
+  /* 시리즈가 달라도 명시적 근거 + 같은 세션이면 같은 방송 */
+  if (!simul) return false;
+  if (cross || sharedGuest || hashes) return true;
   return false;
 }
 
@@ -233,10 +408,16 @@ function facsEdge(a, b){
   const ma = timeMinutes(a), mb = timeMinutes(b);
   if (ma == null || mb == null) return false;
   if (Math.abs(ma - mb) > 180) return false;
+  /* 엇박자 FAC2RS 합방도 같은 세션(시작 15분·종료 20분 이내)일 때만 — 시간만 겹친
+     각자 다른 방송(솔로 게임·다른 기획)은 잇지 않는다. */
+  if (!sameSession(a, b)) return false;
   const ga = new Set(Array.isArray(a.guests) ? a.guests : []);
   const gb = new Set(Array.isArray(b.guests) ? b.guests : []);
   if (ga.has(b.ch) || gb.has(a.ch)) return true;
-  if (mentionsChannel(a.title, b.ch) || mentionsChannel(b.title, a.ch)) return true;
+  for (const g of ga) {
+    if (g && g !== a.ch && g !== b.ch && gb.has(g)) return true;
+  }
+  if (mentionsChannel(String(a.title || ''), b.ch) || mentionsChannel(String(b.title || ''), a.ch)) return true;
   return sameSeries(a, b);
 }
 
@@ -396,6 +577,70 @@ export function multiviewMembers(group){
   (group && group.cells || []).forEach(c => { if (c && c.ch) seen.add(c.ch); });
   return Array.from(seen);
 }
+
+
+/* ── 전체 채널·게스트 색인 풀 (멀티뷰 모아보기 전용) ─────────────────────
+   프리셋 채널만 보면 4인 합방의 다른 시점이 빠진다. 아카이브가 가진 모든
+   채널 문서(data/channels/*)와 게스트 색인(data/guests/*)을 한 풀로 모아
+   그룹핑하고, 목록 노출은 호출 쪽에서 현재 프리셋 멤버가 있는 묶음만 거른다. */
+let CATALOG_POOL = null;
+let CATALOG_PROMISE = null;
+
+function mergeCatalogItem(map, it){
+  if (!it || !it.id) return;
+  const prev = map.get(it.id);
+  if (!prev) { map.set(it.id, it); return; }
+  const next = Object.assign({}, prev);
+  Object.keys(it).forEach(k => {
+    const v = it[k];
+    if (v === undefined || v === null || v === '') return;
+    if (Array.isArray(v)) {
+      const cur = Array.isArray(next[k]) ? next[k] : [];
+      next[k] = cur.concat(v.filter(x => cur.indexOf(x) < 0));
+      return;
+    }
+    if (k === 'ch' && next.isCustomCh) return;
+    next[k] = v;
+  });
+  map.set(it.id, next);
+}
+
+export function multiviewCatalogReady(){ return !!CATALOG_POOL; }
+
+export function resetMultiviewCatalog(){ CATALOG_POOL = null; CATALOG_PROMISE = null; }
+
+export async function loadMultiviewCatalog(){
+  if (CATALOG_POOL) return Array.from(CATALOG_POOL.values());
+  if (CATALOG_PROMISE) return CATALOG_PROMISE;
+  CATALOG_PROMISE = (async () => {
+    const map = new Map();
+    const put = it => mergeCatalogItem(map, it);
+    /* 앱에 이미 올라온 프리셋 채널·게스트 항목 */
+    S.items.forEach(it => { if (it && !it.isCustom && !it.isSchedule && !it.isCustomCh) put(it); });
+    const man = S.manifest || {};
+    let chIds = Object.keys(man.channels || {});
+    if (!chIds.length) {
+      try {
+        const doc = await fetchJSON('data/channels.json');
+        chIds = (doc.channels || []).map(c => c && c.id).filter(Boolean);
+      } catch (e) { chIds = []; }
+    }
+    const guestIds = Object.keys(man.guests || {});
+    const loadedCh = S.loadedCh instanceof Set ? S.loadedCh : null;
+    const loadedGuest = S.loadedGuest instanceof Set ? S.loadedGuest : null;
+    const jobs = [];
+    chIds.forEach(id => { if (!loadedCh || !loadedCh.has(id)) jobs.push(`data/channels/${encodeURIComponent(id)}.json`); });
+    guestIds.forEach(id => { if (!loadedGuest || !loadedGuest.has(id)) jobs.push(`data/guests/${encodeURIComponent(id)}.json`); });
+    await Promise.all(jobs.map(url => fetchJSON(url)
+      .then(doc => { (doc.items || []).forEach(put); })
+      .catch(() => {})));
+    CATALOG_POOL = map;
+    CATALOG_PROMISE = null;
+    return Array.from(map.values());
+  })().catch(err => { CATALOG_PROMISE = null; console.warn('multiview catalog load fail', err); return Array.from(mapFallback()); });
+  return CATALOG_PROMISE;
+}
+function mapFallback(){ return CATALOG_POOL ? CATALOG_POOL.values() : []; }
 
 /* ── Holodex encodeLayout ─────────────────────────────────────────────── */
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.';

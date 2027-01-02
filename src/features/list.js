@@ -19,7 +19,7 @@ import { hashtagQuery } from '../services/search.js';
 import { pickTagFilter } from './filters.js';
 import { isTweetImg, tweetFirstLine } from '../services/x-post.js';
 import { requestRender } from '../core/bus.js';
-import { FAC2RS_CH_ID, FAC2RS_MEMBERS, fac2rsBadgeHtml, fac2rsFilterHtml, fac2rsMembersIn, fac2rsMembersOfItem } from '../core/fac2rs.js';
+import { FAC2RS_CH_ID, FAC2RS_MEMBERS, fac2rsBadgeHtml, fac2rsFilterHtml, fac2rsMembersIn, fac2rsMembersOfItem, fac2rsSoloMember } from '../core/fac2rs.js';
 import { isFac2rsChannel, stripCardCreditTitle, stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { getFac2rsPick, setFac2rsPick } from './scrap.js';
 
@@ -39,6 +39,7 @@ export function epCardHtml(it, opt){
     const o = opt || {};
     const rawTitle = itemTitle(it);
     const facMems = fac2rsMembersOfItem(it, rawTitle);
+    const facSolo = fac2rsSoloMember(it, rawTitle);
     /* 카드 표시에서만 — 앞 라이버 접두사와 끝 본인 크레딧 괄호를 뗀다(원본 데이터는 그대로). */
     const title = stripCardCreditTitle(stripScrapTitlePrefix(rawTitle, it));
     const watched = isWatched(it.id);
@@ -66,8 +67,8 @@ export function epCardHtml(it, opt){
       (dStr ? `<span class="dur">${esc(dStr)}</span>` : '') +
       `</div>` +
       `<div class="ep-meta">` +
-      `<div class="ep-top"><span class="ep-ch">${esc(chLabel(it))}</span>` +
-      fac2rsBadgeHtml(facMems) +
+      `<div class="ep-top">` +
+      (facSolo ? fac2rsBadgeHtml([facSolo]) : `<span class="ep-ch">${esc(chLabel(it))}</span>` + fac2rsBadgeHtml(facMems)) +
       `<span>${esc(dateTxt)}${tStr ? ' ' + esc(tStr) : ''}</span>` +
       tagHtml + catHtml +
       (todo ? `<span class="tag todo" title="보관함">${BM_SVG}</span>` : '') +

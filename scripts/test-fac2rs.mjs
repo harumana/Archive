@@ -3,7 +3,8 @@
  *
  * Run: npm test  (node scripts/test-fac2rs.mjs)
  */
-import { FAC2RS_CH_ID, FAC2RS_MEMBERS, fac2rsBadgeHtml, fac2rsFilterHtml, fac2rsMembersIn, fac2rsMembersOfItem, isFac2rsItem, stripFac2rsPrefix } from '../src/core/fac2rs.js';
+import fs from 'node:fs';
+import { FAC2RS_CH_ID, FAC2RS_MEMBERS, fac2rsBadgeHtml, fac2rsFilterHtml, fac2rsMembersIn, fac2rsMembersOfItem, fac2rsSoloMember, isFac2rsItem, stripFac2rsPrefix } from '../src/core/fac2rs.js';
 
 let pass = 0;
 const fail = [];
@@ -40,6 +41,13 @@ ok(keys(fac2rsMembersOfItem({ ch: 'facs', title: '【雑談】リュール視点
 ok(keys(fac2rsMembersOfItem({ ch: 'facs', title: '주간 방송', summary: '뤼에르가 말했어요' }, '주간 방송')) === 'lueur', '요약(메모)에서도 찾음');
 ok(keys(fac2rsMembersOfItem({ ch: 'facs', title: 'x' }, '[로봇스트] 클립')) === 'robuste', '표시 제목 기준');
 
+/* ── 단일 멤버만 확인되는 FAC2RS 항목 — FAC2RS 대신 그 멤버 뱃지 ── */
+ok(fac2rsSoloMember({ ch: 'facs', title: '마작배 (H조)', summary: 'ロビュスト・ファクトゥール 참가' })?.key === 'robuste', '로뷔스트 단독 → 로뷔스트(파랑)');
+ok(fac2rsSoloMember({ ch: 'facs', title: '마작배 (G조)', summary: 'リュール・ファクトゥール 참가' })?.key === 'lueur', '뤼에르 단독 → 뤼에르(핑크)');
+ok(fac2rsSoloMember({ ch: 'facs', title: '신인 인랑', summary: '뤼에르·로뷔스트 둘 다 참가' }) === null, '둘 다면 FAC2RS 유지(null)');
+ok(fac2rsSoloMember({ ch: 'facs', title: '마작 연습' }) === null, '멤버 미상이면 FAC2RS 유지(null)');
+ok(fac2rsSoloMember({ ch: 'mana', title: '뤼에르' }) === null, 'FAC2RS 항목 아니면 null');
+
 /* ── [머리말] 정리 ─────────────────────────────────────── */
 ok(stripFac2rsPrefix('[뤼에르] 아침 방송') === '아침 방송', '[뤼에르] 머리말 제거');
 ok(stripFac2rsPrefix('[로봇스트] 메모') === '메모', '[로봇스트] 머리말 제거');
@@ -57,6 +65,23 @@ const bar = fac2rsFilterHtml('lueur');
 ok(bar.includes('전체') && bar.includes('뤼에르') && bar.includes('로뷔스트') && bar.includes('data-fac2rs=""') && bar.includes('data-fac2rs="lueur"') && bar.includes('data-fac2rs="robuste"'), '필터 칩 3개');
 ok(bar.includes('class="fac-chip on" data-fac2rs="lueur"'), '선택된 칩 on');
 ok(fac2rsFilterHtml('').includes('class="fac-chip on" data-fac2rs=""'), '전체 기본 선택');
+
+/* ── data/schedules.json — 마작배 2027 일정 분리·FAC2RS 멤버 표시 ── */
+const scheds = JSON.parse(fs.readFileSync(new URL('../data/schedules.json', import.meta.url), 'utf8'));
+const sById = id => scheds.find(s => s && s.id === id);
+const mah = scheds.filter(s => /_mahjong$/.test(s.id || ''));
+ok(mah.length >= 16, '마작배 일정 여러 개', mah.length);
+ok(mah.every(s => Array.isArray(s.targets) && s.targets.length === 1 && s.targets[0] === s.ch), '마작배 일정 전부 targets 1명 별도');
+ok(mah.filter(s => s.date === '2027-01-09').every(s => s.time === '13:00'), '마작배 DAY1 전부 1/9 13:00');
+ok(mah.filter(s => s.date === '2027-01-10').every(s => s.time === '13:00'), '마작배 DAY2 전부 1/10 13:00');
+for (const id of ['sched_20270109_1300_haru_mahjong', 'sched_20270109_1300_facs_lueur_mahjong', 'sched_20270109_1300_kanato_mahjong', 'sched_20270110_1300_mana_mahjong', 'sched_20270110_1300_isumi_mahjong', 'sched_20270110_1300_yuno_mahjong']) {
+  ok(!!sById(id), '일정 존재 ' + id);
+}
+ok(fac2rsSoloMember(sById('sched_20270109_1300_facs_mahjong'))?.key === 'robuste', '01/09 H조 팍투르즈 = 로뷔스트(파랑) 단독');
+ok(fac2rsSoloMember(sById('sched_20270109_1300_facs_lueur_mahjong'))?.key === 'lueur', '01/09 G조 팍투르즈 = 뤼에르(핑크) 단독');
+ok(fac2rsSoloMember(sById('sched_20270106_2100_facs_jinjin_werewolf')) === null, '01/06 인랑 팍투르즈 = 둘 다 → FAC2RS');
+ok(fac2rsMembersOfItem(sById('sched_20270106_2100_facs_jinjin_werewolf')).map(m => m.key).sort().join(',') === 'lueur,robuste', '01/06 인랑 뤼에르·로뷔스트 둘 다 뱃지');
+ok(sById('sched_20270109_1300_facs_mahjong')?.ch === 'facs' && sById('sched_20270109_1300_taiga_mahjong')?.ch === 'taiga', '01/09 H조 타이가·팍투르즈 각자 채널');
 
 if (fail.length) {
   console.error(`✗ fac2rs: ${fail.length} failed, ${pass} passed`);

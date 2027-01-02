@@ -35,6 +35,14 @@ export function fac2rsMembersOfItem(it, titleText){
   return fac2rsMembersIn(shown, it.title, it.summary);
 }
 
+/** FAC2RS 항목 중 멤버가 정확히 한 명만 확인되면 그 멤버 — 채널 이름(FAC2RS) 대신
+    그 멤버의 공식 색 뱃지(핑크 뤼에르 · 파랑 로뷔스트)로 표시한다. 둘 다이거나 모르면 null. */
+export function fac2rsSoloMember(it, titleText){
+  if (!isFac2rsItem(it)) return null;
+  const mems = fac2rsMembersOfItem(it, titleText);
+  return mems.length === 1 ? mems[0] : null;
+}
+
 const PREFIX_RE = /^\s*[\[［(（【]\s*(?:뤼에르|로봇스트|로뷔스트|リュール|ロビュスト|Lueur|Robuste)\s*[\]］)）】]\s*/i;
 
 /** 제목 앞 [뤼에르] / [로봇스트] 머리말 — 뱃지와 겹치지 않게 화면 표시에서만 뗀다(원본은 그대로). */

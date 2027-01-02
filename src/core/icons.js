@@ -52,6 +52,9 @@ export const EXT_SVG = SV('<path d="M14.2 3.8h6v6"/><path d="M20.2 3.8 11 13"/><
 
 export const STAR_SVG = SV('<path d="M12 3.6l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.9-5.4 2.9 1-6-4.3-4.2 6-.9z"/>', 'ui-ic st-svg');
 
+/* 보관함 정렬 방향 토글 — 위아래 화살표(단색 선). */
+export const SORT_SVG = SV('<path d="M8 4.6v14.8"/><path d="M4.9 7.7 8 4.6l3.1 3.1"/><path d="M16 19.4V4.6"/><path d="M12.9 16.3 16 19.4l3.1-3.1"/>');
+
 /* 보관함 멘겐 백업 — 자물쇠 · 다시 보기(단색 선) */
 export const LOCK_SVG = SV('<rect x="4.8" y="10.6" width="14.4" height="9.6" rx="2.4"/><path d="M8.2 10.6V7.9a3.8 3.8 0 0 1 7.6 0v2.7"/>');
 export const REPLAY_SVG = SV('<circle cx="12" cy="12" r="8.4"/><path d="M10.2 8.9 15 12l-4.8 3.1z"/>');

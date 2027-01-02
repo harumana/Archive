@@ -19,10 +19,17 @@ import { findItemById } from './library.js';
 export const PL_KEY = 'bg_playlists';
 export const DEFAULT_LISTS = [
   {id: 'later', name: '볼 예정'},
-  {id: 'star', name: '즐겨찾기'}
+  {id: 'star', name: '즐겨찾기'},
+  /* 보관함 기본 폴더(링크 전용) — 클립 레코드의 playlists 배열에만 담긴다. */
+  {id: 'mengen-backup', name: '멘겐 백업'},
+  {id: 'multiview', name: '멀티뷰 모아보기'}
 ];
 
 export function isDefaultList(id){ return id === 'later' || id === 'star'; }
+
+/* 링크만 담는 기본 폴더(멘겐 백업 · 멀티뷰 모아보기) — 방송(todo_/star_) 키 없이
+   클립 레코드의 playlists 에만 실린다(드라이브 백업 bg_clips 그대로 호환). */
+export function isClipList(id){ return id === 'mengen-backup' || id === 'multiview'; }
 
 export function customLists(){
     return Array.isArray(S.playlists) ? S.playlists : [];
@@ -33,7 +40,7 @@ export function customList(id){
   }
 
 export function playlistExists(id){
-    return isDefaultList(id) || !!customList(id);
+    return isDefaultList(id) || isClipList(id) || !!customList(id);
   }
 
 export function playlistName(id){
@@ -49,7 +56,7 @@ export function loadPlaylists(){
     const lists = [];
     if (o && Array.isArray(o.lists)) {
       o.lists.forEach(l => {
-        if (!l || !l.id || isDefaultList(l.id) || typeof l.name !== 'string' || !l.name.trim()) return;
+        if (!l || !l.id || isDefaultList(l.id) || isClipList(l.id) || typeof l.name !== 'string' || !l.name.trim()) return;
         const items = Array.isArray(l.items)
           ? l.items.filter(x => x && typeof x.k === 'string' && /^[vc]:/.test(x.k))
               .map(x => ({k: x.k, at: typeof x.at === 'string' ? x.at : ''}))
@@ -117,6 +124,7 @@ export function clipHasList(c, listId){
   }
 
 export function listVideoKeys(listId){
+    if (isClipList(listId)) return [];
     if (isDefaultList(listId)) {
       const prefix = listId === 'later' ? 'todo_' : 'star_';
       const out = [];
@@ -143,6 +151,7 @@ export function isInList(listId, key){
     }
     if (key.indexOf('v:') === 0) {
       const id = key.slice(2);
+      if (isClipList(listId)) return false;
       if (isDefaultList(listId)) {
         const prefix = listId === 'later' ? 'todo_' : 'star_';
         return store.getItem(prefix + id) === '1';
@@ -168,6 +177,7 @@ export function addToList(listId, key){
       return true;
     }
     if (key.indexOf('v:') !== 0) return false;
+    if (isClipList(listId)) return false;
     const id = key.slice(2);
     if (isDefaultList(listId)) {
       const k = (listId === 'later' ? 'todo_' : 'star_') + id;
@@ -196,6 +206,7 @@ export function removeFromList(listId, key){
       return true;
     }
     if (key.indexOf('v:') !== 0) return false;
+    if (isClipList(listId)) return false;
     const id = key.slice(2);
     if (isDefaultList(listId)) {
       const k = (listId === 'later' ? 'todo_' : 'star_') + id;

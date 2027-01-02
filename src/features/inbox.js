@@ -9,9 +9,10 @@
 import { $, sheetBack, sheetBody, sheetEl } from '../core/dom.js';
 import {
   ARROW_L_SVG, BM_SVG, CHECK_CIRCLE_SVG, CHEV_R_SVG, CLIPBOARD_SVG, DOTS_SVG, EXT_SVG,
-  LINK_FAV_FALLBACK, LINK_SVG, LOCK_SVG, MV_SVG, PLACEHOLDER, PLUS_SVG, REPLAY_SVG, STAR_SVG, X_SVG
+  CK_SVG, LINK_FAV_FALLBACK, LINK_SVG, LOCK_SVG, MV_SVG, PLACEHOLDER, PLUS_SVG, REPLAY_SVG, SORT_SVG, STAR_SVG, X_SVG
 } from '../core/icons.js';
 import { S } from '../core/store.js';
+import { store } from '../core/storage.js';
 import { TAB_NAMES } from '../core/constants.js';
 import { toast } from '../core/ui.js';
 import { esc } from '../core/utils/format.js';
@@ -22,13 +23,13 @@ import { closeSheet } from './sheet.js';
 import { allChannelIds, catalogChannelById, ensureAll } from '../services/channels.js';
 import { chLabel, chObj, isSubChannel, memberShortName } from '../services/channel-model.js';
 import { clipById, loadClips, saveClips, toggleClipWatched } from '../services/clips.js';
-import { allItems, findItemById, isWatched, thumbSrc, toggleWatched } from '../services/library.js';
+import { allItems, findItemById, isStar, isTodo, isWatched, thumbSrc, toggleStar, toggleTodo, toggleWatched } from '../services/library.js';
 import { backupMemberCounts, loadMengenBackup, mengenBackupItems, mengenBackupReady } from '../services/mengen-backup.js';
-import { holodexMultiviewUrl, multiviewGroups, multiviewMembers } from '../services/multiview.js';
+import { holodexMultiviewUrl, loadMultiviewCatalog, multiviewGroups, multiviewMembers } from '../services/multiview.js';
 import { stripCardCreditTitle, stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { itemTitle } from '../services/summaries.js';
 import {
-  addToList, createPlaylist, customList, customLists, deletePlaylist, inboxTotalCount, isDefaultList,
+  addToList, createPlaylist, customList, customLists, deletePlaylist, inboxTotalCount, isClipList, isDefaultList,
   loadPlaylists, missingVideoCount, playlistCounts, playlistEntries, playlistExists, playlistName,
   removeFromList, renamePlaylist
 } from '../services/playlists.js';
@@ -185,6 +186,15 @@ export function isBuiltinFolder(id){
     return id === FOLDER_MENGEN || id === FOLDER_MULTIVIEW;
   }
 
+/* 기본 폴더에 직접 담은 링크(클립 레코드 playlists 에 폴더 id 포함) — 최신 담은 순. */
+function folderAddedLinks(folderId){
+    return playlistEntries(folderId).filter(e => e.type === 'link');
+  }
+
+function addedLinksCount(folderId){
+    return (S.clipItems || []).filter(c => c && Array.isArray(c.playlists) && c.playlists.includes(folderId)).length;
+  }
+
 function channelOf(id){
     return S.chMap[id] || catalogChannelById(id) || {id, name: id, color: '#8b93a3'};
   }
@@ -230,19 +240,38 @@ function backupDisplayItems(){
         duration: (it && it.duration) || row.duration || '',
         title: title || rawTitle,
         thumb: it ? thumbSrc(it) : `https://i.ytimg.com/vi/${encodeURIComponent(row.id)}/mqdefault.jpg`,
-        url: row.url
+        url: row.url,
+        date: (it && it.date) || row.date || '',
+        time: (it && it.time) || row.time || '',
+        updatedAt: row.updatedAt || ''
       };
     });
   }
 
 let mvMemo = {key: '', groups: []};
+let mvPool = null;      /* 전체 채널·게스트 색인 항목 — 한 번 불러오면 세션 동안 유지 */
+let mvPoolLoading = false;
 
+/* 멀티뷰 묶기 풀은 현재 프리셋이 아니라 아카이브의 전체 채널+게스트 색인에서 모은다.
+   표시는 현재 프리셋(S.chMap) 멤버가 1명 이상 포함된 묶음만. */
 function inboxMultiviewGroups(){
-    /* 현재 프리셋 채널 기준 — 다른 프리셋·외부 채널이 호스트인 게스트 색인 항목은 뺀다. */
-    const all = allItems().filter(it => it && S.chMap && S.chMap[it.ch]);
-    const key = `${all.length}|${S.loadedCh.size}|${S.loadedGuest.size}|${(S.schedules || []).length}`;
+    if (!mvPool) {
+      if (!mvPoolLoading) {
+        mvPoolLoading = true;
+        loadMultiviewCatalog().then(items => {
+          mvPool = items || [];
+          mvPoolLoading = false;
+          mvMemo = {key: '', groups: []};
+          if (S.tab === 'inbox' && (S.inboxList === FOLDER_MULTIVIEW || !S.inboxList)) renderInbox();
+        }).catch(() => { mvPoolLoading = false; });
+      }
+      return [];
+    }
+    const chKey = Object.keys(S.chMap || {}).sort().join(',');
+    const key = `${mvPool.length}|${chKey}|${(S.schedules || []).length}`;
     if (mvMemo.key === key) return mvMemo.groups;
-    const groups = multiviewGroups(all);
+    const mine = new Set(Object.keys(S.chMap || {}));
+    const groups = multiviewGroups(mvPool).filter(g => multiviewMembers(g).some(id => mine.has(id)));
     mvMemo = {key, groups};
     return groups;
   }
@@ -259,7 +288,11 @@ function mvGroupDisplay(g){
       title = stripCardCreditTitle(stripScrapTitlePrefix(raw, first)) || raw;
     }
     const when = first ? (whenText(first.date) + (first.time ? ' ' + String(first.time).slice(0, 5) : '')).trim() : '';
+    const key = 'mv_' + (g.cells || []).map(c => String(c && c.id || '')).sort().join('_');
     return {
+      g,
+      key,
+      count: (g.cells || []).length,
       url: holodexMultiviewUrl(g),
       cells: (g.cells || []).map(c => ({thumb: thumbSrc(c)})),
       members,
@@ -285,12 +318,107 @@ function folderCardHtml(id, badge, title, sub, entries){
     `</button>`;
   }
 
-function replayPillHtml(){
-    return `<span class="pl-replay">${REPLAY_SVG}재생</span>`;
+/* ── 보관함 폴더 정렬·멀티뷰 즐겨찾기 상태 ─────────────────────────────── */
+
+const MG_SORT_KEY = 'bg_mg_sort_key';   /* date | updatedAt */
+const MG_SORT_DIR = 'bg_mg_sort_dir';   /* desc | asc */
+const MV_SORT_DIR = 'bg_mv_sort_dir';   /* desc | asc */
+
+function mgSortKey(){
+    return store.getItem(MG_SORT_KEY) === 'updatedAt' ? 'updatedAt' : 'date';
+  }
+function mgSortDir(){ return store.getItem(MG_SORT_DIR) === 'asc' ? 'asc' : 'desc'; }
+function mvSortDir(){ return store.getItem(MV_SORT_DIR) === 'asc' ? 'asc' : 'desc'; }
+
+const DIR_LABEL = {desc: '최신순', asc: '오래된순'};
+
+/* 방향 토글 — 무테두리 슬림 pill + 단색 선 위아래 화살표 */
+function sortDirHtml(dir, id){
+    return `<button type="button" class="pl-sortpill" id="${id}" data-sortdir="${dir}" aria-label="정렬 방향 ${DIR_LABEL[dir]}" title="정렬 방향">` +
+      `<span>${DIR_LABEL[dir]}</span>${SORT_SVG}</button>`;
+  }
+
+/* 멘겐 백업 기준 토글 — 방송일 ↔ 백업일 */
+function mgSortSegHtml(){
+    const key = mgSortKey();
+    const b = (k, label) => `<button type="button" class="pl-segbtn${key === k ? ' on' : ''}" data-mgsort="${k}" aria-pressed="${key === k ? 'true' : 'false'}">${label}</button>`;
+    return `<span class="pl-sortseg" role="group" aria-label="정렬 기준">${b('date', '방송일')}${b('updatedAt', '백업일')}</span>`;
+  }
+
+function sortedMengenList(list){
+    const key = mgSortKey(), dir = mgSortDir();
+    const arr = list.slice();
+    arr.sort((a, b) => {
+      let r;
+      if (key === 'updatedAt') {
+        r = String(a.updatedAt || '0000').localeCompare(String(b.updatedAt || '0000'));
+        if (r === 0) r = (a.date || '').localeCompare(b.date || '') || (a.time || '').localeCompare(b.time || '');
+      } else {
+        r = (a.date || '').localeCompare(b.date || '') || (a.time || '').localeCompare(b.time || '');
+      }
+      if (r === 0) r = String(a.id).localeCompare(String(b.id));
+      return dir === 'asc' ? r : -r;
+    });
+    return arr;
+  }
+
+function sortedMultiviewGroups(groups){
+    const dir = mvSortDir();
+    const arr = groups.slice();
+    const key = g => {
+      const c = (g && g.cells && g.cells[0]) || null;
+      return c ? `${c.date || ''} ${c.time || ''}` : '';
+    };
+    arr.sort((a, b) => {
+      const r = key(a).localeCompare(key(b)) || String(a.cells[0] && a.cells[0].id || '').localeCompare(String(b.cells[0] && b.cells[0].id || ''));
+      return dir === 'asc' ? r : -r;
+    });
+    return arr;
+  }
+
+/* ── 멀티뷰 즐겨찾기 — 보관함 링크(클립) 레코드 + 즐겨찾기 목록 그대로 사용 ── */
+function mvFavoriteOn(m){
+    const c = clipById(m.key);
+    return !!(c && Array.isArray(c.playlists) && c.playlists.includes('star'));
+  }
+
+function mvFavoriteTitle(m){
+    const names = m.members.map(x => x.name).filter(Boolean).join(' · ');
+    const t = `멀티뷰 ${m.when} · ${names}${m.title ? ' — ' + m.title : ''}`;
+    return t.length > 180 ? t.slice(0, 179) + '…' : t;
+  }
+
+function toggleMvFavorite(m){
+    if (!m || !m.url) return;
+    const key = 'c:' + m.key;
+    if (mvFavoriteOn(m)) {
+      removeFromList('star', key);
+      toast('즐겨찾기에서 뺐어요');
+      renderInbox();
+      return;
+    }
+    if (!clipById(m.key)) {
+      const now = new Date().toISOString();
+      S.clipItems.push({
+        id: m.key, url: m.url, title: mvFavoriteTitle(m),
+        addedAt: now, updatedAt: now, watched: false, starred: true, playlists: ['star']
+      });
+      saveClips();
+    } else {
+      addToList('star', key);
+    }
+    toast('즐겨찾기에 담았어요');
+    renderInbox();
+  }
+
+function replayPillHtml(b){
+    return `<button type="button" class="pl-replay" data-mgreplay="${esc(b.id)}" aria-label="백업 재생" title="백업 재생">${REPLAY_SVG}재생</button>`;
   }
 
 function backupRowHtml(b){
     const done = isWatched(b.id);
+    const star = isStar(b.id);
+    const todo = isTodo(b.id);
     return `<div class="pl-item is-video${done ? ' done' : ''}" data-mgrow="1" data-vid="${esc(b.id)}">` +
       `<div class="pl-ithumb">` +
         `<img src="${esc(safeImgUrl(b.thumb))}" alt="" loading="lazy" decoding="async" data-fallback="${PLACEHOLDER}">` +
@@ -301,12 +429,14 @@ function backupRowHtml(b){
           `<span class="pl-kind">멘겐</span>` +
           `<span class="pl-ich"><i class="cdot" style="background:${esc(b.color)}"></i>${esc(b.chName)}</span>` +
           (b.when ? `<span class="pl-idt tabular">${esc(b.when)}</span>` : '') +
-          replayPillHtml() +
+          replayPillHtml(b) +
         `</div>` +
         `<div class="pl-ititle">${esc(b.title)}</div>` +
       `</div>` +
-      `<div class="pl-iacts">` +
-        `<button type="button" class="pl-ck${done ? ' on' : ''}" data-mgcheck="${esc(b.id)}" aria-label="완료" aria-pressed="${done ? 'true' : 'false'}" title="${done ? '완료 해제' : '완료'}">${CHECK_CIRCLE_SVG}</button>` +
+      `<div class="pl-iacts is-mini">` +
+        `<button type="button" class="mini-act star${star ? ' on' : ''}" data-mgstar="${esc(b.id)}" aria-label="즐겨찾기 별" aria-pressed="${star ? 'true' : 'false'}" title="즐겨찾기">${STAR_SVG}</button>` +
+        `<button type="button" class="mini-act bm${todo ? ' on' : ''}" data-mgtodo="${esc(b.id)}" aria-label="보관함 담기" aria-pressed="${todo ? 'true' : 'false'}" title="보관함 담기">${BM_SVG}</button>` +
+        `<button type="button" class="mini-act chk${done ? ' on' : ''}" data-mgcheck="${esc(b.id)}" aria-label="시청 완료" aria-pressed="${done ? 'true' : 'false'}" title="시청 완료">${CK_SVG}</button>` +
       `</div>` +
     `</div>`;
   }
@@ -316,38 +446,80 @@ function mvRowHtml(m, idx){
       `<span class="pl-cell"><img src="${esc(safeImgUrl(c.thumb))}" alt="" loading="lazy" decoding="async" data-fallback="${PLACEHOLDER}"></span>`).join('');
     const mems = m.members.map(x =>
       `<span class="pl-ich"><i class="cdot" style="background:${esc(x.color)}"></i>${esc(x.name)}</span>`).join('');
+    const star = mvFavoriteOn(m);
     return `<div class="pl-item is-mv" data-mvrow="${idx}">` +
       `<div class="pl-ithumb is-mv">${cells}</div>` +
       `<div class="pl-imid">` +
         `<div class="pl-imeta">` +
           `<span class="pl-kind">멀티뷰</span>` +
+          (m.count ? `<span class="pl-idt tabular">${m.count}시점</span>` : '') +
           (m.when ? `<span class="pl-idt tabular">${esc(m.when)}</span>` : '') +
           mems +
         `</div>` +
         `<div class="pl-ititle">${esc(m.title)}</div>` +
       `</div>` +
-      `<span class="pl-chev">${EXT_SVG}</span>` +
+      `<div class="pl-iacts is-mvacts">` +
+        `<button type="button" class="pl-mvstar${star ? ' on' : ''}" data-mvstar="${idx}" aria-label="즐겨찾기" aria-pressed="${star ? 'true' : 'false'}" title="${star ? '즐겨찾기 해제' : '즐겨찾기'}">${STAR_SVG}</button>` +
+        `<span class="pl-chev">${EXT_SVG}</span>` +
+      `</div>` +
     `</div>`;
   }
 
 function bindBackupRows(page){
     page.querySelectorAll('[data-mgrow]').forEach(row => {
       row.onclick = () => {
-        const b = backupDisplayItems().find(x => x.id === row.dataset.vid);
+        const id = row.dataset.vid;
+        const b = backupDisplayItems().find(x => x.id === id);
+        const it = findItemById(id) || (b ? {
+          id: b.id, ch: b.chId, title: b.title, koTitle: b.title,
+          date: b.date, time: b.time, duration: b.duration
+        } : null);
+        if (it) openDetail(it);
+      };
+    });
+    page.querySelectorAll('[data-mgreplay]').forEach(btn => {
+      btn.onclick = ev => {
+        ev.stopPropagation();
+        const b = backupDisplayItems().find(x => x.id === btn.dataset.mgreplay);
         const u = safeUrl(b && b.url);
         if (u) window.open(u, '_blank', 'noopener');
       };
     });
-    page.querySelectorAll('[data-mgcheck]').forEach(b => {
-      b.onclick = ev => { ev.stopPropagation(); toggleWatched(b.dataset.mgcheck); renderInbox(); };
+    page.querySelectorAll('[data-mgstar]').forEach(btn => {
+      btn.onclick = ev => { ev.stopPropagation(); toggleStar(btn.dataset.mgstar); renderInbox(); };
+    });
+    page.querySelectorAll('[data-mgtodo]').forEach(btn => {
+      btn.onclick = ev => {
+        ev.stopPropagation();
+        toggleTodo(btn.dataset.mgtodo);
+        toast(isTodo(btn.dataset.mgtodo) ? '보관함에 담았어요' : '보관함에서 뺐어요');
+        renderInbox();
+      };
+    });
+    page.querySelectorAll('[data-mgcheck]').forEach(btn => {
+      btn.onclick = ev => { ev.stopPropagation(); toggleWatched(btn.dataset.mgcheck); renderInbox(); };
     });
   }
 
-function folderHeadHtml(title, total){
+function folderHeadHtml(title, total, controlsHtml){
     return `<div class="pl-dhead">` +
       `<button type="button" class="pl-back" id="plBack" aria-label="보관함">${ARROW_L_SVG}</button>` +
       `<div class="pl-dtitle"><h2>${esc(title)}</h2><span class="tabular">${total}</span></div>` +
+      (controlsHtml || '') +
     `</div>`;
+  }
+
+function bindSortControls(page, onMengen){
+    page.querySelectorAll('[data-mgsort]').forEach(b => {
+      b.onclick = () => { store.setItem(MG_SORT_KEY, b.dataset.mgsort === 'updatedAt' ? 'updatedAt' : 'date'); renderInbox(); };
+    });
+    const d = $('plSortDir');
+    if (d) d.onclick = () => {
+      const cur = onMengen ? mgSortDir() : mvSortDir();
+      const next = cur === 'asc' ? 'desc' : 'asc';
+      store.setItem(onMengen ? MG_SORT_DIR : MV_SORT_DIR, next);
+      renderInbox();
+    };
   }
 
 function memberChipHtml(id, label, count, color, on){
@@ -366,52 +538,71 @@ function bindFolderChrome(page){
 
 function renderMengenFolder(page){
     const all = backupDisplayItems();
+    const added = folderAddedLinks(FOLDER_MENGEN);
     const counts = backupMemberCounts(mengenBackupItems());
     const memberIds = orderedMemberIds(counts.map(x => x.id));
     const countOf = new Map(counts.map(x => [x.id, x.count]));
     let active = S.inboxMember;
     if (active && !countOf.has(active)) { active = ''; S.inboxMember = ''; }
-    const shown = active ? all.filter(b => b.chId === active) : all;
-    const chips = memberChipHtml('', '전체', all.length, '', !active) +
+    const shown = sortedMengenList(active ? all.filter(b => b.chId === active) : all);
+    const addedShown = active ? [] : added;
+    const total = all.length + added.length;
+    const chips = memberChipHtml('', '전체', total, '', !active) +
       memberIds.map(id => {
         const c = channelOf(id);
         return memberChipHtml(id, memberShortName(c), countOf.get(id) || 0, c.color, active === id);
       }).join('');
+    const controls = mgSortSegHtml() + sortDirHtml(mgSortDir(), 'plSortDir');
+    const rowsHtml = addedShown.map(entryHtml).join('') + shown.map(backupRowHtml).join('');
     page.innerHTML =
-      folderHeadHtml('멘겐 백업', all.length) +
+      folderHeadHtml('멘겐 백업', total, controls) +
       `<div class="pl-filter" role="group" aria-label="멤버">${chips}</div>` +
-      (shown.length ? `<div class="pl-list">${shown.map(backupRowHtml).join('')}</div>`
+      (rowsHtml ? `<div class="pl-list">${rowsHtml}</div>`
         : `<div class="page-empty">${esc(active ? memberShortName(channelOf(active)) + ' 멘겐 백업이 없어요' : '백업해 둔 멘겐 방송이 없어요')}</div>`);
     bindFolderChrome(page);
+    bindSortControls(page, true);
+    bindEntryRows(page);
     bindBackupRows(page);
   }
 
 function renderMultiviewFolder(page){
     const groups = inboxMultiviewGroups();
+    const added = folderAddedLinks(FOLDER_MULTIVIEW);
     const counts = new Map();
     groups.forEach(g => multiviewMembers(g).forEach(ch => counts.set(ch, (counts.get(ch) || 0) + 1)));
     const memberIds = orderedMemberIds(Array.from(counts.keys()));
     let active = S.inboxMember;
     if (active && !counts.has(active)) { active = ''; S.inboxMember = ''; }
-    const shown = groups
-      .filter(g => !active || multiviewMembers(g).includes(active))
+    const shown = sortedMultiviewGroups(groups.filter(g => !active || multiviewMembers(g).includes(active)))
       .map(mvGroupDisplay);
-    const chips = memberChipHtml('', '전체', groups.length, '', !active) +
+    const addedShown = active ? [] : added;
+    const total = groups.length + added.length;
+    const chips = memberChipHtml('', '전체', total, '', !active) +
       memberIds.map(id => {
         const c = channelOf(id);
         return memberChipHtml(id, memberShortName(c), counts.get(id) || 0, c.color, active === id);
       }).join('');
+    const controls = sortDirHtml(mvSortDir(), 'plSortDir');
+    const rowsHtml = addedShown.map(entryHtml).join('') + shown.map(mvRowHtml).join('');
     page.innerHTML =
-      folderHeadHtml('멀티뷰 모아보기', groups.length) +
+      folderHeadHtml('멀티뷰 모아보기', total, controls) +
       `<div class="pl-filter" role="group" aria-label="멤버">${chips}</div>` +
-      (shown.length ? `<div class="pl-list">${shown.map(mvRowHtml).join('')}</div>`
-        : `<div class="page-empty">${esc(active ? memberShortName(channelOf(active)) + ' 멀티뷰 묶음이 없어요' : '2~4시점으로 묶이는 합방이 없어요')}</div>`);
+      (rowsHtml ? `<div class="pl-list">${rowsHtml}</div>`
+        : `<div class="page-empty">${esc(active ? memberShortName(channelOf(active)) + ' 멀티뷰 묶음이 없어요' : (mvPool ? '2~4시점으로 묶이는 합방이 없어요' : '멀티뷰 묶음을 불러오는 중…'))}</div>`);
     bindFolderChrome(page);
+    bindSortControls(page, false);
+    bindEntryRows(page);
     page.querySelectorAll('[data-mvrow]').forEach(row => {
       row.onclick = () => {
         const m = shown[Number(row.dataset.mvrow)];
         const u = safeUrl(m && m.url);
         if (u) window.open(u, '_blank', 'noopener');
+      };
+    });
+    page.querySelectorAll('[data-mvstar]').forEach(btn => {
+      btn.onclick = ev => {
+        ev.stopPropagation();
+        toggleMvFavorite(shown[Number(btn.dataset.mvstar)]);
       };
     });
   }
@@ -444,6 +635,8 @@ export function renderInbox(){
 function renderInboxHome(page){
     const lists = customLists();
     const backup = backupDisplayItems();
+    const addedMengen = addedLinksCount(FOLDER_MENGEN);
+    const addedMv = addedLinksCount(FOLDER_MULTIVIEW);
     if (!mengenBackupReady()) {
       loadMengenBackup().then(() => { if (S.tab === 'inbox' && !S.inboxList) renderInbox(); });
     }
@@ -459,8 +652,8 @@ function renderInboxHome(page){
     page.innerHTML =
       `<div class="page-head"><h2>보관함</h2><span class="ph-sub tabular">${inboxTotalCount()}개</span></div>` +
       `<div class="pl-pinned">${pinnedCardHtml('later')}${pinnedCardHtml('star')}` +
-        folderCardHtml(FOLDER_MENGEN, LOCK_SVG, '멘겐 백업', `방송 ${backup.length}`, backup) +
-        folderCardHtml(FOLDER_MULTIVIEW, MV_SVG, '멀티뷰 모아보기', `2~4시점 싱크 ${mvGroups.length}건`, mvThumbs) +
+        folderCardHtml(FOLDER_MENGEN, LOCK_SVG, '멘겐 백업', `방송 ${backup.length}` + (addedMengen ? ` · 링크 ${addedMengen}` : ''), backup) +
+        folderCardHtml(FOLDER_MULTIVIEW, MV_SVG, '멀티뷰 모아보기', `2~4시점 싱크 ${mvGroups.length}건` + (addedMv ? ` · 링크 ${addedMv}` : ''), mvThumbs) +
       `</div>` +
       `<div class="pl-sec-head"><b>내 목록</b><span class="tabular">${lists.length}</span></div>` +
       (lists.length ? `<div class="pl-mylist">${lists.map(listRowHtml).join('')}</div>` : '') +
@@ -516,6 +709,11 @@ function renderInboxList(page, listId){
       b.onclick = () => { S.inboxType = b.dataset.pltype; renderInbox(); };
     });
 
+    bindEntryRows(page);
+  }
+
+/* 목록 행(방송·링크) 탭/완료/더보기 바인딩 — 기본 목록과 폴더의 직접 담은 링크가 같이 쓴다. */
+function bindEntryRows(page){
     page.querySelectorAll('.pl-item[data-plrow]').forEach(row => {
       row.onclick = () => {
         const key = row.dataset.plkey || '';
@@ -689,7 +887,7 @@ export function openAddLinkSheet(opts){
     let seq = 0;
 
     const chipsHtml = () => {
-      const ids = ['later', 'star'].concat(customLists().map(l => l.id));
+      const ids = ['later', 'star', FOLDER_MENGEN, FOLDER_MULTIVIEW].concat(customLists().map(l => l.id));
       return ids.map(id =>
           `<button type="button" class="pl-dchip${sel.has(id) ? ' on' : ''}" data-plchip="${esc(id)}" aria-pressed="${sel.has(id) ? 'true' : 'false'}">${esc(playlistName(id))}</button>`
         ).join('') +
@@ -885,8 +1083,28 @@ export function openAddLinkSheet(opts){
       const ids = Array.from(sel).filter(id => playlistExists(id));
       if (!ids.length) { toast('담을 목록을 골라 주세요'); return; }
       if (detected.type === 'video') {
+        const it = detected.item;
+        const normalIds = ids.filter(id => !isClipList(id));
+        const clipIds = ids.filter(isClipList);
         let added = 0;
-        ids.forEach(id => { if (addToList(id, 'v:' + detected.item.id)) added++; });
+        normalIds.forEach(id => { if (addToList(id, 'v:' + it.id)) added++; });
+        if (clipIds.length) {
+          loadClips();
+          let c = S.clipItems.find(x => x && x.videoId === it.id && Array.isArray(x.playlists) && x.playlists.some(id => isClipList(id)));
+          const now = new Date().toISOString();
+          if (!c) {
+            const vu = `https://www.youtube.com/watch?v=${it.id}`;
+            c = blankClipRecord(vu, {url: vu, kind: 'youtube', videoId: it.id});
+            c.title = (itemTitle(it) || it.title || '').slice(0, 120) || c.title;
+            c.channel = chLabel(it);
+            c.thumb = thumbSrc(it);
+            c.addedAt = now;
+            S.clipItems.unshift(c);
+          }
+          clipIds.forEach(id => { if (!c.playlists.includes(id)) { c.playlists.push(id); added++; } });
+          c.updatedAt = now;
+          saveClips();
+        }
         closeSheet();
         toast(added ? '목록에 담았어요' : '이미 담겨 있어요');
         return;
@@ -917,7 +1135,7 @@ export function openClipSheet(clip){
     let busy = false;
 
     const listChipHtml = () => {
-      const ids = ['later', 'star'].concat(customLists().map(l => l.id)).filter(playlistExists);
+      const ids = ['later', 'star', FOLDER_MENGEN, FOLDER_MULTIVIEW].concat(customLists().map(l => l.id)).filter(playlistExists);
       if (!ids.length) return '';
       return `<div class="form-group"><label>담긴 목록</label><div class="pl-chips" id="cfLists">` +
         ids.map(id => `<button type="button" class="pl-dchip${inLists.has(id) ? ' on' : ''}" data-cflist="${esc(id)}" aria-pressed="${inLists.has(id) ? 'true' : 'false'}">${esc(playlistName(id))}</button>`).join('') +

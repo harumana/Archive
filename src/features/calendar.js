@@ -18,7 +18,7 @@ import { chLabel, channelTextName, coverOf, isChannelOn, isClip, isShort, tabNam
 import { allItems, findItemById, getMemo, hasRealThumb, isCalOnlyItem, isPrivateItem, isSchedFallbackThumb, isStar, isWatched, memoShotsOf, privateBadgeHtml, schedColorOf, scrapColorOf, thumbSrc, toggleWatched } from '../services/library.js';
 import { hasSummary, itemTitle } from '../services/summaries.js';
 import { requestRender, requestZoom } from '../core/bus.js';
-import { FAC2RS_CH_ID, fac2rsBadgeHtml, fac2rsMembersIn, fac2rsMembersOfItem } from '../core/fac2rs.js';
+import { FAC2RS_CH_ID, fac2rsBadgeHtml, fac2rsMembersIn, fac2rsMembersOfItem, fac2rsSoloMember } from '../core/fac2rs.js';
 import { isFac2rsChannel, stripScrapTitlePrefix } from '../services/scrap-title.js';
 import { store } from '../core/storage.js';
 
@@ -173,6 +173,7 @@ function renderDayLives(sourceItems, forceDate){
       const tStr = fmtTime(it.time);
       const ttl = itemTitle(it);
       const facMems = fac2rsMembersOfItem(it, ttl);
+      const facSolo = fac2rsSoloMember(it, ttl);
       const ttlShown = stripScrapTitlePrefix(ttl, it);
       html += `<div class="dl-card" data-id="${esc(it.id)}">`;
       html += `<div class="dl-thumb${priv ? ' is-private' : ''}"><img src="${esc(safeImgUrl(thumbSrc(it)))}" data-fallback="${PLACEHOLDER}" alt="" loading="lazy" decoding="async">`;
@@ -182,7 +183,8 @@ function renderDayLives(sourceItems, forceDate){
       if (tStr && !isSchedFallbackThumb(it)) html += `<span class="dl-tm">${esc(tStr)}</span>`;
       html += `<button type="button" class="dl-chk${w ? ' on' : ''}" data-chk="${esc(it.id)}" aria-label="체크">${CK_SVG}</button>`;
       html += `</div>`;
-      if (S.curCh === 'all' || watchUnitIds(S.curCh).length) html += `<div class="dl-name">${esc(chLabel(it))}${fac2rsBadgeHtml(facMems)}</div>`;
+      if (facSolo) html += `<div class="dl-name">${fac2rsBadgeHtml([facSolo])}</div>`;
+      else if (S.curCh === 'all' || watchUnitIds(S.curCh).length) html += `<div class="dl-name">${esc(chLabel(it))}${fac2rsBadgeHtml(facMems)}</div>`;
       else if (facMems.length) html += `<div class="dl-name">${fac2rsBadgeHtml(facMems)}</div>`;
       html += `<div class="dl-title">${it.isCustom ? '[' + esc(KIND_LABEL[it.kind] || '일정') + '] ' : ''}${esc(ttlShown)}</div>`;
       html += `</div>`;
